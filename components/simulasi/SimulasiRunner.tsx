@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpLeft, FastForward, RotateCcw, X } from "lucide-react";
+import { ArrowRight, FastForward, RotateCcw, X } from "lucide-react";
 import SectionBackdrop from "@/components/layout/SectionBackdrop";
 import SeasonMap, { type SiteKind } from "@/components/simulasi/SeasonMap";
 import CrossSection from "@/components/simulasi/CrossSection";
@@ -129,10 +129,10 @@ export default function SimulasiRunner() {
 
 function Frame({ panel, map, below }: { panel: React.ReactNode; map: React.ReactNode; below?: React.ReactNode }) {
   return (
-    <main className="relative isolate min-h-[100dvh] px-5 pb-8 pt-20 text-white sm:px-10 lg:h-[100dvh] lg:overflow-hidden lg:pb-6 lg:pt-20">
+    <main className="relative isolate min-h-[100dvh] px-4 pb-8 pt-20 text-white sm:px-8 lg:h-[100dvh] lg:overflow-hidden lg:pb-5 lg:pt-[84px]">
       <SectionBackdrop />
-      <div className="mx-auto grid h-full w-full max-w-6xl gap-6 lg:grid-cols-[minmax(300px,380px)_1fr] lg:gap-10">
-        <div className="order-2 flex flex-col justify-center lg:order-1">{panel}</div>
+      <div className="mx-auto grid h-full w-full max-w-[1400px] gap-5 lg:grid-cols-[340px_1fr] lg:gap-8">
+        <div className="order-2 flex min-h-0 flex-col justify-center lg:order-1">{panel}</div>
         <div className="order-1 flex min-h-0 flex-col items-center justify-center lg:order-2">
           {map}
           {below}
@@ -142,39 +142,60 @@ function Frame({ panel, map, below }: { panel: React.ReactNode; map: React.React
   );
 }
 
-/** Peta dengan kemiringan kecil dan penanda arah kota. */
-function TiltedMap({ children, overlay }: { children: React.ReactNode; overlay?: React.ReactNode }) {
+/** Papan datar sebesar mungkin; penampang petak menempel di pojok kiri bawah (laptop). */
+function Board({ children, overlay }: { children: React.ReactNode; overlay?: React.ReactNode }) {
   return (
-    <div className="relative w-full" style={{ maxWidth: "min(100%, calc(100dvh - 210px))", perspective: "1800px" }}>
-      {overlay && <div className="absolute bottom-2 left-2 z-10 hidden lg:block">{overlay}</div>}
-      <div className="relative" style={{ transform: "rotateX(22deg)", transformOrigin: "50% 65%" }}>
-        {children}
-        <span className="pointer-events-none absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/45 px-2 py-1 text-[10px] text-white/85">
-          <ArrowUpLeft size={11} /> Kota Pontianak
-        </span>
-      </div>
+    <div className="relative w-full" style={{ maxWidth: "min(100%, calc(100dvh - 110px))" }}>
+      {children}
+      {overlay && <div className="absolute bottom-3 left-3 z-10 hidden lg:block">{overlay}</div>}
     </div>
   );
 }
 
-function Legend({ fern = false }: { fern?: boolean }) {
+/** Label tempat di papan. Koordinat dalam petak (lihat lib/model/seasonSim.ts). */
+function placeLabels(cond: Conditions) {
+  const P = T.board.places;
+  return [
+    { text: P.jalan, x: 7, y: 2.2 },
+    { text: P.kampung, x: 2, y: 6.2 },
+    { text: P.kebun, x: 6.8, y: 7.3 },
+    { text: P.kanal, x: 21, y: 10.1 },
+    { text: P.hutan, x: 21, y: 21.5 },
+    ...(cond.burnedBefore ? [{ text: P.bekas, x: 17.5, y: 1.2 }] : []),
+  ];
+}
+
+function Legend({ fern = false, className = "" }: { fern?: boolean; className?: string }) {
   const items: [string, string][] = [
-    ["rgb(70 140 190 / 0.7)", T.legend.safe],
-    ["rgb(240 185 60 / 0.9)", T.legend.danger],
-    ["rgb(226 87 46 / 0.9)", T.legend.burn],
-    ["#ff8a3d", T.legend.fire],
-    ["#221b16", T.legend.burnt],
-    ...(fern ? ([["#a3a04f", T.legend.fern]] as [string, string][]) : []),
+    ["rgb(118 170 196)", T.legend.safe],
+    ["rgb(232 196 96)", T.legend.danger],
+    ["rgb(222 112 70)", T.legend.burn],
+    ["#ee682c", T.legend.fire],
+    ["#2d2621", T.legend.burnt],
+    ...(fern ? ([["#b4ac60", T.legend.fern]] as [string, string][]) : []),
   ];
   return (
-    <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-white/70">
+    <ul className={`flex flex-wrap gap-x-4 gap-y-1.5 text-[11.5px] text-white/80 ${className}`}>
       {items.map(([c, label]) => (
         <li key={label} className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full" style={{ background: c }} />
+          <span className="h-3 w-3 rounded-[3px]" style={{ background: c }} />
           {label}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Kepala panel yang sama di tiap tahap. */
+function PanelHead({ step, months, title, cond }: { step: number; months: string; title: string; cond: Conditions }) {
+  return (
+    <div>
+      <p className="type-eyebrow text-white/70">
+        {T.board.step(step)} · {months}
+      </p>
+      <h1 className="type-title mt-2 text-[#f1f1f1]">{title}</h1>
+      <p className="mt-2 text-[12px] leading-snug text-white/60">{T.conditions.summary(cond)}</p>
+    </div>
   );
 }
 
@@ -343,24 +364,21 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
 
   const panel = (
     <div className="stage-kids flex flex-col">
-      <p className="type-eyebrow text-white/75">
-        {T.prepare.phase} · {T.prepare.months}
-      </p>
-      <p className="mt-1 text-[11.5px] text-white/60">{T.conditions.summary(cond)}</p>
-      <p className="type-lead mt-3 hidden text-white/90 sm:block">{T.prepare.lead}</p>
-      <p className="type-lead mt-3 text-white/90 sm:hidden">{T.prepare.leadShort}</p>
-      <p className="mt-3 text-[13.5px] font-medium leading-snug text-white">{T.prepare.task}</p>
+      <PanelHead step={1} months={T.prepare.months} title={T.prepare.phase} cond={cond} />
+      <p className="type-lead mt-4 hidden text-white/90 sm:block">{T.prepare.lead}</p>
+      <p className="type-lead mt-4 text-white/90 sm:hidden">{T.prepare.leadShort}</p>
 
-      <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm tabular-nums text-white">{T.prepare.remaining(left, BUDGET)}</span>
-          <span className="flex gap-1" aria-hidden>
+      <div className="mt-4 rounded-2xl border border-white/12 bg-black/15 p-4">
+        <p className="text-[13.5px] font-medium leading-snug text-white">{T.prepare.task}</p>
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+          <span className="text-[13px] tabular-nums text-white/90">{T.prepare.remaining(left, BUDGET)}</span>
+          <span className="flex gap-1.5" aria-hidden>
             {Array.from({ length: BUDGET }, (_, i) => (
-              <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < used ? "bg-[#f1ede4]" : "border border-white/45"}`} />
+              <span key={i} className={`h-3 w-3 rounded-full ${i < used ? "bg-[#f1ede4]" : "border border-white/50"}`} />
             ))}
           </span>
         </div>
-        <p className="mt-3 min-h-[3.6em] text-[13px] leading-snug text-white/80" aria-live="polite">
+        <p className="mt-3 min-h-[3.4em] text-[13px] leading-snug text-white/80" aria-live="polite">
           {card ? (
             <>
               <span className="font-medium text-white">{card.title}.</span> {card.body}
@@ -372,9 +390,9 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
       </div>
 
       {missing.length > 0 && used > 0 && (
-        <ul className="mt-3 flex flex-col gap-1 text-[12px] leading-snug text-white/60">
+        <ul className="mt-3 flex flex-col gap-1 text-[12px] leading-snug text-white/65">
           {missing.map((m) => (
-            <li key={m}>{m}</li>
+            <li key={m}>· {m}</li>
           ))}
         </ul>
       )}
@@ -382,6 +400,12 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
       <button type="button" onClick={onStart} disabled={left > 0} className="btn-cream mt-5 self-start disabled:cursor-not-allowed disabled:opacity-50">
         {left > 0 ? T.prepare.startLocked(left) : T.prepare.start} {left === 0 && <ArrowRight size={16} />}
       </button>
+
+      <div className="mt-6 hidden border-t border-white/10 pt-4 lg:block">
+        <p className="mb-2 text-[11px] uppercase tracking-wide text-white/55">{T.board.legendTitle}</p>
+        <Legend fern={cond.burnedBefore} />
+        <p className="mt-3 text-[11.5px] leading-snug text-white/55">{T.profile.hint}</p>
+      </div>
     </div>
   );
 
@@ -389,7 +413,7 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
     <Frame
       panel={panel}
       map={
-        <TiltedMap overlay={profile.overlay}>
+        <Board overlay={profile.overlay}>
           <SeasonMap
             plan={plan}
             cond={cond}
@@ -404,14 +428,17 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
             picked={profile.picked}
             onPick={(x, y) => profile.setPicked({ x, y })}
             windLabel={windLabel(cond)}
+            cityLabel={T.board.city}
+            neighborNames={NEIGHBOR_NAMES}
+            placeLabels={placeLabels(cond)}
           />
-        </TiltedMap>
+        </Board>
       }
       below={
         <>
           {/* Di ponsel penampang tampil di bawah peta supaya tidak menutupinya. */}
           {profile.overlay && <div className="mt-3 lg:hidden">{profile.overlay}</div>}
-          <Legend fern={cond.burnedBefore} />
+          <Legend fern={cond.burnedBefore} className="mt-3 justify-center lg:hidden" />
         </>
       }
     />
@@ -492,43 +519,60 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
   const ispu = sim.cityIspu;
   const ispuCat = ispuCategory(ispu);
 
+  const stat = "rounded-xl border border-white/12 bg-black/15 px-3 py-2";
   const panel = (
     <div className="flex flex-col">
-      <p className="type-eyebrow text-white/75">{T.season.phase}</p>
-      <p className="mt-1 text-[11.5px] text-white/60">{T.conditions.summary(cond)}</p>
-      <p className="mt-3 text-sm tabular-nums text-white">{T.season.calendar(dateText(month, date), Math.round(meanDepth(sim.depth)))}</p>
-      <p className="mt-1 inline-flex items-center gap-2 text-[13px] tabular-nums text-white/85">
-        <span className="h-2.5 w-2.5 rounded-full" style={{ background: CATEGORY_COLOR[ispuCat] }} />
-        {T.ispu.today(ispu, T.ispu.category[ispuCat])}
-      </p>
+      <PanelHead step={2} months={T.season.months} title={T.season.phase} cond={cond} />
 
-      <ul className="mt-4 flex min-h-[7.5em] flex-col justify-end gap-2 text-[13px] leading-snug text-white/75" aria-live="polite">
-        {feed.map((l, i) => (
-          <li key={`${feed.length}-${i}`} className={i === feed.length - 1 ? "text-white" : ""}>
-            {l}
-          </li>
-        ))}
-      </ul>
+      <div className="mt-4 grid grid-cols-3 gap-2 text-white">
+        <div className={stat}>
+          <p className="text-[10.5px] text-white/60">{T.board.stats.date}</p>
+          <p className="mt-0.5 text-[14px] font-medium tabular-nums">{dateText(month, date).replace(/(\S{3})\S*$/, "$1")}</p>
+        </div>
+        <div className={stat}>
+          <p className="text-[10.5px] text-white/60">{T.board.stats.water}</p>
+          <p className="mt-0.5 text-[14px] font-medium tabular-nums">{Math.round(meanDepth(sim.depth))} cm</p>
+        </div>
+        <div className={stat}>
+          <p className="text-[10.5px] text-white/60">{T.board.stats.air}</p>
+          <p className="mt-0.5 inline-flex items-center gap-1.5 text-[14px] font-medium tabular-nums">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ background: CATEGORY_COLOR[ispuCat] }} />
+            {ispu}
+          </p>
+          <p className="text-[10.5px] text-white/60">{T.ispu.category[ispuCat]}</p>
+        </div>
+      </div>
+
+      <div className="mt-3 rounded-2xl border border-white/12 bg-black/15 p-4">
+        <p className="text-[11px] uppercase tracking-wide text-white/55">{T.board.feedTitle}</p>
+        <ul className="mt-2 flex min-h-[5.4em] flex-col justify-end gap-1.5 text-[12.5px] leading-snug text-white/70" aria-live="polite">
+          {feed.map((l, i) => (
+            <li key={`${feed.length}-${i}`} className={i === feed.length - 1 ? "text-white" : ""}>
+              {l}
+            </li>
+          ))}
+        </ul>
+      </div>
 
       {pending ? (
-        <div ref={cardRef} className="stage-in mt-4 scroll-mb-6 rounded-2xl border border-[#ff8a3d]/60 bg-white/[0.04] p-4">
-          {context && <p className="mb-2 text-[13px] leading-snug text-white/80">{context}</p>}
+        <div ref={cardRef} className="stage-in mt-3 scroll-mb-6 rounded-2xl border border-[#ff8a3d]/70 bg-black/20 p-4">
+          {context && <p className="mb-2 text-[12.5px] leading-snug text-white/80">{context}</p>}
           <p className="text-[16px] font-medium leading-snug text-white">{T.decision.title(placeOf(pending))}</p>
-          <p className="mt-1 text-[13px] text-white/75">{T.decision.question}</p>
+          <p className="mt-0.5 text-[12.5px] text-white/70">{T.decision.question}</p>
           <ul className="mt-3 flex flex-col gap-2">
             {ACTION_ORDER.map((a, i) => (
               <li key={a}>
                 <button
                   type="button"
                   onClick={() => choose(a)}
-                  className="flex w-full items-start gap-3 rounded-xl border border-white/20 px-3.5 py-2.5 text-left transition-colors hover:border-white/60 hover:bg-white/[0.05]"
+                  className="flex w-full items-start gap-3 rounded-xl border border-white/20 px-3 py-2.5 text-left transition-colors hover:border-white/60 hover:bg-white/[0.06]"
                 >
-                  <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/35 text-[10px] font-semibold" aria-hidden>
+                  <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/40 text-[10px] font-semibold" aria-hidden>
                     {i + 1}
                   </span>
                   <span>
                     <span className="block text-[13.5px] font-medium text-white">{T.decision.options[a].label}</span>
-                    <span className="block text-[12.5px] leading-snug text-white/70">{T.decision.options[a].body}</span>
+                    <span className="block text-[12px] leading-snug text-white/70">{T.decision.options[a].body}</span>
                   </span>
                 </button>
               </li>
@@ -536,11 +580,22 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
           </ul>
         </div>
       ) : outcome ? (
-        <div className="stage-in mt-4 rounded-2xl border border-white/15 bg-white/[0.04] p-4 text-[14px] leading-snug text-white">{outcome}</div>
+        <div className="stage-in mt-3 rounded-2xl border border-white/20 bg-black/20 p-4 text-[14px] leading-snug text-white">{outcome}</div>
       ) : (
-        <button type="button" onClick={() => setFast((f) => !f)} aria-pressed={fast} className="btn-mono mt-4 self-start">
-          <FastForward size={14} /> {fast ? T.season.slower : T.season.faster}
-        </button>
+        <div className="mt-3 flex items-center gap-3">
+          <button type="button" onClick={() => setFast((f) => !f)} aria-pressed={fast} className="btn-mono">
+            <FastForward size={14} /> {fast ? T.season.slower : T.season.faster}
+          </button>
+        </div>
+      )}
+
+      {/* Saat memutuskan, kartu pilihan butuh ruang: legenda disembunyikan sebentar. */}
+      {!pending && (
+        <div className="mt-5 hidden border-t border-white/10 pt-4 lg:block">
+          <p className="mb-2 text-[11px] uppercase tracking-wide text-white/55">{T.board.legendTitle}</p>
+          <Legend fern={cond.burnedBefore} />
+          <p className="mt-3 text-[11.5px] leading-snug text-white/55">{T.profile.hint}</p>
+        </div>
       )}
     </div>
   );
@@ -549,7 +604,7 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
     <Frame
       panel={panel}
       map={
-        <TiltedMap overlay={profile.overlay}>
+        <Board overlay={profile.overlay}>
           <SeasonMap
             plan={plan}
             cond={cond}
@@ -563,14 +618,17 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
             picked={profile.picked}
             onPick={(x, y) => profile.setPicked({ x, y })}
             windLabel={windLabel(cond)}
+            cityLabel={T.board.city}
+            neighborNames={NEIGHBOR_NAMES}
+            placeLabels={placeLabels(cond)}
           />
-        </TiltedMap>
+        </Board>
       }
       below={
         <>
           {/* Di ponsel penampang tampil di bawah peta supaya tidak menutupinya. */}
           {profile.overlay && <div className="mt-3 lg:hidden">{profile.overlay}</div>}
-          <Legend fern={cond.burnedBefore} />
+          <Legend fern={cond.burnedBefore} className="mt-3 justify-center lg:hidden" />
         </>
       }
     />
@@ -699,8 +757,21 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
         <p className="mt-8 max-w-xl text-[11.5px] leading-snug text-white/50">{T.result.illustrative}</p>
       </div>
       <div className="stage-in" style={{ ["--stage-delay" as string]: "0.3s" }}>
-        <SeasonMap plan={r.plan} cond={r.conditions} depth={run.depth} fire={run.fire} version={runs.length} editable={false} full labels={SITE_LABELS} windLabel={windLabel(r.conditions)} />
-        <Legend fern={r.conditions.burnedBefore} />
+        <SeasonMap
+          plan={r.plan}
+          cond={r.conditions}
+          depth={run.depth}
+          fire={run.fire}
+          version={runs.length}
+          editable={false}
+          full
+          labels={SITE_LABELS}
+          windLabel={windLabel(r.conditions)}
+          cityLabel={T.board.city}
+          neighborNames={NEIGHBOR_NAMES}
+          placeLabels={placeLabels(r.conditions)}
+        />
+        <Legend fern={r.conditions.burnedBefore} className="mt-3 justify-center" />
       </div>
       </div>
     </main>

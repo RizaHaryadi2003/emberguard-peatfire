@@ -130,6 +130,23 @@ export const SIM_TEXT = {
     },
   },
 
+  board: {
+    city: "Kota Pontianak",
+    step: (n: number) => `Tahap ${n} dari 3`,
+    places: {
+      sungai: "Sungai",
+      jalan: "Jalan desa",
+      kampung: "Kampung",
+      kebun: "Kebun warga",
+      hutan: "Hutan",
+      kanal: "Kanal",
+      bekas: "Bekas terbakar",
+    },
+    legendTitle: "Warna papan",
+    stats: { date: "Tanggal", water: "Muka air", air: "Udara kota" },
+    feedTitle: "Kejadian",
+  },
+
   legend: {
     safe: "Basah",
     danger: "Rawan",
