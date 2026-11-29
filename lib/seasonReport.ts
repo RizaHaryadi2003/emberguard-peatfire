@@ -14,7 +14,7 @@ export type ExplainKey = "calm" | "water" | "neighbor" | "rekindle" | "well" | "
 const DOMINANT_CELLS = 3;
 
 /**
- * Satu atau dua kalimat yang paling menjelaskan hasil musim ini, urut dari
+ * Satu sampai tiga kalimat yang paling menjelaskan hasil musim ini, urut dari
  * yang paling berpengaruh. Pembaca diberi alasan, bukan sekadar angka
  * (acuan-simulasi §1 tujuan 1–2).
  */
@@ -39,7 +39,7 @@ export function explain(r: SeasonResult): ExplainKey[] {
   if (asked.length > 0 && asked.every((i) => i.action === "lapor") && r.burnedHa >= 1) out.push("report");
   if (r.burnedHa < 1 && prepared && r.incidents.length === 0) out.push("water");
   if (r.incidents.length === 0 && !out.includes("water")) out.push("calm");
-  return out.slice(0, 2);
+  return out.slice(0, 3);
 }
 
 /** Tindakan yang dipilih pembaca, urut kejadiannya. */

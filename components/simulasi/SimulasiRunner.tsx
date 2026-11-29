@@ -2,23 +2,31 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpLeft, FastForward, RotateCcw } from "lucide-react";
+import { ArrowRight, ArrowUpLeft, FastForward, RotateCcw, X } from "lucide-react";
 import SectionBackdrop from "@/components/layout/SectionBackdrop";
 import SeasonMap, { type SiteKind } from "@/components/simulasi/SeasonMap";
+import CrossSection from "@/components/simulasi/CrossSection";
 import { NEIGHBOR_NAMES, SIM_TEXT, dateText, haText } from "@/config/simulasi";
-import { dateOfDay, type YearKind } from "@/lib/model/fireSeason";
+import { dateOfDay } from "@/lib/model/fireSeason";
+import { CATEGORY_COLOR, ispuCategory } from "@/lib/model/haze";
 import {
   BUDGET,
+  DEFAULT_CONDITIONS,
   EMPTY_PLAN,
   FIRE_SEASON_START_DAY,
   REKINDLE_DAYS,
   REPORT_DELAY_DAYS,
   SeasonSim,
+  UNHEALTHY_ISPU,
+  ISPU_CAP,
+  idx,
+  landAt,
   meanDepth,
   planCost,
   previewDay,
   waterDepthGrid,
   type Action,
+  type Conditions,
   type Incident,
   type Plan,
   type SeasonEvent,
@@ -26,7 +34,7 @@ import {
 } from "@/lib/model/seasonSim";
 import { compare, explain, type Comparison } from "@/lib/seasonReport";
 
-type Phase = "intro" | "year" | "prepare" | "season" | "result";
+type Phase = "intro" | "conditions" | "prepare" | "season" | "result";
 
 /** Satu percobaan selesai: hasilnya dan keadaan peta di akhir musim. */
 type Run = { result: SeasonResult; depth: Float32Array; fire: Uint8Array };
@@ -42,7 +50,7 @@ const FEED_LINES = 3;
 
 const ACTION_ORDER: readonly Action[] = ["lapor", "padamkan", "siram"];
 
-const SITE_KEY: Record<SiteKind, keyof Plan> = { block: "blocks", well: "wells", neighbor: "neighbors" };
+const SITE_KEY: Record<SiteKind, keyof Plan> = { block: "blocks", well: "wells", neighbor: "neighbors", firebreak: "firebreaks" };
 
 function dayText(day: number): string {
   const { month, date } = dateOfDay(day);
@@ -66,6 +74,10 @@ function eventLine(e: SeasonEvent): string | null {
       return T.season.baraOut;
     case "help":
       return `${T.outcome.help(haText(e.burnedHa))}${e.deepCells > 0 ? ` ${T.outcome.helpDeep}` : ""}`;
+    case "firebreakHeld":
+      return T.season.firebreakHeld(dayText(e.day));
+    case "firebreakCrossed":
+      return T.season.firebreakCrossed(dayText(e.day));
     default:
       return null;
   }
@@ -90,12 +102,12 @@ function outcomeLine(inc: Incident): string {
  */
 export default function SimulasiRunner() {
   const [phase, setPhase] = useState<Phase>("intro");
-  const [kind, setKind] = useState<YearKind>("elnino");
+  const [cond, setCond] = useState<Conditions>(DEFAULT_CONDITIONS);
   const [plan, setPlan] = useState<Plan>(EMPTY_PLAN);
   const [runs, setRuns] = useState<Run[]>([]);
 
-  const begin = (k: YearKind) => {
-    setKind(k);
+  const begin = (c: Conditions) => {
+    setCond(c);
     setPhase("prepare");
   };
 
@@ -104,11 +116,11 @@ export default function SimulasiRunner() {
     setPhase("result");
   }, []);
 
-  if (phase === "intro") return <Intro onStart={() => setPhase("year")} />;
-  if (phase === "year") return <YearPick current={runs.length ? kind : null} onPick={begin} />;
-  if (phase === "prepare") return <Prepare kind={kind} plan={plan} setPlan={setPlan} onStart={() => setPhase("season")} />;
-  if (phase === "season") return <Season kind={kind} plan={plan} onDone={finish} />;
-  return <Result runs={runs} onRetry={() => setPhase("year")} />;
+  if (phase === "intro") return <Intro onStart={() => setPhase("conditions")} />;
+  if (phase === "conditions") return <ConditionsPick initial={cond} onDone={begin} />;
+  if (phase === "prepare") return <Prepare cond={cond} plan={plan} setPlan={setPlan} onStart={() => setPhase("season")} />;
+  if (phase === "season") return <Season cond={cond} plan={plan} onDone={finish} />;
+  return <Result runs={runs} onRetry={() => setPhase("conditions")} />;
 }
 
 /* ============================================================================
@@ -131,9 +143,10 @@ function Frame({ panel, map, below }: { panel: React.ReactNode; map: React.React
 }
 
 /** Peta dengan kemiringan kecil dan penanda arah kota. */
-function TiltedMap({ children }: { children: React.ReactNode }) {
+function TiltedMap({ children, overlay }: { children: React.ReactNode; overlay?: React.ReactNode }) {
   return (
-    <div className="w-full" style={{ maxWidth: "min(100%, calc(100dvh - 210px))", perspective: "1800px" }}>
+    <div className="relative w-full" style={{ maxWidth: "min(100%, calc(100dvh - 210px))", perspective: "1800px" }}>
+      {overlay && <div className="absolute bottom-2 left-2 z-10 hidden lg:block">{overlay}</div>}
       <div className="relative" style={{ transform: "rotateX(22deg)", transformOrigin: "50% 65%" }}>
         {children}
         <span className="pointer-events-none absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/45 px-2 py-1 text-[10px] text-white/85">
@@ -144,13 +157,14 @@ function TiltedMap({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Legend() {
+function Legend({ fern = false }: { fern?: boolean }) {
   const items: [string, string][] = [
     ["rgb(70 140 190 / 0.7)", T.legend.safe],
     ["rgb(240 185 60 / 0.9)", T.legend.danger],
     ["rgb(226 87 46 / 0.9)", T.legend.burn],
     ["#ff8a3d", T.legend.fire],
     ["#221b16", T.legend.burnt],
+    ...(fern ? ([["#a3a04f", T.legend.fern]] as [string, string][]) : []),
   ];
   return (
     <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-white/70">
@@ -168,7 +182,35 @@ const SITE_LABELS: Record<SiteKind, string> = {
   block: T.actions.block.title,
   well: T.actions.well.title,
   neighbor: T.actions.neighbor.title,
+  firebreak: T.actions.firebreak.title,
 };
+
+/** Penampang petak yang diketuk, dengan tombol tutup. */
+function useProfile(cond: Conditions, depth: Float32Array, fire: Uint8Array | null) {
+  const [picked, setPicked] = useState<{ x: number; y: number } | null>(null);
+  const overlay = picked ? (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setPicked(null)}
+        aria-label="Tutup penampang"
+        className="absolute right-1.5 top-1.5 z-10 grid h-6 w-6 place-items-center rounded-full text-white/70 hover:text-white"
+      >
+        <X size={14} />
+      </button>
+      <CrossSection
+        land={landAt(picked.x, picked.y, cond.burnedBefore)}
+        depthCm={depth[idx(picked.x, picked.y)]}
+        fire={fire?.[idx(picked.x, picked.y)] ?? 0}
+      />
+    </div>
+  ) : null;
+  return { picked, setPicked, overlay };
+}
+
+function windLabel(cond: Conditions): string | null {
+  return cond.wind === "tenang" ? null : T.wind[cond.wind];
+}
 
 /* ============================================================================
  *  Pembuka dan pilihan tahun
@@ -202,28 +244,69 @@ function Intro({ onStart }: { onStart: () => void }) {
   );
 }
 
-function YearPick({ current, onPick }: { current: YearKind | null; onPick: (k: YearKind) => void }) {
+type OptionDef = { label: string; body: string };
+
+function OptionGroup<K extends string>({
+  label,
+  hint,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  options: Record<K, OptionDef>;
+  value: K;
+  onChange: (k: K) => void;
+}) {
   return (
-    <main className="relative isolate flex min-h-[100dvh] items-center px-5 text-white sm:px-10">
+    <fieldset>
+      <legend className="text-[13px] font-medium text-white">{label}</legend>
+      {hint && <p className="mt-0.5 text-[12px] leading-snug text-white/65">{hint}</p>}
+      <div className="mt-2 grid gap-2 sm:grid-cols-3">
+        {(Object.keys(options) as K[]).map((k) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => onChange(k)}
+            aria-pressed={value === k}
+            className="rounded-xl border border-white/20 bg-white/[0.03] px-3.5 py-2.5 text-left transition-colors hover:border-white/60 aria-pressed:border-white aria-pressed:bg-white/[0.1]"
+          >
+            <span className="block text-[13.5px] font-medium text-white">{options[k].label}</span>
+            <span className="block text-[12px] leading-snug text-white/70">{options[k].body}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function ConditionsPick({ initial, onDone }: { initial: Conditions; onDone: (c: Conditions) => void }) {
+  const [c, setC] = useState<Conditions>(initial);
+  const set = <K extends keyof Conditions>(k: K, v: Conditions[K]) => setC((p) => ({ ...p, [k]: v }));
+  const C = T.conditions;
+  return (
+    <main className="relative isolate flex min-h-[100dvh] items-center px-5 pb-10 pt-20 text-white sm:px-10">
       <SectionBackdrop />
-      <div className="stage-in mx-auto w-full max-w-3xl">
+      <div className="stage-in mx-auto w-full max-w-4xl">
         <p className="type-eyebrow text-white/80">{T.eyebrow}</p>
-        <h1 className="type-title mt-3 text-[#f1f1f1]">{T.year.title}</h1>
-        <div className="mt-8 grid gap-3 sm:grid-cols-2">
-          {(["normal", "elnino"] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => onPick(k)}
-              aria-pressed={current === k}
-              className="rounded-2xl border border-white/20 bg-white/[0.03] p-5 text-left transition-colors hover:border-white/60 hover:bg-white/[0.06] aria-pressed:border-white"
-            >
-              <span className="block text-[17px] font-medium text-white">{T.year.options[k].label}</span>
-              <span className="mt-2 block text-sm leading-relaxed text-white/75">{T.year.options[k].body}</span>
-            </button>
-          ))}
+        <h1 className="type-title mt-3 text-[#f1f1f1]">{C.title}</h1>
+        <p className="type-lead mt-2 max-w-2xl text-white/85">{C.lead}</p>
+        <div className="mt-6 flex flex-col gap-5">
+          <OptionGroup label={T.year.label} options={T.year.options} value={c.year} onChange={(v) => set("year", v)} />
+          <OptionGroup label={C.canal.label} hint={C.canal.hint} options={C.canal.options} value={c.canal} onChange={(v) => set("canal", v)} />
+          <OptionGroup
+            label={C.burned.label}
+            hint={C.burned.hint}
+            options={C.burned.options}
+            value={c.burnedBefore ? "yes" : "no"}
+            onChange={(v) => set("burnedBefore", v === "yes")}
+          />
+          <OptionGroup label={C.wind.label} hint={C.wind.hint} options={C.wind.options} value={c.wind} onChange={(v) => set("wind", v)} />
         </div>
-        <p className="mt-5 text-xs text-white/60">{T.year.note}</p>
+        <button type="button" onClick={() => onDone(c)} className="btn-cream mt-7">
+          {C.next} <ArrowRight size={16} />
+        </button>
       </div>
     </main>
   );
@@ -233,10 +316,11 @@ function YearPick({ current, onPick }: { current: YearKind | null; onPick: (k: Y
  *  Fase 1 · Bersiap
  * ========================================================================== */
 
-function Prepare({ kind, plan, setPlan, onStart }: { kind: YearKind; plan: Plan; setPlan: (p: Plan) => void; onStart: () => void }) {
+function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Plan; setPlan: (p: Plan) => void; onStart: () => void }) {
   const [focus, setFocus] = useState<{ kind: SiteKind; id: number } | null>(null);
   const [placed, setPlaced] = useState<string | null>(null);
-  const depth = useMemo(() => waterDepthGrid(kind, plan, previewDay(kind)), [kind, plan]);
+  const depth = useMemo(() => waterDepthGrid(cond, plan, previewDay(cond.year)), [cond, plan]);
+  const profile = useProfile(cond, depth, null);
   const used = planCost(plan);
   const left = BUDGET - used;
 
@@ -260,8 +344,9 @@ function Prepare({ kind, plan, setPlan, onStart }: { kind: YearKind; plan: Plan;
   const panel = (
     <div className="stage-kids flex flex-col">
       <p className="type-eyebrow text-white/75">
-        {T.prepare.phase} · {T.prepare.months} · {T.result.yearName[kind]}
+        {T.prepare.phase} · {T.prepare.months}
       </p>
+      <p className="mt-1 text-[11.5px] text-white/60">{T.conditions.summary(cond)}</p>
       <p className="type-lead mt-3 hidden text-white/90 sm:block">{T.prepare.lead}</p>
       <p className="type-lead mt-3 text-white/90 sm:hidden">{T.prepare.leadShort}</p>
       <p className="mt-3 text-[13.5px] font-medium leading-snug text-white">{T.prepare.task}</p>
@@ -304,9 +389,10 @@ function Prepare({ kind, plan, setPlan, onStart }: { kind: YearKind; plan: Plan;
     <Frame
       panel={panel}
       map={
-        <TiltedMap>
+        <TiltedMap overlay={profile.overlay}>
           <SeasonMap
             plan={plan}
+            cond={cond}
             depth={depth}
             fire={null}
             version={used}
@@ -315,10 +401,19 @@ function Prepare({ kind, plan, setPlan, onStart }: { kind: YearKind; plan: Plan;
             onToggle={toggle}
             onFocusSite={(k, id) => setFocus(k === null ? null : { kind: k, id: id ?? 0 })}
             labels={SITE_LABELS}
+            picked={profile.picked}
+            onPick={(x, y) => profile.setPicked({ x, y })}
+            windLabel={windLabel(cond)}
           />
         </TiltedMap>
       }
-      below={<Legend />}
+      below={
+        <>
+          {/* Di ponsel penampang tampil di bawah peta supaya tidak menutupinya. */}
+          {profile.overlay && <div className="mt-3 lg:hidden">{profile.overlay}</div>}
+          <Legend fern={cond.burnedBefore} />
+        </>
+      }
     />
   );
 }
@@ -327,10 +422,10 @@ function Prepare({ kind, plan, setPlan, onStart }: { kind: YearKind; plan: Plan;
  *  Fase 2 · Musim berjalan
  * ========================================================================== */
 
-function Season({ kind, plan, onDone }: { kind: YearKind; plan: Plan; onDone: (run: Run) => void }) {
+function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: (run: Run) => void }) {
   const simRef = useRef<SeasonSim | null>(null);
   if (!simRef.current) {
-    const sim = new SeasonSim(kind, plan);
+    const sim = new SeasonSim(cond, plan);
     // Juni–Juli sudah dilalui di fase Bersiap: lompat diam-diam ke 1 Agustus.
     while (sim.day < FIRE_SEASON_START_DAY - 1) sim.advance();
     simRef.current = sim;
@@ -393,13 +488,19 @@ function Season({ kind, plan, onDone }: { kind: YearKind; plan: Plan; onDone: (r
   }
 
   const { month, date } = dateOfDay(sim.day);
+  const profile = useProfile(cond, sim.depth, sim.fire);
+  const ispu = sim.cityIspu;
+  const ispuCat = ispuCategory(ispu);
 
   const panel = (
     <div className="flex flex-col">
-      <p className="type-eyebrow text-white/75">
-        {T.season.phase} · {T.result.yearName[kind]}
-      </p>
+      <p className="type-eyebrow text-white/75">{T.season.phase}</p>
+      <p className="mt-1 text-[11.5px] text-white/60">{T.conditions.summary(cond)}</p>
       <p className="mt-3 text-sm tabular-nums text-white">{T.season.calendar(dateText(month, date), Math.round(meanDepth(sim.depth)))}</p>
+      <p className="mt-1 inline-flex items-center gap-2 text-[13px] tabular-nums text-white/85">
+        <span className="h-2.5 w-2.5 rounded-full" style={{ background: CATEGORY_COLOR[ispuCat] }} />
+        {T.ispu.today(ispu, T.ispu.category[ispuCat])}
+      </p>
 
       <ul className="mt-4 flex min-h-[7.5em] flex-col justify-end gap-2 text-[13px] leading-snug text-white/75" aria-live="polite">
         {feed.map((l, i) => (
@@ -448,9 +549,10 @@ function Season({ kind, plan, onDone }: { kind: YearKind; plan: Plan; onDone: (r
     <Frame
       panel={panel}
       map={
-        <TiltedMap>
+        <TiltedMap overlay={profile.overlay}>
           <SeasonMap
             plan={plan}
+            cond={cond}
             depth={sim.depth}
             fire={sim.fire}
             version={version}
@@ -458,10 +560,19 @@ function Season({ kind, plan, onDone }: { kind: YearKind; plan: Plan; onDone: (r
             full
             alert={pending ? { x: pending.x, y: pending.y } : null}
             labels={SITE_LABELS}
+            picked={profile.picked}
+            onPick={(x, y) => profile.setPicked({ x, y })}
+            windLabel={windLabel(cond)}
           />
         </TiltedMap>
       }
-      below={<Legend />}
+      below={
+        <>
+          {/* Di ponsel penampang tampil di bawah peta supaya tidak menutupinya. */}
+          {profile.overlay && <div className="mt-3 lg:hidden">{profile.overlay}</div>}
+          <Legend fern={cond.burnedBefore} />
+        </>
+      }
     />
   );
 }
@@ -470,7 +581,40 @@ function Season({ kind, plan, onDone }: { kind: YearKind; plan: Plan; onDone: (r
  *  Fase 3 · Hasil dan bandingkan
  * ========================================================================== */
 
-const DIFF_LABEL = { blocks: "sekat", wells: "sumur bor", neighbors: "tetangga yang diajak" } as const;
+const DIFF_LABEL = { blocks: "sekat", wells: "sumur bor", neighbors: "tetangga yang diajak", firebreaks: "sekat bakar" } as const;
+
+/** Grafik ISPU kota per hari, batang berwarna menurut kategori (Permen LHK P.14/2020). */
+function IspuChart({ series }: { series: readonly number[] }) {
+  const W = 460;
+  const H = 110;
+  const pad = 14;
+  const bw = W / series.length;
+  // Skala mengikuti puncak musim ini (paling rendah 200) supaya musim yang bersih tetap terbaca.
+  const top = Math.min(ISPU_CAP, Math.max(200, Math.max(...series) * 1.15));
+  const yOf = (v: number) => H - pad - (Math.min(top, v) / top) * (H - pad - 4);
+  const ticks: [number, string][] = [
+    [0, "Agu"],
+    [31, "Sep"],
+    [61, "Okt"],
+  ];
+  return (
+    <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+      <p className="text-sm font-medium text-white">{T.result.chart}</p>
+      <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" role="img" aria-label={T.result.chart}>
+        {series.map((v, i) => (
+          <rect key={i} x={i * bw + 0.5} width={Math.max(1, bw - 1)} y={yOf(v)} height={H - pad - yOf(v)} fill={CATEGORY_COLOR[ispuCategory(v)]} />
+        ))}
+        <line x1="0" x2={W} y1={yOf(UNHEALTHY_ISPU)} y2={yOf(UNHEALTHY_ISPU)} stroke="#fff" strokeOpacity="0.7" strokeDasharray="4 4" />
+        {ticks.map(([d, label]) => (
+          <text key={label} x={d * bw + 2} y={H - 2} fontSize="10" fill="#ffffff" fillOpacity="0.6">
+            {label}
+          </text>
+        ))}
+      </svg>
+      <p className="mt-1 text-[11.5px] text-white/60">{T.result.chartNote}</p>
+    </div>
+  );
+}
 
 function diffList(c: Comparison): string {
   const parts = c.plan.map((d) => (d.moved ? `letak ${DIFF_LABEL[d.what]} dipindah` : `${DIFF_LABEL[d.what]} ${d.before} → ${d.after}`));
@@ -502,7 +646,8 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
       <div className="mx-auto grid w-full max-w-6xl items-start gap-8 lg:grid-cols-[1fr_minmax(300px,420px)] lg:gap-12">
       <div className="stage-kids flex flex-col">
         <p className="type-eyebrow text-white/75">{T.eyebrow}</p>
-        <h1 className="type-title mt-3 text-[#f1f1f1]">{T.result.title(T.result.yearName[r.kind])}</h1>
+        <h1 className="type-title mt-3 text-[#f1f1f1]">{T.result.title(T.result.yearName[r.conditions.year])}</h1>
+        <p className="mt-2 text-[12px] text-white/65">{T.conditions.summary(r.conditions)}</p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-3">
           <Stat value={haText(r.burnedHa)} unit={T.result.burned.unit} label={T.result.burned.label} />
@@ -532,9 +677,15 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
             <p className="mt-3 text-[13px] leading-snug text-white/80">
               {cmp.same ? T.result.compare.same : T.result.compare.diff(diffList(cmp))}
             </p>
-            {cmp.yearDiffers && <p className="mt-2 text-[13px] leading-snug text-[#ffcf9e]">{T.result.compare.yearDiffers}</p>}
+            {cmp.conditions.length > 0 && (
+              <p className="mt-2 text-[13px] leading-snug text-[#ffcf9e]">
+                {T.result.compare.conditionsDiffer(cmp.conditions.map((k) => T.conditions.names[k]).join(", "))}
+              </p>
+            )}
           </div>
         )}
+
+        <IspuChart series={r.ispu} />
 
         <p className="mt-6 text-[14px] text-white/85">{T.result.invite}</p>
         <div className="mt-4 flex flex-wrap gap-3">
@@ -548,8 +699,8 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
         <p className="mt-8 max-w-xl text-[11.5px] leading-snug text-white/50">{T.result.illustrative}</p>
       </div>
       <div className="stage-in" style={{ ["--stage-delay" as string]: "0.3s" }}>
-        <SeasonMap plan={r.plan} depth={run.depth} fire={run.fire} version={runs.length} editable={false} full labels={SITE_LABELS} />
-        <Legend />
+        <SeasonMap plan={r.plan} cond={r.conditions} depth={run.depth} fire={run.fire} version={runs.length} editable={false} full labels={SITE_LABELS} windLabel={windLabel(r.conditions)} />
+        <Legend fern={r.conditions.burnedBefore} />
       </div>
       </div>
     </main>

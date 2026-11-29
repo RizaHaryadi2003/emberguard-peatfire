@@ -325,3 +325,46 @@ Semua di `lib/model/seasonSim.ts`, diberi tanda di komentar kodenya:
   supaya tepi kanal tidak tetap kering sepanjang tahun.
 - Acak memakai hash petak-hari, sehingga dua percobaan hanya berbeda karena
   keputusan pembaca.
+
+## 10. Fitur tambahan: kondisi awal, sekat bakar, udara kota (29 November 2026)
+
+Diminta pengguna supaya pembaca bisa mencoba berbagai kondisi dan setiap aksi
+punya dampak berbeda. Dipilih pengguna: kedalaman kanal, lahan pernah
+terbakar, arah angin, sekat bakar, penampang muka air, dan ISPU kota.
+
+### Acuan baru
+
+| Kode | Acuan | Yang terbaca | Dipakai untuk |
+|---|---|---|---|
+| F | Christensen, E. G., Hu, Y., Purnomo, D. M. J., & Rein, G. (2021). Influence of wind and slope on multidimensional smouldering peat fires. *Proceedings of the Combustion Institute*, 38(3), 5033–5041. <https://doi.org/10.1016/j.proci.2020.06.128> | Abstrak | Angin searah: perambatan mendatar naik sampai 101 %; menyamping 21 %; berlawanan hampir tidak berubah. Percobaan laboratorium |
+| G | Lin, S., Liu, Y., & Huang, X. (2021). How to build a firebreak to stop smouldering peat fire: insights from a laboratory-scale study. *International Journal of Wildland Fire*, 30(6), 454–461. <https://doi.org/10.1071/WF20155> | Abstrak | Sekat bakar menghentikan bara hanya bila gambut cukup basah (> 115 % kadar air) atau tinggal < 5 cm; syarat basah bisa gagal bila muka air turun |
+| H | RRI Pontianak (5 Agustus 2026). BMKG prediksi kemarau panjang hingga akhir September 2026 (narasumber BMKG Supadio) | Lengkap | Angin dari tenggara berpotensi membawa asap ke Kubu Raya dan Kota Pontianak; puncak titik panas Agustus–September |
+| — | Acuan Modul Suksesi Gagal (Page dkk., 2008; Yeager dkk., 2003) | — | Lahan yang terbakar berulang berganti pakis yang mudah terbakar lagi |
+| — | Acuan Modul Kanal (`lib/model/drainage.ts`) | — | Kanal yang lebih dalam menurunkan muka air lebih jauh dari tepinya |
+| — | Acuan Modul Kabut Asap (`lib/model/haze.ts`, Permen LHK P.14/2020) | — | Kategori ISPU dan batas tidak sehat 100 |
+
+### Aturan model (semua di `lib/model/seasonSim.ts`)
+
+- **Kanal:** dangkal 0,5 m · sedang 1 m · dalam 2 m, memakai rumus Modul Kanal.
+- **Lahan pernah terbakar:** pojok timur laut berganti pakis; pakis 1,3× lebih
+  mudah dirambati api daripada semak (**ilustratif**, hanya arahnya bersumber).
+- **Angin:** pengali perambatan dari [F], ditarik lurus menurut sudut. Asap ke
+  kota: tenggara 100 %, tenang 40 %, barat laut 10 % (**ilustratif**, arahnya
+  dari [H]).
+- **Sekat bakar** (2 jalur, 1 jatah per jalur): nyala permukaan tertahan; bila
+  muka air di jalur sudah melewati 40 cm, bara bisa lewat di bawah dengan
+  peluang separuh perambatan biasa ([G]; besarnya **ilustratif**).
+- **ISPU kota harian** = 35 + 6 × petak berasap × bagian asap ke kota, batas
+  500. **Ilustratif**: disetel supaya ± 7 ha yang menyala memberi ISPU ± 275.
+  "Hari udara kota tidak sehat" = ISPU > 100.
+- **Laju rambat dasar** diturunkan ke 0,2 (sebelumnya 0,5) supaya kondisi yang
+  berbeda menghasilkan musim yang berbeda; pada 0,5 tahun El Niño membakar
+  hampir seluruh kawasan apa pun kondisinya.
+- **Penampang petak:** ketuk petak mana saja untuk melihat muka air, garis 40 cm,
+  dan bara.
+
+### Teks layar tambahan
+
+Ada di `config/simulasi.ts` (`conditions`, `actions.firebreak`, `profile`,
+`ispu`, `season.firebreakHeld/Crossed`, `result.explain.pakis/canal/wind/
+firebreakHeld/firebreakCrossed`, `result.chart`).

@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Droplet, Fence, Handshake } from "lucide-react";
+import { ArrowUpLeft, ArrowDownRight, Droplet, Fence, Handshake, Shovel } from "lucide-react";
 import { BURN_CM, HIGH_DANGER_CM } from "@/lib/model/fireSeason";
 import {
   BLOCK_SITES,
+  FIREBREAK_SITES,
+  firebreakMask,
+  type Conditions,
   FIRE_ASH,
   FIRE_BURNING,
   FIRE_HIDDEN,
@@ -19,10 +22,11 @@ import {
   type Plan,
 } from "@/lib/model/seasonSim";
 
-export type SiteKind = "block" | "well" | "neighbor";
+export type SiteKind = "block" | "well" | "neighbor" | "firebreak";
 
 type Props = {
   plan: Plan;
+  cond: Conditions;
   /** Kedalaman muka air tiap petak (cm). */
   depth: Float32Array;
   /** Keadaan api tiap petak, atau null sebelum musim berjalan. */
@@ -39,6 +43,11 @@ type Props = {
   alert?: { x: number; y: number } | null;
   /** Label tempat yang dipilih untuk pembaca layar. */
   labels: Record<SiteKind, string>;
+  /** Petak yang penampangnya sedang dilihat. */
+  picked?: { x: number; y: number } | null;
+  onPick?: (x: number, y: number) => void;
+  /** Teks penanda angin (kosong bila tenang). */
+  windLabel?: string | null;
 };
 
 /* ----------------------------------------------------------------------------
@@ -53,7 +62,11 @@ const LAND_FILL: Record<Land, string> = {
   jalan: "#b8aa8f",
   sungai: "#2c6683",
   kanal: "#2f6f8c",
+  pakis: "#a3a04f",
 };
+
+/** Lebar air kanal (bagian petak) menurut kedalamannya: kanal dalam digali lebih lebar. */
+const CANAL_BAND: Record<Conditions["canal"], number> = { dangkal: 0.24, sedang: 0.36, dalam: 0.5 };
 
 const TREE_GREENS = ["#2f6b34", "#3b7c3a", "#285c2e", "#4a8640", "#336f3c"];
 const ROOFS = ["#8c4a30", "#8f969c", "#6d7f8a", "#9a5a36"];
@@ -64,13 +77,14 @@ function hash(n: number): number {
   return s - Math.floor(s);
 }
 
-/** Lapisan dasar: lahan, kanal, pohon, rumah. Digambar sekali per ukuran. */
-function drawBase(ctx: CanvasRenderingContext2D, size: number) {
+/** Lapisan dasar: lahan, kanal, pohon, rumah, sekat bakar. Digambar ulang bila kondisi atau ukuran berubah. */
+function drawBase(ctx: CanvasRenderingContext2D, size: number, cond: Conditions, breaks: Uint8Array) {
   const c = size / GRID;
+  const landAt2 = (x: number, y: number) => landAt(x, y, cond.burnedBefore);
   ctx.clearRect(0, 0, size, size);
   for (let y = 0; y < GRID; y++)
     for (let x = 0; x < GRID; x++) {
-      const land = landAt(x, y);
+      const land = landAt2(x, y);
       ctx.fillStyle = LAND_FILL[land === "kanal" ? "semak" : land];
       ctx.fillRect(x * c - 0.5, y * c - 0.5, c + 1, c + 1);
     }
@@ -78,7 +92,7 @@ function drawBase(ctx: CanvasRenderingContext2D, size: number) {
   // Bintik tanah supaya permukaan tidak rata seperti ubin.
   for (let y = 0; y < GRID; y++)
     for (let x = 0; x < GRID; x++) {
-      const land = landAt(x, y);
+      const land = landAt2(x, y);
       if (land === "sungai" || land === "kanal") continue;
       for (let k = 0; k < 5; k++) {
         const h = hash(x * 31 + y * 17 + k * 7);
@@ -93,7 +107,7 @@ function drawBase(ctx: CanvasRenderingContext2D, size: number) {
   ctx.fillStyle = "#7d9a44";
   for (let y = 0; y < GRID; y++)
     for (let x = 0; x < GRID; x++) {
-      if (landAt(x, y) !== "kebun") continue;
+      if (landAt2(x, y) !== "kebun") continue;
       for (let r = 0; r < 3; r++)
         for (let k = 0; k < 3; k++) {
           ctx.beginPath();
@@ -107,11 +121,12 @@ function drawBase(ctx: CanvasRenderingContext2D, size: number) {
   ctx.fillRect(0, 0, c * 1.05, size);
   for (let y = 0; y < GRID; y++)
     for (let x = 0; x < GRID; x++) {
-      if (landAt(x, y) !== "kanal") continue;
+      if (landAt2(x, y) !== "kanal") continue;
+      const band = CANAL_BAND[cond.canal];
       ctx.fillStyle = "#8b7a55";
-      ctx.fillRect(x * c - 0.5, (y + 0.22) * c, c + 1, c * 0.56);
-      ctx.fillStyle = LAND_FILL.kanal;
-      ctx.fillRect(x * c - 0.5, (y + 0.32) * c, c + 1, c * 0.36);
+      ctx.fillRect(x * c - 0.5, (y + 0.5 - band / 2 - 0.1) * c, c + 1, c * (band + 0.2));
+      ctx.fillStyle = cond.canal === "dalam" ? "#255d78" : LAND_FILL.kanal;
+      ctx.fillRect(x * c - 0.5, (y + 0.5 - band / 2) * c, c + 1, c * band);
     }
   // Kilau air.
   ctx.strokeStyle = "rgba(255,255,255,0.18)";
@@ -127,7 +142,7 @@ function drawBase(ctx: CanvasRenderingContext2D, size: number) {
   // Jalan desa.
   for (let y = 0; y < GRID; y++)
     for (let x = 0; x < GRID; x++) {
-      if (landAt(x, y) !== "jalan") continue;
+      if (landAt2(x, y) !== "jalan") continue;
       ctx.fillStyle = "#a89a7f";
       ctx.fillRect(x * c - 0.5, (y + 0.3) * c, c + 1, c * 0.4);
     }
@@ -135,7 +150,7 @@ function drawBase(ctx: CanvasRenderingContext2D, size: number) {
   // Rumah.
   for (let y = 0; y < GRID; y++)
     for (let x = 0; x < GRID; x++) {
-      if (landAt(x, y) !== "kampung" || hash(x * 7 + y * 3) < 0.25) continue;
+      if (landAt2(x, y) !== "kampung" || hash(x * 7 + y * 3) < 0.25) continue;
       const w = c * 0.55;
       const px = (x + 0.22) * c;
       const py = (y + 0.22) * c;
@@ -150,7 +165,7 @@ function drawBase(ctx: CanvasRenderingContext2D, size: number) {
   // Pohon: tajuk bulat berlapis dengan bayangan kecil.
   for (let y = 0; y < GRID; y++)
     for (let x = 0; x < GRID; x++) {
-      if (landAt(x, y) !== "hutan") continue;
+      if (landAt2(x, y) !== "hutan") continue;
       for (let k = 0; k < 3; k++) {
         const h = hash(x * 13 + y * 29 + k * 5);
         const cx = (x + 0.15 + 0.7 * hash(h * 3)) * c;
@@ -165,6 +180,43 @@ function drawBase(ctx: CanvasRenderingContext2D, size: number) {
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.fill();
       }
+    }
+
+  // Pakis di bekas kebakaran: rumpun kecil kuning kehijauan, tanpa pohon.
+  for (let y = 0; y < GRID; y++)
+    for (let x = 0; x < GRID; x++) {
+      if (landAt2(x, y) !== "pakis") continue;
+      for (let k = 0; k < 4; k++) {
+        const h = hash(x * 19 + y * 23 + k * 3);
+        const cx = (x + 0.15 + 0.7 * hash(h * 5)) * c;
+        const cy = (y + 0.15 + 0.7 * hash(h * 9)) * c;
+        ctx.strokeStyle = k % 2 ? "#7f8a37" : "#b5a95a";
+        ctx.lineWidth = Math.max(1, c * 0.05);
+        for (let a = 0; a < 5; a++) {
+          const ang = -Math.PI / 2 + (a - 2) * 0.45;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(ang) * c * 0.22, cy + Math.sin(ang) * c * 0.22);
+          ctx.stroke();
+        }
+      }
+      // Tunggul pohon yang tidak tumbuh lagi.
+      if (hash(x * 3 + y * 7) > 0.6) {
+        ctx.fillStyle = "#3b2f25";
+        ctx.beginPath();
+        ctx.arc((x + 0.5) * c, (y + 0.6) * c, c * 0.08, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+  // Sekat bakar: jalur tanah yang sudah dibersihkan, bertepi garis putus-putus.
+  for (let y = 0; y < GRID; y++)
+    for (let x = 0; x < GRID; x++) {
+      if (!breaks[idx(x, y)]) continue;
+      ctx.fillStyle = "#9c8463";
+      ctx.fillRect(x * c - 0.5, y * c - 0.5, c + 1, c + 1);
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      ctx.fillRect((x + 0.1) * c, (y + 0.1) * c, c * 0.8, c * 0.8);
     }
 }
 
@@ -183,12 +235,13 @@ function dryColor(d: number): [number, number, number, number] {
  * digambar sekali; lapisan kering-basah dan api digambar ulang tiap hari
  * simulasi. Ringan untuk laptop menengah: 24 × 24 petak, tanpa WebGL.
  */
-export default function SeasonMap({ plan, depth, fire, version, editable, full, onToggle, onFocusSite, alert, labels }: Props) {
+export default function SeasonMap({ plan, cond, depth, fire, version, editable, full, onToggle, onFocusSite, alert, labels, picked, onPick, windLabel }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLCanvasElement>(null);
   const liveRef = useRef<HTMLCanvasElement>(null);
   const tintRef = useRef<HTMLCanvasElement | null>(null);
   const sizeRef = useRef(0);
+  const breakKey = plan.firebreaks.join(",");
 
   // Ukuran kanvas mengikuti kotaknya; lapisan dasar digambar ulang saat ukuran berubah.
   useEffect(() => {
@@ -206,15 +259,29 @@ export default function SeasonMap({ plan, depth, fire, version, editable, full, 
         cv.height = size * dpr;
         cv.getContext("2d")?.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
-      const ctx = base.getContext("2d");
-      if (ctx) drawBase(ctx, size);
       live.dispatchEvent(new Event("redraw"));
+      base.dispatchEvent(new Event("redraw"));
     };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(box);
     return () => ro.disconnect();
   }, []);
+
+  // Lapisan dasar mengikuti kondisi (pakis, lebar kanal) dan jalur sekat bakar.
+  useEffect(() => {
+    const base = baseRef.current;
+    if (!base) return;
+    const breaks = firebreakMask({ blocks: [], wells: [], neighbors: [], firebreaks: breakKey ? breakKey.split(",").map(Number) : [] });
+    const draw = () => {
+      const ctx = base.getContext("2d");
+      if (ctx && sizeRef.current) drawBase(ctx, sizeRef.current, { ...cond }, breaks);
+    };
+    draw();
+    base.addEventListener("redraw", draw);
+    return () => base.removeEventListener("redraw", draw);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cond.burnedBefore, cond.canal, breakKey]);
 
   // Lapisan hidup: kering-basah, bekas terbakar, nyala, asap.
   useEffect(() => {
@@ -228,12 +295,13 @@ export default function SeasonMap({ plan, depth, fire, version, editable, full, 
     const tctx = tintCanvas.getContext("2d");
     if (!tctx) return;
     const img = tctx.createImageData(GRID, GRID);
+    const breaksLive = firebreakMask(plan);
     for (let y = 0; y < GRID; y++)
       for (let x = 0; x < GRID; x++) {
         const i = idx(x, y);
         const o = i * 4;
         const f = fire?.[i] ?? 0;
-        if (!burnable(landAt(x, y)) || f === FIRE_ASH || f === FIRE_OUT) {
+        if (!burnable(landAt(x, y, cond.burnedBefore)) || breaksLive[i] || f === FIRE_ASH || f === FIRE_OUT) {
           img.data[o + 3] = 0;
           continue;
         }
@@ -321,7 +389,8 @@ export default function SeasonMap({ plan, depth, fire, version, editable, full, 
       cancelAnimationFrame(raf);
       live.removeEventListener("redraw", redraw);
     };
-  }, [version, depth, fire]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version, depth, fire, cond.burnedBefore, breakKey]);
 
   const pos = (x: number, y: number) => ({ left: `${((x + 0.5) / GRID) * 100}%`, top: `${((y + 0.5) / GRID) * 100}%` });
 
@@ -329,17 +398,45 @@ export default function SeasonMap({ plan, depth, fire, version, editable, full, 
     ...BLOCK_SITES.map((s) => ({ kind: "block" as const, id: s.id, x: s.x, y: s.y, on: plan.blocks.includes(s.id) })),
     ...WELL_SITES.map((s) => ({ kind: "well" as const, id: s.id, x: s.x, y: s.y, on: plan.wells.includes(s.id) })),
     ...NEIGHBOR_SITES.map((s) => ({ kind: "neighbor" as const, id: s.id, x: s.x, y: s.y, on: plan.neighbors.includes(s.id) })),
+    ...FIREBREAK_SITES.map((s) => ({ kind: "firebreak" as const, id: s.id, x: s.x, y: s.y, on: plan.firebreaks.includes(s.id) })),
   ];
+
+  const pick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    if (!onPick) return;
+    const el = e.currentTarget;
+    const x = Math.floor((e.nativeEvent.offsetX / el.clientWidth) * GRID);
+    const y = Math.floor((e.nativeEvent.offsetY / el.clientHeight) * GRID);
+    if (x >= 0 && y >= 0 && x < GRID && y < GRID) onPick(x, y);
+  };
 
   return (
     <div ref={boxRef} className="relative aspect-square w-full">
       <canvas ref={baseRef} className="absolute inset-0 h-full w-full rounded-[6px]" aria-hidden />
-      <canvas ref={liveRef} className="absolute inset-0 h-full w-full rounded-[6px]" aria-hidden />
+      <canvas
+        ref={liveRef}
+        onClick={pick}
+        className={`absolute inset-0 h-full w-full rounded-[6px] ${onPick ? "cursor-crosshair" : ""}`}
+        aria-hidden
+      />
+
+      {picked && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute rounded-[3px] border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.4)]"
+          style={{ left: `${(picked.x / GRID) * 100}%`, top: `${(picked.y / GRID) * 100}%`, width: `${100 / GRID}%`, height: `${100 / GRID}%` }}
+        />
+      )}
+
+      {windLabel && (
+        <span className="pointer-events-none absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/45 px-2 py-1 text-[10px] text-white/85">
+          {cond.wind === "tenggara" ? <ArrowUpLeft size={11} /> : <ArrowDownRight size={11} />} {windLabel}
+        </span>
+      )}
 
       {sites.map((s) => {
         // Selama musim berjalan hanya tempat yang dipilih yang tampil.
         if (!editable && !s.on) return null;
-        const Icon = s.kind === "block" ? Fence : s.kind === "well" ? Droplet : Handshake;
+        const Icon = s.kind === "block" ? Fence : s.kind === "well" ? Droplet : s.kind === "neighbor" ? Handshake : Shovel;
         const locked = editable && full && !s.on;
         return (
           <button

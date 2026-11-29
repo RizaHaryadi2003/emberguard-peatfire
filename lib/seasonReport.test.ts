@@ -22,9 +22,9 @@ describe("kalimat penjelas hasil", () => {
     expect(explain(r)).toContain("well");
   });
 
-  it("paling banyak dua kalimat", () => {
+  it("paling banyak tiga kalimat", () => {
     for (const a of ["lapor", "padamkan", "siram"] as const) {
-      expect(explain(runSeason(C("elnino"), EMPTY_PLAN, always(a))).length).toBeLessThanOrEqual(2);
+      expect(explain(runSeason(C("elnino"), EMPTY_PLAN, always(a))).length).toBeLessThanOrEqual(3);
     }
   });
 });

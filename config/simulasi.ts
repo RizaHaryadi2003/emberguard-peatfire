@@ -9,7 +9,8 @@
  */
 
 import type { YearKind } from "@/lib/model/fireSeason";
-import type { Action } from "@/lib/model/seasonSim";
+import type { IspuCategory } from "@/lib/model/haze";
+import type { Action, CanalDepth, Conditions, Wind } from "@/lib/model/seasonSim";
 
 /** Nama dua tetangga yang berencana membakar (urutan = id di NEIGHBOR_SITES). */
 export const NEIGHBOR_NAMES = ["Pak Udin", "Bu Siti"] as const;
@@ -38,7 +39,49 @@ export const SIM_TEXT = {
     laptopHint: "Peta lebih lega di laptop. Di ponsel semuanya tetap bisa dicoba.",
   },
 
+  conditions: {
+    title: "Atur kondisi awal",
+    lead: "Pilih keadaan lahan dan cuaca yang akan kamu hadapi. Coba ubah satu kondisi di percobaan berikutnya untuk melihat pengaruhnya.",
+    next: "Lanjut",
+    canal: {
+      label: "Kanal",
+      hint: "Makin dalam kanalnya, makin jauh air tersedot keluar dari gambut.",
+      options: {
+        dangkal: { label: "Dangkal", body: "± 0,5 m" },
+        sedang: { label: "Sedang", body: "± 1 m" },
+        dalam: { label: "Dalam", body: "± 2 m" },
+      } satisfies Record<CanalDepth, { label: string; body: string }>,
+    },
+    burned: {
+      label: "Riwayat lahan",
+      hint: "Di bekas kebakaran, pohon tidak kembali. Yang tumbuh pakis, dan pakis cepat kering.",
+      options: {
+        no: { label: "Belum pernah terbakar", body: "Hutan dan semak masih utuh." },
+        yes: { label: "Pernah terbakar", body: "Pojok timur laut terbakar tahun lalu." },
+      },
+    },
+    wind: {
+      label: "Angin kemarau",
+      hint: "Angin mempercepat api ke arah tiupnya dan membawa asapnya.",
+      options: {
+        tenang: { label: "Tenang", body: "Asap mengendap di sekitar." },
+        tenggara: { label: "Dari tenggara", body: "Bertiup ke arah kota, seperti biasanya di musim kemarau." },
+        baratLaut: { label: "Dari barat laut", body: "Bertiup menjauhi kota." },
+      } satisfies Record<Wind, { label: string; body: string }>,
+    },
+    /** Ringkasan satu baris di layar Bersiap, Musim, dan Hasil. */
+    summary: (c: Conditions) =>
+      [
+        c.year === "elnino" ? "Tahun El Niño" : "Tahun biasa",
+        `kanal ${c.canal}`,
+        c.burnedBefore ? "pernah terbakar" : "belum pernah terbakar",
+        c.wind === "tenang" ? "angin tenang" : c.wind === "tenggara" ? "angin dari tenggara" : "angin dari barat laut",
+      ].join(" · "),
+    names: { year: "tahun", canal: "kanal", burnedBefore: "riwayat lahan", wind: "angin" } satisfies Record<keyof Conditions, string>,
+  },
+
   year: {
+    label: "Tahun",
     title: "Tahun seperti apa yang akan kamu hadapi?",
     options: {
       normal: { label: "Tahun biasa", body: "Hujan masih turun sesekali di puncak kemarau." },
@@ -75,6 +118,11 @@ export const SIM_TEXT = {
       body: "Mengambil air dari dalam tanah untuk membasahi lahan, dan bisa dipakai memadamkan api.",
       placed: "Lahan di sekitar sumur lebih basah, dan sekarang ada air di dekatnya.",
     },
+    firebreak: {
+      title: "Sekat bakar",
+      body: "Membersihkan satu jalur dari semak supaya nyala api di permukaan berhenti di sana.",
+      placed: "Jalur sudah bersih. Nyala api akan tertahan di sini, selama gambut di bawahnya tidak terlalu kering.",
+    },
     neighbor: {
       title: "Ajak tetangga tidak membakar",
       body: "Bantu tetangga membuka lahan dengan menebas dan membiarkan sisa tanaman membusuk.",
@@ -88,6 +136,35 @@ export const SIM_TEXT = {
     burn: "Mudah terbakar",
     fire: "Api",
     burnt: "Bekas terbakar",
+    fern: "Pakis",
+  },
+
+  wind: {
+    tenggara: "Angin dari tenggara",
+    baratLaut: "Angin dari barat laut",
+  },
+
+  profile: {
+    title: "Penampang petak ini",
+    hint: "Ketuk petak mana saja di peta untuk melihat penampang tanahnya.",
+    water: (cm: number) => `Muka air ${cm} cm di bawah permukaan`,
+    line: "batas aman 40 cm",
+    wet: "Gambut di atas air masih lembap.",
+    dry: "Gambut di atas air sudah kering. Satu percikan cukup.",
+    ember: "Bara masih hidup di bawah permukaan.",
+    burnt: "Lapisan atas sudah habis terbakar.",
+    notPeat: "Petak ini bukan lahan gambut yang bisa terbakar.",
+  },
+
+  ispu: {
+    today: (v: number, cat: string) => `Udara kota: ISPU ${v}, ${cat}`,
+    category: {
+      baik: "baik",
+      sedang: "sedang",
+      tidakSehat: "tidak sehat",
+      sangatTidakSehat: "sangat tidak sehat",
+      berbahaya: "berbahaya",
+    } satisfies Record<IspuCategory, string>,
   },
 
   season: {
@@ -101,6 +178,8 @@ export const SIM_TEXT = {
     sparkDied: "Percikan padam sendiri. Gambut di sini masih cukup basah.",
     rekindleSilent: (date: string) => `${date}: Asap keluar lagi dari tanah di tempat lain.`,
     baraOut: "Bara di bawah tanah akhirnya padam: muka air sudah naik lagi.",
+    firebreakHeld: (date: string) => `${date}: Nyala api berhenti di sekat bakar.`,
+    firebreakCrossed: (date: string) => `${date}: Asap keluar dari tanah di seberang sekat bakar. Bara lewat di bawah jalur, karena gambutnya sudah kering.`,
     faster: "Percepat",
     slower: "Kecepatan biasa",
   },
@@ -134,9 +213,11 @@ export const SIM_TEXT = {
     title: (year: string) => `Akhir musim · ${year}`,
     yearName: { normal: "tahun biasa", elnino: "tahun El Niño" } satisfies Record<YearKind, string>,
     burned: { unit: "ha", label: "lahan terbakar" },
-    smoke: { unit: "hari", label: "asap sampai ke kota" },
+    smoke: { unit: "hari", label: "udara kota tidak sehat" },
+    chart: "Udara Kota Pontianak, Agustus – Oktober",
+    chartNote: "Garis putus-putus: batas tidak sehat (ISPU 100).",
     carbon: { unit: "ton", label: "karbon lepas ke udara" },
-    illustrative: "Angka dari model sederhana, untuk membandingkan keputusan, bukan meramal kebakaran sungguhan.",
+    illustrative: "Angka dari model sederhana, untuk membandingkan keputusan dan kondisi, bukan meramal kebakaran sungguhan.",
     explain: {
       calm: "Tidak ada api yang menemukan gambut cukup kering untuk dimakan musim ini.",
       water: "Api datang, tetapi tidak menemukan gambut yang cukup kering untuk dimakan. Airnya sudah kamu jaga sejak sebelum kemarau.",
@@ -145,11 +226,16 @@ export const SIM_TEXT = {
       well: "Api yang ditemukan selagi kecil, dekat sumber air, masih bisa dipadamkan sampai ke dalam.",
       report: "Bantuan datang, tetapi api di gambut kering merambat lebih cepat daripada bantuan tiba.",
       stub: "Puntung di tepi jalan tidak bisa kamu cegah. Yang menentukan adalah ada atau tidaknya air di dekat tempat ia jatuh.",
+      pakis: "Bekas kebakaran tahun lalu terbakar lagi paling cepat: pakis yang tumbuh di sana cepat kering. Sekali terbakar, lahan makin mudah terbakar.",
+      canal: "Kanal yang dalam menyedot air sampai jauh dari tepinya, jadi lahan yang rawan jauh lebih luas.",
+      wind: "Angin dari tenggara mendorong api dan membawa asapnya langsung ke kota.",
+      firebreakHeld: "Sekat bakar menahan nyala api di permukaan.",
+      firebreakCrossed: "Sekat bakar menahan nyala di permukaan, tetapi bara di gambut yang kering lewat di bawahnya. Jalur bersih saja tidak cukup bila gambutnya kering.",
     },
     compare: {
       title: "Dibanding percobaanmu sebelumnya",
       diff: (list: string) => `Yang berbeda: ${list}.`,
-      yearDiffers: "Kedua percobaan memakai tahun yang berbeda, jadi perbedaannya bukan hanya karena keputusanmu.",
+      conditionsDiffer: (list: string) => `Kondisi awal juga berbeda (${list}), jadi perbedaannya bukan hanya karena keputusanmu.`,
       same: "Keputusanmu sama, jadi hasilnya pun sama. Coba ubah satu hal.",
       previous: "Sebelumnya",
       now: "Sekarang",
