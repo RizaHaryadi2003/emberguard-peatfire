@@ -6,34 +6,30 @@ merendernya ke docs/md/simulasi/pratinjau/.
     /Applications/Blender.app/Contents/MacOS/Blender -b public/models/simulasi/diorama.blend \
         --python scripts/blender/simulasi_preview.py
 
-Bila diberi folder glTF Quaternius Stylized Nature MegaKit (CC0), pohon,
-semak, pakis, rumput, dan batu diganti aset buatan seniman itu. Bila juga
-diberi folder GLB Kenney Nature Kit (CC0), kelapa memakai model Kenney.
-Warna semua aset pihak ketiga diselaraskan ke palet acuan (hijau zaitun,
-cokelat hangat), dan hasilnya ditulis ke diorama-selaras.png:
-
-    Blender -b public/models/simulasi/diorama.blend --python scripts/blender/simulasi_preview.py \
-        -- <folder glTF Quaternius> [<folder GLB Kenney>]
+Pohon, semak, pakis, rumput, batu (Quaternius) dan kelapa (Kenney) diambil
+dari assets/models lewat pihak_ketiga.py, warnanya sudah diselaraskan ke
+palet acuan; hasilnya diorama-selaras.png. Dengan `-- --sendiri` hanya aset
+buatan skrip yang dipakai (diorama-contoh.png), sebagai pembanding.
 
 Hanya untuk dinilai pengguna; tidak dipakai di web.
 """
 
-import colorsys
 import math
 import os
 import random
 import sys
 
 import bpy
-import mathutils
 from mathutils.noise import noise
+
+sys.path.insert(0, os.path.dirname(__file__))
+import pihak_ketiga  # noqa: E402
 
 random.seed(7)
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-QDIR = ARGS[0] if ARGS else None
-KDIR = ARGS[1] if len(ARGS) > 1 else None
+OWN_ONLY = "--sendiri" in ARGS
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-OUT = os.path.join(ROOT, "docs", "md", "simulasi", "pratinjau", "diorama-selaras.png" if QDIR else "diorama-contoh.png")
+OUT = os.path.join(ROOT, "docs", "md", "simulasi", "pratinjau", "diorama-contoh.png" if OWN_ONLY else "diorama-selaras.png")
 
 scene = bpy.context.scene
 assets = {o.name: o for o in scene.objects if o.type == "MESH"}
@@ -219,103 +215,8 @@ water()
 
 
 # ---------------------------------------------------------------------------
-# Aset pihak ketiga dan penyelarasan warna.
+# Pemasangan aset di atas daratan.
 # ---------------------------------------------------------------------------
-def load_model(path, height, key):
-    """
-    Impor satu model glTF/GLB, gabungkan jadi satu objek, alas di z = 0,
-    tinggi disamakan dengan `height` satuan pemandangan. Disimpan di daftar
-    aset (tersembunyi) supaya bisa digandakan seperti aset buatan sendiri.
-    """
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=path)
-    new = [o for o in bpy.data.objects if o not in before]
-    meshes = [o for o in new if o.type == "MESH"]
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in meshes:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
-    if len(meshes) > 1:
-        bpy.ops.object.join()
-    obj = bpy.context.view_layer.objects.active
-    # Sisa impor (empty induk) dibuang; objek yang sudah lebur lewat join
-    # sudah terhapus dan akan memicu ReferenceError bila disentuh.
-    for o in new:
-        try:
-            if o is not obj and o.name in bpy.data.objects:
-                bpy.data.objects.remove(o, do_unlink=True)
-        except ReferenceError:
-            pass
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    pts = [mathutils.Vector(c) for c in obj.bound_box]
-    zmin = min(p.z for p in pts)
-    h = max(max(p.z for p in pts) - zmin, 1e-3)
-    cx = (min(p.x for p in pts) + max(p.x for p in pts)) / 2
-    cy = (min(p.y for p in pts) + max(p.y for p in pts)) / 2
-    for v in obj.data.vertices:
-        v.co = mathutils.Vector(((v.co.x - cx) * height / h, (v.co.y - cy) * height / h, (v.co.z - zmin) * height / h))
-    obj.location = (0, 0, 0)
-    obj.name = key
-    obj.hide_render = True
-    assets[key] = obj
-    return key
-
-
-def load_q(name, height):
-    key = load_model(os.path.join(QDIR, name + ".gltf"), height, "Q_" + name)
-    if not name.startswith(("Rock", "Pebble")):
-        tone(assets[key])
-    return key
-
-
-def tone(obj, sat=0.7, val=0.88, hue_shift=-0.025):
-    """
-    Selaraskan warna aset ke palet acuan: hijau digeser sedikit ke kuning
-    (zaitun), kejenuhan dan kecerahan diturunkan. Warna dari tekstur diubah
-    lewat simpul Hue/Saturation, warna polos diubah langsung.
-    """
-    for slot in obj.material_slots:
-        m = slot.material
-        if not m or m.get("ditata") or not m.use_nodes:
-            continue
-        m["ditata"] = 1
-        b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
-        if b is None:
-            continue
-        inp = b.inputs["Base Color"]
-        if inp.is_linked:
-            hs = m.node_tree.nodes.new("ShaderNodeHueSaturation")
-            m.node_tree.links.new(inp.links[0].from_socket, hs.inputs["Color"])
-            m.node_tree.links.new(hs.outputs["Color"], inp)
-            hs.inputs["Hue"].default_value = 0.5 + hue_shift
-            hs.inputs["Saturation"].default_value = sat
-            hs.inputs["Value"].default_value = val
-        else:
-            r, g, bl, a = inp.default_value
-            hh, ss, vv = colorsys.rgb_to_hsv(r, g, bl)
-            inp.default_value = (*colorsys.hsv_to_rgb((hh + hue_shift) % 1, ss * sat, vv * val), a)
-
-
-def load_palm(name, height):
-    """Kelapa Kenney: batang diwarnai cokelat hangat, pelepah hijau zaitun."""
-    key = load_model(os.path.join(KDIR, name + ".glb"), height, "K_" + name)
-    for slot in assets[key].material_slots:
-        m = slot.material
-        if not m or not m.use_nodes:
-            continue
-        b = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
-        if b is None:
-            continue
-        low = m.name.lower()
-        if "leaf" in low:
-            b.inputs["Base Color"].default_value = (*lin((104, 126, 60)), 1)
-        elif "wood" in low or "bark" in low:
-            b.inputs["Base Color"].default_value = (*lin((128, 94, 62)), 1)
-        b.inputs["Roughness"].default_value = 0.85
-    return key
-
-
 def place(name, x, y, rot=None, scale=1.0, on_water=False):
     src = assets[name]
     o = src.copy()
@@ -339,27 +240,25 @@ def spot(x0, x1, y0, y1, land=True, margin=0.04):
     return x, y
 
 
-if QDIR:
-    # Hanya yang hijau tropis: varian merah musim gugur dan bunga ungu raksasa tidak dipakai.
-    TREES = [load_q(n, h) for n, h in (("CommonTree_1", 1.1), ("CommonTree_4", 1.15), ("CommonTree_5", 0.95), ("CommonTree_2", 1.0))]
-    DEAD = [load_q("DeadTree_2", 0.9), load_q("DeadTree_4", 0.8)]
-    LOW = [load_q("Bush_Common_Flowers", 0.26), load_q("Fern_1", 0.2), load_q("Plant_1_Big", 0.24), load_q("Grass_Common_Short", 0.1)]
-    REEDS = [load_q("Grass_Wispy_Tall", 0.26), load_q("Grass_Common_Tall", 0.22)]
-    ROCKS = [load_q("Rock_Medium_1", 0.22), load_q("Rock_Medium_2", 0.18), load_q("Pebble_Round_2", 0.06)]
+# Aset Quaternius + kelapa Kenney (CC0) dari assets/models, warnanya sudah
+# diselaraskan ke palet acuan; tanpa --sendiri. Dengan --sendiri dipakai
+# aset buatan skrip saja (pembanding).
+if OWN_ONLY:
+    TREES, DEAD, LOW, REEDS, ROCKS, PALMS = ["Pohon_A", "Pohon_B"], [], ["Semak", "Pakis"], ["Rumput_Rawa"], [], ["Kelapa"]
 else:
-    TREES, DEAD, LOW, REEDS, ROCKS = ["Pohon_A", "Pohon_B"], [], ["Semak", "Pakis"], ["Rumput_Rawa"], []
-PALMS = [load_palm("tree_palmDetailedTall", 1.05), load_palm("tree_palmBend", 0.85)] if KDIR else ["Kelapa"]
+    g = pihak_ketiga.load_all(assets)
+    TREES, DEAD, LOW, REEDS, ROCKS, PALMS = g["TREES"], g["DEAD"], g["LOW"], g["REEDS"], g["ROCKS"], g["PALMS"]
 
 # Hutan rawa di daratan kiri, kampung panggung di tepi kanan.
 fx, fy, fr = FOREST
-for _ in range(34 if QDIR else 26):
+for _ in range(34 if not OWN_ONLY else 26):
     x, y = spot(fx - fr, fx + fr, fy - fr * 0.8, fy + fr * 0.8, margin=0.08)
     if math.hypot(x - fx, (y - fy) / 0.8) < fr:
         place(random.choice(TREES), x, y, scale=random.uniform(0.8, 1.2))
 for _ in range(10):
     x, y = spot(0.8, 5.0, -2.8, 1.8, margin=0.03)
     place(random.choice(PALMS), x, y, scale=random.uniform(0.85, 1.15))
-for _ in range(30 if QDIR else 14):
+for _ in range(30 if not OWN_ONLY else 14):
     x, y = spot(-5.0, 5.4, -2.8, 3.4)
     place(random.choice(LOW), x, y, scale=random.uniform(0.8, 1.3))
 for name in DEAD:
@@ -377,7 +276,7 @@ for x, y in ((canal_x(2.7), 2.7), (canal_x(0.9) - 0.1, 0.9), (canal_x(-1.8), -1.
 for _ in range(9):
     x, y = spot(-1.2, 1.6, -3.4, -2.3, land=False)
     place("Teratai", x, y, scale=random.uniform(0.7, 1.6), on_water=True)
-for _ in range(16 if QDIR else 6):
+for _ in range(16 if not OWN_ONLY else 6):
     y = random.uniform(-2.0, 2.8)
     side = random.choice((-1, 1))
     place(random.choice(REEDS), canal_x(y) + side * random.uniform(0.32, 0.45), y, scale=1.2)
