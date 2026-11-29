@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, FastForward, RotateCcw, X } from "lucide-react";
 import SectionBackdrop from "@/components/layout/SectionBackdrop";
 import type { SiteKind } from "@/components/simulasi/SeasonMap";
-import SimulasiMap from "@/components/simulasi/SimulasiMap";
+import MapSlot, { MapHost } from "@/components/simulasi/SimulasiMap";
 import CrossSection from "@/components/simulasi/CrossSection";
 import { NEIGHBOR_NAMES, SIM_TEXT, dateText, haText } from "@/config/simulasi";
 import { dateOfDay } from "@/lib/model/fireSeason";
@@ -117,11 +117,22 @@ export default function SimulasiRunner() {
     setPhase("result");
   }, []);
 
-  if (phase === "intro") return <Intro onStart={() => setPhase("conditions")} />;
-  if (phase === "conditions") return <ConditionsPick initial={cond} onDone={begin} />;
-  if (phase === "prepare") return <Prepare cond={cond} plan={plan} setPlan={setPlan} onStart={() => setPhase("season")} />;
-  if (phase === "season") return <Season cond={cond} plan={plan} onDone={finish} />;
-  return <Result runs={runs} onRetry={() => setPhase("conditions")} />;
+  // MapHost memasang satu diorama 3D untuk semua tahap (lihat SimulasiMap).
+  return (
+    <MapHost>
+      {phase === "intro" ? (
+        <Intro onStart={() => setPhase("conditions")} />
+      ) : phase === "conditions" ? (
+        <ConditionsPick initial={cond} onDone={begin} />
+      ) : phase === "prepare" ? (
+        <Prepare cond={cond} plan={plan} setPlan={setPlan} onStart={() => setPhase("season")} />
+      ) : phase === "season" ? (
+        <Season cond={cond} plan={plan} onDone={finish} />
+      ) : (
+        <Result runs={runs} onRetry={() => setPhase("conditions")} />
+      )}
+    </MapHost>
+  );
 }
 
 /* ============================================================================
@@ -143,12 +154,15 @@ function Frame({ panel, map, below }: { panel: React.ReactNode; map: React.React
   );
 }
 
-/** Papan datar sebesar mungkin; penampang petak menempel di pojok kiri bawah (laptop). */
-function Board({ children, overlay }: { children: React.ReactNode; overlay?: React.ReactNode }) {
+/**
+ * Peta sebesar mungkin. Di laptop penampang petak menempel di pojok kiri
+ * bawah peta; itu diurus MapSlot (prop `overlay`) karena diorama melayang di
+ * atas tata letak tahap.
+ */
+function Board({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative w-full" style={{ maxWidth: "min(100%, calc(100dvh - 110px))" }}>
       {children}
-      {overlay && <div className="absolute bottom-3 left-3 z-10 hidden lg:block">{overlay}</div>}
     </div>
   );
 }
@@ -414,8 +428,9 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
     <Frame
       panel={panel}
       map={
-        <Board overlay={profile.overlay}>
-          <SimulasiMap
+        <Board>
+          <MapSlot
+            overlay={profile.overlay}
             plan={plan}
             cond={cond}
             depth={depth}
@@ -605,8 +620,9 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
     <Frame
       panel={panel}
       map={
-        <Board overlay={profile.overlay}>
-          <SimulasiMap
+        <Board>
+          <MapSlot
+            overlay={profile.overlay}
             plan={plan}
             cond={cond}
             depth={sim.depth}
@@ -758,7 +774,7 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
         <p className="mt-8 max-w-xl text-[11.5px] leading-snug text-white/50">{T.result.illustrative}</p>
       </div>
       <div className="stage-in" style={{ ["--stage-delay" as string]: "0.3s" }}>
-        <SimulasiMap
+        <MapSlot
           plan={r.plan}
           cond={r.conditions}
           depth={run.depth}

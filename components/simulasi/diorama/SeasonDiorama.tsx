@@ -470,14 +470,14 @@ function PlanModels({ plan, canal }: { plan: Plan; canal: CanalDepth }) {
               object={block.clone()}
               position={[wx, CANAL_WATER_Y[canal] - 0.12, CANAL_Z]}
               rotation-y={Math.PI / 2}
-              scale={1.7}
+              scale={2.4}
             />
           );
         })}
       {well &&
         WELL_SITES.filter((s) => plan.wells.includes(s.id)).map((s) => {
           const [wx, wz] = cellCenter(s.x, s.y);
-          return <primitive key={`w${s.id}`} object={well.clone()} position={[wx + 0.25, groundHeight(wx + 0.25, wz, canal) - 0.02, wz]} scale={1.6} />;
+          return <primitive key={`w${s.id}`} object={well.clone()} position={[wx, groundHeight(wx, wz, canal) - 0.02, wz]} scale={2.4} />;
         })}
     </group>
   );
@@ -495,7 +495,20 @@ const WIND_TO: Record<Wind, [number, number]> = {
 
 const MAX_FLAMES = 3 * GRID * GRID;
 const MAX_EMBERS = 3 * GRID * GRID;
-const MAX_PUFFS = 220;
+/** Sumber kepulan: dari nyala (tebal) dan dari bara bawah tanah (tipis). */
+const MAX_PUFFS = 160;
+const MAX_WISPS = 80;
+/** Tiap kepulan = gumpalan beberapa bola yang saling bertumpuk. */
+const BLOBS: readonly [number, number, number, number][] = [
+  [0, 0, 0, 1],
+  [0.22, 0.08, 0.05, 0.75],
+  [-0.18, 0.12, -0.08, 0.7],
+];
+const SMOKE_YOUNG = new THREE.Color("#5f5954");
+const SMOKE_OLD = new THREE.Color("#d9d4cc");
+const WISP_YOUNG = new THREE.Color("#a9a39b");
+const WISP_OLD = new THREE.Color("#e4e0d8");
+const tmpC = new THREE.Color();
 
 function FireFx({ fire, version, canal, wind, reduced }: { fire: Uint8Array | null; version: number; canal: CanalDepth; wind: Wind; reduced: boolean }) {
   const outer = useRef<THREE.InstancedMesh>(null);
@@ -508,7 +521,8 @@ function FireFx({ fire, version, canal, wind, reduced }: { fire: Uint8Array | nu
     const flames: [number, number, number, number][] = [];
     const glow: [number, number, number, number][] = [];
     const puffs: [number, number, number, number][] = [];
-    if (!fire) return { flames, glow, puffs };
+    const wisps: [number, number, number, number][] = [];
+    if (!fire) return { flames, glow, puffs, wisps };
     let burningCount = 0;
     for (let i = 0; i < fire.length; i++) if (fire[i] === FIRE_BURNING) burningCount++;
     const every = Math.max(1, Math.ceil((burningCount * 2) / MAX_PUFFS));
@@ -535,16 +549,18 @@ function FireFx({ fire, version, canal, wind, reduced }: { fire: Uint8Array | nu
           const wz = cz + (r(k + 5) - 0.5) * 0.7;
           glow.push([wx, groundHeight(wx, wz, canal) + 0.02, wz, r(k + 9)]);
         }
+        // Bara di bawah tanah berasap tanpa nyala: ciri kebakaran gambut.
+        if (wisps.length < MAX_WISPS) wisps.push([cx, groundHeight(cx, cz, canal) + 0.05, cz, r(17)]);
       }
     }
-    return { flames, glow, puffs: puffs.slice(0, MAX_PUFFS) };
+    return { flames, glow, puffs: puffs.slice(0, MAX_PUFFS), wisps };
     // `version` menandai isi `fire` berubah walau lariknya sama.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fire, version, canal]);
 
   useFrame(({ clock }) => {
     const t = reduced ? 0 : clock.elapsedTime;
-    const { flames, glow, puffs } = spots;
+    const { flames, glow, puffs, wisps } = spots;
     if (outer.current && inner.current) {
       flames.forEach(([x, y, z, s], k) => {
         const f = 0.8 + 0.25 * Math.sin(t * 9 + s * 40) + 0.1 * Math.sin(t * 23 + s * 7);
@@ -564,24 +580,46 @@ function FireFx({ fire, version, canal, wind, reduced }: { fire: Uint8Array | nu
       embers.current.instanceMatrix.needsUpdate = true;
     }
     if (smoke.current) {
+      const mesh = smoke.current;
       const [wx, wz] = WIND_TO[wind];
-      puffs.forEach(([x, y, z, s], k) => {
-        // Kepulan naik lalu terbawa angin, membesar, dan mengecil di ujung umurnya.
-        const life = (t * 0.22 + s) % 1;
-        const size = (0.25 + life * 0.75) * (life > 0.85 ? (1 - life) / 0.15 : 1);
-        smoke.current!.setMatrixAt(
-          k,
-          tmpM.compose(tmpP.set(x + wx * life * 2.2, y + life * 2.6, z + wz * life * 2.2), tmpQ.identity(), tmpS.setScalar(size)),
-        );
-      });
-      smoke.current.count = puffs.length;
-      smoke.current.instanceMatrix.needsUpdate = true;
+      let n = 0;
+      // Kepulan naik lalu terbawa angin, membesar, memudar dari abu tua ke abu
+      // terang, dan mengecil di ujung umurnya. Asap bara lebih tipis, lambat,
+      // dan rendah daripada asap nyala.
+      const emit = (list: [number, number, number, number][], wisp: boolean) => {
+        for (const [x, y, z, s] of list) {
+          const life = (t * (wisp ? 0.12 : 0.2) + s) % 1;
+          const grow = wisp ? 0.12 + life * 0.35 : 0.22 + life * 0.7;
+          const fade = life > 0.8 ? (1 - life) / 0.2 : 1;
+          const rise = wisp ? 1.2 : 2.6;
+          const drift = wisp ? 1.4 : 2.2;
+          tmpC.copy(wisp ? WISP_YOUNG : SMOKE_YOUNG).lerp(wisp ? WISP_OLD : SMOKE_OLD, Math.min(1, life * 1.4));
+          for (const [ox, oy, oz, os] of BLOBS) {
+            const k = grow * (1 + life);
+            mesh.setMatrixAt(
+              n,
+              tmpM.compose(
+                tmpP.set(x + wx * life * drift + ox * k, y + life * rise + oy * k, z + wz * life * drift + oz * k),
+                tmpQ.identity(),
+                tmpS.setScalar(grow * os * fade),
+              ),
+            );
+            mesh.setColorAt(n, tmpC);
+            n++;
+          }
+        }
+      };
+      emit(puffs, false);
+      emit(wisps, true);
+      mesh.count = n;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
   });
 
   const flameGeo = useMemo(() => new THREE.ConeGeometry(0.17, 0.8, 6, 1).translate(0, 0.4, 0), []);
   const emberGeo = useMemo(() => new THREE.OctahedronGeometry(0.05), []);
-  const puffGeo = useMemo(() => new THREE.IcosahedronGeometry(0.5, 1), []);
+  const puffGeo = useMemo(() => new THREE.IcosahedronGeometry(0.5, 2), []);
   useEffect(
     () => () => {
       flameGeo.dispose();
@@ -602,8 +640,17 @@ function FireFx({ fire, version, canal, wind, reduced }: { fire: Uint8Array | nu
       <instancedMesh ref={embers} args={[emberGeo, undefined, MAX_EMBERS]} frustumCulled={false} raycast={() => null}>
         <meshBasicMaterial color="#ff8a3d" toneMapped={false} />
       </instancedMesh>
-      <instancedMesh ref={smoke} args={[puffGeo, undefined, MAX_PUFFS]} frustumCulled={false} raycast={() => null}>
-        <meshLambertMaterial color="#8a8580" transparent opacity={0.55} depthWrite={false} flatShading />
+      <instancedMesh
+        ref={(m) => {
+          smoke.current = m;
+          // Warna per kepulan dipakai sejak awal, jadi siapkan larik warnanya.
+          if (m && !m.instanceColor) m.setColorAt(0, SMOKE_YOUNG);
+        }}
+        args={[puffGeo, undefined, (MAX_PUFFS + MAX_WISPS) * BLOBS.length]}
+        frustumCulled={false}
+        raycast={() => null}
+      >
+        <meshLambertMaterial color="#ffffff" transparent opacity={0.62} depthWrite={false} />
       </instancedMesh>
     </group>
   );
@@ -678,7 +725,7 @@ function CameraAim() {
  * jalur sekat bakar bersih dari semak, sekat kanal dan sumur bor tampil
  * sebagai model. Kamera diam supaya pembaca fokus pada perubahan lahan.
  */
-export default function SeasonDiorama(props: SeasonMapProps) {
+export default function SeasonDiorama({ paused = false, ...props }: SeasonMapProps & { paused?: boolean }) {
   const { plan, cond, depth, fire, version, editable, full, onToggle, onFocusSite, alert, labels, neighborNames, placeLabels, picked, onPick, windLabel, cityLabel } =
     props;
   const [low, setLow] = useState(false);
@@ -707,7 +754,9 @@ export default function SeasonDiorama(props: SeasonMapProps) {
       <Canvas
         shadows={low ? false : "percentage"}
         dpr={[1, low ? 1 : 1.5]}
-        frameloop="demand"
+        // Dijeda (tidak menggambar sama sekali) saat tahap tanpa peta, tetapi
+        // kanvasnya tetap hidup supaya tidak dibuat ulang (lihat SimulasiMap).
+        frameloop={paused ? "never" : "demand"}
         camera={{ fov: 30, near: 0.5, far: 120, position: [0, 39, 35] }}
         gl={{ antialias: true, powerPreference: "default", alpha: true }}
         onCreated={({ gl }) => {
@@ -763,7 +812,9 @@ export default function SeasonDiorama(props: SeasonMapProps) {
           const Icon = s.kind === "block" ? Fence : s.kind === "well" ? Droplet : s.kind === "neighbor" ? Handshake : Shovel;
           const locked = editable && full && !s.on;
           return (
-            <Html key={`${s.kind}-${s.id}`} position={lift(s.x, s.y, 0.75)} center zIndexRange={[30, 21]}>
+            // Tempat yang sudah dipilih: tombolnya kecil dan melayang lebih
+            // tinggi, supaya model sekat/sumur di bawahnya tetap terlihat.
+            <Html key={`${s.kind}-${s.id}`} position={lift(s.x, s.y, s.on ? 1.7 : 0.75)} center zIndexRange={[30, 21]}>
               <div className="relative">
                 <button
                   type="button"
@@ -775,7 +826,7 @@ export default function SeasonDiorama(props: SeasonMapProps) {
                   onFocus={() => onFocusSite?.(s.kind, s.id)}
                   onMouseLeave={() => onFocusSite?.(null)}
                   onBlur={() => onFocusSite?.(null)}
-                  className={`grid h-9 w-9 place-items-center rounded-full border-2 transition-[background-color,opacity,transform] duration-200 ${
+                  className={`grid place-items-center rounded-full border-2 transition-[background-color,opacity,transform] duration-200 ${s.on ? "h-7 w-7" : "h-9 w-9"} ${
                     s.on
                       ? "border-white bg-[#f6f2ea] text-[#2f2b25] shadow-[0_2px_8px_rgba(0,0,0,0.4)]"
                       : locked
@@ -783,7 +834,7 @@ export default function SeasonDiorama(props: SeasonMapProps) {
                         : "sim-site-pulse border-white bg-black/45 text-white hover:scale-110"
                   }`}
                 >
-                  <Icon size={16} strokeWidth={2.2} />
+                  <Icon size={s.on ? 13 : 16} strokeWidth={2.2} />
                 </button>
                 {s.kind === "neighbor" && neighborNames && (
                   <span className="pointer-events-none absolute left-1/2 top-full mt-0.5 -translate-x-1/2 whitespace-nowrap rounded bg-black/55 px-1.5 text-[10px] text-white/90">
