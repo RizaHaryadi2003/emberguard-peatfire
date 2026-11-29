@@ -1,6 +1,6 @@
 # Acuan Simulasi · Satu Musim Kemarau
 
-> **Status: DRAF 1 (29 November 2026).** Arah disetujui pengguna; isi tiap
+> **Status: DRAF 2 (29 November 2026), acuan tindakan sudah ditelusuri (§6).** Arah disetujui pengguna; isi tiap
 > bagian masih menunggu tinjauan. Butir bertanda ❓ perlu keputusan, butir
 > bertanda 🔎 perlu acuan riset baru sebelum dikodekan.
 
@@ -47,10 +47,10 @@ membaginya ke tindakan berikut. Tiap pilihan langsung tampak pada peta rawan.
 
 | Tindakan | Jatah ❓ | Akibat dalam model | Dasar |
 |---|---|---|---|
-| Sekat kanal | 2 | Muka air naik di kiri-kanan kanal sampai ±400 m | Ritzema dkk. (2014), lihat acuan Modul Kanal |
-| Sumur bor | 1 | Sumber air di dekat lahan; siraman dari sumur lebih cepat | 🔎 |
-| Buka lahan tanpa bakar (ajak satu tetangga) | 1 | Satu sulutan terjadwal batal | Cattau dkk. (2016), acuan Forensik Api; 🔎 untuk cara tanpa bakar |
-| Pos pantau | 1 | Titik api ditemukan lebih awal, saat masih kecil | 🔎 |
+| Sekat kanal | 2 | Muka air naik di kiri-kanan kanal sampai ±400 m; tidak menjamin muka air aman | Ritzema dkk. (2014), acuan Modul Kanal; Salmayenti dkk. (2026) [B] |
+| Sumur bor | 1 | Membasahi lahan di sekitarnya **dan** menyediakan air untuk memadamkan api selagi kecil | Salmayenti dkk. (2026) [B]; ❓ jangkauan per sumur belum berasal dari sumber primer |
+| Buka lahan tanpa bakar (ajak satu tetangga) | 1 | Satu sulutan terjadwal batal | Cattau dkk. (2016), acuan Forensik Api; Purbaningrum dkk. (2024) [C] |
+| Pos pantau | 1 | Titik api ditemukan lebih awal, saat masih kecil | ⚠️ tidak ada acuan yang mengukur dampaknya [D]; lihat §6 |
 
 ### Fase 2 · Musim berjalan (Agustus–Oktober, ±1 menit)
 
@@ -64,8 +64,8 @@ membaginya ke tindakan berikut. Tiap pilihan langsung tampak pada peta rawan.
 
 | Tindakan | Akibat dalam model | Dasar |
 |---|---|---|
-| Lapor | Bantuan datang sesudah jeda; makin cepat bila ada pos pantau | 🔎 |
-| Padamkan selagi kecil | Berhasil bila api masih kecil dan air tersedia (sumur bor) | 🔎 |
+| Lapor | Bantuan datang sesudah jeda; makin cepat bila ada pos pantau | Penyajian (jeda ilustratif) |
+| Padamkan selagi kecil | Berhasil bila api masih kecil dan air tersedia (sumur bor) | Santoso dkk. (2022) [E] + penalaran: air yang dibutuhkan sebanding dengan luas yang membara |
 | Siram | Nyala permukaan padam; bila muka air di bawah ambang, bara muncul lagi beberapa hari kemudian | Usup dkk. (2004), model `smolder`, acuan Modul Bara |
 
 ### Fase 3 · Hasil dan bandingkan
@@ -89,16 +89,70 @@ membaginya ke tindakan berikut. Tiap pilihan langsung tampak pada peta rawan.
 | Karbon lepas | `lib/model/carbon.ts` |
 | **Sebaran api antarpetak di peta** | **Belum ada.** Perlu model baru yang sederhana (aturan sel tetangga), diberi label konseptual |
 
-## 6. Hal yang belum ada acuannya (🔎)
+## 6. Hasil penelusuran acuan (29 November 2026)
 
-1. Sumur bor: jangkauan dan kegunaannya untuk pembasahan dan pemadaman awal.
-2. Pos pantau/patroli warga (mis. Masyarakat Peduli Api): pengaruh deteksi dini.
-3. Membuka lahan tanpa bakar: cara yang dipakai petani gambut di Kalbar.
-4. Padam dini: mengapa api kecil di gambut masih bisa dikendalikan, dan api
-   besar tidak.
+### Daftar acuan
 
-Pencarian acuan perlu izin pengguna. Bahan ini sebagian juga dipakai tiga
-modul Mencegah.
+| Kode | Acuan | Yang terbaca |
+|---|---|---|
+| A | Ritzema, H., Limin, S., Kusin, K., Jauhiainen, J., & Wösten, H. (2014). Canal blocking strategies for hydrological restoration of degraded tropical peatlands in Central Kalimantan, Indonesia. *Catena*, 114, 11–20 | Kutipan sekunder (lihat acuan Modul Kanal) |
+| B | Salmayenti, R., dkk. (2026). Tropical Peatland Restoration Reduces Fire Occurrence. *Geophysical Research Letters*, 53, e2025GL121564. <https://doi.org/10.1029/2025GL121564> | **Naskah asli tidak terbuka** (Wiley 403). Angka diambil dari dua tulisan penulis pertama di The Conversation: [Indonesia, 27 Juli 2026](https://theconversation.com/mengadang-el-nino-meredam-karhutla-restorasi-gambut-harus-berlanjut-meski-brgm-bubar-287373) dan [Inggris, 12 Agustus 2026](https://theconversation.com/putting-out-wildfires-how-peat-restoration-has-reduced-fire-risk-in-indonesias-tropical-forests-288644). Daftar penulis lengkap perlu dicek di naskah asli |
+| C | Purbaningrum, E., Azzahra, F., & Fikri, M. R. A. (2024). Pengelolaan Lahan Gambut Tanpa Bakar di Desa Limbung Kabupaten Kubu Raya Kalimantan Barat. *Jurnal Agrimanex*, 5(1), 58–67. <https://doi.org/10.35706/agrimanex.v5i1.12188> | Teks lengkap |
+| D | Nigrum, Roslinda, & Widiastuti (2019). Partisipasi masyarakat dalam mencegah kebakaran hutan dan lahan di Desa Rasau Jaya II, Kubu Raya. *Jurnal Hutan Lestari*, 7(1). <https://doi.org/10.26418/jhl.v7i1.32738> | Abstrak saja |
+| E | Santoso, M. A., dkk. (2022). GAMBUT field experiment of peatland wildfires in Sumatra. *Int. J. Wildland Fire*, 31(10), 949–966 | Lihat acuan Modul Bara |
+
+### Temuan per tindakan
+
+**Sekat kanal dan sumur bor [B].** Kajian nasional pertama tentang pengaruh
+pembasahan (sekat kanal dan sumur bor) terhadap kebakaran, membandingkan lahan
+yang direstorasi dengan lahan serupa yang tidak, di Sumatra dan Kalimantan:
+
+- Restorasi menurunkan titik panas sampai 22% (2015–2019, ±4.000 km²) dan
+  menyumbang ±38% dari seluruh penurunan kebakaran gambut; sisanya faktor lain
+  termasuk iklim.
+- Selama El Niño 2019, sumur bor menurunkan kepadatan titik panas sampai
+  2,6 titik/km², sekat kanal ±1,1 titik/km², dibanding lahan tanpa restorasi.
+- Sumur bor bekerja aktif (air dipompa, bisa untuk memadamkan, jangkauan lebih
+  luas); sekat kanal pasif, hanya memengaruhi beberapa ratus meter.
+- Sekat kanal yang efektif hanya yang berumur sekitar satu tahun; kajian lain
+  mencatat 70% unit sekat rusak, jadi perlu dirawat.
+- Muka air di lokasi kajian **masih di bawah 40 cm**: restorasi mengurangi,
+  bukan menghapus, kebakaran.
+
+Akibat pada rancangan: sekat kanal **tidak** dibuat "pasti aman"; sumur bor
+punya dua kegunaan (membasahi dan memadamkan). ❓ Karena [B] menunjukkan sumur
+bor rata-rata lebih efektif, harga jatah sekat 2 vs sumur 1 perlu ditinjau
+ulang.
+
+**Buka lahan tanpa bakar [C].** Di Desa Limbung, Kubu Raya, 30 petani
+hortikultura menerapkan tahapan: tebas dan rencek (cabang dicincang), saluran
+drainase ±0,5 m, bahan organik dan pupuk kandang/kapur ditimbun lalu tanah
+dipadatkan, tanam dengan mulsa. Menurut petani, tahap paling melelahkan adalah
+mencangkul saluran dan bedengan. Dukungan yang paling mendorong petani adalah
+bimbingan tenaga teknis lapangan (skor 90%). Akibat pada rancangan: tanpa bakar
+**lebih banyak tenaga** daripada membakar, sehingga wajar memakan satu jatah,
+dan ajakan ke tetangga mencerminkan peran bimbingan.
+
+**Padamkan selagi kecil [E].** Dalam percobaan lapangan, semprotan setinggi
+26,5 ± 9,2 mm air memadamkan bara, walau 2–3 titik panas masih tersisa di
+bawah abu basah. Air yang dibutuhkan bertambah sebanding dengan luas yang
+membara, jadi api yang masih kecil dan dekat sumur bor masih bisa dipadamkan,
+sedangkan api besar tidak. Bagian "sebanding luas" adalah **penalaran**, bukan
+temuan langsung, dan ditulis begitu di naskah.
+
+**Pos pantau [D].** Tidak ditemukan kajian yang mengukur pengaruh Masyarakat
+Peduli Api atau pos pantau terhadap jumlah titik api. Kajian di Rasau Jaya II
+(Kubu Raya) menilai partisipasi warga masih rendah dan titik panas tinggi tiap
+tahun; angka "turun 40%" yang beredar tidak bisa dilacak ke sumber primer dan
+**tidak dipakai**. ❓ Pilihan: (a) buang pos pantau, (b) pertahankan dengan
+efek ilustratif berlabel penyajian, atau (c) gabungkan ke tindakan Lapor.
+
+### Belum terverifikasi (tidak dikodekan)
+
+- Debit sumur bor 1,5–4,5 L/detik dan jangkauan 3 ha atau radius 300 m: hanya
+  dari cuplikan modul pelatihan BRG dan berita, dokumennya tidak terbuka.
+- Laju padam di laboratorium 5,7 ± 2,1 L air per kg gambut (Santoso dkk.,
+  2021): baru dari cuplikan pencarian.
 
 ## 7. Batasan yang ditulis jujur
 
