@@ -169,3 +169,122 @@ digabung ke tindakan Lapor, dengan jeda yang diberi label penyajian.
 - Model `smolder` tidak memadamkan bara dalam dengan siraman, padahal
   pembasahan besar-besaran bisa memadamkannya (Santoso dkk., 2022). Pesan
   "siraman tidak memadamkan bara" berlaku untuk siraman biasa.
+
+## 8. Teks layar (DRAF 1, menunggu dibaca pengguna)
+
+Aturan yang dipakai: Bahasa Indonesia, tanpa kutipan dan istilah teknis di
+layar, satu gagasan per kalimat, angka dari model ditulis `{seperti ini}` dan
+diisi otomatis. Sumber setiap klaim ada di §6 dan acuan modul.
+
+### 8.1 Pembuka
+
+| Bagian | Teks |
+|---|---|
+| Judul | **Satu Musim Kemarau** |
+| Pengantar | Kemarau 2026 datang bersama El Niño yang sangat kuat. Hujan September di Kalimantan Barat tinggal sepertiga dari biasanya. |
+| Pertanyaan | Kalau kamu diberi satu musim untuk menjaga lahan gambut desamu, apa yang akan kamu lakukan? |
+| Tombol | Mulai |
+
+### 8.2 Memilih tahun
+
+| Bagian | Teks |
+|---|---|
+| Judul | Tahun seperti apa yang akan kamu hadapi? |
+| Pilihan 1 | **Tahun biasa**: hujan masih turun sesekali di puncak kemarau. |
+| Pilihan 2 | **Tahun El Niño**: hujan Agustus sampai Oktober jauh berkurang, seperti tahun ini. |
+| Catatan kecil | Kamu bisa mengganti tahun di percobaan berikutnya. |
+
+### 8.3 Fase 1 · Bersiap (Juni–Juli)
+
+| Bagian | Teks |
+|---|---|
+| Judul fase | Bersiap |
+| Pengantar | Ini lahan desamu: kebun, sisa hutan, satu kanal, dan rumah-rumah di tepinya. Kemarau tinggal sebulan. Warga desa sanggup bergotong royong di empat tempat. |
+| Tugas | Taruh 4 jatah gotong royong di peta. Warna peta menunjukkan lahan yang akan mudah terbakar. |
+| Penghitung | Sisa jatah: `{n}` dari 4 |
+| Petunjuk peta | Lingkaran berdenyut adalah tempat yang bisa kamu pilih. Ketuk lagi untuk membatalkan. |
+| Tombol | Mulai musim kemarau (aktif setelah 4 jatah terpakai) |
+
+Kartu tindakan (muncul saat titik dipilih atau disorot):
+
+| Tindakan | Keterangan singkat | Kalimat sesudah dipasang |
+|---|---|---|
+| **Sekat kanal** | Menahan air supaya tidak mengalir keluar lewat kanal. | Air tertahan. Gambut di kiri-kanan kanal ikut basah sampai ratusan meter. |
+| **Sumur bor** | Mengambil air dari dalam tanah untuk membasahi lahan, dan bisa dipakai memadamkan api. | Lahan di sekitar sumur lebih basah, dan sekarang ada air di dekatnya. |
+| **Ajak tetangga tidak membakar** | Bantu tetangga membuka lahan dengan menebas dan membiarkan sisa tanaman membusuk. | Pak/Bu `{nama}` setuju tidak membakar. Kerjanya lebih berat, tetapi tidak ada api di ladangnya. |
+
+Kalimat bila pembaca belum memakai satu jenis tindakan pun (tidak menghukum,
+hanya mengamati), muncul di atas tombol mulai:
+
+- Belum ada sekat: "Kanal masih terbuka. Air akan terus mengalir keluar sepanjang kemarau."
+- Belum ada sumur: "Belum ada sumber air di dekat lahan."
+- Belum ada tetangga yang diajak: "Dua tetangga masih berencana membakar ladangnya."
+
+### 8.4 Fase 2 · Musim berjalan (Agustus–Oktober)
+
+| Bagian | Teks |
+|---|---|
+| Kalender | `{tanggal}` · Muka air rata-rata `{cm}` cm di bawah permukaan |
+| Saat lahan pertama melewati batas rawan | Sebagian lahan sudah kering di bawah batas aman. Satu percikan di sana cukup untuk menyalakan gambut. |
+| Kejadian: tetangga membakar | `{tanggal}`: Pak/Bu `{nama}` membakar sisa tebasan di ladangnya. |
+| Kejadian: tetangga sudah diajak | `{tanggal}`: Ladang Pak/Bu `{nama}` dibersihkan tanpa api. Tidak ada asap dari sana. |
+| Kejadian: puntung | `{tanggal}`: Sebatang puntung jatuh di semak tepi jalan. |
+| Bila percikan jatuh di lahan basah | Percikan padam sendiri. Gambut di sini masih cukup basah. |
+
+Saat titik api muncul, musim berhenti:
+
+| Bagian | Teks |
+|---|---|
+| Judul | Ada asap di `{tempat}`. |
+| Pertanyaan | Apa yang kamu lakukan? |
+| **Lapor** | Kabari petugas. Bantuan datang beberapa hari lagi, dan sementara itu api terus merambat. |
+| **Padamkan sekarang** | Siram sampai tanahnya basah, selagi api masih kecil. Butuh air yang banyak dan dekat. |
+| **Siram permukaannya** | Siram nyala yang terlihat. Cepat dan tidak butuh banyak air. |
+
+Akibat (muncul sesudah memilih):
+
+| Pilihan dan keadaan | Teks |
+|---|---|
+| Lapor | Laporan diterima. Bantuan tiba `{hari}` hari kemudian, saat api sudah membakar `{ha}` ha. |
+| Padamkan sekarang, ada sumur bor di dekatnya | Air dari sumur cukup untuk membasahi tanah sampai ke dalam. Apinya padam. |
+| Padamkan sekarang, tanpa sumur bor | Air terdekat terlalu jauh. Tanah hanya basah di permukaan. |
+| Siram permukaannya, gambut masih basah | Nyalanya padam, dan gambut di bawahnya masih basah. Api tidak kembali. |
+| Siram permukaannya, gambut kering | Nyalanya padam. Tetapi di bawah, gambut yang kering masih membara. |
+| Bara muncul lagi | `{hari}` hari kemudian, asap keluar lagi dari tanah, `{m}` m dari titik semula. |
+
+### 8.5 Fase 3 · Hasil
+
+| Bagian | Teks |
+|---|---|
+| Judul | Akhir musim · `{tahun biasa / tahun El Niño}` |
+| Ukuran 1 | **`{ha}` ha** lahan terbakar |
+| Ukuran 2 | **`{hari}` hari** asap sampai ke kota |
+| Ukuran 3 | **`{ton}` ton** karbon lepas ke udara |
+
+Kalimat penjelas, dipilih dari keadaan akhir (satu atau dua yang paling
+berpengaruh):
+
+| Keadaan | Teks |
+|---|---|
+| Sedikit terbakar, karena sekat/sumur | Api datang, tetapi tidak menemukan gambut yang cukup kering untuk dimakan. Airnya sudah kamu jaga sejak sebelum kemarau. |
+| Banyak terbakar dari ladang tetangga | Api paling besar musim ini berasal dari ladang yang dibakar. Satu ajakan sebelum kemarau bisa membatalkannya. |
+| Bara muncul lagi sesudah disiram | Api yang tampak padam ternyata masih hidup di bawah. Siraman hanya membasahi permukaan, sedangkan gambut di bawahnya tetap kering. |
+| Api kecil padam berkat sumur | Api yang ditemukan selagi kecil, dekat sumber air, masih bisa dipadamkan sampai ke dalam. |
+| Lapor tanpa tindakan lain | Bantuan datang, tetapi api di gambut kering merambat lebih cepat daripada bantuan tiba. |
+
+Bandingkan (mulai percobaan kedua):
+
+| Bagian | Teks |
+|---|---|
+| Judul | Dibanding percobaanmu sebelumnya |
+| Baris keputusan | Yang berbeda: `{daftar perbedaan, mis. "1 sekat diganti 1 sumur bor"}` |
+| Bila tahunnya berbeda | Kedua percobaan memakai tahun yang berbeda, jadi perbedaannya bukan hanya karena keputusanmu. |
+| Bila tidak ada yang diubah | Keputusanmu sama, jadi hasilnya pun sama. Coba ubah satu hal. |
+| Ajakan | Ubah satu hal, lalu lihat apa bedanya. |
+| Tombol | Coba lagi · Ke Kuis |
+
+### 8.6 Ponsel
+
+Sama lengkapnya; pengantar tiap fase diringkas menjadi satu kalimat, kartu
+tindakan muncul dari bawah layar, dan satu baris ajakan mencoba versi lengkap
+di laptop.
