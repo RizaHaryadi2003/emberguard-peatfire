@@ -164,21 +164,23 @@ PALM_LEAF = material("Daun_Kelapa", (92, 138, 62))
 SHRUB = [material("Semak_1", (112, 140, 70)), material("Semak_2", (140, 160, 84))]
 FERN = material("Pakis", (170, 162, 86))
 REED = material("Rumput_Rawa", (150, 160, 92))
+# Palet hangat dan sedikit pudar, mengikuti gambar acuan: dinding pastel yang
+# terkena cuaca, atap terakota/seng berkarat, kayu cokelat keemasan.
 WALLS = {
-    "krem": material("Dinding_Krem", (238, 222, 186)),
-    "biru": material("Dinding_Biru", (126, 178, 204)),
-    "kuning": material("Dinding_Kuning", (232, 196, 98)),
-    "hijau": material("Dinding_Hijau", (130, 184, 156)),
+    "krem": material("Dinding_Krem", (232, 214, 176)),
+    "biru": material("Dinding_Biru", (160, 190, 196)),
+    "kuning": material("Dinding_Kuning", (228, 196, 124)),
+    "hijau": material("Dinding_Hijau", (164, 186, 150)),
 }
 ROOFS = {
-    "bata": material("Atap_Bata", (196, 96, 66)),
-    "seng": material("Atap_Seng", (132, 146, 156), roughness=0.5),
-    "teal": material("Atap_Hijau", (70, 140, 140), roughness=0.55),
-    "karat": material("Atap_Karat", (170, 112, 72), roughness=0.6),
+    "bata": material("Atap_Bata", (198, 104, 74)),
+    "seng": material("Atap_Seng", (150, 160, 160), roughness=0.45),
+    "teal": material("Atap_Hijau", (104, 150, 140), roughness=0.5),
+    "karat": material("Atap_Karat", (168, 110, 76), roughness=0.6),
 }
 WINDOW = material("Jendela", (52, 70, 86), roughness=0.3)
 TRIM = material("Bingkai", (246, 240, 228))
-WOOD = material("Papan_Kayu", (150, 112, 74))
+WOOD = material("Papan_Kayu", (158, 120, 80))
 WOOD_DARK = material("Kayu_Tua", (110, 80, 54))
 PIPE = material("Pipa", (70, 110, 140), roughness=0.5)
 STUMP = material("Arang", (58, 46, 38))
@@ -370,30 +372,79 @@ def window(parts, x, y, z, face):
         parts.append(finish(cube((0.016, 0.065, 0.055), (x, y, z)), WINDOW))
 
 
+def corrugated_roof(length, width, height, base_z, ridges=14):
+    """
+    Atap pelana seng bergelombang: tiap sisi berupa lembaran zig-zag kecil
+    sejajar kemiringan, sehingga terlihat garis-garis seperti seng asli.
+    """
+    verts, faces = [], []
+    hx = length / 2
+    for side in (-1, 1):
+        start = len(verts)
+        for i in range(ridges * 2 + 1):
+            x = -hx + length * i / (ridges * 2)
+            bump = 0.008 if i % 2 else 0.0
+            # dari bubungan (y=0, z=base+height) ke tepi (y=side*width/2, z=base)
+            verts.append((x, 0.0, base_z + height + bump))
+            verts.append((x, side * width / 2, base_z + bump))
+        for i in range(ridges * 2):
+            a = start + i * 2
+            q = (a, a + 1, a + 3, a + 2) if side > 0 else (a, a + 2, a + 3, a + 1)
+            faces.append(q)
+    mesh = bpy.data.meshes.new("Atap")
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    obj = bpy.data.objects.new("Atap", mesh)
+    bpy.context.collection.objects.link(obj)
+    sol = obj.modifiers.new("tebal", "SOLIDIFY")
+    sol.thickness = 0.012
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.modifier_apply(modifier="tebal")
+    return obj
+
+
 def house(name, wall, roof):
-    """Rumah panggung kayu khas tepi sungai Pontianak: tiang, teras, jendela."""
+    """
+    Rumah panggung kayu khas tepi sungai Pontianak: tiang, dinding papan
+    bersusun, teras berpagar, jendela berdaun, tangga, atap seng bergelombang.
+    """
     parts = []
     w, d, h = 0.44, 0.32, 0.2
     floor = 0.12
     for sx in (-w / 2 + 0.03, 0, w / 2 - 0.03):
         for sy in (-d / 2 - 0.06, d / 2 - 0.03):
-            parts.append(finish(cyl(0.016, floor, (sx, sy, floor / 2), verts=5), WOOD_DARK))
-    # Lantai panggung yang menjorok ke depan menjadi teras.
+            parts.append(finish(cyl(0.016, floor, (sx, sy, floor / 2), verts=6), WOOD_DARK))
     parts.append(finish(cube((w + 0.04, d + 0.12, 0.025), (0, -0.05, floor)), WOOD))
-    parts.append(finish(cube((w, d, h), (0, 0.01, floor + h / 2)), wall))
-    # Pagar teras.
+    # Dinding papan: inti dinding + bilah-bilah mendatar yang sedikit menonjol.
+    parts.append(finish(cube((w - 0.01, d - 0.01, h), (0, 0.01, floor + h / 2)), wall))
+    for k in range(6):
+        z = floor + 0.018 + k * (h / 6)
+        for (sx, sy, lx, ly) in ((0, -d / 2 + 0.006, w, 0.012), (0, d / 2 + 0.014, w, 0.012), (-w / 2, 0.01, 0.012, d), (w / 2, 0.01, 0.012, d)):
+            parts.append(finish(cube((lx, ly, h / 6 - 0.006), (sx, sy, z + h / 12 - 0.01)), wall))
+    # Tiang sudut dinding.
+    for sx in (-w / 2, w / 2):
+        for sy in (-d / 2 + 0.01, d / 2 + 0.01):
+            parts.append(finish(cube((0.02, 0.02, h), (sx, sy, floor + h / 2)), WOOD_DARK))
+    # Pagar teras dan tangga.
     for i in range(7):
-        parts.append(finish(cube((0.012, 0.012, 0.06), (-w / 2 + i * (w / 6), -d / 2 - 0.1, floor + 0.04)), TRIM))
-    parts.append(finish(cube((w + 0.02, 0.012, 0.012), (0, -d / 2 - 0.1, floor + 0.07)), TRIM))
-    # Pintu dan jendela.
-    parts.append(finish(cube((0.08, 0.015, 0.13), (0.0, -d / 2 + 0.005, floor + 0.075)), WOOD_DARK))
+        parts.append(finish(cube((0.012, 0.012, 0.06), (-w / 2 + i * (w / 6), -d / 2 - 0.1, floor + 0.04)), WOOD))
+    parts.append(finish(cube((w + 0.02, 0.014, 0.014), (0, -d / 2 - 0.1, floor + 0.07)), WOOD))
+    for k in range(3):
+        parts.append(finish(cube((0.09, 0.03, 0.012), (0.0, -d / 2 - 0.14 - k * 0.03, floor - 0.03 - k * 0.035)), WOOD))
+    # Pintu dan jendela berdaun.
+    parts.append(finish(cube((0.08, 0.015, 0.13), (0.0, -d / 2 - 0.002, floor + 0.075)), WOOD_DARK))
     for x in (-0.14, 0.14):
-        window(parts, x, -d / 2 + 0.004, floor + 0.11, "y")
-    window(parts, w / 2 + 0.002, 0.02, floor + 0.11, "x")
-    window(parts, -w / 2 - 0.002, 0.02, floor + 0.11, "x")
-    # Atap pelana menjorok, dengan bubungan.
-    parts.append(finish(prism(w + 0.1, d + 0.16, 0.15, floor + h), roof))
-    parts.append(finish(cube((w + 0.11, 0.025, 0.02), (0, 0.01, floor + h + 0.15)), WOOD_DARK))
+        window(parts, x, -d / 2 - 0.006, floor + 0.11, "y")
+        for side in (-1, 1):
+            parts.append(finish(cube((0.035, 0.01, 0.075), (x + side * 0.062, -d / 2 - 0.012, floor + 0.11)), WOOD))
+    window(parts, w / 2 + 0.008, 0.02, floor + 0.11, "x")
+    window(parts, -w / 2 - 0.008, 0.02, floor + 0.11, "x")
+    # Dinding segitiga di bawah atap (sopi-sopi) agar ujung atap tidak bolong.
+    parts.append(finish(prism(w - 0.01, d - 0.01, 0.14, floor + h - 0.005), wall))
+    # Atap seng bergelombang yang menjorok, dengan bubungan.
+    parts.append(finish(corrugated_roof(w + 0.12, d + 0.2, 0.15, floor + h - 0.005), roof))
+    parts.append(finish(cube((w + 0.13, 0.03, 0.025), (0, 0.0, floor + h + 0.15)), WOOD_DARK))
     return join(parts, name)
 
 
