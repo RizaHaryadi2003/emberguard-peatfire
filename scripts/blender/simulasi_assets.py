@@ -22,6 +22,7 @@ import os
 import random
 
 import bpy
+import numpy as np
 
 random.seed(2026)
 
@@ -185,6 +186,89 @@ LILY = material("Teratai", (96, 150, 70))
 LILY_RIM = material("Tepi_Teratai", (200, 96, 110))
 
 
+def leaf_texture(size=256):
+    """
+    Tekstur kartu daun: 9 helai daun lonjong berujung runcing yang memancar
+    dari tengah, gradasi hijau tua ke muda, dan tulang daun yang lebih terang.
+    Digambar dengan numpy, disimpan sebagai PNG di samping diorama.glb.
+    """
+    rng = np.random.default_rng(11)
+    yy, xx = np.mgrid[0:size, 0:size] / (size - 1) * 2 - 1
+    rgba = np.zeros((size, size, 4), dtype=np.float32)
+    for k in range(9):
+        ang = k / 9 * math.tau + rng.uniform(-0.25, 0.25)
+        length = rng.uniform(0.55, 0.85)
+        width = length * rng.uniform(0.28, 0.36)
+        # Koordinat sepanjang (u) dan melintang (v) helai daun.
+        u = xx * math.cos(ang) + yy * math.sin(ang)
+        v = -xx * math.sin(ang) + yy * math.cos(ang)
+        t = u / length
+        half = width * np.sin(np.clip(t, 0, 1) * math.pi) ** 0.8
+        inside = (t > 0) & (t < 1) & (np.abs(v) < half)
+        base = np.array([0.18, 0.36, 0.14]) + rng.uniform(-0.03, 0.05)
+        tip = np.array([0.42, 0.6, 0.24]) + rng.uniform(-0.04, 0.04)
+        col = base[None, None, :] * (1 - t[..., None]) + tip[None, None, :] * t[..., None]
+        col = col * (0.85 + 0.15 * (1 - np.abs(v) / np.maximum(half, 1e-3)))[..., None]
+        vein = inside & (np.abs(v) < 0.012)
+        col[vein] = col[vein] * 1.25 + 0.05
+        mask = inside & (rgba[..., 3] < 0.5)
+        rgba[mask, :3] = col[mask]
+        rgba[mask, 3] = 1.0
+    img = bpy.data.images.new("Daun", size, size, alpha=True)
+    img.pixels.foreach_set(rgba[::-1].ravel())
+    os.makedirs(OUT_DIR, exist_ok=True)
+    img.filepath_raw = os.path.join(OUT_DIR, "daun.png")
+    img.file_format = "PNG"
+    img.save()
+    img.pack()
+    return img
+
+
+def leaf_material(img):
+    """Material kartu daun dengan potongan alfa (glTF: alphaMode MASK)."""
+    mat = bpy.data.materials.new("Kartu_Daun")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    cut = nt.nodes.new("ShaderNodeMath")
+    cut.operation = "GREATER_THAN"
+    cut.inputs[1].default_value = 0.5
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(tex.outputs["Alpha"], cut.inputs[0])
+    nt.links.new(cut.outputs[0], bsdf.inputs["Alpha"])
+    bsdf.inputs["Roughness"].default_value = 0.7
+    try:
+        mat.surface_render_method = "DITHERED"
+    except AttributeError:
+        mat.blend_method = "CLIP"
+    mat.use_backface_culling = False
+    return mat
+
+
+LEAF_CARD = leaf_material(leaf_texture())
+
+
+def leaf_cards(parts, center, spread, count):
+    """Kartu daun bertekstur yang menghadap ke luar di permukaan tajuk."""
+    cx, cy, cz = center
+    for _ in range(count):
+        th = random.uniform(0, math.tau)
+        ph = random.uniform(0.15, 1.35)  # lebih banyak di atas dan samping
+        r = spread * random.uniform(0.85, 1.15)
+        x = cx + math.cos(th) * math.sin(ph) * r
+        y = cy + math.sin(th) * math.sin(ph) * r
+        z = cz + math.cos(ph) * r * 0.8
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(x, y, z))
+        card = bpy.context.active_object
+        sz = random.uniform(0.15, 0.24)
+        card.scale = (sz, sz, sz)
+        # Menghadap keluar dari pusat tajuk, sedikit acak.
+        card.rotation_euler = (ph + random.uniform(-0.3, 0.3), 0, th + math.pi / 2 + random.uniform(-0.3, 0.3))
+        parts.append(finish(card, LEAF_CARD))
+
+
 # ---------------------------------------------------------------------------
 #  Aset
 # ---------------------------------------------------------------------------
@@ -212,6 +296,7 @@ def tree(name, height, spread, count):
         b.rotation_euler = (0, side * math.radians(32), 0)
         parts.append(finish(b, BARK))
     crown_cluster(parts, (0, 0, height * 0.75), spread, count, spread * 0.45, spread * 0.7, LEAVES)
+    leaf_cards(parts, (0, 0, height * 0.78), spread * 1.0, count * 14)
     return join(parts, name)
 
 
@@ -228,14 +313,19 @@ def palm():
         parts.append(finish(s, BARK_PALM))
         z += seg * 0.96
     top = (x + 0.01, y, z)
-    for i in range(9):
-        ang = i / 9 * math.tau + random.uniform(-0.15, 0.15)
-        length = random.uniform(0.34, 0.42)
-        # Pelepah: daun pipih yang condong ke bawah dari pucuk.
-        leaf = cube((length, 0.07, 0.01), (0, 0, 0))
-        leaf.location = (top[0] + math.cos(ang) * length * 0.45, top[1] + math.sin(ang) * length * 0.45, top[2] - 0.05)
-        leaf.rotation_euler = (0, math.radians(26), ang)
-        parts.append(finish(leaf, PALM_LEAF))
+    for i in range(10):
+        ang = i / 10 * math.tau + random.uniform(-0.15, 0.15)
+        # Pelepah melengkung: dua ruas, ruas luar lebih menunduk dan meruncing.
+        reach = 0.0
+        drop = 0.0
+        for seg_i, (seg_len, tilt, wdt) in enumerate(((0.2, 12, 0.09), (0.2, 40, 0.06))):
+            leaf = cube((seg_len, wdt, 0.008), (0, 0, 0))
+            mid = reach + seg_len / 2 * math.cos(math.radians(tilt))
+            leaf.location = (top[0] + math.cos(ang) * mid, top[1] + math.sin(ang) * mid, top[2] - drop - seg_len / 2 * math.sin(math.radians(tilt)))
+            leaf.rotation_euler = (0, math.radians(tilt), ang)
+            parts.append(finish(leaf, PALM_LEAF))
+            reach += seg_len * math.cos(math.radians(tilt))
+            drop += seg_len * math.sin(math.radians(tilt))
     parts.append(finish(ico(0.04, top, subdiv=1), BARK_PALM))
     return join(parts, "Kelapa")
 

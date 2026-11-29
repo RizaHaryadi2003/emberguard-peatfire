@@ -35,6 +35,35 @@ def mat(name, rgb, rough=0.9, metal=0.0):
     return m
 
 
+def textured(name, dark, light, scale=6.0, bump=0.25, rough=0.95):
+    """Tanah bertekstur: dua warna dicampur noise + bintik voronoi, ditambah relief halus."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = scale
+    noise.inputs["Detail"].default_value = 8
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.inputs["Scale"].default_value = scale * 6
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].color = (*[(c / 255) ** 2.2 for c in dark], 1)
+    ramp.color_ramp.elements[1].color = (*[(c / 255) ** 2.2 for c in light], 1)
+    mix = nt.nodes.new("ShaderNodeMath")
+    mix.operation = "MULTIPLY_ADD"
+    mix.inputs[1].default_value = 0.85
+    nt.links.new(noise.outputs["Fac"], mix.inputs[0])
+    nt.links.new(vor.outputs["Distance"], mix.inputs[2])
+    nt.links.new(mix.outputs[0], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    bmp = nt.nodes.new("ShaderNodeBump")
+    bmp.inputs["Strength"].default_value = bump
+    nt.links.new(noise.outputs["Fac"], bmp.inputs["Height"])
+    nt.links.new(bmp.outputs["Normal"], b.inputs["Normal"])
+    b.inputs["Roughness"].default_value = rough
+    return m
+
+
 def place(name, x, y, rot=None, scale=1.0):
     src = assets[name]
     o = src.copy()
@@ -47,9 +76,7 @@ def place(name, x, y, rot=None, scale=1.0):
     return o
 
 
-# Air: bidang toska sedikit mengilap.
-bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, -0.02))
-bpy.context.active_object.data.materials.append(mat("Air", (88, 190, 186), rough=0.25))
+SHORES = []  # titik tepi pulau untuk menghitung jarak air ke pantai
 
 
 def island(points, z, material):
@@ -66,23 +93,78 @@ def island(points, z, material):
     return obj
 
 
-def blob(cx, cy, r, n=28, wobble=0.25):
+def blob(cx, cy, r, n=96, wobble=0.25):
+    """Garis pantai halus: jumlah gelombang sinus, bukan titik acak, supaya tidak bergerigi."""
+    k = [random.uniform(0, math.tau) for _ in range(3)]
     pts = []
     for i in range(n):
         a = i / n * math.tau
-        rr = r * (1 + wobble * math.sin(a * 3 + cx) * 0.6 + random.uniform(-wobble, wobble) * 0.4)
+        rr = r * (1 + wobble * (0.5 * math.sin(a * 2 + k[0]) + 0.3 * math.sin(a * 3 + k[1]) + 0.2 * math.sin(a * 5 + k[2])))
         pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.8))
     return pts
 
 
-sand = mat("Pasir", (214, 194, 140))
-peat = mat("Gambut", (150, 128, 82))
-grass = mat("Rumput", (128, 146, 80))
+sand = textured("Pasir", (196, 172, 120), (232, 214, 166), scale=8, bump=0.15)
+peat = textured("Gambut", (112, 88, 58), (156, 128, 84), scale=10, bump=0.35)
+grass = textured("Rumput", (92, 122, 60), (146, 166, 86), scale=7, bump=0.3)
 # Dua daratan dipisah kanal: pantai pasir lalu gambut berumput di dalamnya.
 for cx, cy, r in ((-2.6, 1.2, 3.2), (2.8, -0.6, 3.0)):
-    island(blob(cx, cy, r), 0.0, sand)
+    outer = blob(cx, cy, r)
+    SHORES.extend(outer)
+    island(outer, 0.0, sand)
     island(blob(cx, cy, r * 0.86, wobble=0.2), 0.012, peat)
     island(blob(cx + 0.2, cy, r * 0.6, wobble=0.3), 0.018, grass)
+
+
+def water():
+    """
+    Air bergradasi: busa putih di garis pantai, toska muda di perairan dangkal,
+    biru kehijauan di tengah. Jarak ke pantai disimpan sebagai warna titik,
+    riak dibuat dengan relief noise.
+    """
+    import numpy as np
+
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=200, y_subdivisions=170, size=1, location=(0, 1.5, -0.01))
+    w = bpy.context.active_object
+    w.scale = (30, 26, 1)
+    bpy.ops.object.transform_apply(scale=True)
+    shore = np.array(SHORES)
+    co = np.array([v.co[:2] for v in w.data.vertices])
+    d = np.sqrt(((co[:, None, :] - shore[None, :, :]) ** 2).sum(-1)).min(1)
+    depth = np.clip(d / 1.6, 0, 1)
+    attr = w.data.color_attributes.new("Kedalaman", "FLOAT_COLOR", "POINT")
+    for i, val in enumerate(depth):
+        attr.data[i].color = (val, val, val, 1)
+    m = bpy.data.materials.new("Air")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    ca = nt.nodes.new("ShaderNodeVertexColor")
+    ca.layer_name = "Kedalaman"
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    els = ramp.color_ramp.elements
+    els[0].position = 0.0
+    els[0].color = (0.92, 0.95, 0.9, 1)
+    els[1].position = 0.06
+    els[1].color = ((130 / 255) ** 2.2, (222 / 255) ** 2.2, (206 / 255) ** 2.2, 1)
+    e = els.new(0.55)
+    e.color = ((70 / 255) ** 2.2, (180 / 255) ** 2.2, (182 / 255) ** 2.2, 1)
+    e = els.new(1.0)
+    e.color = ((38 / 255) ** 2.2, (124 / 255) ** 2.2, (140 / 255) ** 2.2, 1)
+    nt.links.new(ca.outputs["Color"], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 28
+    noise.inputs["Detail"].default_value = 4
+    bmp = nt.nodes.new("ShaderNodeBump")
+    bmp.inputs["Strength"].default_value = 0.08
+    nt.links.new(noise.outputs["Fac"], bmp.inputs["Height"])
+    nt.links.new(bmp.outputs["Normal"], b.inputs["Normal"])
+    b.inputs["Roughness"].default_value = 0.12
+    w.data.materials.append(m)
+
+
+water()
 
 # Hutan rawa di daratan kiri, kampung panggung di tepi kanan.
 for _ in range(26):
@@ -119,16 +201,26 @@ bg = world.node_tree.nodes["Background"]
 bg.inputs["Color"].default_value = (0.62, 0.72, 0.8, 1)
 bg.inputs["Strength"].default_value = 0.9
 
-bpy.ops.object.camera_add(location=(0.4, -8.2, 7.4), rotation=(math.radians(50), 0, 0))
+# Kamera perspektif tinggi dan miring, seperti acuan.
+bpy.ops.object.camera_add(location=(0.6, -9.5, 10.5), rotation=(math.radians(43), 0, 0))
 cam = bpy.context.active_object
-cam.data.type = "ORTHO"
-cam.data.ortho_scale = 11.5
+cam.data.lens = 38
 scene.camera = cam
+# Bayangan lembut dan gelap di sela benda (ambient occlusion), bila tersedia.
+for attr, val in (("use_gtao", True), ("gtao_distance", 0.4), ("use_shadows", True), ("use_raytracing", True)):
+    try:
+        setattr(scene.eevee, attr, val)
+    except AttributeError:
+        pass
 
 scene.render.engine = "BLENDER_EEVEE"
 scene.render.resolution_x = 1600
 scene.render.resolution_y = 900
 scene.view_settings.view_transform = "AgX"
+try:
+    scene.view_settings.look = "AgX - Medium High Contrast"
+except TypeError:
+    pass
 scene.render.filepath = OUT
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 bpy.ops.render.render(write_still=True)
