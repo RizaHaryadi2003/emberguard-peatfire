@@ -16,7 +16,17 @@
  *    - jangkauan sekat ± 400 m (Ritzema dkk., 2014);
  *    - api di gambut berhenti merambat saat muka air naik (Usup dkk., 2004);
  *    - bara yang tampak padam muncul lagi (Usup dkk., 2004);
- *    - kehilangan gambut 8,3 kg/m² per kebakaran (Usup dkk., 2004).
+ *    - kehilangan gambut 8,3 kg/m² per kebakaran (Usup dkk., 2004);
+ *    - pakis di lahan bekas terbakar lebih mudah terbakar lagi (Page dkk., 2008;
+ *      acuan Modul Suksesi Gagal);
+ *    - angin searah perambatan mempercepat bara gambut sampai 101 %, angin
+ *      menyamping 21 %, angin berlawanan hampir tidak berpengaruh (Christensen
+ *      dkk., 2021, percobaan laboratorium);
+ *    - angin kemarau di Pontianak bertiup dari tenggara dan membawa asap ke
+ *      Kubu Raya dan kota (BMKG Supadio dalam RRI, 5 Agustus 2026);
+ *    - sekat bakar hanya menghentikan bara bila gambutnya cukup basah atau
+ *      tinggal sangat tipis (Lin dkk., 2021, percobaan laboratorium);
+ *    - kategori ISPU (Permen LHK P.14/2020, lib/model/haze.ts).
  *
  *  Yang ILUSTRATIF (diberi tanda di setiap tetapan): besar kenaikan air oleh
  *  sekat dan sumur, jangkauan selang sumur, jeda bantuan, lama bara muncul
@@ -56,7 +66,7 @@ export const CELL_M = AREA_SIDE_M / GRID;
 /** Luas satu petak (ha). */
 export const CELL_HA = (CELL_M * CELL_M) / 10_000;
 
-export type Land = "sungai" | "kanal" | "kampung" | "jalan" | "kebun" | "semak" | "hutan";
+export type Land = "sungai" | "kanal" | "kampung" | "jalan" | "kebun" | "semak" | "hutan" | "pakis";
 
 /** Kolom sungai di tepi kiri; kanal bermuara ke sini. */
 const RIVER_X = 0;
@@ -74,8 +84,26 @@ function forestEdge(y: number): number {
   return 18 + ((y * 5) % 4) - 1;
 }
 
-/** Jenis lahan di petak (x, y). Tata letaknya ilustratif, bukan peta sungguhan. */
-export function landAt(x: number, y: number): Land {
+/**
+ * Bekas kebakaran tahun lalu (kondisi "lahan pernah terbakar"): pojok timur
+ * laut kawasan, sebagian hutan dan semak yang kini ditumbuhi pakis.
+ */
+export function inOldBurn(x: number, y: number): boolean {
+  return x >= 14 && y >= 1 && y <= 9 && x <= forestEdge(y) + 2;
+}
+
+/**
+ * Jenis lahan di petak (x, y). Tata letaknya ilustratif, bukan peta sungguhan.
+ * Bila `burnedBefore`, hutan dan semak di bekas kebakaran tahun lalu berganti
+ * pakis: pohon tidak kembali, pakis yang tumbuh (acuan Suksesi Gagal).
+ */
+export function landAt(x: number, y: number, burnedBefore = false): Land {
+  const land = naturalLand(x, y);
+  if (burnedBefore && (land === "hutan" || land === "semak") && inOldBurn(x, y)) return "pakis";
+  return land;
+}
+
+function naturalLand(x: number, y: number): Land {
   if (x === RIVER_X) return "sungai";
   if (y === CANAL_Y && x <= CANAL_TO_X) return "kanal";
   if (y === ROAD_Y && x <= ROAD_TO_X) return "jalan";
@@ -87,7 +115,7 @@ export function landAt(x: number, y: number): Land {
 
 /** Apakah petak jenis ini dapat terbakar. */
 export function burnable(land: Land): boolean {
-  return land === "kebun" || land === "semak" || land === "hutan";
+  return land === "kebun" || land === "semak" || land === "hutan" || land === "pakis";
 }
 
 /**
@@ -96,6 +124,8 @@ export function burnable(land: Land): boolean {
  * 2016, lihat acuan Forensik Api).
  */
 const LAND_SPREAD: Record<Land, number> = {
+  /** Lebih mudah dari semak: pakis kering cepat menyala lagi (acuan Suksesi Gagal). Besarnya ilustratif. */
+  pakis: 1.3,
   semak: 1,
   kebun: 0.9,
   hutan: 0.5,
@@ -104,6 +134,63 @@ const LAND_SPREAD: Record<Land, number> = {
   kanal: 0,
   sungai: 0,
 };
+
+/* ============================================================================
+ *  KONDISI AWAL (dipilih pembaca sebelum musim)
+ * ========================================================================== */
+
+export type CanalDepth = "dangkal" | "sedang" | "dalam";
+
+/** Kedalaman kanal (m). Rentang Modul Kanal 0–3 m; tiga pilihan di dalamnya. */
+export const CANAL_DEPTH_M: Record<CanalDepth, number> = { dangkal: 0.5, sedang: 1, dalam: 2 };
+
+export type Wind = "tenang" | "tenggara" | "baratLaut";
+
+/**
+ * Arah tiup angin (ke mana ia bertiup) dalam koordinat peta: x ke kanan,
+ * y ke bawah. Kota Pontianak ada di kiri atas (barat laut).
+ */
+const WIND_TO: Record<Wind, readonly [number, number] | null> = {
+  tenang: null,
+  tenggara: [-Math.SQRT1_2, -Math.SQRT1_2],
+  baratLaut: [Math.SQRT1_2, Math.SQRT1_2],
+};
+
+/**
+ * Bagian asap yang sampai ke kota. Angin tenggara meniup asap ke kota (BMKG
+ * Supadio, 2026); tanpa angin asap mengendap di sekitar; angin barat laut
+ * menjauhkannya. Besarnya **ilustratif**.
+ */
+export const SMOKE_TO_CITY: Record<Wind, number> = { tenggara: 1, tenang: 0.4, baratLaut: 0.1 };
+
+export type Conditions = {
+  year: YearKind;
+  canal: CanalDepth;
+  /** Sebagian lahan pernah terbakar tahun lalu dan kini ditumbuhi pakis. */
+  burnedBefore: boolean;
+  wind: Wind;
+};
+
+export const DEFAULT_CONDITIONS: Conditions = { year: "elnino", canal: "sedang", burnedBefore: false, wind: "tenggara" };
+
+/** Jenis lahan seluruh kawasan untuk satu kondisi. */
+export function landGrid(burnedBefore: boolean): Land[] {
+  const out: Land[] = [];
+  for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) out.push(landAt(x, y, burnedBefore));
+  return out;
+}
+
+/**
+ * Pengali perambatan bara oleh angin untuk satu langkah petak (dx, dy).
+ * Christensen dkk. (2021): searah +101 %, menyamping +21 %, berlawanan ± 0.
+ * Di antaranya ditarik lurus menurut sudut langkah terhadap arah angin.
+ */
+export function windFactor(wind: Wind, dx: number, dy: number): number {
+  const to = WIND_TO[wind];
+  if (!to) return 1;
+  const cos = (dx * to[0] + dy * to[1]) / Math.hypot(dx, dy);
+  return 1 + 1.01 * Math.max(0, cos) + 0.21 * (1 - Math.abs(cos));
+}
 
 /** Indeks petak dalam larik datar. */
 export function idx(x: number, y: number): number {
@@ -135,6 +222,24 @@ export const WELL_SITES: readonly Site[] = [
   { id: 2, x: 15, y: 16 },
 ];
 
+/** Sekat bakar: jalur selebar satu petak yang dibersihkan dari semak. */
+export type FirebreakSite = Site & { cells: readonly (readonly [number, number])[] };
+
+function line(x0: number, y0: number, x1: number, y1: number): [number, number][] {
+  const out: [number, number][] = [];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) out.push([x, y]);
+  return out;
+}
+
+/**
+ * Dua jalur sekat bakar: satu memisahkan lahan utara dari hutan di timur,
+ * satu memisahkan ladang selatan dari kanal dan kebun. `x, y` = letak tombolnya.
+ */
+export const FIREBREAK_SITES: readonly FirebreakSite[] = [
+  { id: 0, x: 15, y: 5, cells: line(15, 0, 15, 10) },
+  { id: 1, x: 14, y: 15, cells: line(10, 15, 19, 15) },
+];
+
 /** Hari ke- (0–364) untuk tanggal `date` bulan `month` (0–11). */
 export function dayOf(month: number, date: number): number {
   return MONTH_START_DAY[month] + date - 1;
@@ -163,13 +268,21 @@ export type Plan = {
   blocks: readonly number[];
   wells: readonly number[];
   neighbors: readonly number[];
+  firebreaks: readonly number[];
 };
 
-export const EMPTY_PLAN: Plan = { blocks: [], wells: [], neighbors: [] };
+export const EMPTY_PLAN: Plan = { blocks: [], wells: [], neighbors: [], firebreaks: [] };
 
 /** Jatah yang terpakai. Setiap tempat berharga sama: 1 jatah. */
 export function planCost(plan: Plan): number {
-  return plan.blocks.length + plan.wells.length + plan.neighbors.length;
+  return plan.blocks.length + plan.wells.length + plan.neighbors.length + plan.firebreaks.length;
+}
+
+/** Penanda petak sekat bakar dalam rencana (1 = jalur bersih). */
+export function firebreakMask(plan: Plan): Uint8Array {
+  const m = new Uint8Array(GRID * GRID);
+  for (const id of plan.firebreaks) for (const [x, y] of FIREBREAK_SITES[id].cells) if (burnable(landAt(x, y))) m[idx(x, y)] = 1;
+  return m;
 }
 
 /* ============================================================================
@@ -185,9 +298,6 @@ export const SEASON_END_DAY = dayOf(9, 31);
  *  MUKA AIR
  * ========================================================================== */
 
-/** Kedalaman kanal yang dianggap (m), di tengah rentang Modul Kanal. */
-export const CANAL_DEPTH_M = 1;
-
 /**
  * Jarak acuan (m): seri muka air Musim Api berlaku di lahan berparit pada
  * umumnya, jadi kanal di sini hanya menambah kedalaman di petak yang lebih
@@ -196,6 +306,9 @@ export const CANAL_DEPTH_M = 1;
  */
 const REFERENCE_DISTANCE_M = 400;
 
+/** Kanal acuan untuk seri Musim Api: sedalam 1 m. */
+const REFERENCE_CANAL_M = 1;
+
 /**
  * Tambahan kedalaman oleh kanal (cm) di petak berjarak `distanceM`.
  *
@@ -203,8 +316,8 @@ const REFERENCE_DISTANCE_M = 400;
  * tambahannya diperkecil separuh; penuh kembali saat lahan sudah kering.
  * Penyederhanaan ini **ilustratif**.
  */
-function canalExtraCm(distanceM: number, baseCm: number): number {
-  const extra = (waterDepthAt(distanceM, CANAL_DEPTH_M) - waterDepthAt(REFERENCE_DISTANCE_M, CANAL_DEPTH_M)) * 100;
+function canalExtraCm(distanceM: number, baseCm: number, canalM: number): number {
+  const extra = (waterDepthAt(distanceM, canalM) - waterDepthAt(REFERENCE_DISTANCE_M, REFERENCE_CANAL_M)) * 100;
   const dryness = 0.5 + 0.5 * Math.min(1, baseCm / HIGH_DANGER_CM);
   return Math.max(0, extra) * dryness;
 }
@@ -270,10 +383,11 @@ export function baseSeries(kind: YearKind): Float32Array {
 }
 
 /** Kedalaman muka air (cm di bawah permukaan) tiap petak pada hari `day`. */
-export function waterDepthGrid(kind: YearKind, plan: Plan, day: number, out = new Float32Array(GRID * GRID)): Float32Array {
-  const base = baseSeries(kind)[day];
+export function waterDepthGrid(cond: Conditions, plan: Plan, day: number, out = new Float32Array(GRID * GRID)): Float32Array {
+  const base = baseSeries(cond.year)[day];
+  const canalM = CANAL_DEPTH_M[cond.canal];
   for (let y = 0; y < GRID; y++) {
-    const extra = canalExtraCm(canalDistanceM(y), base);
+    const extra = canalExtraCm(canalDistanceM(y), base, canalM);
     for (let x = 0; x < GRID; x++) {
       const land = landAt(x, y);
       const i = idx(x, y);
@@ -340,8 +454,13 @@ export const FIRE_OUT = 4;
  */
 export const BURN_DAYS = 5;
 
-/** Peluang harian api menyeberang ke petak tetangga pada gambut terkering. **Ilustratif.** */
-export const SPREAD_MAX = 0.5;
+/**
+ * Peluang harian api menyeberang ke petak tetangga pada gambut terkering.
+ * **Ilustratif**, disetel (29 November 2026) supaya kondisi awal yang berbeda
+ * menghasilkan musim yang berbeda pula: pada nilai lebih tinggi, tahun El Niño
+ * menghabiskan hampir seluruh kawasan apa pun kondisinya.
+ */
+export const SPREAD_MAX = 0.2;
 
 /** Jeda bantuan sesudah melapor (hari). **Penyajian**, tidak ada acuan kuantitatif. */
 export const REPORT_DELAY_DAYS = 3;
@@ -367,6 +486,31 @@ export const WELL_HOSE_CELLS = 6;
  * 8,3 kg/m² (Usup dkk., 2004) × kandungan karbon 0,55 (lib/model/carbon.ts).
  */
 export const CARBON_T_PER_HA = ((8.3 * 10_000) / 1000) * CARBON_FRACTION;
+
+/**
+ * Peluang bara menyeberang di bawah sekat bakar, dibanding merambat biasa.
+ * Lin dkk. (2021): sekat bakar menghentikan bara hanya bila gambut di bawahnya
+ * cukup basah atau tinggal sangat tipis. Jalur di sini hanya dibersihkan
+ * permukaannya, jadi syaratnya kebasahan: di gambut yang sudah melewati ambang
+ * rawan (40 cm) bara bisa lewat. Besarnya **ilustratif**.
+ */
+export const UNDERGROUND_CROSS = 0.5;
+
+/** ISPU kota tanpa asap dari kawasan ini (kategori baik). **Ilustratif.** */
+export const ISPU_BASE = 35;
+
+/**
+ * Tambahan ISPU kota per petak yang menyala saat angin menuju kota.
+ * **Ilustratif**, disetel agar ± 40 petak menyala (± 7 ha) memberi ISPU
+ * ± 275, sekelas hari berasap Pontianak yang dicatat acuan Kabut Asap.
+ */
+export const ISPU_PER_CELL = 6;
+
+/** Batas atas ISPU (Permen LHK P.14/2020 menulis ">300" sampai 500). */
+export const ISPU_CAP = 500;
+
+/** Batas "tidak sehat": ISPU di atas 100 (Permen LHK P.14/2020). */
+export const UNHEALTHY_ISPU = 100;
 
 export type Action = "lapor" | "padamkan" | "siram";
 
@@ -403,6 +547,8 @@ export type SeasonEvent =
   | { type: "rekindle"; day: number; asked: boolean; incident: Incident; fromIncident: number; distanceM: number }
   | { type: "baraOut"; day: number; incidentId: number }
   | { type: "help"; day: number; incidentId: number; burnedHa: number; deepCells: number }
+  | { type: "firebreakHeld"; day: number }
+  | { type: "firebreakCrossed"; day: number }
   | { type: "end"; day: number };
 
 /** Hash 32-bit yang tetap untuk satu petak, satu hari, dan satu tujuan. */
@@ -422,10 +568,19 @@ const NEIGHBORS4 = [
 ] as const;
 
 export type SeasonResult = {
-  kind: YearKind;
+  conditions: Conditions;
   plan: Plan;
   burnedHa: number;
+  /** Hari udara kota tidak sehat (ISPU > 100) karena asap dari kawasan ini. */
   smokeDays: number;
+  /** ISPU kota per hari, 1 Agustus – 31 Oktober. */
+  ispu: number[];
+  peakIspu: number;
+  /** Petak pakis (bekas kebakaran tahun lalu) yang terbakar lagi. */
+  burnedPakis: number;
+  /** Berapa kali sekat bakar menahan api permukaan, dan berapa kali bara lewat di bawahnya. */
+  firebreakHeld: number;
+  firebreakCrossed: number;
   carbonT: number;
   /** Petak terbakar per asal kebakaran. */
   burnedByOrigin: Record<IncidentOrigin, number>;
@@ -439,8 +594,12 @@ export type SeasonResult = {
  * berhenti (`pending`) sampai pembaca memilih tindakan lewat `respond()`.
  */
 export class SeasonSim {
-  readonly kind: YearKind;
+  readonly cond: Conditions;
   readonly plan: Plan;
+  /** Jenis lahan tiap petak untuk kondisi ini. */
+  readonly lands: Land[];
+  /** 1 = petak jalur sekat bakar. */
+  readonly breaks: Uint8Array;
   day = SEASON_START_DAY;
   readonly depth = new Float32Array(GRID * GRID);
   readonly fire = new Uint8Array(GRID * GRID);
@@ -456,15 +615,25 @@ export class SeasonSim {
   readonly log: SeasonEvent[] = [];
   private everBurned = new Uint8Array(GRID * GRID);
   private smokeDays = 0;
+  private readonly ispu: number[] = [];
+  private firebreakHeld = 0;
+  private firebreakCrossed = 0;
   private thresholdSeen = false;
   private rekindles = 0;
   private wellSaves = 0;
   done = false;
 
-  constructor(kind: YearKind, plan: Plan) {
-    this.kind = kind;
+  constructor(cond: Conditions, plan: Plan) {
+    this.cond = cond;
     this.plan = plan;
-    waterDepthGrid(kind, plan, this.day, this.depth);
+    this.lands = landGrid(cond.burnedBefore);
+    this.breaks = firebreakMask(plan);
+    waterDepthGrid(cond, plan, this.day, this.depth);
+  }
+
+  /** ISPU kota hari ini, dari asap kawasan ini. */
+  get cityIspu(): number {
+    return this.ispu.length ? this.ispu[this.ispu.length - 1] : ISPU_BASE;
   }
 
   /** Insiden yang sedang menunggu keputusan, atau null. */
@@ -478,7 +647,7 @@ export class SeasonSim {
     const events: SeasonEvent[] = [];
     this.day++;
     const day = this.day;
-    waterDepthGrid(this.kind, this.plan, day, this.depth);
+    waterDepthGrid(this.cond, this.plan, day, this.depth);
 
     if (!this.thresholdSeen && day >= FIRE_SEASON_START_DAY && this.anyBurnableBelow(HIGH_DANGER_CM)) {
       this.thresholdSeen = true;
@@ -517,7 +686,12 @@ export class SeasonSim {
         if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) continue;
         const j = idx(nx, ny);
         if (this.fire[j] !== FIRE_NONE || this.depth[j] < HIGH_DANGER_CM) continue;
-        const p = SPREAD_MAX * fireLevel(this.depth[j]) * LAND_SPREAD[landAt(nx, ny)];
+        const wind = windFactor(this.cond.wind, dx, dy);
+        if (this.breaks[j]) {
+          this.tryCross(i, j, dx, dy, wind, day, events);
+          continue;
+        }
+        const p = SPREAD_MAX * fireLevel(this.depth[j]) * LAND_SPREAD[this.lands[j]] * wind;
         if (chance(nx, ny, day, 1) < p) this.ignite(j, this.owner[i], day);
       }
       if (day - this.timer[i] >= BURN_DAYS) this.fire[i] = FIRE_ASH;
@@ -542,7 +716,17 @@ export class SeasonSim {
       events.splice(events.length - (ignited ? 1 : 0), 0, { type: "stub", day, ignited });
     }
 
-    if (this.fire.some((f) => f === FIRE_BURNING || f === FIRE_HIDDEN)) this.smokeDays++;
+    // Asap ke kota: petak menyala penuh, bara tersembunyi berasap tipis.
+    if (day >= FIRE_SEASON_START_DAY) {
+      let smoking = 0;
+      for (let i = 0; i < this.fire.length; i++) {
+        if (this.fire[i] === FIRE_BURNING) smoking += 1;
+        else if (this.fire[i] === FIRE_HIDDEN) smoking += 0.3;
+      }
+      const ispu = Math.min(ISPU_CAP, ISPU_BASE + ISPU_PER_CELL * smoking * SMOKE_TO_CITY[this.cond.wind]);
+      this.ispu.push(Math.round(ispu));
+      if (ispu > UNHEALTHY_ISPU) this.smokeDays++;
+    }
 
     if (day >= SEASON_END_DAY) {
       this.done = true;
@@ -600,10 +784,15 @@ export class SeasonSim {
     }
     const burnedHa = burned * CELL_HA;
     return {
-      kind: this.kind,
+      conditions: this.cond,
       plan: this.plan,
       burnedHa,
       smokeDays: this.smokeDays,
+      ispu: [...this.ispu],
+      peakIspu: this.ispu.reduce((a, b) => Math.max(a, b), ISPU_BASE),
+      burnedPakis: this.countBurned("pakis"),
+      firebreakHeld: this.firebreakHeld,
+      firebreakCrossed: this.firebreakCrossed,
       carbonT: burnedHa * CARBON_T_PER_HA,
       burnedByOrigin,
       incidents: this.incidents.map((i) => ({ ...i })),
@@ -616,8 +805,38 @@ export class SeasonSim {
 
   private anyBurnableBelow(cm: number): boolean {
     for (let y = 0; y < GRID; y++)
-      for (let x = 0; x < GRID; x++) if (burnable(landAt(x, y)) && this.depth[idx(x, y)] >= cm) return true;
+      for (let x = 0; x < GRID; x++) if (burnable(this.lands[idx(x, y)]) && this.depth[idx(x, y)] >= cm) return true;
     return false;
+  }
+
+  /**
+   * Api sampai di tepi sekat bakar. Nyala permukaan tertahan karena semaknya
+   * sudah dibersihkan; bara di gambut yang kering bisa lewat di bawahnya dan
+   * keluar di seberang jalur (Lin dkk., 2021).
+   */
+  private tryCross(from: number, j: number, dx: number, dy: number, wind: number, day: number, events: SeasonEvent[]) {
+    const x = (j % GRID) + dx;
+    const y = ((j / GRID) | 0) + dy;
+    const jx = j % GRID;
+    const jy = (j / GRID) | 0;
+    const surfaceP = SPREAD_MAX * fireLevel(this.depth[j]) * LAND_SPREAD.semak * wind;
+    const r = chance(jx, jy, day, 3);
+    if (r >= surfaceP) return; // api memang belum akan merambat ke sini hari ini
+    const beyond = x >= 0 && y >= 0 && x < GRID && y < GRID ? idx(x, y) : -1;
+    const canPass =
+      beyond >= 0 && this.fire[beyond] === FIRE_NONE && burnable(this.lands[beyond]) && !this.breaks[beyond] && this.depth[beyond] >= HIGH_DANGER_CM;
+    if (canPass && r < surfaceP * UNDERGROUND_CROSS) {
+      this.ignite(beyond, this.owner[from], day);
+      if (this.firebreakCrossed++ === 0) events.push({ type: "firebreakCrossed", day });
+      return;
+    }
+    if (this.firebreakHeld++ === 0) events.push({ type: "firebreakHeld", day });
+  }
+
+  private countBurned(land: Land): number {
+    let n = 0;
+    for (let i = 0; i < this.everBurned.length; i++) if (this.everBurned[i] && this.lands[i] === land) n++;
+    return n;
   }
 
   /** Percikan di (x, y): menyala bila gambutnya sudah melewati ambang rawan. */
@@ -665,7 +884,7 @@ export class SeasonSim {
         const ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) continue;
         const j = idx(nx, ny);
-        if (this.fire[j] === FIRE_NONE && burnable(landAt(nx, ny)) && this.depth[j] >= HIGH_DANGER_CM) options.push(j);
+        if (this.fire[j] === FIRE_NONE && !this.breaks[j] && burnable(this.lands[j]) && this.depth[j] >= HIGH_DANGER_CM) options.push(j);
       }
       this.fire[i] = FIRE_ASH;
       const j = options.length ? options[Math.floor(chance(x, y, day, 2) * options.length)] : i;
@@ -728,6 +947,6 @@ export class SeasonSim {
 }
 
 /** Jalankan satu musim penuh tanpa tampilan. */
-export function runSeason(kind: YearKind, plan: Plan, policy: (inc: Incident, sim: SeasonSim) => Action): SeasonResult {
-  return new SeasonSim(kind, plan).runToEnd(policy);
+export function runSeason(cond: Conditions, plan: Plan, policy: (inc: Incident, sim: SeasonSim) => Action): SeasonResult {
+  return new SeasonSim(cond, plan).runToEnd(policy);
 }

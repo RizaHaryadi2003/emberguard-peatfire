@@ -6,9 +6,9 @@
  * config/simulasi.ts; di sini hanya kunci kalimatnya.
  */
 
-import type { Action, Incident, Plan, SeasonResult } from "@/lib/model/seasonSim";
+import type { Action, Conditions, Incident, Plan, SeasonResult } from "@/lib/model/seasonSim";
 
-export type ExplainKey = "calm" | "water" | "neighbor" | "rekindle" | "well" | "report" | "stub";
+export type ExplainKey = "calm" | "water" | "neighbor" | "rekindle" | "well" | "report" | "stub" | "pakis" | "canal" | "wind" | "firebreakHeld" | "firebreakCrossed";
 
 /** Petak terbakar paling sedikit agar satu asal dianggap "api paling besar" (± 0,5 ha). */
 const DOMINANT_CELLS = 3;
@@ -31,6 +31,11 @@ export function explain(r: SeasonResult): ExplainKey[] {
   if (r.rekindles > 0 && doused) out.push("rekindle");
   if (r.wellSaves > 0) out.push("well");
   if (puntung >= DOMINANT_CELLS && puntung > tetangga) out.push("stub");
+  if (r.burnedPakis >= DOMINANT_CELLS && r.conditions.burnedBefore) out.push("pakis");
+  if (r.firebreakCrossed > 0) out.push("firebreakCrossed");
+  else if (r.firebreakHeld > 0) out.push("firebreakHeld");
+  if (r.conditions.wind === "tenggara" && r.smokeDays >= 5) out.push("wind");
+  if (r.conditions.canal === "dalam" && r.burnedHa >= 1) out.push("canal");
   if (asked.length > 0 && asked.every((i) => i.action === "lapor") && r.burnedHa >= 1) out.push("report");
   if (r.burnedHa < 1 && prepared && r.incidents.length === 0) out.push("water");
   if (r.incidents.length === 0 && !out.includes("water")) out.push("calm");
@@ -42,14 +47,15 @@ export function actionsOf(incidents: readonly Incident[]): Action[] {
   return incidents.filter((i) => i.action).map((i) => i.action as Action);
 }
 
-export type PlanDiff = { what: "blocks" | "wells" | "neighbors"; before: number; after: number; moved: boolean };
+export type PlanDiff = { what: "blocks" | "wells" | "neighbors" | "firebreaks"; before: number; after: number; moved: boolean };
 
 export type Comparison = {
   /** Perubahan rencana per jenis tindakan (yang sama tidak dicantumkan). */
   plan: PlanDiff[];
   /** Apakah tindakan saat api muncul berbeda. */
   actionsDiffer: boolean;
-  yearDiffers: boolean;
+  /** Kondisi awal yang berbeda (tahun, kanal, bekas terbakar, angin). */
+  conditions: (keyof Conditions)[];
   /** Tidak ada satu pun keputusan yang berubah. */
   same: boolean;
 };
@@ -59,7 +65,7 @@ const sameSet = (a: readonly number[], b: readonly number[]) => a.length === b.l
 /** Bandingkan percobaan ini dengan yang sebelumnya. */
 export function compare(prev: SeasonResult, cur: SeasonResult): Comparison {
   const plan: PlanDiff[] = [];
-  for (const what of ["blocks", "wells", "neighbors"] as const) {
+  for (const what of ["blocks", "wells", "neighbors", "firebreaks"] as const) {
     const a = prev.plan[what];
     const b = cur.plan[what];
     if (sameSet(a, b)) continue;
@@ -68,11 +74,11 @@ export function compare(prev: SeasonResult, cur: SeasonResult): Comparison {
   const pa = actionsOf(prev.incidents);
   const ca = actionsOf(cur.incidents);
   const actionsDiffer = pa.length !== ca.length || pa.some((a, i) => a !== ca[i]);
-  const yearDiffers = prev.kind !== cur.kind;
-  return { plan, actionsDiffer, yearDiffers, same: plan.length === 0 && !actionsDiffer && !yearDiffers };
+  const conditions = (Object.keys(cur.conditions) as (keyof Conditions)[]).filter((k) => prev.conditions[k] !== cur.conditions[k]);
+  return { plan, actionsDiffer, conditions, same: plan.length === 0 && !actionsDiffer && conditions.length === 0 };
 }
 
 /** Apakah dua rencana sama persis (dipakai untuk menandai percobaan yang tidak diubah). */
 export function samePlan(a: Plan, b: Plan): boolean {
-  return sameSet(a.blocks, b.blocks) && sameSet(a.wells, b.wells) && sameSet(a.neighbors, b.neighbors);
+  return sameSet(a.blocks, b.blocks) && sameSet(a.wells, b.wells) && sameSet(a.neighbors, b.neighbors) && sameSet(a.firebreaks, b.firebreaks);
 }

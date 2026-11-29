@@ -4,7 +4,9 @@ import {
   BUDGET,
   CANAL_Y,
   CARBON_T_PER_HA,
+  DEFAULT_CONDITIONS,
   EMPTY_PLAN,
+  FIREBREAK_SITES,
   GRID,
   NEIGHBOR_SITES,
   STUB,
@@ -17,11 +19,15 @@ import {
   previewDay,
   runSeason,
   waterDepthGrid,
+  windFactor,
   type Action,
+  type Conditions,
   type Plan,
 } from "./seasonSim";
 
 const always = (a: Action) => () => a;
+/** Kondisi uji: angin tenang dan kanal sedang, kecuali disebut lain. */
+const C = (year: Conditions["year"], more: Partial<Conditions> = {}): Conditions => ({ ...DEFAULT_CONDITIONS, wind: "tenang", year, ...more });
 
 describe("kawasan dan tempat pilihan", () => {
   it("sekat berada di kanal, sumur dan ladang tetangga di lahan yang bisa terbakar", () => {
@@ -31,10 +37,10 @@ describe("kawasan dan tempat pilihan", () => {
     expect(burnable(landAt(STUB.x, STUB.y))).toBe(true);
   });
 
-  it("jatah 4 lebih sedikit daripada 8 tempat yang tersedia", () => {
+  it("jatah 4 lebih sedikit daripada 10 tempat yang tersedia", () => {
     expect(BUDGET).toBe(4);
-    expect(BLOCK_SITES.length + WELL_SITES.length + NEIGHBOR_SITES.length).toBe(8);
-    expect(planCost({ blocks: [0, 1], wells: [2], neighbors: [0] })).toBe(4);
+    expect(BLOCK_SITES.length + WELL_SITES.length + NEIGHBOR_SITES.length + FIREBREAK_SITES.length).toBe(10);
+    expect(planCost({ blocks: [0, 1], wells: [2], neighbors: [0], firebreaks: [] })).toBe(4);
   });
 
   it("karbon per hektare = 8,3 kg/m² × 0,55", () => {
@@ -46,27 +52,27 @@ describe("muka air", () => {
   const day = previewDay("normal");
 
   it("petak di dekat kanal lebih kering daripada yang jauh", () => {
-    const d = waterDepthGrid("normal", EMPTY_PLAN, day);
+    const d = waterDepthGrid(C("normal"), EMPTY_PLAN, day);
     expect(d[idx(12, CANAL_Y - 1)]).toBeGreaterThan(d[idx(12, CANAL_Y - 9)]);
   });
 
   it("sekat menaikkan air di dekatnya, tidak di ujung kanal yang lain", () => {
-    const open = waterDepthGrid("normal", EMPTY_PLAN, day);
-    const blocked = waterDepthGrid("normal", { ...EMPTY_PLAN, blocks: [0] }, day);
+    const open = waterDepthGrid(C("normal"), EMPTY_PLAN, day);
+    const blocked = waterDepthGrid(C("normal"), { ...EMPTY_PLAN, blocks: [0] }, day);
     expect(blocked[idx(6, CANAL_Y - 1)]).toBeLessThan(open[idx(6, CANAL_Y - 1)]);
     expect(blocked[idx(20, CANAL_Y - 1)]).toBe(open[idx(20, CANAL_Y - 1)]);
   });
 
   it("sumur bor membasahi petak di sekitarnya", () => {
     const w = WELL_SITES[1];
-    const open = waterDepthGrid("elnino", EMPTY_PLAN, previewDay("elnino"));
-    const well = waterDepthGrid("elnino", { ...EMPTY_PLAN, wells: [1] }, previewDay("elnino"));
+    const open = waterDepthGrid(C("elnino"), EMPTY_PLAN, previewDay("elnino"));
+    const well = waterDepthGrid(C("elnino"), { ...EMPTY_PLAN, wells: [1] }, previewDay("elnino"));
     expect(well[idx(w.x, w.y)]).toBeLessThan(open[idx(w.x, w.y)]);
   });
 
   it("tahun El Niño jauh lebih kering di puncaknya", () => {
-    const n = waterDepthGrid("normal", EMPTY_PLAN, previewDay("normal"));
-    const e = waterDepthGrid("elnino", EMPTY_PLAN, previewDay("elnino"));
+    const n = waterDepthGrid(C("normal"), EMPTY_PLAN, previewDay("normal"));
+    const e = waterDepthGrid(C("elnino"), EMPTY_PLAN, previewDay("elnino"));
     let rawanN = 0;
     let rawanE = 0;
     for (let y = 0; y < GRID; y++)
@@ -81,35 +87,35 @@ describe("muka air", () => {
 
 describe("musim", () => {
   it("hasilnya sama persis untuk masukan yang sama", () => {
-    const plan: Plan = { blocks: [1], wells: [0], neighbors: [1] };
-    expect(runSeason("elnino", plan, always("siram"))).toEqual(runSeason("elnino", plan, always("siram")));
+    const plan: Plan = { blocks: [1], wells: [0], neighbors: [1], firebreaks: [] };
+    expect(runSeason(C("elnino"), plan, always("siram"))).toEqual(runSeason(C("elnino"), plan, always("siram")));
   });
 
   it("tahun biasa tanpa persiapan: api kecil dari ladang tetangga di dekat kanal", () => {
-    const r = runSeason("normal", EMPTY_PLAN, always("siram"));
+    const r = runSeason(C("normal"), EMPTY_PLAN, always("siram"));
     expect(r.burnedHa).toBeGreaterThan(0);
     expect(r.burnedByOrigin.tetangga).toBeGreaterThan(0);
   });
 
   it("tahun biasa: mengajak tetangga atau menyekat di dekatnya mencegah api itu", () => {
-    expect(runSeason("normal", { ...EMPTY_PLAN, neighbors: [0] }, always("siram")).burnedHa).toBe(0);
-    expect(runSeason("normal", { ...EMPTY_PLAN, blocks: [1] }, always("siram")).burnedHa).toBe(0);
+    expect(runSeason(C("normal"), { ...EMPTY_PLAN, neighbors: [0], firebreaks: [] }, always("siram")).burnedHa).toBe(0);
+    expect(runSeason(C("normal"), { ...EMPTY_PLAN, blocks: [1] }, always("siram")).burnedHa).toBe(0);
   });
 
   it("tahun El Niño tanpa persiapan membakar jauh lebih luas daripada tahun biasa", () => {
-    const n = runSeason("normal", EMPTY_PLAN, always("siram"));
-    const e = runSeason("elnino", EMPTY_PLAN, always("siram"));
+    const n = runSeason(C("normal"), EMPTY_PLAN, always("siram"));
+    const e = runSeason(C("elnino"), EMPTY_PLAN, always("siram"));
     expect(e.burnedHa).toBeGreaterThan(n.burnedHa * 10);
   });
 
   it("padamkan dengan sumur bor di dekatnya: api padam sampai ke dalam", () => {
-    const r = runSeason("elnino", { blocks: [], wells: [1, 2], neighbors: [0, 1] }, always("padamkan"));
+    const r = runSeason(C("elnino"), { blocks: [], wells: [1, 2], neighbors: [0, 1], firebreaks: [] }, always("padamkan"));
     expect(r.wellSaves).toBeGreaterThan(0);
     expect(r.rekindles).toBe(0);
   });
 
   it("siram di gambut kering: bara muncul lagi, dan pembaca hanya ditanya ulang sekali", () => {
-    const sim = new SeasonSim("elnino", { blocks: [], wells: [], neighbors: [1] });
+    const sim = new SeasonSim(C("elnino"), { blocks: [], wells: [], neighbors: [1], firebreaks: [] });
     sim.runToEnd(always("siram"));
     const asked = sim.log.filter((e) => e.type === "rekindle" && e.asked);
     expect(sim.result().rekindles).toBeGreaterThan(0);
@@ -117,7 +123,7 @@ describe("musim", () => {
   });
 
   it("lapor di tahun El Niño: bantuan datang, tetapi bara yang sudah dalam tersisa", () => {
-    const sim = new SeasonSim("elnino", EMPTY_PLAN);
+    const sim = new SeasonSim(C("elnino"), EMPTY_PLAN);
     sim.runToEnd(always("lapor"));
     const help = sim.log.filter((e) => e.type === "help");
     expect(help.length).toBeGreaterThan(0);
@@ -125,14 +131,14 @@ describe("musim", () => {
   });
 
   it("mencegah sebelum kemarau mengalahkan tindakan apa pun sesudah api menyala", () => {
-    const prepared = runSeason("elnino", { blocks: [], wells: [1, 2], neighbors: [0, 1] }, always("padamkan"));
+    const prepared = runSeason(C("elnino"), { blocks: [], wells: [1, 2], neighbors: [0, 1], firebreaks: [] }, always("padamkan"));
     for (const a of ["lapor", "padamkan", "siram"] as const) {
-      expect(prepared.burnedHa).toBeLessThan(runSeason("elnino", EMPTY_PLAN, always(a)).burnedHa / 10);
+      expect(prepared.burnedHa).toBeLessThan(runSeason(C("elnino"), EMPTY_PLAN, always(a)).burnedHa / 10);
     }
   });
 
   it("musim berhenti saat api muncul dan berjalan lagi sesudah dijawab", () => {
-    const sim = new SeasonSim("normal", EMPTY_PLAN);
+    const sim = new SeasonSim(C("normal"), EMPTY_PLAN);
     while (!sim.pending && !sim.done) sim.advance();
     expect(sim.pending).not.toBeNull();
     const day = sim.day;
@@ -141,5 +147,53 @@ describe("musim", () => {
     sim.respond("lapor");
     sim.advance();
     expect(sim.day).toBe(day + 1);
+  });
+});
+
+describe("kondisi awal", () => {
+  const el = (more: Partial<Conditions>) => runSeason(C("elnino", more), EMPTY_PLAN, always("siram"));
+
+  it("kanal yang lebih dalam mengeringkan lebih lebar dan membakar lebih luas", () => {
+    const d = (canal: Conditions["canal"]) => waterDepthGrid(C("normal", { canal }), EMPTY_PLAN, previewDay("normal"));
+    const i = idx(12, CANAL_Y - 5);
+    expect(d("dalam")[i]).toBeGreaterThan(d("sedang")[i]);
+    expect(d("sedang")[i]).toBeGreaterThan(d("dangkal")[i]);
+    expect(el({ canal: "dalam" }).burnedHa).toBeGreaterThan(el({ canal: "dangkal" }).burnedHa);
+  });
+
+  it("lahan bekas terbakar berganti pakis dan terbakar lagi lebih luas", () => {
+    expect(landAt(16, 4, true)).toBe("pakis");
+    expect(landAt(16, 4, false)).not.toBe("pakis");
+    const r = el({ burnedBefore: true });
+    expect(r.burnedPakis).toBeGreaterThan(0);
+    expect(r.burnedHa).toBeGreaterThan(el({}).burnedHa);
+  });
+
+  it("angin searah mempercepat bara, angin berlawanan hampir tidak (Christensen dkk., 2021)", () => {
+    expect(windFactor("tenggara", -1, 0)).toBeGreaterThan(windFactor("tenggara", 1, 0));
+    expect(windFactor("tenang", -1, 0)).toBe(1);
+    expect(windFactor("tenggara", -Math.SQRT1_2, -Math.SQRT1_2)).toBeCloseTo(2.01, 2);
+  });
+
+  it("angin tenggara membawa asap ke kota; angin barat laut menjauhkannya", () => {
+    const toCity = el({ wind: "tenggara" });
+    const away = el({ wind: "baratLaut" });
+    expect(toCity.smokeDays).toBeGreaterThan(away.smokeDays);
+    expect(toCity.peakIspu).toBeGreaterThan(away.peakIspu);
+    expect(toCity.ispu.length).toBe(92);
+  });
+});
+
+describe("sekat bakar", () => {
+  it("menahan api permukaan, tetapi bara di gambut kering lewat di bawahnya", () => {
+    const r = runSeason(C("elnino", { wind: "tenggara" }), { ...EMPTY_PLAN, firebreaks: [0, 1] }, always("siram"));
+    expect(r.firebreakHeld).toBeGreaterThan(0);
+    expect(r.firebreakCrossed).toBeGreaterThan(0);
+  });
+
+  it("jalurnya tidak ikut terbakar", () => {
+    const sim = new SeasonSim(C("elnino", { wind: "tenggara" }), { ...EMPTY_PLAN, firebreaks: [0] });
+    sim.runToEnd(always("siram"));
+    for (const [x, y] of FIREBREAK_SITES[0].cells) expect(sim.fire[idx(x, y)]).toBe(0);
   });
 });
