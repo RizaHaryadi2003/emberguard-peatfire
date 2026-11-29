@@ -42,15 +42,19 @@ Sesudah bermain, pembaca dapat:
 
 ### Fase 1 · Bersiap (Juni–Juli)
 
-Pembaca punya **jatah gotong royong** terbatas (usulan ❓ 5 jatah) dan
-membaginya ke tindakan berikut. Tiap pilihan langsung tampak pada peta rawan.
+Pembaca punya **jatah gotong royong** terbatas dan menaruhnya di peta. Setiap
+tindakan berharga **sama, 1 jatah per tempat** (keputusan pengguna, 29 November
+2026). Tiap pilihan langsung tampak pada peta rawan.
 
-| Tindakan | Jatah ❓ | Akibat dalam model | Dasar |
-|---|---|---|---|
-| Sekat kanal | 2 | Muka air naik di kiri-kanan kanal sampai ±400 m; tidak menjamin muka air aman | Ritzema dkk. (2014), acuan Modul Kanal; Salmayenti dkk. (2026) [B] |
-| Sumur bor | 1 | Membasahi lahan di sekitarnya **dan** menyediakan air untuk memadamkan api selagi kecil | Salmayenti dkk. (2026) [B]; ❓ jangkauan per sumur belum berasal dari sumber primer |
-| Buka lahan tanpa bakar (ajak satu tetangga) | 1 | Satu sulutan terjadwal batal | Cattau dkk. (2016), acuan Forensik Api; Purbaningrum dkk. (2024) [C] |
-| Pos pantau | 1 | Titik api ditemukan lebih awal, saat masih kecil | ⚠️ tidak ada acuan yang mengukur dampaknya [D]; lihat §6 |
+| Tindakan | Jatah | Tempat yang tersedia ❓ | Akibat dalam model | Dasar |
+|---|---|---|---|---|
+| Sekat kanal | 1 | 3 titik di kanal | Muka air naik di kiri-kanan kanal sampai ±400 m; tidak menjamin muka air aman | Ritzema dkk. (2014), acuan Modul Kanal; Salmayenti dkk. (2026) [B] |
+| Sumur bor | 1 | 3 titik di lahan | Membasahi lahan di sekitarnya **dan** menyediakan air untuk memadamkan api selagi kecil | Salmayenti dkk. (2026) [B]; ❓ jangkauan per sumur belum berasal dari sumber primer |
+| Ajak tetangga buka lahan tanpa bakar | 1 | 2 tetangga yang berencana membakar | Sulutan terjadwal tetangga itu batal | Cattau dkk. (2016), acuan Forensik Api; Purbaningrum dkk. (2024) [C] |
+
+❓ Jumlah jatah (usulan **4**). Jatah harus lebih sedikit dari tempat yang
+tersedia (8) supaya pembaca benar-benar memilih, misalnya semua di kanal, semua
+sumur, atau dibagi.
 
 ### Fase 2 · Musim berjalan (Agustus–Oktober, ±1 menit)
 
@@ -64,7 +68,7 @@ membaginya ke tindakan berikut. Tiap pilihan langsung tampak pada peta rawan.
 
 | Tindakan | Akibat dalam model | Dasar |
 |---|---|---|
-| Lapor | Bantuan datang sesudah jeda; makin cepat bila ada pos pantau | Penyajian (jeda ilustratif) |
+| Lapor | Api dicatat dan bantuan datang sesudah jeda beberapa hari; selama menunggu api tetap merambat. Pos pantau digabung ke sini (keputusan pengguna, 29 November 2026) | Penyajian (jeda ilustratif); tidak ada acuan kuantitatif tentang deteksi dini [D] |
 | Padamkan selagi kecil | Berhasil bila api masih kecil dan air tersedia (sumur bor) | Santoso dkk. (2022) [E] + penalaran: air yang dibutuhkan sebanding dengan luas yang membara |
 | Siram | Nyala permukaan padam; bila muka air di bawah ambang, bara muncul lagi beberapa hari kemudian | Usup dkk. (2004), model `smolder`, acuan Modul Bara |
 
@@ -120,9 +124,8 @@ yang direstorasi dengan lahan serupa yang tidak, di Sumatra dan Kalimantan:
   bukan menghapus, kebakaran.
 
 Akibat pada rancangan: sekat kanal **tidak** dibuat "pasti aman"; sumur bor
-punya dua kegunaan (membasahi dan memadamkan). ❓ Karena [B] menunjukkan sumur
-bor rata-rata lebih efektif, harga jatah sekat 2 vs sumur 1 perlu ditinjau
-ulang.
+punya dua kegunaan (membasahi dan memadamkan). Karena [B] menunjukkan sumur
+bor rata-rata lebih efektif, harga jatah disamakan: 1 jatah per tempat.
 
 **Buka lahan tanpa bakar [C].** Di Desa Limbung, Kubu Raya, 30 petani
 hortikultura menerapkan tahapan: tebas dan rencek (cabang dicincang), saluran
@@ -144,8 +147,8 @@ temuan langsung, dan ditulis begitu di naskah.
 Peduli Api atau pos pantau terhadap jumlah titik api. Kajian di Rasau Jaya II
 (Kubu Raya) menilai partisipasi warga masih rendah dan titik panas tinggi tiap
 tahun; angka "turun 40%" yang beredar tidak bisa dilacak ke sumber primer dan
-**tidak dipakai**. ❓ Pilihan: (a) buang pos pantau, (b) pertahankan dengan
-efek ilustratif berlabel penyajian, atau (c) gabungkan ke tindakan Lapor.
+**tidak dipakai**. Keputusan: pos pantau dihapus sebagai tindakan dan
+digabung ke tindakan Lapor, dengan jeda yang diberi label penyajian.
 
 ### Belum terverifikasi (tidak dikodekan)
 
@@ -157,7 +160,7 @@ efek ilustratif berlabel penyajian, atau (c) gabungkan ke tindakan Lapor.
 ## 7. Batasan yang ditulis jujur
 
 - Simulasi bersifat konseptual; bukan alat prediksi kebakaran.
-- Jatah gotong royong, rentang hari, dan ukuran kawasan adalah penyajian, bukan
+- Jatah gotong royong, jeda bantuan setelah Lapor, rentang hari, dan ukuran kawasan adalah penyajian, bukan
   angka acuan.
 - Model `smolder` tidak memadamkan bara dalam dengan siraman, padahal
   pembasahan besar-besaran bisa memadamkannya (Santoso dkk., 2022). Pesan
