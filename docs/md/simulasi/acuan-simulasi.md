@@ -1,6 +1,6 @@
 # Acuan Simulasi · Satu Musim Kemarau
 
-> **Status: DRAF 2 (29 November 2026), acuan tindakan sudah ditelusuri (§6).** Arah disetujui pengguna; isi tiap
+> **Status: DRAF 3 (29 November 2026): acuan tindakan ditelusuri (§6); jatah, kawasan, dan El Niño diputuskan.** Arah disetujui pengguna; isi tiap
 > bagian masih menunggu tinjauan. Butir bertanda ❓ perlu keputusan, butir
 > bertanda 🔎 perlu acuan riset baru sebelum dikodekan.
 
@@ -36,7 +36,8 @@ Sesudah bermain, pembaca dapat:
   warga, sisa hutan, satu kanal, permukiman, dan arah ke kota. Gaya ilustratif
   seperti peta Forensik Api dan Sekitarmu, dengan penampang tanah kecil yang
   dipakai ulang dari modul.
-- ❓ Ukuran kawasan dan jumlah petak (usulan: ±1 × 1 km, kisi 24 × 24).
+- Ukuran kawasan **1 × 1 km** (keputusan pengguna, 29 November 2026); kisi
+  usulan 24 × 24 petak (±42 m per petak).
 
 ## 4. Alur
 
@@ -46,24 +47,27 @@ Pembaca punya **jatah gotong royong** terbatas dan menaruhnya di peta. Setiap
 tindakan berharga **sama, 1 jatah per tempat** (keputusan pengguna, 29 November
 2026). Tiap pilihan langsung tampak pada peta rawan.
 
-| Tindakan | Jatah | Tempat yang tersedia ❓ | Akibat dalam model | Dasar |
+| Tindakan | Jatah | Tempat yang tersedia | Akibat dalam model | Dasar |
 |---|---|---|---|---|
 | Sekat kanal | 1 | 3 titik di kanal | Muka air naik di kiri-kanan kanal sampai ±400 m; tidak menjamin muka air aman | Ritzema dkk. (2014), acuan Modul Kanal; Salmayenti dkk. (2026) [B] |
 | Sumur bor | 1 | 3 titik di lahan | Membasahi lahan di sekitarnya **dan** menyediakan air untuk memadamkan api selagi kecil | Salmayenti dkk. (2026) [B]; ❓ jangkauan per sumur belum berasal dari sumber primer |
 | Ajak tetangga buka lahan tanpa bakar | 1 | 2 tetangga yang berencana membakar | Sulutan terjadwal tetangga itu batal | Cattau dkk. (2016), acuan Forensik Api; Purbaningrum dkk. (2024) [C] |
 
-❓ Jumlah jatah (usulan **4**). Jatah harus lebih sedikit dari tempat yang
-tersedia (8) supaya pembaca benar-benar memilih, misalnya semua di kanal, semua
-sumur, atau dibagi.
+Jumlah jatah **4** (keputusan pengguna, 29 November 2026), lebih sedikit dari
+8 tempat yang tersedia, supaya pembaca benar-benar memilih: semua di kanal,
+semua sumur, atau dibagi.
 
 ### Fase 2 · Musim berjalan (Agustus–Oktober, ±1 menit)
 
 - Kalender berjalan; muka air turun mengikuti model Musim Api (laju
   pengeringan, ambang 40/60 cm). Lahan di bawah 40 cm berubah warna rawan.
 - **Kejadian tetap** pada tanggal yang sama di setiap percobaan, misalnya
-  tetangga membakar lahan, puntung rokok di tepi jalan, El Niño ❓ (dipilih di
-  awal atau tetap?). Kejadian tetap membuat beda hasil hanya berasal dari
-  keputusan pembaca.
+  tetangga membakar lahan dan puntung rokok di tepi jalan. Kejadian tetap
+  membuat beda hasil hanya berasal dari keputusan pembaca.
+- **Tahun biasa atau El Niño dipilih pembaca di awal** (keputusan pengguna,
+  29 November 2026), memakai dua keadaan yang sudah ada di model Musim Api.
+  Layar bandingkan menandai bila dua percobaan berbeda tahun, karena itu
+  bukan lagi perbandingan satu keputusan.
 - Saat titik api muncul, musim **berhenti** dan pembaca memilih:
 
 | Tindakan | Akibat dalam model | Dasar |
