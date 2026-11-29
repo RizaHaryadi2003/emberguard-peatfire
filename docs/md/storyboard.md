@@ -60,7 +60,7 @@ MODUL  13 modul dalam 5 bagian
    │
    │   + cek singkat 3–4 soal di akhir tiap bagian
    ▼
-SIMULASI  satu lanskap, api nyata, sumber daya terbatas        [ kendalikan ]
+SIMULASI  satu musim kemarau: bersiap, api datang, bandingkan [ putuskan ]
    ▼
 KUIS      mencakup kelima bagian; hasil bisa dibagikan         [ uji diri ]
 ```
@@ -474,33 +474,12 @@ bermula dari air yang dikeluarkan. Dan berhenti di tempat yang sama."*
 
 ### 4.1 Simulasi
 
-> *"Atur angin, kelembapan, dan kekeringan, lalu coba hentikan api sebelum
-> meluas."*
-
-Puncak situs: ruang bebas untuk memakai semua yang sudah dipelajari. Bukan
-babak berurutan, melainkan **satu putaran percobaan** yang bisa diulang.
-
-- **Panggung:** lanskap dari atas ± 2 km × 2 km: hutan gambut, kanal, kebun,
-  satu permukiman di tepi.
-- **A · Menyiapkan keadaan** (sebelum api): muka air tanah, musim/kemarau,
-  angin, jumlah dan letak kanal. Setiap geseran langsung mengubah peta rawan.
-- **B · Api muncul:** pembaca menaruh titik api, atau menekan "Mulai musim
-  kemarau".
-- **C · Menanggapi** dengan sumber daya terbatas:
-
-  | Tindakan | Biaya | Hasil sebenarnya |
-  |---|---|---|
-  | Siram dari darat | Murah | Asap hilang, bara tidak padam (Bara) |
-  | Bom air helikopter | Mahal, jeda isi ulang | Padam di permukaan saja |
-  | Sekat kanal | Sedang, lambat | Muka air naik, satu-satunya yang memadamkan |
-  | Sekat bakar | Sedang | Menahan api permukaan, bukan bara |
-
-- **D · Hasil:** hari, hektare terbakar, biaya, karbon lepas, ISPU
-  tertinggi, lalu ajakan *"Coba lagi dengan muka air 0,3 m"*: kemenangan
-  ditentukan **sebelum** api menyala.
-
-Teknis: `SmolderSim` perlu diperluas ke bidang datar (tampak atas), atau
-`spread.ts` terpisah dengan aturan yang sama.
+Dirancang ulang dari awal pada 29 November 2026: **Satu Musim Kemarau**.
+Pembaca berperan sebagai warga desa gambut; fase Bersiap (membagi jatah
+gotong royong untuk sekat kanal, sumur bor, buka lahan tanpa bakar, pos
+pantau) → musim berjalan dengan kejadian tetap → hasil yang dibandingkan
+dengan percobaan sebelumnya. Rincian dan acuannya di
+[`simulasi/acuan-simulasi.md`](simulasi/acuan-simulasi.md).
 
 ### 4.2 Kuis
 
