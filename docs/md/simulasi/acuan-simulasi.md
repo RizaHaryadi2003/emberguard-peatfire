@@ -181,7 +181,7 @@ diisi otomatis. Sumber setiap klaim ada di §6 dan acuan modul.
 | Bagian | Teks |
 |---|---|
 | Judul | **Satu Musim Kemarau** |
-| Pengantar | Kemarau 2026 datang bersama El Niño yang sangat kuat. Hujan September di Kalimantan Barat tinggal sepertiga dari biasanya. |
+| Pengantar | Kemarau 2026 datang bersama El Niño yang sangat kuat. Hujan September di Kalimantan Barat tinggal sekitar sepertiga dari biasanya. |
 | Pertanyaan | Kalau kamu diberi satu musim untuk menjaga lahan gambut desamu, apa yang akan kamu lakukan? |
 | Tombol | Mulai |
 
