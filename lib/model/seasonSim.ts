@@ -140,15 +140,16 @@ export function dayOf(month: number, date: number): number {
   return MONTH_START_DAY[month] + date - 1;
 }
 
-export type NeighborSite = Site & { name: string; burnDay: number };
+/** Nama tetangga yang tampil di layar ada di config/simulasi.ts. */
+export type NeighborSite = Site & { burnDay: number };
 
 /**
  * Dua tetangga yang berencana membakar sisa tebasan. Tanggalnya ilustratif,
  * dipilih di masa kering tiap tahun (Agustus–September).
  */
 export const NEIGHBOR_SITES: readonly NeighborSite[] = [
-  { id: 0, x: 12, y: 9, name: "Pak Udin", burnDay: dayOf(7, 14) },
-  { id: 1, x: 13, y: 17, name: "Bu Siti", burnDay: dayOf(8, 5) },
+  { id: 0, x: 12, y: 9, burnDay: dayOf(7, 14) },
+  { id: 1, x: 13, y: 17, burnDay: dayOf(8, 5) },
 ];
 
 /** Puntung di semak tepi jalan: kejadian tetap yang tidak bisa dicegah pembaca. */
