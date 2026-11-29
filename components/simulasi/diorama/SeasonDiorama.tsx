@@ -282,7 +282,31 @@ function Water({ canal }: { canal: CanalDepth }) {
  *  Tanaman, rumah, perahu: satu InstancedMesh per bagian model
  * ========================================================================== */
 
-type Part = { geometry: THREE.BufferGeometry; material: THREE.Material | THREE.Material[] };
+type Part = { geometry: THREE.BufferGeometry; material: THREE.Material | THREE.Material[]; foliage: boolean };
+
+/**
+ * Normal daun diarahkan keluar dari pusat tajuk, seperti permukaan bola.
+ * Kartu-kartu daun yang normalnya acak membuat tajuk tampak belang dan gelap;
+ * dengan normal bola, satu tajuk diterangi utuh seperti gumpalan rimbun
+ * (teknik umum untuk pohon bergaya low-poly).
+ */
+function sphereNormals(g: THREE.BufferGeometry) {
+  g.computeBoundingBox();
+  const c = g.boundingBox!.getCenter(new THREE.Vector3());
+  const pos = g.getAttribute("position");
+  const nor = new Float32Array(pos.count * 3);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).sub(c);
+    v.y += 0.15 * g.boundingBox!.max.y; // pusat sedikit di bawah: puncak tajuk paling terang
+    v.normalize();
+    nor.set([v.x, v.y, v.z], i * 3);
+  }
+  g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+}
+
+/** Pengali kecerahan bahan daun (lihat partsOf). */
+const FOLIAGE_GAIN = 2.6;
 
 /** Pecah satu simpul model menjadi pasangan geometri–bahan, transformasi anak dipanggang. */
 function partsOf(root: THREE.Object3D): Part[] {
@@ -295,6 +319,7 @@ function partsOf(root: THREE.Object3D): Part[] {
     const g = m.geometry.clone();
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
     const mats = Array.isArray(m.material) ? m.material : [m.material];
+    let foliage = false;
     for (const mat of mats) {
       // Daun bertekstur tembus: potong alfa saja (tanpa pengurutan bening),
       // supaya ratusan salinan tetap ringan dan bayangannya ikut berlubang.
@@ -305,12 +330,32 @@ function partsOf(root: THREE.Object3D): Part[] {
         s.depthWrite = true;
         s.side = THREE.DoubleSide;
       }
+      // Daun dan bunga (bukan kulit batang, yang juga bertanda MASK di GLB).
+      if (/leaves|flowers/i.test(s.map?.name ?? "")) {
+        foliage = true;
+        // Tekstur daun Quaternius gelap (rata-rata sRGB ±85,102,24) dan masih
+        // diselaraskan ke zaitun; tanpa pengali, setelah tone mapping tajuk
+        // tampak nyaris hitam. Pengali ini menyamakan terangnya dengan tanah.
+        if (!s.userData.brightened) {
+          s.color.setScalar(FOLIAGE_GAIN);
+          s.userData.brightened = true;
+        }
+        // Peramban mengosongkan warna piksel yang sepenuhnya tembus saat
+        // mendekode gambar, dan mipmap mencampurkan hitam itu ke tepi daun.
+        // Tanpa mipmap tepi daun tetap hijau; kamera diam, jadi tidak berkedip.
+        if (s.map && s.map.generateMipmaps) {
+          s.map.generateMipmaps = false;
+          s.map.minFilter = THREE.LinearFilter;
+          s.map.needsUpdate = true;
+        }
+      }
       // Model Quaternius membawa warna titik (bayangan bawaan) yang membuat
       // daun nyaris hitam bila dikalikan; Blender mengabaikannya, kita juga.
       s.vertexColors = false;
       s.needsUpdate = true;
     }
-    out.push({ geometry: g, material: m.material });
+    if (foliage) sphereNormals(g);
+    out.push({ geometry: g, material: m.material, foliage });
   });
   return out;
 }
@@ -398,7 +443,7 @@ function Props({
             }}
             args={[part.geometry, part.material, list.length]}
             castShadow
-            receiveShadow
+            receiveShadow={!part.foliage}
             frustumCulled={false}
             raycast={() => null}
           />
