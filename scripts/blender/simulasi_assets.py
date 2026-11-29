@@ -148,71 +148,198 @@ def cube(size, loc):
 # Adegan dikosongkan dulu, sebelum material palet dibuat (kalau sesudahnya,
 # material ikut terhapus).
 clear_scene()
+# Jangan buat salinan cadangan .blend1 tiap kali disimpan.
+bpy.context.preferences.filepaths.save_version = 0
 
-BARK = material("Kulit_Kayu", (96, 70, 48))
-LEAF_A = material("Daun_Tua", (62, 112, 58))
-LEAF_B = material("Daun_Muda", (98, 146, 72))
-SHRUB = material("Semak", (128, 150, 76))
+BARK = material("Kulit_Kayu", (92, 66, 46))
+BARK_PALM = material("Batang_Kelapa", (128, 104, 76))
+LEAVES = [
+    material("Daun_1", (52, 98, 52)),
+    material("Daun_2", (74, 122, 60)),
+    material("Daun_3", (104, 146, 74)),
+    material("Daun_4", (128, 160, 82)),
+]
+PALM_LEAF = material("Daun_Kelapa", (92, 138, 62))
+SHRUB = [material("Semak_1", (112, 140, 70)), material("Semak_2", (140, 160, 84))]
 FERN = material("Pakis", (170, 162, 86))
-WALL_A = material("Dinding_Krem", (236, 224, 198))
-WALL_B = material("Dinding_Biru", (150, 182, 196))
-ROOF_A = material("Atap_Bata", (186, 92, 62))
-ROOF_B = material("Atap_Seng", (128, 138, 146), roughness=0.55)
+REED = material("Rumput_Rawa", (150, 160, 92))
+WALLS = {
+    "krem": material("Dinding_Krem", (238, 222, 186)),
+    "biru": material("Dinding_Biru", (126, 178, 204)),
+    "kuning": material("Dinding_Kuning", (232, 196, 98)),
+    "hijau": material("Dinding_Hijau", (130, 184, 156)),
+}
+ROOFS = {
+    "bata": material("Atap_Bata", (196, 96, 66)),
+    "seng": material("Atap_Seng", (132, 146, 156), roughness=0.5),
+    "teal": material("Atap_Hijau", (70, 140, 140), roughness=0.55),
+    "karat": material("Atap_Karat", (170, 112, 72), roughness=0.6),
+}
+WINDOW = material("Jendela", (52, 70, 86), roughness=0.3)
+TRIM = material("Bingkai", (246, 240, 228))
 WOOD = material("Papan_Kayu", (150, 112, 74))
+WOOD_DARK = material("Kayu_Tua", (110, 80, 54))
 PIPE = material("Pipa", (70, 110, 140), roughness=0.5)
 STUMP = material("Arang", (58, 46, 38))
+LILY = material("Teratai", (96, 150, 70))
+LILY_RIM = material("Tepi_Teratai", (200, 96, 110))
 
 
 # ---------------------------------------------------------------------------
 #  Aset
 # ---------------------------------------------------------------------------
 
-def tree(name, crown_mat, height, crowns):
-    """Pohon rawa: batang ramping, tajuk dari beberapa bola bersegi."""
-    trunk = finish(cyl(0.05, height * 0.6, (0, 0, height * 0.3), verts=6, radius_top=0.035), BARK)
-    parts = [trunk]
-    for i in range(crowns):
-        ang = i / crowns * math.tau + random.uniform(-0.4, 0.4)
-        r = random.uniform(0.0, 0.12) if i else 0.0
-        z = height * random.uniform(0.62, 0.8)
-        c = ico(random.uniform(0.16, 0.22), (math.cos(ang) * r, math.sin(ang) * r, z), subdiv=1)
-        jitter(c, 0.025)
-        parts.append(finish(c, crown_mat))
+def crown_cluster(parts, center, spread, count, rmin, rmax, mats):
+    """Tajuk rimbun: banyak bola bersegi berbeda ukuran dan nuansa hijau."""
+    cx, cy, cz = center
+    for i in range(count):
+        ang = random.uniform(0, math.tau)
+        rad = spread * math.sqrt(random.uniform(0, 1))
+        z = cz + random.uniform(-spread * 0.35, spread * 0.45)
+        c = ico(random.uniform(rmin, rmax), (cx + math.cos(ang) * rad, cy + math.sin(ang) * rad, z), subdiv=2)
+        jitter(c, rmax * 0.12)
+        c.scale = (1, 1, random.uniform(0.75, 0.95))
+        # Bola di atas lebih terang: seolah terkena matahari.
+        shade = min(len(mats) - 1, int((z - cz + spread) / (2 * spread) * len(mats) + random.uniform(-0.6, 0.6)))
+        parts.append(finish(c, mats[max(0, shade)]))
+
+
+def tree(name, height, spread, count):
+    """Pohon rawa: batang bercabang dua, tajuk rimbun berlapis."""
+    parts = [finish(cyl(0.05, height * 0.62, (0, 0, height * 0.31), verts=7, radius_top=0.03), BARK)]
+    for side in (-1, 1):
+        b = cyl(0.022, height * 0.3, (side * 0.06, 0, height * 0.55), verts=5, radius_top=0.014)
+        b.rotation_euler = (0, side * math.radians(32), 0)
+        parts.append(finish(b, BARK))
+    crown_cluster(parts, (0, 0, height * 0.75), spread, count, spread * 0.45, spread * 0.7, LEAVES)
     return join(parts, name)
+
+
+def palm():
+    """Kelapa: batang melengkung dari beberapa ruas, pelepah melengkung turun."""
+    parts = []
+    x = y = 0.0
+    z = 0.0
+    seg = 0.13
+    for i in range(7):
+        x += 0.012 * i
+        s = cyl(0.032 - i * 0.002, seg, (x, y, z + seg / 2), verts=6)
+        s.rotation_euler = (0, math.radians(4 + i * 1.5), 0)
+        parts.append(finish(s, BARK_PALM))
+        z += seg * 0.96
+    top = (x + 0.01, y, z)
+    for i in range(9):
+        ang = i / 9 * math.tau + random.uniform(-0.15, 0.15)
+        length = random.uniform(0.34, 0.42)
+        # Pelepah: daun pipih yang condong ke bawah dari pucuk.
+        leaf = cube((length, 0.07, 0.01), (0, 0, 0))
+        leaf.location = (top[0] + math.cos(ang) * length * 0.45, top[1] + math.sin(ang) * length * 0.45, top[2] - 0.05)
+        leaf.rotation_euler = (0, math.radians(26), ang)
+        parts.append(finish(leaf, PALM_LEAF))
+    parts.append(finish(ico(0.04, top, subdiv=1), BARK_PALM))
+    return join(parts, "Kelapa")
 
 
 def shrub():
     parts = []
-    for i in range(3):
-        ang = i / 3 * math.tau
-        c = ico(random.uniform(0.1, 0.14), (math.cos(ang) * 0.1, math.sin(ang) * 0.1, 0.08), subdiv=1)
-        jitter(c, 0.02)
-        parts.append(finish(c, SHRUB))
+    crown_cluster(parts, (0, 0, 0.1), 0.13, 6, 0.07, 0.11, SHRUB)
     return join(parts, "Semak")
 
 
 def fern():
     """Rumpun pakis: daun pipih memanjang yang mencuat ke segala arah."""
     parts = []
-    for i in range(7):
-        ang = i / 7 * math.tau + random.uniform(-0.2, 0.2)
-        leaf = cube((0.26, 0.05, 0.012), (math.cos(ang) * 0.12, math.sin(ang) * 0.12, 0.07))
-        leaf.rotation_euler = (0, math.radians(-28), ang)
+    for i in range(9):
+        ang = i / 9 * math.tau + random.uniform(-0.2, 0.2)
+        leaf = cube((0.28, 0.05, 0.012), (math.cos(ang) * 0.12, math.sin(ang) * 0.12, 0.08))
+        leaf.rotation_euler = (0, math.radians(-30 + random.uniform(-6, 6)), ang)
         parts.append(finish(leaf, FERN))
     return join(parts, "Pakis")
 
 
-def house(name, wall, roof):
-    """Rumah panggung kayu, seperti di tepi sungai Pontianak."""
+def reeds():
+    """Rumput rawa di tepi air."""
     parts = []
-    for sx in (-0.16, 0.16):
-        for sy in (-0.12, 0.12):
-            parts.append(finish(cyl(0.018, 0.12, (sx, sy, 0.06), verts=5), WOOD))
-    parts.append(finish(cube((0.4, 0.3, 0.2), (0, 0, 0.22)), wall))
-    # Atap pelana: prisma segitiga yang menjorok sedikit dari dinding.
-    parts.append(finish(prism(0.48, 0.38, 0.16, 0.32), roof))
-    parts.append(finish(cube((0.08, 0.02, 0.1), (0.05, -0.151, 0.2)), WOOD))  # pintu
+    for i in range(10):
+        a = random.uniform(0, math.tau)
+        r = random.uniform(0, 0.1)
+        h = random.uniform(0.18, 0.3)
+        c = cyl(0.012, h, (math.cos(a) * r, math.sin(a) * r, h / 2), verts=3, radius_top=0.0)
+        c.rotation_euler = (random.uniform(-0.2, 0.2), random.uniform(-0.2, 0.2), 0)
+        parts.append(finish(c, REED))
+    return join(parts, "Rumput_Rawa")
+
+
+def window(parts, x, y, z, face):
+    """Jendela berbingkai pada sisi depan (face='y') atau samping (face='x')."""
+    if face == "y":
+        parts.append(finish(cube((0.085, 0.012, 0.075), (x, y, z)), TRIM))
+        parts.append(finish(cube((0.065, 0.016, 0.055), (x, y, z)), WINDOW))
+    else:
+        parts.append(finish(cube((0.012, 0.085, 0.075), (x, y, z)), TRIM))
+        parts.append(finish(cube((0.016, 0.065, 0.055), (x, y, z)), WINDOW))
+
+
+def house(name, wall, roof):
+    """Rumah panggung kayu khas tepi sungai Pontianak: tiang, teras, jendela."""
+    parts = []
+    w, d, h = 0.44, 0.32, 0.2
+    floor = 0.12
+    for sx in (-w / 2 + 0.03, 0, w / 2 - 0.03):
+        for sy in (-d / 2 - 0.06, d / 2 - 0.03):
+            parts.append(finish(cyl(0.016, floor, (sx, sy, floor / 2), verts=5), WOOD_DARK))
+    # Lantai panggung yang menjorok ke depan menjadi teras.
+    parts.append(finish(cube((w + 0.04, d + 0.12, 0.025), (0, -0.05, floor)), WOOD))
+    parts.append(finish(cube((w, d, h), (0, 0.01, floor + h / 2)), wall))
+    # Pagar teras.
+    for i in range(7):
+        parts.append(finish(cube((0.012, 0.012, 0.06), (-w / 2 + i * (w / 6), -d / 2 - 0.1, floor + 0.04)), TRIM))
+    parts.append(finish(cube((w + 0.02, 0.012, 0.012), (0, -d / 2 - 0.1, floor + 0.07)), TRIM))
+    # Pintu dan jendela.
+    parts.append(finish(cube((0.08, 0.015, 0.13), (0.0, -d / 2 + 0.005, floor + 0.075)), WOOD_DARK))
+    for x in (-0.14, 0.14):
+        window(parts, x, -d / 2 + 0.004, floor + 0.11, "y")
+    window(parts, w / 2 + 0.002, 0.02, floor + 0.11, "x")
+    window(parts, -w / 2 - 0.002, 0.02, floor + 0.11, "x")
+    # Atap pelana menjorok, dengan bubungan.
+    parts.append(finish(prism(w + 0.1, d + 0.16, 0.15, floor + h), roof))
+    parts.append(finish(cube((w + 0.11, 0.025, 0.02), (0, 0.01, floor + h + 0.15)), WOOD_DARK))
     return join(parts, name)
+
+
+def boat():
+    """Sampan: badan kayu meruncing di kedua ujung."""
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0.04))
+    hull = bpy.context.active_object
+    hull.scale = (0.42, 0.11, 0.07)
+    bpy.ops.object.transform_apply(scale=True)
+    for v in hull.data.vertices:
+        if abs(v.co.x) > 0.2:
+            v.co.y *= 0.15
+        if v.co.z < 0:
+            v.co.y *= 0.6
+    parts = [finish(hull, WOOD)]
+    parts.append(finish(cube((0.05, 0.09, 0.012), (0.06, 0, 0.07)), WOOD_DARK))
+    return join(parts, "Sampan")
+
+
+def jetty():
+    """Dermaga papan di atas tiang."""
+    parts = []
+    for i in range(6):
+        parts.append(finish(cube((0.11, 0.3, 0.02), (-0.28 + i * 0.112, 0, 0.1)), WOOD if i % 2 else WOOD_DARK))
+    for x in (-0.3, 0.0, 0.3):
+        for y in (-0.13, 0.13):
+            parts.append(finish(cyl(0.015, 0.14, (x, y, 0.05), verts=5), WOOD_DARK))
+    return join(parts, "Dermaga")
+
+
+def lily():
+    """Daun teratai mengapung."""
+    # Bingkai merah muda tipis di bawah, daun hijau sedikit lebih kecil di atasnya.
+    rim = cyl(0.125, 0.01, (0, 0, 0.005), verts=16)
+    pad = cyl(0.115, 0.012, (0, 0, 0.012), verts=16)
+    return join([finish(rim, LILY_RIM), finish(pad, LILY)], "Teratai")
 
 
 def well():
@@ -221,42 +348,51 @@ def well():
         finish(cube((0.3, 0.3, 0.03), (0, 0, 0.015)), WOOD),
         finish(cyl(0.035, 0.32, (0, 0, 0.19), verts=8), PIPE),
         finish(cube((0.2, 0.03, 0.03), (0.08, 0, 0.33)), PIPE),
+        finish(cyl(0.05, 0.04, (0, 0, 0.05), verts=8), PIPE),
     ]
     return join(parts, "Sumur")
 
 
 def canal_block():
-    """Sekat kanal: deretan papan kayu tegak dan satu balok melintang."""
+    """Sekat kanal: deretan papan kayu tegak dan dua balok melintang."""
     parts = []
-    for i in range(6):
-        x = -0.25 + i * 0.1
-        parts.append(finish(cube((0.08, 0.05, 0.3 + random.uniform(-0.03, 0.03)), (x, 0, 0.15)), WOOD))
-    parts.append(finish(cube((0.62, 0.06, 0.05), (0, -0.04, 0.24)), BARK))
+    for i in range(7):
+        x = -0.3 + i * 0.1
+        parts.append(finish(cube((0.085, 0.05, 0.3 + random.uniform(-0.03, 0.03)), (x, 0, 0.15)), WOOD if i % 2 else WOOD_DARK))
+    for z in (0.1, 0.24):
+        parts.append(finish(cube((0.72, 0.06, 0.04), (0, -0.045, z)), BARK))
     return join(parts, "Sekat")
 
 
 def stump():
     """Tunggul hangus di bekas kebakaran."""
-    s = cyl(0.06, 0.12, (0, 0, 0.06), verts=6, radius_top=0.045)
+    s = cyl(0.06, 0.12, (0, 0, 0.06), verts=7, radius_top=0.045)
     jitter(s, 0.01)
     return join([finish(s, STUMP)], "Tunggul")
 
 
 def main():
     assets = [
-        tree("Pohon_A", LEAF_A, 0.9, 3),
-        tree("Pohon_B", LEAF_B, 0.7, 2),
+        tree("Pohon_A", 0.95, 0.22, 9),
+        tree("Pohon_B", 0.75, 0.18, 7),
+        palm(),
         shrub(),
         fern(),
-        house("Rumah_A", WALL_A, ROOF_A),
-        house("Rumah_B", WALL_B, ROOF_B),
+        reeds(),
+        house("Rumah_A", WALLS["krem"], ROOFS["bata"]),
+        house("Rumah_B", WALLS["biru"], ROOFS["seng"]),
+        house("Rumah_C", WALLS["kuning"], ROOFS["teal"]),
+        house("Rumah_D", WALLS["hijau"], ROOFS["karat"]),
+        boat(),
+        jetty(),
+        lily(),
         well(),
         canal_block(),
         stump(),
     ]
-    # Jajarkan untuk dilihat di Blender; di web tiap objek dipakai terpisah.
+    # Jajarkan dua baris untuk dilihat di Blender; di web tiap objek dipakai terpisah.
     for i, obj in enumerate(assets):
-        obj.location = (i * 1.2, 0, 0)
+        obj.location = ((i % 8) * 1.2, (i // 8) * -1.4, 0)
     os.makedirs(OUT_DIR, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_DIR, "diorama.blend"))
     for obj in assets:
