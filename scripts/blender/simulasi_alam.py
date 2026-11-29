@@ -11,6 +11,7 @@ Agar ringan dimuat di laptop menengah dan ponsel:
 - warna sudah diselaraskan ke palet acuan (dipanggang ke tekstur),
 - peta normal dibuang (detail relief tidak terlihat dari kamera atas),
 - tekstur diperkecil ke paling besar 512 px dan disimpan sebagai WebP,
+- piksel tembus diisi warna rata-rata daun agar tajuk tidak menghitam dari jauh,
 - jala yang terlalu rapat dikurangi segitiganya.
 """
 
@@ -18,6 +19,7 @@ import os
 import sys
 
 import bpy
+import numpy as np
 
 sys.path.insert(0, os.path.dirname(__file__))
 import pihak_ketiga  # noqa: E402
@@ -44,6 +46,19 @@ for img in bpy.data.images:
     if max(w, h) > MAX_TEX:
         k = MAX_TEX / max(w, h)
         img.scale(max(1, round(w * k)), max(1, round(h * k)))
+    # Piksel tembus pada tekstur daun berwarna hitam. Saat pohon tampak kecil,
+    # GPU memakai tekstur yang diperkecil (mipmap) sehingga hitam itu bercampur
+    # ke daun dan tajuk tampak gelap. Isi piksel tembus dengan warna rata-rata
+    # daun; alfanya tetap, jadi bentuk daun tidak berubah.
+    if img.channels == 4:
+        px = np.empty(len(img.pixels), dtype=np.float32)
+        img.pixels.foreach_get(px)
+        px = px.reshape(-1, 4)
+        solid = px[:, 3] > 0.5
+        if solid.any() and not solid.all():
+            px[~solid, :3] = px[solid, :3].mean(0)
+            img.pixels.foreach_set(px.ravel())
+            img.update()
 
 bpy.ops.object.select_all(action="DESELECT")
 total = 0

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FastForward, RotateCcw, X } from "lucide-react";
 import SectionBackdrop from "@/components/layout/SectionBackdrop";
-import SeasonMap, { type SiteKind } from "@/components/simulasi/SeasonMap";
+import type { SiteKind } from "@/components/simulasi/SeasonMap";
+import SimulasiMap from "@/components/simulasi/SimulasiMap";
 import CrossSection from "@/components/simulasi/CrossSection";
 import { NEIGHBOR_NAMES, SIM_TEXT, dateText, haText } from "@/config/simulasi";
 import { dateOfDay } from "@/lib/model/fireSeason";
@@ -414,7 +415,7 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
       panel={panel}
       map={
         <Board overlay={profile.overlay}>
-          <SeasonMap
+          <SimulasiMap
             plan={plan}
             cond={cond}
             depth={depth}
@@ -605,7 +606,7 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
       panel={panel}
       map={
         <Board overlay={profile.overlay}>
-          <SeasonMap
+          <SimulasiMap
             plan={plan}
             cond={cond}
             depth={sim.depth}
@@ -757,7 +758,7 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
         <p className="mt-8 max-w-xl text-[11.5px] leading-snug text-white/50">{T.result.illustrative}</p>
       </div>
       <div className="stage-in" style={{ ["--stage-delay" as string]: "0.3s" }}>
-        <SeasonMap
+        <SimulasiMap
           plan={r.plan}
           cond={r.conditions}
           depth={run.depth}

@@ -143,6 +143,8 @@ export const SIM_TEXT = {
       bekas: "Bekas terbakar",
     },
     legendTitle: "Warna papan",
+    /** Tampil sebentar selama model 3D diorama (laptop) diunduh. */
+    loading3d: "Menyiapkan diorama…",
     stats: { date: "Tanggal", water: "Muka air", air: "Udara kota" },
     feedTitle: "Kejadian",
   },

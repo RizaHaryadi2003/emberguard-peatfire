@@ -25,7 +25,7 @@ import {
 
 export type SiteKind = "block" | "well" | "neighbor" | "firebreak";
 
-type Props = {
+export type SeasonMapProps = {
   plan: Plan;
   cond: Conditions;
   /** Kedalaman muka air tiap petak (cm). */
@@ -202,7 +202,7 @@ export default function SeasonMap({
   onPick,
   windLabel,
   cityLabel,
-}: Props) {
+}: SeasonMapProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLCanvasElement>(null);
   const fxRef = useRef<HTMLCanvasElement>(null);
