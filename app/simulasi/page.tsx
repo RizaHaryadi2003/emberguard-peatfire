@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import ComingSoon from "@/components/layout/ComingSoon";
+import SimulasiRunner from "@/components/simulasi/SimulasiRunner";
+import { SIM_TEXT } from "@/config/simulasi";
 
-export const metadata: Metadata = { title: "Simulasi — Emberguard" };
+export const metadata: Metadata = {
+  title: `${SIM_TEXT.intro.title} — Simulasi Emberguard`,
+  description: SIM_TEXT.intro.question,
+};
 
+// Simulasi "Satu Musim Kemarau": rancangan dan acuannya di
+// docs/md/simulasi/acuan-simulasi.md, aturan ilmiahnya di lib/model/seasonSim.ts.
 export default function SimulasiPage() {
-  return (
-    <ComingSoon
-      eyebrow="Simulasi"
-      title="Simulasi"
-      description="Atur angin, kelembapan, dan kekeringan, lalu coba hentikan api sebelum meluas."
-    />
-  );
+  return <SimulasiRunner />;
 }

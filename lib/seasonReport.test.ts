@@ -56,3 +56,11 @@ describe("perbandingan dua percobaan", () => {
     expect(compare(a, b).plan).toEqual([{ what: "blocks", before: 1, after: 1, moved: true }]);
   });
 });
+
+describe("kalimat bara muncul lagi", () => {
+  it("tidak dipakai bila pembaca hanya melapor", () => {
+    const r = runSeason("elnino", EMPTY_PLAN, always("lapor"));
+    expect(r.rekindles).toBeGreaterThan(0);
+    expect(explain(r)).not.toContain("rekindle");
+  });
+});

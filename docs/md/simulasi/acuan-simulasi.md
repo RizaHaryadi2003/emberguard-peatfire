@@ -288,3 +288,40 @@ Bandingkan (mulai percobaan kedua):
 Sama lengkapnya; pengantar tiap fase diringkas menjadi satu kalimat, kartu
 tindakan muncul dari bawah layar, dan satu baris ajakan mencoba versi lengkap
 di laptop.
+
+### 8.7 Teks tambahan saat dibangun (29 November 2026)
+
+Ditambahkan di `config/simulasi.ts` waktu membangun, mengikuti aturan §8:
+
+- Pembuka (ponsel): "Peta lebih lega di laptop. Di ponsel semuanya tetap bisa dicoba."
+- Legenda peta: Basah · Rawan · Mudah terbakar · Api · Bekas terbakar.
+- Bara muncul lagi tanpa menghentikan musim (sesudah kesempatan kedua):
+  "`{tanggal}`: Asap keluar lagi dari tanah di tempat lain."
+- Bara padam karena air naik: "Bara di bawah tanah akhirnya padam: muka air sudah naik lagi."
+- Bantuan tiba: "Bantuan tiba. Api sudah membakar `{ha}` ha." dan, bila muka air
+  lebih dalam dari 60 cm: "Nyala di permukaan padam, tetapi di tanah yang sangat
+  kering bara sudah turun terlalu dalam untuk air yang dibawa."
+- Hasil, kalimat puntung: "Puntung di tepi jalan tidak bisa kamu cegah. Yang
+  menentukan adalah ada atau tidaknya air di dekat tempat ia jatuh."
+- Hasil, bila tidak ada api sama sekali: "Tidak ada api yang menemukan gambut
+  cukup kering untuk dimakan musim ini."
+- Catatan kecil di hasil: "Angka dari model sederhana, untuk membandingkan
+  keputusan, bukan meramal kebakaran sungguhan."
+
+## 9. Aturan model yang ditambahkan waktu membangun
+
+Semua di `lib/model/seasonSim.ts`, diberi tanda di komentar kodenya:
+
+- **Kesempatan kedua.** Bara yang muncul lagi menghentikan musim satu kali
+  (pembaca boleh memilih ulang). Sesudah itu bara merambat sendiri tanpa
+  bertanya, supaya pembaca tidak terjebak pertanyaan berulang.
+- **Bantuan petugas** memadamkan nyala; di petak yang muka airnya lebih dalam
+  dari 60 cm (ambang lahan terbakar, Taufik dkk. 2022) bara tersisa. Penalaran:
+  makin dalam bara, makin sulit dijangkau air (acuan Modul Bara).
+- **Pratinjau peta rawan** di fase Bersiap memakai hari terkering 1 Agustus –
+  15 September, bukan puncak Oktober, karena di tahun El Niño puncaknya
+  membuat seluruh peta sama merahnya.
+- **Kanal pada musim hujan** hanya menambah separuh kedalaman (ilustratif),
+  supaya tepi kanal tidak tetap kering sepanjang tahun.
+- Acak memakai hash petak-hari, sehingga dua percobaan hanya berbeda karena
+  keputusan pembaca.

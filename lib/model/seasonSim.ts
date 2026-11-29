@@ -289,11 +289,19 @@ export function waterDepthGrid(kind: YearKind, plan: Plan, day: number, out = ne
   return out;
 }
 
-/** Hari terkering musim api pada tahun ini: dipakai pratinjau peta rawan di fase Bersiap. */
+/**
+ * Akhir rentang pratinjau: 15 September. Di tahun El Niño puncak keringnya
+ * (Oktober) membuat seluruh peta sama merahnya, sehingga pembaca tidak bisa
+ * melihat bagian mana yang lebih dulu rawan. Pratinjau karena itu memakai
+ * awal masa berbahaya, saat beda tepi kanal dan lahan jauh masih terbaca.
+ */
+const PREVIEW_TO_DAY = dayOf(8, 15);
+
+/** Hari pratinjau peta rawan di fase Bersiap: hari terkering 1 Agustus – 15 September. */
 export function previewDay(kind: YearKind): number {
   const s = baseSeries(kind);
   let best = FIRE_SEASON_START_DAY;
-  for (let d = FIRE_SEASON_START_DAY; d <= SEASON_END_DAY; d++) if (s[d] > s[best]) best = d;
+  for (let d = FIRE_SEASON_START_DAY; d <= PREVIEW_TO_DAY; d++) if (s[d] > s[best]) best = d;
   return best;
 }
 

@@ -25,7 +25,10 @@ export function explain(r: SeasonResult): ExplainKey[] {
   const prepared = r.plan.blocks.length + r.plan.wells.length > 0;
 
   if (tetangga >= DOMINANT_CELLS && tetangga >= puntung) out.push("neighbor");
-  if (r.rekindles > 0) out.push("rekindle");
+  // Kalimat "siraman hanya membasahi permukaan" hanya bila pembaca memang
+  // menyiram; bara yang tersisa sesudah bantuan petugas dijelaskan kalimat lapor.
+  const doused = asked.some((i) => i.action === "siram" || (i.action === "padamkan" && !i.wellHit));
+  if (r.rekindles > 0 && doused) out.push("rekindle");
   if (r.wellSaves > 0) out.push("well");
   if (puntung >= DOMINANT_CELLS && puntung > tetangga) out.push("stub");
   if (asked.length > 0 && asked.every((i) => i.action === "lapor") && r.burnedHa >= 1) out.push("report");
