@@ -57,9 +57,23 @@ export type HornbillMotion = {
   roll: number;
   yawRate: number;
   pitch: number;
+  /** Kemajuan klip unfold model GLB, 0..1 (1 = selesai). Rig prosedural mengabaikannya. */
+  unfold: number;
+  /** Waktu sejak rangkong muncul (detik), untuk klip glide model GLB. Rig prosedural mengabaikannya. */
+  clock: number;
 };
 
-export class HornbillRig {
+/** Antarmuka bersama rig prosedural (cadangan) dan model GLB. */
+export interface HornbillModel {
+  /** Grup yang diputar (sikap terbang) dan diskalakan oleh pemanggil. */
+  readonly group: THREE.Group;
+  /** Mengatur pose untuk satu bingkai. */
+  pose(m: HornbillMotion): void;
+  /** Melepas geometri, material, dan animasi dari memori GPU. */
+  dispose(): void;
+}
+
+export class HornbillRig implements HornbillModel {
   readonly group = new THREE.Group();
   private body = new THREE.Group();
   private neck = new THREE.Group();
@@ -239,5 +253,14 @@ export class HornbillRig {
       f.pivot.rotation.y = f.side * fan;
       f.feather.rotation.x = f.side * fold;
     }
+  }
+
+  /** Melepas semua geometri; material hitam bersama ikut dilepas (three membuatnya ulang bila dipakai lagi). */
+  dispose() {
+    this.group.traverse((o) => {
+      if (o instanceof THREE.Mesh) o.geometry.dispose();
+    });
+    BLACK.dispose();
+    this.group.removeFromParent();
   }
 }

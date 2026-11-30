@@ -4,47 +4,52 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import * as THREE from "three";
 import { BRAND_NAME } from "@/config/hero-content";
-import { apply, attitudeAlong, clamp, rotation, wingAngle } from "@/lib/bird3d";
+import { DEPTH_K, apply, attitudeAlong, clamp, rotation, wingAngle } from "@/lib/bird3d";
+import {
+  COMMA_CENTER_EM,
+  EMERGE,
+  easeInTime,
+  emergeSampler,
+  emergeScale,
+  emergeStartScale,
+  flapPhase,
+  flapStartPhase,
+  flightLength,
+  glideAmount,
+  glideBlend,
+  pickBirdModel,
+} from "@/lib/introBird";
 import { COMMA_DURATION, COMMA_START, COMMA_STEPS, type CommaState } from "@/lib/introComma";
 import { INTRO_DONE, INTRO_SEEN_KEY, introPlaying } from "@/lib/introGate";
 import { INTRO, orbitKeys, sampleFlight, sweepKeys, typingTimes, type FlightKey, type FlightLayout } from "@/lib/introFlight";
-import { HornbillRig } from "./hornbill3d/HornbillRig";
+import { GLB_RADIUS, GLB_REACH, type HornbillGLB } from "./hornbill3d/HornbillGLB";
+import { HornbillRig, type HornbillModel } from "./hornbill3d/HornbillRig";
 import { HORNBILL_REACH } from "./hornbillShape";
 
 /** Satuan model rangkong → piksel pada laptop 1440 px. */
 const BIRD_UNIT = 0.5;
 /** Ketajaman kanvas dibatasi agar layar beresolusi tinggi tidak terbebani. */
 const MAX_DPR = 1.5;
-/** Jangkauan terjauh bagian rangkong dari bahu (satuan model): sisi kanvas = 2 × ini. */
-const BIRD_RADIUS = 260;
+/** Jangkauan terjauh rig prosedural (cadangan) dari bahu (satuan model): sisi kanvas = 2 × ini. */
+const RIG_RADIUS = 260;
 /** Skala terbesar rangkong per tahap (mengitari, menyapu), menentukan ukuran kanvas. */
 const ORBIT_MAX_SCALE = 1.1;
 const SWEEP_MAX_SCALE = 3.2;
 
-/** Fase kepakan (radian): ±2,4 kepakan/detik saat mengitari, melambat ke ±1,9 saat menyapu. */
-function flapPhase(t: number, sweepAt: number): number {
-  const f0 = 2.4;
-  const f1 = 1.9;
-  const a = sweepAt - 0.3;
-  const b = sweepAt + 0.2;
-  if (t <= a) return 2 * Math.PI * f0 * t;
-  if (t <= b) {
-    const k = (t - a) / (b - a);
-    return 2 * Math.PI * (f0 * a + (t - a) * (f0 + (f1 - f0) * k * 0.5));
-  }
-  return 2 * Math.PI * (f0 * a + (b - a) * (f0 + f1) * 0.5 + f1 * (t - b));
-}
-
 /**
  * Pembuka situs (hanya di beranda, sekali per sesi):
  * kursor berkedip → nama diketik → kursor menjadi bola yang memantul lalu
- * menjadi koma (lib/introComma.ts) → rangkong badak 3D mengitari teks sambil
- * memiringkan badan di tiap belokan, menjauh, lalu menyapu dari depan sambil
- * menghapus huruf → layar masuk ke tengah dan beranda tampil.
+ * menjadi koma (lib/introComma.ts) → koma memudar dan rangkong badak kecil
+ * muncul di tempatnya, membentangkan sayap sambil membesar (lib/introBird.ts)
+ * → rangkong mengitari teks sambil memiringkan badan di tiap belokan, menjauh,
+ * lalu menyapu dari depan sambil menghapus huruf → layar masuk ke tengah dan
+ * beranda tampil.
  *
- * Rangkong adalah model 3D hitam pekat (hornbill3d/HornbillRig.ts) yang
- * digambar three.js, jadi tampil sebagai siluet dari sudut mana pun dengan
- * sayap, bulu, dan ekor yang ikut bergerak.
+ * Rangkong adalah model 3D hitam pekat buatan Blender (hornbill3d/HornbillGLB.ts)
+ * yang digambar three.js, jadi tampil sebagai siluet dari sudut mana pun.
+ * Model dimuat selagi nama diketik. Bila belum termuat saat rangkong harus
+ * muncul, atau gagal dimuat, rig prosedural lama (hornbill3d/HornbillRig.ts)
+ * dipakai sebagai cadangan. Bila WebGL tidak tersedia, pembuka langsung selesai.
  *
  * Tampil-tidaknya ditentukan skrip INTRO_GATE_SCRIPT sebelum halaman digambar,
  * jadi beranda tidak sempat berkedip muncul lebih dulu.
@@ -69,6 +74,8 @@ export default function IntroSplash() {
     const root = rootRef.current!;
     const html = document.documentElement;
     let exiting = false;
+    /** Melepas renderer dan model 3D; diisi sesudah keduanya dibuat. */
+    let release = () => {};
 
     // ---- Keluar: layar masuk ke tengah, beranda mulai ----
     const exit = () => {
@@ -91,6 +98,9 @@ export default function IntroSplash() {
         onComplete: () => {
           html.classList.remove("intro-exiting");
           window.setTimeout(() => html.classList.remove("intro-entering"), 1200);
+          // Komponen tetap terpasang (hanya tidak menggambar apa pun), jadi
+          // memori GPU dilepas di sini, bukan menunggu komponen dilepas.
+          release();
           setDone(true);
         },
       });
@@ -135,18 +145,77 @@ export default function IntroSplash() {
     // ---- Rangkong 3D ----
     const birdAt = typed + COMMA_DURATION + INTRO.holdAfterComma;
     const canvas = canvasRef.current!;
-    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") exit();
+    };
+    window.addEventListener("keydown", onKey);
+
+    // WebGL tidak tersedia (dimatikan, kartu grafis diblokir, dsb.): pembuka
+    // langsung selesai supaya halaman tidak terkunci di layar pembuka.
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+    } catch {
+      exit();
+      return () => {
+        window.removeEventListener("keydown", onKey);
+        tl.kill();
+      };
+    }
     renderer.setClearColor(0x000000, 0);
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -4000, 4000);
+    const rot4 = new THREE.Matrix4();
+
+    // Rig prosedural selalu disiapkan sebagai cadangan. Shader dan geometri
+    // diunggah sekarang, selagi layar baru menampilkan kursor, supaya rangkong
+    // tidak tersendat saat pertama kali muncul.
     const rig = new HornbillRig();
     scene.add(rig.group);
-    const rot4 = new THREE.Matrix4();
-    // Siapkan shader dan unggah geometri sekarang, selagi layar baru menampilkan
-    // kursor, supaya rangkong tidak tersendat saat pertama kali muncul.
-    renderer.setSize(2, 2, false);
-    renderer.compile(scene, camera);
-    renderer.render(scene, camera);
+    const warmUp = () => {
+      renderer.setSize(2, 2, false);
+      renderer.compile(scene, camera);
+      renderer.render(scene, camera);
+    };
+    warmUp();
+
+    // Model GLB dimuat selagi nama diketik; hasilnya baru dipakai bila sudah
+    // siap saat rangkong harus muncul (birdAt).
+    let glb: HornbillGLB | null = null;
+    let glbFailed = false;
+    let chosen = false;
+    let stopped = false;
+    import("./hornbill3d/loadHornbill")
+      .then((m) => m.loadHornbillGLB())
+      .then((model) => {
+        if (stopped || chosen) {
+          model.dispose();
+          return;
+        }
+        glb = model;
+        scene.add(model.group);
+        warmUp();
+      })
+      .catch(() => {
+        glbFailed = true;
+      });
+
+    let bird: HornbillModel = rig;
+    let birdRadius = RIG_RADIUS;
+    let reach: { front: number; back: number; wipe: number } = { ...HORNBILL_REACH, wipe: HORNBILL_REACH.neck };
+    const chooseBird = () => {
+      chosen = true;
+      if (glb && pickBirdModel({ glbReady: true, glbFailed }) === "glb") {
+        bird = glb;
+        birdRadius = GLB_RADIUS;
+        // Huruf hilang saat ujung paruh melewatinya.
+        reach = { ...GLB_REACH, wipe: GLB_REACH.front };
+        rig.dispose();
+      } else {
+        glb?.dispose();
+        glb = null;
+      }
+    };
 
     let layout: FlightLayout | null = null;
     let orbit: FlightKey[] = [];
@@ -154,6 +223,7 @@ export default function IntroSplash() {
     let wipeTargets: { el: HTMLElement; x: number }[] = [];
     let unit = 0;
     let dpr = 1;
+    let startScale = 1;
     /** Setengah sisi kanvas (px CSS). Kanvas hanya seukuran rangkong dan digeser dengan
      *  CSS transform, jadi peramban tidak menyusun ulang lapisan selebar layar. */
     let half = 0;
@@ -161,7 +231,7 @@ export default function IntroSplash() {
     const sizeCanvas = (maxScale: number) => {
       if (sizedFor === maxScale) return;
       sizedFor = maxScale;
-      half = Math.ceil(BIRD_RADIUS * unit * maxScale);
+      half = Math.ceil(birdRadius * unit * maxScale);
       renderer.setPixelRatio(dpr);
       renderer.setSize(2 * half, 2 * half, false);
       canvas.style.width = canvas.style.height = `${2 * half}px`;
@@ -179,74 +249,104 @@ export default function IntroSplash() {
       unit = BIRD_UNIT * Math.min(1.1, Math.max(0.6, vw / 1440));
       sizeCanvas(ORBIT_MAX_SCALE);
       const rect = wordRef.current!.getBoundingClientRect();
+      const fontPx = parseFloat(getComputedStyle(wordRef.current!).fontSize);
+      // Titik asal koma: kanan huruf terakhir, di garis dasar (lihat lib/introComma.ts).
+      const mark = markRef.current!.getBoundingClientRect();
       layout = {
         vw,
         vh,
         textW: rect.width,
-        textH: parseFloat(getComputedStyle(wordRef.current!).fontSize),
-        birdFront: HORNBILL_REACH.front * unit,
-        birdBack: HORNBILL_REACH.back * unit,
+        textH: fontPx,
+        birdFront: reach.front * unit,
+        birdBack: reach.back * unit,
+        comma: {
+          x: mark.left + COMMA_CENTER_EM.x * fontPx - vw / 2,
+          y: mark.top + COMMA_CENTER_EM.y * fontPx - vh / 2,
+        },
       };
+      startScale = emergeStartScale(fontPx, (reach.front + reach.back) * unit);
       orbit = orbitKeys(layout);
       sweep = sweepKeys(layout);
-      wipeTargets = [...letters, markRef.current!].map((el) => {
+      // Koma tidak ikut dihapus: ia sudah menjadi rangkong.
+      wipeTargets = letters.map((el) => {
         const r = el.getBoundingClientRect();
         return { el, x: r.left + r.width / 2 };
       });
     };
 
     // Waktu sapuan dan akhir terbang dibaca dari titik kunci (lihat introFlight.ts).
-    const probe = sweepKeys({ vw: 1, vh: 1, textW: 1, textH: 1, birdFront: 1, birdBack: 1 });
+    const probe = sweepKeys({ vw: 1, vh: 1, textW: 1, textH: 1, birdFront: 1, birdBack: 1, comma: { x: 0, y: 0 } });
     const sweepAt = probe[0].t;
     const flightS = probe[probe.length - 1].t;
+    /** Lama terbang sesungguhnya: lintasan ditambah percepatan dari diam di koma. */
+    const flightU = flightLength(flightS);
+    /** Fase saat unfold selesai: dikurangkan agar klip flap mulai dari bingkai pertamanya. */
+    const phase0 = flapStartPhase(sweepAt);
 
-    const flight = { t: 0 };
+    /** u = detik sejak rangkong muncul di koma. */
+    const flight = { u: 0 };
     const renderBird = () => {
       if (!layout) return;
-      const t = flight.t;
+      const u = flight.u;
+      const t = easeInTime(u);
       const sweeping = t >= sweepAt - 0.1;
       const keys = sweeping ? sweep : orbit;
       sizeCanvas(sweeping ? SWEEP_MAX_SCALE : ORBIT_MAX_SCALE);
       const sample = (tt: number) => sampleFlight(keys, tt);
       const p = sample(t);
-      const { att, yawRate } = attitudeAlong(sample, t);
-      const k = unit * p.s;
+      const { att, yawRate } = attitudeAlong(sweeping ? sample : emergeSampler(sample, DEPTH_K), t);
+      const k = unit * p.s * emergeScale(u, startScale);
       const x = layout.vw / 2 + p.x;
       const y = layout.vh / 2 + p.y;
 
       // Sikap → putaran model; ukuran → skala model.
       const m = rotation(att);
       rot4.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
-      rig.group.quaternion.setFromRotationMatrix(rot4);
-      rig.group.scale.setScalar(k);
-      const phase = flapPhase(t, sweepAt);
-      const glide = clamp(Math.abs(att.roll) / 0.9, 0, 1);
-      rig.pose({ phase, wing: wingAngle(phase, att.roll), glide, roll: att.roll, yawRate, pitch: att.pitch });
+      bird.group.quaternion.setFromRotationMatrix(rot4);
+      bird.group.scale.setScalar(k);
+      const phase = flapPhase(t, sweepAt) - phase0;
+      bird.pose({
+        phase,
+        wing: wingAngle(phase, att.roll),
+        glide: glideBlend(glideAmount(att.roll), u - EMERGE.unfold),
+        roll: att.roll,
+        yawRate,
+        pitch: att.pitch,
+        unfold: clamp(u / EMERGE.unfold, 0, 1),
+        clock: u,
+      });
 
       canvas.style.transform = `translate3d(${x - half}px, ${y - half}px, 0)`;
       renderer.render(scene, camera);
 
-      // Huruf hilang saat pangkal leher melewatinya, yaitu saat tertutup badan.
+      // Huruf hilang saat titik penghapus rangkong melewatinya.
       if (t >= sweepAt) {
-        const coverX = x + apply(m, [HORNBILL_REACH.neck, 0, 0])[0] * k;
+        const coverX = x + apply(m, [reach.wipe, 0, 0])[0] * k;
         for (const w of wipeTargets) if (w.x < coverX) w.el.style.opacity = "0";
       }
     };
 
+    tl.call(chooseBird, undefined, birdAt);
     tl.call(measure, undefined, birdAt);
+    // Koma memudar (transisi CSS 200 ms) sementara rangkong seukuran koma muncul di tempatnya.
+    tl.call(() => (markRef.current!.style.opacity = "0"), undefined, birdAt);
     tl.set(canvas, { autoAlpha: 1 }, birdAt);
-    tl.to(flight, { t: flightS, duration: flightS, ease: "none", onUpdate: renderBird }, birdAt);
+    tl.to(flight, { u: flightU, duration: flightU, ease: "none", onUpdate: renderBird }, birdAt);
     // Layar masuk ke beranda sesudah ekor rangkong lewat tepi kanan.
-    tl.call(exit, undefined, birdAt + flightS);
+    tl.call(exit, undefined, birdAt + flightU);
 
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") exit();
+    release = () => {
+      if (stopped) return;
+      stopped = true;
+      rig.dispose();
+      glb?.dispose();
+      glb = null;
+      renderer.dispose();
     };
-    window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
       tl.kill();
-      renderer.dispose();
+      release();
     };
   }, []);
 
@@ -257,7 +357,7 @@ export default function IntroSplash() {
       ref={rootRef}
       className="intro-splash fixed inset-0 z-[200] overflow-hidden bg-[#fafafa]"
       role="img"
-      aria-label={`${BRAND_NAME}: nama situs diketik, lalu seekor rangkong badak terbang mengitarinya`}
+      aria-label={`${BRAND_NAME}: nama situs diketik, lalu komanya berubah menjadi rangkong badak yang terbang mengitarinya`}
     >
       <div ref={stageRef} className="absolute inset-0 flex items-center justify-center">
         <div
