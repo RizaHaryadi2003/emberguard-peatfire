@@ -4,6 +4,7 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import * as THREE from "three";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Html, useGLTF } from "@react-three/drei";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { ArrowDownRight, ArrowUpLeft, Droplet, Fence, Handshake, Shovel } from "lucide-react";
 import PerformanceGuard from "@/components/modul/shared/scene/PerformanceGuard";
 import SeasonMap, { type SeasonMapProps, type SiteKind } from "@/components/simulasi/SeasonMap";
@@ -118,7 +119,7 @@ function buildGround(canal: CanalDepth): GroundData {
   return { geometry, cells, weights, grain, bank };
 }
 
-const BANK_RGB: RGB = [98, 74, 50];
+const BANK_RGB: RGB = [150, 128, 92];
 
 function Ground({
   canal,
@@ -268,11 +269,11 @@ function Water({ canal }: { canal: CanalDepth }) {
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[-HALF + 0.55, RIVER_WATER_Y, 0]}>
         <planeGeometry args={[1.1, GRID]} />
-        <meshStandardMaterial color="#62bdb2" roughness={0.18} />
+        <meshStandardMaterial color="#45ab9f" roughness={0.12} transparent opacity={0.88} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position={[-HALF + canalLen / 2, CANAL_WATER_Y[canal], CANAL_Z]}>
         <planeGeometry args={[canalLen, half * 2]} />
-        <meshStandardMaterial color="#56aca2" roughness={0.18} />
+        <meshStandardMaterial color="#3f9d92" roughness={0.12} transparent opacity={0.9} />
       </mesh>
     </group>
   );
@@ -320,6 +321,7 @@ function partsOf(root: THREE.Object3D): Part[] {
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
     const mats = Array.isArray(m.material) ? m.material : [m.material];
     let foliage = false;
+    let grass = false;
     for (const mat of mats) {
       // Daun bertekstur tembus: potong alfa saja (tanpa pengurutan bening),
       // supaya ratusan salinan tetap ringan dan bayangannya ikut berlubang.
@@ -349,12 +351,33 @@ function partsOf(root: THREE.Object3D): Part[] {
           s.map.needsUpdate = true;
         }
       }
+      // Kelapa Kenney tidak menulis nilai logam, dan glTF menganggapnya 1
+      // (logam penuh). Tanpa pantulan lingkungan, logam tampak hitam: itulah
+      // sebab kelapa di kebun nyaris hitam. Semua bahan diorama bukan logam.
+      s.metalness = 0;
+      if (/^leafs/i.test(s.name) && !s.userData.brightened) {
+        s.color.multiplyScalar(1.5);
+        s.userData.brightened = true;
+      }
+      // Rumput Quaternius: kartu bertekstur yang tepinya harus dipotong.
+      if (/grass/i.test(s.map?.name ?? s.name)) {
+        s.alphaTest = 0.4;
+        s.side = THREE.DoubleSide;
+        grass = true;
+      }
       // Model Quaternius membawa warna titik (bayangan bawaan) yang membuat
       // daun nyaris hitam bila dikalikan; Blender mengabaikannya, kita juga.
       s.vertexColors = false;
       s.needsUpdate = true;
     }
     if (foliage) sphereNormals(g);
+    // Normal rumput menghadap ke atas supaya terangnya sama dengan tanah di
+    // bawahnya, bukan belang menurut arah tiap helai.
+    if (grass) {
+      const nor = g.getAttribute("normal");
+      for (let i = 0; i < nor.count; i++) nor.setXYZ(i, 0, 1, 0);
+      nor.needsUpdate = true;
+    }
     out.push({ geometry: g, material: m.material, foliage });
   });
   return out;
@@ -705,6 +728,28 @@ function AlertRing({ x, y, canal, reduced }: { x: number; y: number; canal: Cana
   );
 }
 
+/**
+ * Pantulan lingkungan lembut dari RoomEnvironment (dibuat di peramban, tanpa
+ * unduhan). Mengisi sisi yang tidak kena matahari dengan cahaya merata
+ * sehingga tajuk, rumah, dan air tidak jatuh menjadi gelap pekat.
+ */
+function SoftEnvironment() {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = env;
+    scene.environmentIntensity = 0.3;
+    return () => {
+      scene.environment = null;
+      env.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, scene]);
+  return null;
+}
+
 function CameraAim() {
   const camera = useThree((s) => s.camera);
   useLayoutEffect(() => {
@@ -766,11 +811,12 @@ export default function SeasonDiorama({ paused = false, ...props }: SeasonMapPro
         fallback={<SeasonMap {...props} />}
       >
         <CameraAim />
+        <SoftEnvironment />
         <PerformanceGuard maxDpr={1.5} onOverload={() => setLow(true)} />
-        <hemisphereLight args={["#dfeaf0", "#8a7a5a", 1.6]} />
+        <hemisphereLight args={["#dfeaf0", "#7a6a4c", 0.75]} />
         <directionalLight
           position={[14, 12, 6]}
-          intensity={2.0}
+          intensity={2.7}
           color="#ffe6bf"
           castShadow={!low}
           shadow-mapSize={[2048, 2048]}

@@ -132,9 +132,9 @@ export const GROUND_RGB: Record<Land, RGB> = {
 
 /** Warna keadaan; sama dengan legenda papan (Basah, Rawan, Mudah terbakar, Api, Bekas terbakar). */
 export const STATE_RGB = {
-  wet: [92, 160, 200],
-  danger: [240, 190, 70],
-  burn: [226, 96, 58],
+  wet: [104, 150, 170],
+  danger: [214, 176, 92],
+  burn: [196, 110, 70],
   fire: [238, 104, 44],
   ash: [45, 38, 33],
   out: [70, 66, 62],
@@ -159,8 +159,8 @@ export function cellColor(land: Land, depthCm: number, fire: number, firebreak: 
   const base = GROUND_RGB[land];
   if (!burnable(land)) return base;
   if (depthCm < HIGH_DANGER_CM) return mixRGB(base, STATE_RGB.wet, 0.45 * (1 - depthCm / HIGH_DANGER_CM));
-  if (depthCm < BURN_CM) return mixRGB(base, STATE_RGB.danger, 0.6);
-  return mixRGB(base, STATE_RGB.burn, 0.55 + 0.2 * Math.min(1, (depthCm - BURN_CM) / 40));
+  if (depthCm < BURN_CM) return mixRGB(base, STATE_RGB.danger, 0.45);
+  return mixRGB(base, STATE_RGB.burn, 0.42 + 0.18 * Math.min(1, (depthCm - BURN_CM) / 40));
 }
 
 /* ----------------------------------------------------------------------------
