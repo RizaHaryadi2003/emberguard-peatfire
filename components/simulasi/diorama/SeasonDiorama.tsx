@@ -100,7 +100,7 @@ function buildGround(canal: CanalDepth): GroundData {
       const ty = sharp(w - y0);
       cells.set([idx(x0, y0), idx(x1, y0), idx(x0, y1), idx(x1, y1)], v * 4);
       weights.set([(1 - tx) * (1 - ty), tx * (1 - ty), (1 - tx) * ty, tx * ty], v * 4);
-      grain[v] = 0.9 + 0.2 * valueNoise(wx * 3.3, wz * 3.3);
+      grain[v] = 0.95 + 0.1 * valueNoise(wx * 3.3, wz * 3.3);
       bank[v] = Math.min(1, Math.max(0, (0.06 - h) / 0.12));
     }
   const index: number[] = [];
@@ -268,11 +268,11 @@ function Water({ canal }: { canal: CanalDepth }) {
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[-HALF + 0.55, RIVER_WATER_Y, 0]}>
         <planeGeometry args={[1.1, GRID]} />
-        <meshStandardMaterial color="#4f8f88" roughness={0.3} />
+        <meshStandardMaterial color="#62bdb2" roughness={0.18} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position={[-HALF + canalLen / 2, CANAL_WATER_Y[canal], CANAL_Z]}>
         <planeGeometry args={[canalLen, half * 2]} />
-        <meshStandardMaterial color="#4a8580" roughness={0.3} />
+        <meshStandardMaterial color="#56aca2" roughness={0.18} />
       </mesh>
     </group>
   );
@@ -306,7 +306,7 @@ function sphereNormals(g: THREE.BufferGeometry) {
 }
 
 /** Pengali kecerahan bahan daun (lihat partsOf). */
-const FOLIAGE_GAIN = 2.6;
+const FOLIAGE_GAIN = 2.1;
 
 /** Pecah satu simpul model menjadi pasangan geometri–bahan, transformasi anak dipanggang. */
 function partsOf(root: THREE.Object3D): Part[] {
@@ -443,7 +443,7 @@ function Props({
             }}
             args={[part.geometry, part.material, list.length]}
             castShadow
-            receiveShadow={!part.foliage}
+            receiveShadow
             frustumCulled={false}
             raycast={() => null}
           />
@@ -761,17 +761,17 @@ export default function SeasonDiorama({ paused = false, ...props }: SeasonMapPro
         gl={{ antialias: true, powerPreference: "default", alpha: true }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.05;
+          gl.toneMappingExposure = 1.0;
         }}
         fallback={<SeasonMap {...props} />}
       >
         <CameraAim />
         <PerformanceGuard maxDpr={1.5} onOverload={() => setLow(true)} />
-        <hemisphereLight args={["#eef0e2", "#6b5a3e", 1.25]} />
+        <hemisphereLight args={["#dfeaf0", "#8a7a5a", 1.6]} />
         <directionalLight
-          position={[11, 16, 9]}
-          intensity={2.3}
-          color="#fff0d4"
+          position={[14, 12, 6]}
+          intensity={2.0}
+          color="#ffe6bf"
           castShadow={!low}
           shadow-mapSize={[2048, 2048]}
           shadow-camera-left={-16}
