@@ -1,7 +1,8 @@
 // Jadwal dan lintasan animasi pembuka situs.
 //
 // Urutan: kursor berkedip → "Emberguard" diketik → titik memantul menjadi
-// koma → koma menjadi rangkong badak, mengitari teks, menjauh → menyapu
+// koma → koma menjadi rangkong badak yang lepas landas, mengitari teks,
+// menjauh → menyapu
 // dari depan (kiri ke kanan) sambil menghapus teks → layar masuk ke beranda.
 //
 // Posisi rangkong dihitung dari titik-titik kunci berwaktu dengan kurva
@@ -61,16 +62,20 @@ export type FlightLayout = {
 };
 
 /**
- * Bagian pertama terbang: berangkat dari koma, mengitari teks dengan rapat
- * (lintasan depan lebih rendah dan besar, lintasan belakang lebih tinggi dan
- * kecil seperti jauh), lalu bermanuver menjauh ke kiri atas sampai keluar layar.
- * Percepatan dari diam di koma diatur oleh easeInTime (lib/introBird.ts).
+ * Bagian pertama terbang: mengitari teks dengan rapat (lintasan depan lebih
+ * rendah dan besar, lintasan belakang lebih tinggi dan kecil seperti jauh),
+ * lalu bermanuver menjauh ke kiri atas sampai keluar layar.
+ *
+ * Rangkong tidak memakai dua titik kunci pertama: ia lepas landas dari koma
+ * lewat segmen Hermite (lib/introBird.ts) yang menyambung di titik kunci ke-2
+ * dengan posisi dan kecepatan yang sama. Dua titik pertama tetap ada karena
+ * ikut menentukan bentuk kurva orbit di sekitar titik sambung.
  */
-export function orbitKeys({ vw, textW, textH, comma }: FlightLayout): FlightKey[] {
+export function orbitKeys({ vw, textW, textH }: FlightLayout): FlightKey[] {
   const u = textW / 2;
   const h = textH;
   return [
-    { t: 0.0 * FLIGHT_PACE, x: comma.x, y: comma.y, s: 1.0 },
+    { t: 0.0 * FLIGHT_PACE, x: vw / 2 + 160, y: -0.85 * h, s: 1.0 },
     { t: 0.45 * FLIGHT_PACE, x: u * 1.05, y: -1.0 * h, s: 1.0 },
     { t: 0.85 * FLIGHT_PACE, x: 0, y: -0.95 * h, s: 1.05 },
     { t: 1.2 * FLIGHT_PACE, x: -u * 1.02, y: -1.3 * h, s: 0.86 },

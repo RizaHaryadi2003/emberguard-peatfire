@@ -4,24 +4,29 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import * as THREE from "three";
 import { BRAND_NAME } from "@/config/hero-content";
-import { DEPTH_K, apply, attitudeAlong, clamp, rotation, wingAngle } from "@/lib/bird3d";
+import { attitudeAlong, clamp, rotation, wingAngle } from "@/lib/bird3d";
 import {
+  AttitudeSmoother,
   COMMA_CENTER_EM,
   EMERGE,
-  easeInTime,
-  emergeSampler,
+  attitudeSampler,
+  commaFadeStart,
   emergeScale,
-  emergeStartScale,
   flapPhase,
   flapStartPhase,
   flightLength,
+  flightSample,
   glideAmount,
   glideBlend,
+  pathTime,
   pickBirdModel,
+  planTakeoff,
+  type FlightPlan,
 } from "@/lib/introBird";
 import { COMMA_DURATION, COMMA_START, COMMA_STEPS, type CommaState } from "@/lib/introComma";
 import { INTRO_DONE, INTRO_SEEN_KEY, introPlaying } from "@/lib/introGate";
-import { INTRO, orbitKeys, sampleFlight, sweepKeys, typingTimes, type FlightKey, type FlightLayout } from "@/lib/introFlight";
+import { SHADE_LIGHTS, parseLook, shadowStyle } from "@/lib/introLook";
+import { INTRO, orbitKeys, sweepKeys, typingTimes, type FlightLayout } from "@/lib/introFlight";
 import { GLB_RADIUS, GLB_REACH, type HornbillGLB } from "./hornbill3d/HornbillGLB";
 import { HornbillRig, type HornbillModel } from "./hornbill3d/HornbillRig";
 import { HORNBILL_REACH } from "./hornbillShape";
@@ -39,11 +44,12 @@ const SWEEP_MAX_SCALE = 3.2;
 /**
  * Pembuka situs (hanya di beranda, sekali per sesi):
  * kursor berkedip → nama diketik → kursor menjadi bola yang memantul lalu
- * menjadi koma (lib/introComma.ts) → koma memudar dan rangkong badak kecil
- * muncul di tempatnya, membentangkan sayap sambil membesar (lib/introBird.ts)
- * → rangkong mengitari teks sambil memiringkan badan di tiap belokan, menjauh,
- * lalu menyapu dari depan sambil menghapus huruf → layar masuk ke tengah dan
- * beranda tampil.
+ * menjadi koma (lib/introComma.ts) → rangkong badak muncul di koma pada 40%
+ * ukurannya, membentangkan sayap sambil membesar, dan koma memudar → rangkong
+ * lepas landas dari diam, naik miring ke kiri atas, lalu menyambung mulus ke
+ * orbit (lib/introBird.ts) → mengitari teks sambil memiringkan badan di tiap
+ * belokan, menjauh, lalu menyapu dari depan sambil menghapus huruf → layar
+ * masuk ke tengah dan beranda tampil.
  *
  * Rangkong adalah model 3D hitam pekat buatan Blender (hornbill3d/HornbillGLB.ts)
  * yang digambar three.js, jadi tampil sebagai siluet dari sudut mana pun.
@@ -66,6 +72,7 @@ export default function IntroSplash() {
   const dotRef = useRef<SVGCircleElement>(null);
   const tailRef = useRef<SVGPathElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const shadowRef = useRef<HTMLCanvasElement>(null);
   const exitRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -164,6 +171,20 @@ export default function IntroSplash() {
     }
     renderer.setClearColor(0x000000, 0);
     const scene = new THREE.Scene();
+    // Varian tampilan (?look=, lihat lib/introLook.ts); bawaan siluet tanpa cahaya.
+    const look = parseLook(window.location.search);
+    if (look.shade) {
+      const { ambient, key, fill, rim } = SHADE_LIGHTS;
+      scene.add(new THREE.AmbientLight(0xffffff, ambient));
+      for (const l of [key, fill, rim]) {
+        const light = new THREE.DirectionalLight(0xffffff, l.intensity);
+        light.position.set(l.from[0], l.from[1], l.from[2]);
+        scene.add(light);
+      }
+    }
+    // Bayangan lembut: siluet digambar ke kanvas kecil lalu diperbesar (buram tanpa filter).
+    const shadowCanvas = shadowRef.current!;
+    const shadowCtx = look.shadow ? shadowCanvas.getContext("2d") : null;
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -4000, 4000);
     const rot4 = new THREE.Matrix4();
 
@@ -186,7 +207,7 @@ export default function IntroSplash() {
     let chosen = false;
     let stopped = false;
     import("./hornbill3d/loadHornbill")
-      .then((m) => m.loadHornbillGLB())
+      .then((m) => m.loadHornbillGLB(undefined, { shade: look.shade }))
       .then((model) => {
         if (stopped || chosen) {
           model.dispose();
@@ -218,12 +239,10 @@ export default function IntroSplash() {
     };
 
     let layout: FlightLayout | null = null;
-    let orbit: FlightKey[] = [];
-    let sweep: FlightKey[] = [];
+    let plan: FlightPlan | null = null;
     let wipeTargets: { el: HTMLElement; x: number }[] = [];
     let unit = 0;
     let dpr = 1;
-    let startScale = 1;
     /** Setengah sisi kanvas (px CSS). Kanvas hanya seukuran rangkong dan digeser dengan
      *  CSS transform, jadi peramban tidak menyusun ulang lapisan selebar layar. */
     let half = 0;
@@ -264,9 +283,8 @@ export default function IntroSplash() {
           y: mark.top + COMMA_CENTER_EM.y * fontPx - vh / 2,
         },
       };
-      startScale = emergeStartScale(fontPx, (reach.front + reach.back) * unit);
-      orbit = orbitKeys(layout);
-      sweep = sweepKeys(layout);
+      const orbit = orbitKeys(layout);
+      plan = { takeoff: planTakeoff(orbit, layout.comma), orbit, sweep: sweepKeys(layout) };
       // Koma tidak ikut dihapus: ia sudah menjadi rangkong.
       wipeTargets = letters.map((el) => {
         const r = el.getBoundingClientRect();
@@ -274,35 +292,93 @@ export default function IntroSplash() {
       });
     };
 
-    // Waktu sapuan dan akhir terbang dibaca dari titik kunci (lihat introFlight.ts).
-    const probe = sweepKeys({ vw: 1, vh: 1, textW: 1, textH: 1, birdFront: 1, birdBack: 1, comma: { x: 0, y: 0 } });
-    const sweepAt = probe[0].t;
-    const flightS = probe[probe.length - 1].t;
-    /** Lama terbang sesungguhnya: lintasan ditambah percepatan dari diam di koma. */
-    const flightU = flightLength(flightS);
+    // Waktu sapuan, titik sambung, dan lama terbang tidak bergantung ukuran
+    // layar, jadi dibaca dari tata letak contoh (lihat introFlight.ts, introBird.ts).
+    const probeLayout: FlightLayout = { vw: 1, vh: 1, textW: 1, textH: 1, birdFront: 1, birdBack: 1, comma: { x: 0, y: 0 } };
+    const probeOrbit = orbitKeys(probeLayout);
+    const probePlan: FlightPlan = { takeoff: planTakeoff(probeOrbit, probeLayout.comma), orbit: probeOrbit, sweep: sweepKeys(probeLayout) };
+    const sweepAt = probePlan.sweep[0].t;
+    /** Lama terbang sesungguhnya: lepas landas lalu sisa lintasan. */
+    const flightU = flightLength(probePlan);
     /** Fase saat unfold selesai: dikurangkan agar klip flap mulai dari bingkai pertamanya. */
-    const phase0 = flapStartPhase(sweepAt);
+    const phase0 = flapStartPhase(probePlan.takeoff, sweepAt);
+
+    const smoother = new AttitudeSmoother();
+    const targetQ = new THREE.Quaternion();
+    const noseV = new THREE.Vector3();
+    let wasSweeping = false;
+    /** Keadaan bingkai terakhir, untuk pemeriksaan (?debug-intro). */
+    const probe = { u: 0, x: 0, y: 0, scale: 0, lengthPx: 0, sweeping: false, quaternion: [0, 0, 0, 1], yaw: 0, pitch: 0, roll: 0 };
+
+    /**
+     * Bayangan bingkai ini: siluet dari kanvas rangkong (dibaca segera sesudah
+     * digambar, dalam tugas yang sama) diperkecil ke kanvas kecil dan diwarnai
+     * hitam, lalu diperbesar bertahap (×2 tiap langkah) dengan penghalusan
+     * bilinear sampai setengah ukuran kanvas rangkong. Hasilnya buram tanpa
+     * filter blur. Peramban hanya memperbesar ×2 terakhir lewat CSS.
+     */
+    const shadowSmall = document.createElement("canvas");
+    const shadowLarge = document.createElement("canvas");
+    const drawShadow = (ctx: CanvasRenderingContext2D, scale: number, x: number, y: number) => {
+      const st = shadowStyle(scale);
+      const target = Math.max(8, Math.round(half));
+      let side = Math.max(4, Math.round((2 * half) / st.blurDiv));
+      const sctx = shadowSmall.getContext("2d")!;
+      shadowSmall.width = shadowSmall.height = side;
+      sctx.drawImage(canvas, 0, 0, side, side);
+      sctx.globalCompositeOperation = "source-in";
+      sctx.fillStyle = "#000";
+      sctx.fillRect(0, 0, side, side);
+      sctx.globalCompositeOperation = "source-over";
+      // Perbesar bertahap: kecil → besar → kecil … sampai mendekati target.
+      let src = shadowSmall;
+      let dst = shadowLarge;
+      while (side * 2 < target) {
+        const next = side * 2;
+        dst.width = dst.height = next;
+        const dctx = dst.getContext("2d")!;
+        dctx.imageSmoothingEnabled = true;
+        dctx.imageSmoothingQuality = "high";
+        dctx.drawImage(src, 0, 0, next, next);
+        [src, dst] = [dst, src];
+        side = next;
+      }
+      if (shadowCanvas.width !== target) shadowCanvas.width = shadowCanvas.height = target;
+      ctx.globalCompositeOperation = "copy";
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(src, 0, 0, target, target);
+      const size = 2 * half * st.grow;
+      shadowCanvas.style.width = shadowCanvas.style.height = `${size}px`;
+      shadowCanvas.style.transform = `translate3d(${x - size / 2 + st.dx}px, ${y - size / 2 + st.dy}px, 0)`;
+      shadowCanvas.style.opacity = String(st.opacity);
+      shadowCanvas.style.visibility = "visible";
+    };
 
     /** u = detik sejak rangkong muncul di koma. */
     const flight = { u: 0 };
     const renderBird = () => {
-      if (!layout) return;
+      if (!layout || !plan) return;
       const u = flight.u;
-      const t = easeInTime(u);
-      const sweeping = t >= sweepAt - 0.1;
-      const keys = sweeping ? sweep : orbit;
-      sizeCanvas(sweeping ? SWEEP_MAX_SCALE : ORBIT_MAX_SCALE);
-      const sample = (tt: number) => sampleFlight(keys, tt);
-      const p = sample(t);
-      const { att, yawRate } = attitudeAlong(sweeping ? sample : emergeSampler(sample, DEPTH_K), t);
-      const k = unit * p.s * emergeScale(u, startScale);
-      const x = layout.vw / 2 + p.x;
-      const y = layout.vh / 2 + p.y;
+      const t = pathTime(plan.takeoff, u);
+      const s = flightSample(plan, u);
+      // Awal sapuan: burung sengaja dipindah di luar layar, jadi arahnya tidak dihaluskan.
+      if (s.sweeping !== wasSweeping) {
+        smoother.reset();
+        wasSweeping = s.sweeping;
+      }
+      sizeCanvas(s.sweeping ? SWEEP_MAX_SCALE : ORBIT_MAX_SCALE);
+      const { att, yawRate } = attitudeAlong(attitudeSampler(plan, s.sweeping), u);
+      const k = unit * s.s * emergeScale(u);
+      const x = layout.vw / 2 + s.x;
+      const y = layout.vh / 2 + s.y;
 
-      // Sikap → putaran model; ukuran → skala model.
+      // Sikap → putaran sasaran → dihaluskan; ukuran → skala model.
       const m = rotation(att);
       rot4.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
-      bird.group.quaternion.setFromRotationMatrix(rot4);
+      targetQ.setFromRotationMatrix(rot4);
+      const q = smoother.update(targetQ, u);
+      bird.group.quaternion.copy(q);
       bird.group.scale.setScalar(k);
       const phase = flapPhase(t, sweepAt) - phase0;
       bird.pose({
@@ -318,22 +394,43 @@ export default function IntroSplash() {
 
       canvas.style.transform = `translate3d(${x - half}px, ${y - half}px, 0)`;
       renderer.render(scene, camera);
+      if (shadowCtx) drawShadow(shadowCtx, s.s, x, y);
 
       // Huruf hilang saat titik penghapus rangkong melewatinya.
       if (t >= sweepAt) {
-        const coverX = x + apply(m, [reach.wipe, 0, 0])[0] * k;
+        const coverX = x + noseV.set(reach.wipe, 0, 0).applyQuaternion(q).x * k;
         for (const w of wipeTargets) if (w.x < coverX) w.el.style.opacity = "0";
       }
+
+      Object.assign(probe, {
+        u,
+        x,
+        y,
+        scale: k,
+        lengthPx: (reach.front + reach.back) * k,
+        sweeping: s.sweeping,
+        quaternion: q.toArray(),
+        yaw: att.yaw,
+        pitch: att.pitch,
+        roll: att.roll,
+      });
     };
 
     tl.call(chooseBird, undefined, birdAt);
     tl.call(measure, undefined, birdAt);
-    // Koma memudar (transisi CSS 200 ms) sementara rangkong seukuran koma muncul di tempatnya.
-    tl.call(() => (markRef.current!.style.opacity = "0"), undefined, birdAt);
+    // Koma baru memudar begitu rangkong cukup besar untuk terbaca sebagai burung.
+    tl.to(markRef.current, { opacity: 0, duration: EMERGE.commaFade, ease: "none" }, birdAt + commaFadeStart());
     tl.set(canvas, { autoAlpha: 1 }, birdAt);
     tl.to(flight, { u: flightU, duration: flightU, ease: "none", onUpdate: renderBird }, birdAt);
     // Layar masuk ke beranda sesudah ekor rangkong lewat tepi kanan.
     tl.call(exit, undefined, birdAt + flightU);
+
+    // Pemeriksaan deterministik (hanya bila URL memuat ?debug-intro): skrip uji
+    // menjeda timeline lalu memajukannya per langkah (tl.time(x)) dan membaca
+    // keadaan rangkong tiap bingkai. Tanpa parameter itu tidak ada yang dibuka.
+    if (new URLSearchParams(window.location.search).has("debug-intro")) {
+      Object.assign(window, { __intro: { timeline: tl, birdAt, flightU, probe } });
+    }
 
     release = () => {
       if (stopped) return;
@@ -377,7 +474,7 @@ export default function IntroSplash() {
           ))}
           {/* Kursor dan koma: lebar nol supaya teks tetap di tengah. Satuan SVG: 100 = 1 em,
               asal di garis dasar tepat di kanan huruf terakhir (lihat lib/introComma.ts). */}
-          <span ref={markRef} className="relative inline-block h-0 w-0 align-baseline transition-opacity duration-200">
+          <span ref={markRef} className="relative inline-block h-0 w-0 align-baseline">
             <svg
               viewBox="-100 -200 300 300"
               className="absolute left-[-1em] top-[-2em] h-[3em] w-[3em] overflow-visible"
@@ -404,6 +501,7 @@ export default function IntroSplash() {
         </div>
       </div>
 
+      <canvas ref={shadowRef} aria-hidden className="invisible pointer-events-none absolute left-0 top-0 h-0 w-0 opacity-0 will-change-transform" />
       <canvas ref={canvasRef} aria-hidden className="invisible pointer-events-none absolute left-0 top-0 h-0 w-0 opacity-0 will-change-transform" />
 
       <button

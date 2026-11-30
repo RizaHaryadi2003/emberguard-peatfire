@@ -1,83 +1,187 @@
 // Gerak rangkong pada pembuka: dari koma menjadi burung, lalu terbang.
 //
-// Urutan: koma memudar sementara rangkong kecil seukuran koma muncul di
-// tempatnya, membentangkan sayap (klip "unfold" model 3D) sambil membesar,
-// lalu mulai mengepak dan mengikuti lintasan orbit (lib/introFlight.ts).
+// Urutan: rangkong muncul di koma pada 40% ukurannya sambil membentangkan
+// sayap (klip "unfold" model 3D); koma memudar begitu burungnya terbaca.
+// Rangkong lepas landas dari diam, naik miring ke kiri atas lewat segmen
+// lepas landas, lalu menyambung mulus ke lintasan orbit (lib/introFlight.ts).
 //
-// Lintasan orbit dimulai dari posisi koma, tetapi kurvanya sudah punya
-// kecepatan sejak titik pertama. Supaya burung berangkat dari diam, waktu
-// lintasan diperlambat di awal (easeInTime): kecepatannya naik halus dari nol
-// ke kecepatan penuh selama EMERGE.ramp detik. Akibatnya pembuka bertambah
-// panjang tepat EMERGE.ramp / 2 detik.
+// Segmen lepas landas adalah kurva Hermite kubik dari koma ke titik kunci
+// orbit ke-TAKEOFF.joinKey. Arah awalnya naik miring ke kiri atas; di titik
+// sambung posisi DAN kecepatannya sama dengan orbit (kontinu C1), jadi orbit
+// sesudah titik sambung tidak berubah sama sekali. Kecepatan di sepanjang
+// segmen naik dari nol (s = (u/T)²).
+//
+// Arah hadap selama lepas landas dihitung dari arah garis singgung kurva,
+// bukan dari besar kecepatannya, sehingga sejak bingkai pertama rangkong
+// sudah menghadap arah geraknya walau baru mulai bergerak. Lalu
+// AttitudeSmoother menghaluskan putaran (konstanta waktu 0,15 s) dan
+// membatasi laju sudutnya.
 
+import * as THREE from "three";
 import { clamp } from "./bird3d";
 import { DOT_R, REST_X } from "./introComma";
+import { positionAt, sampleFlight, type FlightKey } from "./introFlight";
 
-/** Waktu kemunculan rangkong (detik). */
+/** Kemunculan rangkong di koma. */
 export const EMERGE = {
-  /** Lama klip unfold: sayap terbentang dari posisi terlipat. */
+  /** Lama klip unfold: sayap terbentang dari posisi terlipat (detik). */
   unfold: 1.25,
-  /** Lama percepatan dari diam ke kecepatan lintasan penuh. */
-  ramp: 2.0,
-  /** Lama klip meluncur ikut berbaur sesudah unfold, supaya pose tidak meloncat. */
+  /** Lama klip meluncur ikut berbaur sesudah unfold, supaya pose tidak meloncat (detik). */
   glideFade: 0.4,
-  /**
-   * Kecepatan semu mendekati penonton (px/detik) selama kemunculan, memudar
-   * pada waktu lintasan turnFade[0]..turnFade[1]. Lihat emergeSampler.
-   */
-  turnBias: 300,
-  turnFade: [0.6, 1.2],
+  /** Skala awal terhadap ukuran penuh: cukup besar untuk langsung terbaca sebagai burung. */
+  startScale: 0.4,
+  /** Koma baru mulai memudar saat skala burung sudah sebesar ini. */
+  commaFadeScale: 0.3,
+  /** Lama koma memudar (detik). */
+  commaFade: 0.35,
+} as const;
+
+/** Segmen lepas landas. */
+export const TAKEOFF = {
+  /** Lama segmen (detik). */
+  duration: 2.0,
+  /** Indeks titik kunci orbit tempat segmen menyambung. */
+  joinKey: 2,
+  /** Sudut arah awal di atas garis datar, ke kiri (radian). */
+  angle: (45 * Math.PI) / 180,
 } as const;
 
 /**
- * Ukuran koma dalam em: dari puncak titik (y = −2·DOT_R) sampai ujung ekor
- * (y = 23,5 pada jalur SVG koma di IntroSplash.tsx), satuan 100 = 1 em.
+ * Titik asal rangkong relatif terhadap titik asal koma (kanan huruf terakhir,
+ * di garis dasar), dalam em; y ke bawah. Diletakkan di pusat titik koma, jadi
+ * badan burung menutupi titik itu selama koma memudar.
  */
-export const COMMA_EM = (23.5 + 2 * DOT_R) / 100;
+export const COMMA_CENTER_EM = { x: REST_X / 100, y: -DOT_R / 100 } as const;
 
-/** Pusat koma relatif terhadap titik asalnya (kanan huruf terakhir, di garis dasar), dalam em; y ke bawah. */
-export const COMMA_CENTER_EM = { x: REST_X / 100, y: (23.5 - 2 * DOT_R) / 2 / 100 } as const;
+type Vec = { x: number; y: number; s: number };
+
+/** Rencana segmen lepas landas: kurva Hermite dari koma ke titik sambung orbit. */
+export type Takeoff = {
+  p0: Vec;
+  p1: Vec;
+  m0: Vec;
+  m1: Vec;
+  /** Waktu lintasan orbit di titik sambung. */
+  joinT: number;
+  /** Lama segmen (detik). */
+  duration: number;
+  /** Kecepatan orbit di titik sambung (px/detik), dipakai untuk sikap selama lepas landas. */
+  speed: number;
+};
 
 /**
- * Waktu lintasan dari waktu sejak burung muncul (`u`, detik). Kecepatan
- * lintasan naik dengan kurva smoothstep dari 0 (u = 0) ke 1 (u = ramp), jadi
- * percepatannya juga mulai dan berakhir di nol. Sesudah ramp, waktu lintasan
- * tertinggal tetap ramp / 2 dari `u`.
+ * Menyusun segmen lepas landas. Kecepatan di titik sambung = H'(1) · ds/du,
+ * dengan ds/du = 2/T di u = T; maka m1 = v · T / 2 membuat kecepatan sama
+ * persis dengan orbit.
  */
-export function easeInTime(u: number, ramp: number = EMERGE.ramp): number {
-  if (u <= 0) return 0;
-  if (ramp <= 0) return u;
-  if (u >= ramp) return u - ramp / 2;
-  const x = u / ramp;
-  // Integral smoothstep 3x² − 2x³.
-  return ramp * (x * x * x - (x * x * x * x) / 2);
-}
-
-type Sample = { vx: number; vy: number; vs: number };
-
-/**
- * Pembungkus pencuplik lintasan untuk attitudeAlong selama kemunculan.
- *
- * Dari koma, lintasan naik hampir tegak lalu berbalik ke kiri. Arah hadap
- * dihitung dari kecepatan mendatar, jadi tanpa pembungkus ini rangkong
- * berbalik 180° dalam satu-dua bingkai di puncak tanjakan. Dengan sedikit
- * gerak semu mendekati penonton, rangkong muncul menghadap penonton lalu
- * berbalik halus ke kiri (laju putar ±3 rad/detik). Posisi di layar tidak
- * berubah; hanya sikap badan yang dihitung dari kecepatan ini.
- */
-export function emergeSampler<T extends Sample>(sample: (t: number) => T, depthK: number): (t: number) => T {
-  const [a, b] = EMERGE.turnFade;
-  return (t) => {
-    const q = sample(t);
-    const k = clamp((t - a) / (b - a), 0, 1);
-    const bias = EMERGE.turnBias * (1 - k * k * (3 - 2 * k));
-    return bias === 0 ? q : { ...q, vs: q.vs + bias / depthK };
+export function planTakeoff(orbit: FlightKey[], comma: { x: number; y: number }, duration: number = TAKEOFF.duration): Takeoff {
+  const joinT = orbit[TAKEOFF.joinKey].t;
+  // Kecepatan orbit di titik sambung dengan selisih sangat kecil (sampleFlight
+  // memakai ±8 ms, cukup untuk sikap tetapi kurang tepat untuk menyambung).
+  const h = 1e-5;
+  const a = positionAt(orbit, joinT - h);
+  const b = positionAt(orbit, joinT + h);
+  const c = positionAt(orbit, joinT);
+  const j = { ...c, vx: (b.x - a.x) / (2 * h), vy: (b.y - a.y) / (2 * h), vs: (b.s - a.s) / (2 * h) };
+  const k = duration / 2;
+  const reach = Math.hypot(j.x - comma.x, j.y - comma.y);
+  return {
+    p0: { x: comma.x, y: comma.y, s: 1 },
+    p1: { x: j.x, y: j.y, s: j.s },
+    // Naik miring ke kiri atas (y layar ke bawah, jadi negatif = naik).
+    m0: { x: -Math.cos(TAKEOFF.angle) * reach, y: -Math.sin(TAKEOFF.angle) * reach, s: 0 },
+    m1: { x: j.vx * k, y: j.vy * k, s: j.vs * k },
+    joinT,
+    duration,
+    speed: Math.hypot(j.vx, j.vy),
   };
 }
 
-/** Lama terbang sesungguhnya (detik) untuk lintasan sepanjang `pathEnd` detik. */
-export function flightLength(pathEnd: number, ramp: number = EMERGE.ramp): number {
-  return pathEnd + ramp / 2;
+/** Titik dan garis singgung kurva Hermite pada parameter s (0..1). */
+function hermite(h: Takeoff, s: number): { p: Vec; d: Vec } {
+  const s2 = s * s;
+  const s3 = s2 * s;
+  const h00 = 2 * s3 - 3 * s2 + 1;
+  const h10 = s3 - 2 * s2 + s;
+  const h01 = -2 * s3 + 3 * s2;
+  const h11 = s3 - s2;
+  const d00 = 6 * s2 - 6 * s;
+  const d10 = 3 * s2 - 4 * s + 1;
+  const d01 = -6 * s2 + 6 * s;
+  const d11 = 3 * s2 - 2 * s;
+  const mix = (a: number, b: number, c: number, e: number, f: (v: Vec) => number) =>
+    a * f(h.p0) + b * f(h.m0) + c * f(h.p1) + e * f(h.m1);
+  const fx = (v: Vec) => v.x;
+  const fy = (v: Vec) => v.y;
+  const fs = (v: Vec) => v.s;
+  return {
+    p: { x: mix(h00, h10, h01, h11, fx), y: mix(h00, h10, h01, h11, fy), s: mix(h00, h10, h01, h11, fs) },
+    d: { x: mix(d00, d10, d01, d11, fx), y: mix(d00, d10, d01, d11, fy), s: mix(d00, d10, d01, d11, fs) },
+  };
+}
+
+/** Seluruh terbang: lepas landas, orbit, lalu sapuan. */
+export type FlightPlan = {
+  takeoff: Takeoff;
+  orbit: FlightKey[];
+  sweep: FlightKey[];
+};
+
+/** Satu cuplikan terbang. Kecepatan di sini adalah kecepatan untuk SIKAP (lihat flightSample). */
+export type FlightSample = Vec & { vx: number; vy: number; vs: number; sweeping: boolean };
+
+/** Waktu lintasan orbit/sapuan (detik) pada u detik sejak burung muncul. */
+export function pathTime(takeoff: Pick<Takeoff, "joinT" | "duration">, u: number): number {
+  return takeoff.joinT + u - takeoff.duration;
+}
+
+/** Lama terbang sesungguhnya (detik): lepas landas, lalu sisa lintasan sampai akhir sapuan. */
+export function flightLength(plan: FlightPlan): number {
+  return plan.takeoff.duration + plan.sweep[plan.sweep.length - 1].t - plan.takeoff.joinT;
+}
+
+/** Waktu mulai sapuan (waktu lintasan). */
+export const sweepStart = (plan: FlightPlan) => plan.sweep[0].t;
+
+/**
+ * Posisi, skala, dan kecepatan-sikap pada u detik sejak burung muncul.
+ * - Lepas landas: kecepatan = arah garis singgung × kecepatan orbit di titik
+ *   sambung. Besar kecepatan sesungguhnya (nol di awal) tidak dipakai untuk
+ *   sikap, jadi rangkong menghadap arah geraknya sejak bingkai pertama. Di
+ *   titik sambung nilainya sama persis dengan kecepatan orbit.
+ * - Sesudahnya: kecepatan lintasan sesungguhnya.
+ */
+export function flightSample(plan: FlightPlan, u: number): FlightSample {
+  const h = plan.takeoff;
+  const t = pathTime(h, u);
+  const sweeping = t >= sweepStart(plan) - 0.1;
+  if (u < h.duration) {
+    const x = Math.max(0, u) / h.duration;
+    const { p, d } = hermite(h, x * x);
+    const k = h.speed / Math.max(1e-9, Math.hypot(d.x, d.y));
+    return { ...p, vx: d.x * k, vy: d.y * k, vs: d.s * k, sweeping: false };
+  }
+  return { ...sampleFlight(sweeping ? plan.sweep : plan.orbit, t), sweeping };
+}
+
+/**
+ * Pencuplik untuk attitudeAlong (yang mencuplik ±0,12 s di sekitar u): tetap
+ * di satu bagian lintasan, supaya laju belok tidak tercampur lompatan antara
+ * akhir orbit dan awal sapuan (keduanya di luar layar).
+ */
+export function attitudeSampler(plan: FlightPlan, sweeping: boolean): (u: number) => FlightSample {
+  return (u) => {
+    const t = pathTime(plan.takeoff, u);
+    if (sweeping) return { ...sampleFlight(plan.sweep, t), sweeping: true };
+    const q = flightSample(plan, u);
+    return q.sweeping ? { ...sampleFlight(plan.orbit, t), sweeping: false } : q;
+  };
+}
+
+/** Posisi di layar yang sesungguhnya pada u (untuk uji kecepatan lepas landas). */
+export function flightPosition(plan: FlightPlan, u: number): Vec {
+  const s = flightSample(plan, u);
+  return { x: s.x, y: s.y, s: s.s };
 }
 
 /**
@@ -102,8 +206,8 @@ export function flapPhase(t: number, sweepAt: number): number {
  * nilai tetap ini, jadi klip flap mulai dari bingkai pertamanya, yaitu bingkai
  * terakhir unfold.
  */
-export function flapStartPhase(sweepAt: number): number {
-  return flapPhase(easeInTime(EMERGE.unfold), sweepAt);
+export function flapStartPhase(takeoff: Pick<Takeoff, "joinT" | "duration">, sweepAt: number): number {
+  return flapPhase(pathTime(takeoff, EMERGE.unfold), sweepAt);
 }
 
 /** Posisi di dalam klip berulang (detik, 0 ≤ hasil < duration). */
@@ -155,15 +259,62 @@ export function tailSteer(roll: number, yawRate: number): { x: number; y: number
   return { x: clamp(roll * 0.25, -0.35, 0.35), y: clamp(-yawRate * 0.08, -0.25, 0.25) };
 }
 
-/** Skala awal rangkong agar panjangnya kira-kira setinggi koma. */
-export function emergeStartScale(fontPx: number, birdLengthPx: number): number {
-  return clamp((COMMA_EM * fontPx) / birdLengthPx, 0.05, 1);
+/**
+ * Pengali skala selama unfold: dari EMERGE.startScale ke ukuran penuh dengan
+ * ease-out (cepat membesar di awal supaya segera terbaca, lalu melambat).
+ */
+export function emergeScale(u: number, startScale: number = EMERGE.startScale, duration: number = EMERGE.unfold): number {
+  const k = clamp(u / duration, 0, 1);
+  return startScale + (1 - startScale) * (1 - (1 - k) ** 3);
 }
 
-/** Pengali skala selama unfold: dari ukuran koma ke ukuran penuh, mulai dan berhenti halus. */
-export function emergeScale(u: number, startScale: number, duration: number = EMERGE.unfold): number {
-  const k = clamp(u / duration, 0, 1);
-  return startScale + (1 - startScale) * k * k * (3 - 2 * k);
+/** Saat (detik sejak burung muncul) skala burung mencapai EMERGE.commaFadeScale: koma mulai memudar. */
+export function commaFadeStart(startScale: number = EMERGE.startScale): number {
+  if (startScale >= EMERGE.commaFadeScale) return 0;
+  let lo = 0;
+  let hi: number = EMERGE.unfold;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (emergeScale(mid, startScale) >= EMERGE.commaFadeScale) hi = mid;
+    else lo = mid;
+  }
+  return hi;
+}
+
+/**
+ * Penghalus arah hadap: tiap bingkai putaran model mendekati putaran sasaran
+ * secara eksponensial (konstanta waktu `tau`), dan langkahnya dibatasi
+ * `maxRate` rad/detik. Diset ulang saat mulai, saat waktu mundur, atau saat
+ * melompat lebih dari 0,25 s (misalnya timeline dilompati), dan saat burung
+ * sengaja berpindah (mulai sapuan di luar layar).
+ */
+export class AttitudeSmoother {
+  private readonly q = new THREE.Quaternion();
+  private ready = false;
+  private last = 0;
+
+  constructor(
+    readonly tau: number = 0.15,
+    readonly maxRate: number = 3.0,
+  ) {}
+
+  reset() {
+    this.ready = false;
+  }
+
+  /** Putaran yang dipakai pada waktu `time` (detik) menuju `target`. */
+  update(target: THREE.Quaternion, time: number): THREE.Quaternion {
+    const dt = time - this.last;
+    this.last = time;
+    if (!this.ready || dt < 0 || dt > 0.25) {
+      this.ready = true;
+      return this.q.copy(target);
+    }
+    const angle = this.q.angleTo(target);
+    if (angle < 1e-9 || dt === 0) return this.q;
+    const step = Math.min(angle * (1 - Math.exp(-dt / this.tau)), this.maxRate * dt);
+    return this.q.rotateTowards(target, step);
+  }
 }
 
 /**

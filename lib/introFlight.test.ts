@@ -44,11 +44,8 @@ describe("positionAt", () => {
     expect(sampleFlight(orbitKeys(L), 1.1).vx).toBeLessThan(0); // di depan teks terbang ke kiri
   });
 
-  it("berangkat dari koma dan menyapu sampai luar layar kanan", () => {
-    expect(orbitKeys(L)[0]).toMatchObject({ t: 0, x: L.comma.x, y: L.comma.y, s: 1 });
-    // Hanya titik pertama yang berubah: titik berikutnya tidak bergantung pada koma.
-    const elsewhere = orbitKeys({ ...L, comma: { x: -50, y: 200 } });
-    expect(elsewhere.slice(1)).toEqual(orbitKeys(L).slice(1));
+  it("masuk dari luar layar kanan dan menyapu sampai luar layar kanan", () => {
+    expect(orbitKeys(L)[0].x).toBeGreaterThan(L.vw / 2);
     // Paruh belum masuk layar di awal, ekor sudah lewat tepi kanan di akhir.
     const sweep = sweepKeys(L);
     expect(sweep[0].x + L.birdFront * sweep[0].s).toBeLessThan(-L.vw / 2);
