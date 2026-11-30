@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { clipWeights, cycleTime, flapClipTime, tailOpen, tailSteer } from "@/lib/introBird";
+import { SHADE_COLOR } from "@/lib/introLook";
 import type { HornbillModel, HornbillMotion } from "./HornbillRig";
 
 // Rangkong badak dari model Blender (public/models/intro/enggang.min.glb):
@@ -90,7 +91,7 @@ export class HornbillGLB implements HornbillModel {
   private readonly actions: Actions;
   private readonly tail: THREE.Object3D | null;
   private readonly meshes: THREE.Mesh[] = [];
-  private readonly material = new THREE.MeshBasicMaterial({ color: 0x0a0a0a, side: THREE.DoubleSide });
+  private readonly material: THREE.Material;
 
   // Wadah sementara untuk kemudi ekor (tidak dibuat ulang tiap bingkai).
   private readonly qRoot = new THREE.Quaternion();
@@ -98,7 +99,14 @@ export class HornbillGLB implements HornbillModel {
   private readonly qSteer = new THREE.Quaternion();
   private readonly eSteer = new THREE.Euler();
 
-  constructor(gltf: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }) {
+  /**
+   * @param options.shade bahan berpencahayaan sangat gelap (varian ?look=shade);
+   *   bawaan siluet hitam pekat tanpa cahaya, sama seperti rig lama.
+   */
+  constructor(gltf: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }, options: { shade?: boolean } = {}) {
+    this.material = options.shade
+      ? new THREE.MeshStandardMaterial({ color: SHADE_COLOR, roughness: 0.55, metalness: 0, side: THREE.DoubleSide })
+      : new THREE.MeshBasicMaterial({ color: 0x0a0a0a, side: THREE.DoubleSide });
     this.model = gltf.scene;
     this.model.scale.setScalar(GLB_SCALE);
     this.tilt.rotation.z = GLB_BODY_TILT;
@@ -107,7 +115,7 @@ export class HornbillGLB implements HornbillModel {
 
     this.model.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
-      // Siluet hitam pekat tanpa cahaya, sama seperti rig lama.
+      // Bahan bersama: siluet tanpa cahaya atau bahan gelap berpencahayaan.
       const old = Array.isArray(o.material) ? o.material : [o.material];
       old.forEach((m) => m.dispose());
       o.material = this.material;

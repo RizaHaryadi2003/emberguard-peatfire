@@ -83,6 +83,15 @@ describe("berkas model rangkong", () => {
     expect(meshes[0].frustumCulled).toBe(false);
   });
 
+  it("varian shade memakai bahan berpencahayaan sangat gelap", async () => {
+    const shaded = await parseHornbillGLB(readGLB(), { shade: true });
+    let mat: THREE.Material | null = null;
+    shaded.group.traverse((o) => o instanceof THREE.SkinnedMesh && (mat = o.material as THREE.Material));
+    expect(mat).toBeInstanceOf(THREE.MeshStandardMaterial);
+    expect((mat as unknown as THREE.MeshStandardMaterial).color.getHex()).toBe(0x0d0d0d);
+    shaded.dispose();
+  });
+
   it("empat klip dengan durasi yang dijanjikan", () => {
     const d = Object.fromEntries(raw.map((c) => [c.name, c.duration]));
     expect(d.flap).toBeCloseTo(1.0, 3);

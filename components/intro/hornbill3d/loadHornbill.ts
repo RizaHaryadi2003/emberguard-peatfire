@@ -18,13 +18,13 @@ async function makeLoader() {
 }
 
 /** Memuat model dari URL (di peramban). */
-export async function loadHornbillGLB(url: string = HORNBILL_GLB_URL): Promise<HornbillGLB> {
+export async function loadHornbillGLB(url: string = HORNBILL_GLB_URL, options: { shade?: boolean } = {}): Promise<HornbillGLB> {
   const gltf = await (await makeLoader()).loadAsync(url);
-  return new HornbillGLB(gltf);
+  return new HornbillGLB(gltf, options);
 }
 
 /** Membaca model dari isi berkas yang sudah ada di memori (dipakai tes). */
-export async function parseHornbillGLB(data: ArrayBuffer): Promise<HornbillGLB> {
+export async function parseHornbillGLB(data: ArrayBuffer, options: { shade?: boolean } = {}): Promise<HornbillGLB> {
   const gltf = await (await makeLoader()).parseAsync(data, "");
-  return new HornbillGLB(gltf);
+  return new HornbillGLB(gltf, options);
 }
