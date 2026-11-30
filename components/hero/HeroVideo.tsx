@@ -37,12 +37,48 @@ function pickSize(): Size {
   return probe.canPlayType(HEVC_TYPE) ? "uhd" : "large";
 }
 
-/** Bisukan lalu putar; penolakan peramban diabaikan (poster tetap tampil). */
+/** Hasil play() terakhir per video, untuk panel diagnosis (?debug-video). */
+const lastPlay = new WeakMap<HTMLVideoElement, string>();
+
+/**
+ * Bisukan lalu putar. Penolakan peramban tidak menghentikan apa pun (penjaga
+ * pemutaran mencoba lagi), tetapi alasannya dicatat di konsol supaya penyebab
+ * video tidak berputar bisa dilihat di Web Inspector Safari.
+ */
 function playMuted(v: HTMLVideoElement) {
   v.muted = true;
   v.defaultMuted = true;
   v.setAttribute("muted", "");
-  v.play().catch(() => {});
+  const at = performance.now();
+  v.play().then(
+    () => lastPlay.set(v, `ok @${(at / 1000).toFixed(1)}s`),
+    (err: DOMException) => {
+      lastPlay.set(v, `${err.name} @${(at / 1000).toFixed(1)}s`);
+      console.warn(`Video beranda: play() ditolak (${err.name}): ${v.currentSrc.split("/").pop()}`);
+    },
+  );
+}
+
+/**
+ * Panel diagnosis video (hanya bila URL memuat ?debug-video): keadaan tiap
+ * slot tiap 250 ms, untuk memeriksa pemutaran di peramban sungguhan.
+ */
+function VideoDebug({ slots }: { slots: React.RefObject<HTMLVideoElement | null>[] }) {
+  const [text, setText] = useState("");
+  useEffect(() => {
+    const t0 = performance.now();
+    const id = window.setInterval(() => {
+      const rows = slots.map((r, i) => {
+        const v = r.current;
+        if (!v) return `${i}: -`;
+        const buf = v.buffered.length ? v.buffered.end(v.buffered.length - 1).toFixed(1) : "0";
+        return `${i}: ${v.currentSrc.split("/").pop()} t=${v.currentTime.toFixed(2)} ${v.paused ? "JEDA" : "PUTAR"} rs=${v.readyState} ns=${v.networkState} buf=${buf} op=${getComputedStyle(v).opacity} play=${lastPlay.get(v) ?? "-"}`;
+      });
+      setText(`${((performance.now() - t0) / 1000).toFixed(1)} s · ${document.documentElement.className.match(/intro-\S+/g)?.join(" ") ?? ""}\n${rows.join("\n")}`);
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [slots]);
+  return <pre className="pointer-events-none fixed bottom-2 left-2 z-[300] whitespace-pre bg-black/70 p-2 text-[11px] leading-tight text-white">{text}</pre>;
 }
 
 /**
@@ -78,6 +114,11 @@ export default function HeroVideo({ clips, poster, revealDelayMs, onShown }: Pro
 
   // null di server: video baru dipasang di peramban, setelah ukuran layar diketahui.
   const size = useSyncExternalStore<Size | null>(subscribeLarge, pickSize, () => null);
+  const debug = useSyncExternalStore(
+    () => () => {},
+    () => new URLSearchParams(window.location.search).has("debug-video"),
+    () => false,
+  );
 
   // Tampilkan video pertama setelah pembuka situs selesai (bila sedang
   // tayang) ditambah jeda pembuka beranda.
@@ -160,6 +201,7 @@ export default function HeroVideo({ clips, poster, revealDelayMs, onShown }: Pro
   if (!size) return null;
   return (
     <>
+      {debug && <VideoDebug slots={[slotARef, slotBRef]} />}
       {[0, 1].map((slot) => {
         const clip = clips[slotClip[slot]];
         const shown = revealed && (slot === active || slot === holding);
