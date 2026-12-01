@@ -1,0 +1,183 @@
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { rotation } from "./bird3d";
+import { EMERGE, emergeScale } from "./introBird";
+import type { FlightLayout } from "./introFlight";
+import { PATH, buildFlight, project, sampleTrack, type FlightTrack } from "./introPath";
+
+/** GLB: satuan model per meter, jangkauan paruh dan ekor (lihat components/intro/hornbill3d/HornbillGLB.ts). */
+const GLB_SCALE = 242.6;
+const FRONT = 103;
+const BACK = 142;
+
+/** Empat ukuran laptop/desktop (ukuran huruf dan posisi koma seperti hasil ukur di peramban). */
+const LAYOUTS: { name: string; unit: number; L: FlightLayout }[] = [
+  { name: "1440×900", unit: 0.5, L: { vw: 1440, vh: 900, textW: 580, textH: 124, birdFront: FRONT * 0.5, birdBack: BACK * 0.5, comma: { x: 299, y: 34 } } },
+  { name: "1280×800", unit: 0.444, L: { vw: 1280, vh: 800, textW: 515, textH: 110, birdFront: FRONT * 0.444, birdBack: BACK * 0.444, comma: { x: 266, y: 30 } } },
+  { name: "1920×1080", unit: 0.55, L: { vw: 1920, vh: 1080, textW: 600, textH: 128, birdFront: FRONT * 0.55, birdBack: BACK * 0.55, comma: { x: 309, y: 35 } } },
+  { name: "800×700", unit: 0.3, L: { vw: 800, vh: 700, textW: 322, textH: 69, birdFront: FRONT * 0.3, birdBack: BACK * 0.3, comma: { x: 166, y: 19 } } },
+];
+
+const DEG = 180 / Math.PI;
+/** Akhir percepatan dari diam di koma (detik): kriteria kecepatan dihitung sesudahnya. */
+const TAKEOFF_ACCEL = 0.9;
+
+type Row = { t: number; x: number; y: number; f: number; vx: number; sp: number; sqrtArea: number; q: THREE.Quaternion; pitch: number; roll: number; glide: number };
+
+/** Cuplikan per 1/60 s seperti yang dilihat penonton. √luas siluet didekati dari ukuran di layar. */
+function frames(tr: FlightTrack, L: FlightLayout, unit: number): Row[] {
+  const rows: Row[] = [];
+  const m4 = new THREE.Matrix4();
+  for (let i = 0; i * (1 / 60) <= tr.duration + 1e-9; i++) {
+    const t = i / 60;
+    const s = sampleTrack(tr, t);
+    const p = project(L.vw, L.vh, tr.D, s.pos);
+    const m = rotation(s);
+    m4.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
+    rows.push({
+      t,
+      x: p.x,
+      y: p.y,
+      f: p.f,
+      vx: 0,
+      sp: 0,
+      // Pendekatan: luas siluet ∝ (panjang di layar)²; ukuran sungguhan diukur di peramban.
+      sqrtArea: 0.42 * (FRONT + BACK) * unit * p.f * emergeScale(t),
+      q: new THREE.Quaternion().setFromRotationMatrix(m4),
+      pitch: s.pitch,
+      roll: s.roll,
+      glide: s.glide,
+    });
+  }
+  rows.forEach((r, i) => {
+    const a = rows[Math.max(0, i - 1)];
+    const b = rows[Math.min(rows.length - 1, i + 1)];
+    r.vx = (b.x - a.x) / (b.t - a.t);
+    r.sp = Math.hypot(b.x - a.x, b.y - a.y) / (b.t - a.t);
+  });
+  return rows;
+}
+
+/** Hasil kriteria untuk satu layar. */
+function criteria(tr: FlightTrack, L: FlightLayout, unit: number) {
+  const rows = frames(tr, L, unit);
+  // Titik keluar: pusat burung melewati tepi kanan layar.
+  const exitIdx = rows.findIndex((r) => r.x > L.vw);
+  const exitT = exitIdx < 0 ? tr.duration : rows[exitIdx].t;
+  const fly = rows.filter((r) => r.t >= TAKEOFF_ACCEL && r.t < exitT);
+  const mean = fly.reduce((s, r) => s + r.sp, 0) / fly.length;
+  const minSpeed = Math.min(...fly.map((r) => r.sp)) / mean;
+  let slowReversals = 0;
+  for (let i = 1; i < fly.length; i++) if (Math.sign(fly[i].vx) !== Math.sign(fly[i - 1].vx) && fly[i].sp < 0.3 * mean) slowReversals++;
+  let maxArea = 0;
+  for (let i = 6; i < rows.length; i++) if (rows[i].t >= EMERGE.unfold) maxArea = Math.max(maxArea, Math.abs(rows[i].sqrtArea - rows[i - 6].sqrtArea));
+  let maxTurn = 0;
+  for (let i = 1; i < rows.length; i++) maxTurn = Math.max(maxTurn, rows[i - 1].q.angleTo(rows[i].q) * DEG);
+  let maxPitchStep = 0;
+  for (let i = 1; i < rows.length; i++) maxPitchStep = Math.max(maxPitchStep, Math.abs(rows[i].pitch - rows[i - 1].pitch) * DEG);
+  const hidden = rows.filter((r) => r.t < exitT && (r.x < 0 || r.x > L.vw || r.y < 0 || r.y > L.vh)).length;
+  const maxBank = Math.max(...rows.map((r) => Math.abs(r.roll))) * DEG;
+  return { rows, mean, minSpeed, slowReversals, maxArea, maxTurn, maxPitchStep, hidden, maxBank, exitT };
+}
+
+describe("lintasan 3D pembuka", () => {
+  const table: string[] = [];
+  for (const { name, unit, L } of LAYOUTS) {
+    describe(name, () => {
+      const tr = buildFlight(L, GLB_SCALE * unit, EMERGE.unfold);
+      const c = criteria(tr, L, unit);
+      table.push(
+        `${name.padEnd(10)} lama ${tr.duration.toFixed(2)} s | kec. min ${(c.minSpeed * 100).toFixed(0)}% rata-rata (${c.mean.toFixed(0)} px/s) | pembalikan lambat ${c.slowReversals} | Δ√luas maks ${c.maxArea.toFixed(1)} px/0,1 s | arah ${c.maxTurn.toFixed(2)}°/bingkai | bank maks ${c.maxBank.toFixed(0)}° | Δpitch ${c.maxPitchStep.toFixed(2)}°/bingkai | hilang ${c.hidden} bingkai`,
+      );
+
+      it("berangkat dari koma dalam keadaan diam, naik miring 35–50° ke kiri atas", () => {
+        const p0 = project(L.vw, L.vh, tr.D, sampleTrack(tr, 0).pos);
+        expect(p0.x).toBeCloseTo(L.vw / 2 + L.comma.x, 6);
+        expect(p0.y).toBeCloseTo(L.vh / 2 + L.comma.y, 6);
+        expect(c.rows[0].sp).toBeLessThan(40);
+        const p1 = project(L.vw, L.vh, tr.D, sampleTrack(tr, 0.12).pos);
+        const angle = Math.atan2(p0.y - p1.y, p0.x - p1.x) * DEG;
+        expect(angle).toBeGreaterThanOrEqual(35);
+        expect(angle).toBeLessThanOrEqual(50);
+      });
+
+      it("kecepatan layar tidak turun di bawah 30% rata-rata (sesudah lepas landas, sebelum keluar)", () => {
+        expect(c.minSpeed).toBeGreaterThanOrEqual(0.3);
+      });
+
+      it("tidak ada pembalikan arah mendatar saat kecepatan < 30% rata-rata", () => {
+        expect(c.slowReversals).toBe(0);
+      });
+
+      it("ukuran berubah halus: Δ√luas ≤ 25 px per 0,1 s sesudah tumbuh dari koma", () => {
+        expect(c.maxArea).toBeLessThanOrEqual(25);
+      });
+
+      it("arah badan berubah paling banyak 3° per 1/60 s", () => {
+        expect(c.maxTurn).toBeLessThanOrEqual(3);
+      });
+
+      it("bank ≤ 55° dan pitch tanpa sentakan", () => {
+        expect(c.maxBank).toBeLessThanOrEqual(55 + 1e-6);
+        expect(c.maxPitchStep).toBeLessThanOrEqual(1);
+      });
+
+      it("terlihat tanpa jeda dari lepas landas sampai keluar layar, lalu ekornya lewat tepi kanan", () => {
+        expect(c.hidden).toBe(0);
+        // Sesudah pusatnya lewat tepi kanan, burung terus ke kanan (tidak kembali).
+        const after = c.rows.filter((r) => r.t >= c.exitT);
+        for (let i = 1; i < after.length; i++) expect(after[i].x).toBeGreaterThan(after[i - 1].x);
+        expect(tr.duration).toBeLessThanOrEqual(PATH.duration);
+      });
+
+      it("menyapu kata dari kiri ke kanan dari dekat", () => {
+        const crossing = c.rows.filter((r) => r.t >= tr.sweepStart && Math.abs(r.x - L.vw / 2) < L.textW / 2);
+        expect(crossing.length).toBeGreaterThan(5);
+        for (const r of crossing) {
+          expect(r.vx).toBeGreaterThan(0);
+          expect(r.f).toBeGreaterThan(1.4);
+          expect(Math.abs(r.y - L.vh / 2)).toBeLessThan(L.textH);
+        }
+      });
+
+      it("mengepak lebih cepat saat menanjak, meluncur saat menurun dan menyapu", () => {
+        const rate = (t: number) => (sampleTrack(tr, t + 0.05).phase - sampleTrack(tr, t - 0.05).phase) / 0.1;
+        // Saat tanjakan paling curam sesudah unfold, sebelum sapuan.
+        const climbOf = (t: number) => sampleTrack(tr, t).vel[1] / Math.hypot(...sampleTrack(tr, t).vel);
+        const climbT = c.rows
+          .filter((r) => r.t > EMERGE.unfold + 0.1 && r.t < tr.sweepStart)
+          .reduce((best, r) => (climbOf(r.t) > climbOf(best.t) ? r : best)).t;
+        const sweepT = tr.sweepStart + 0.6;
+        expect(climbOf(climbT)).toBeGreaterThan(0.1);
+        expect(rate(climbT)).toBeGreaterThan(rate(sweepT) * 1.5);
+        expect(sampleTrack(tr, sweepT).glide).toBeGreaterThan(0.85);
+        const descending = c.rows.filter((r) => r.t > EMERGE.unfold && sampleTrack(tr, r.t).vel[1] < -0.2 * Math.hypot(...sampleTrack(tr, r.t).vel));
+        expect(descending.length).toBeGreaterThan(0);
+        expect(Math.max(...descending.map((r) => r.glide))).toBeGreaterThan(0.7);
+      });
+
+      it("kecepatan dunia mengikuti energi: lebih lambat di puncak daripada saat meluncur turun", () => {
+        let top = { y: -Infinity, v: 0 };
+        let low = { y: Infinity, v: 0 };
+        for (let t = 1.5; t < tr.sweepStart; t += 0.05) {
+          const s = sampleTrack(tr, t);
+          const v = Math.hypot(...s.vel);
+          if (s.pos[1] > top.y) top = { y: s.pos[1], v };
+          if (s.pos[1] < low.y) low = { y: s.pos[1], v };
+        }
+        expect(low.v).toBeGreaterThan(top.v);
+      });
+
+      it("hasilnya sama setiap kali dibangun (deterministik)", () => {
+        const again = buildFlight(L, GLB_SCALE * unit, EMERGE.unfold);
+        expect(again.pos[400]).toEqual(tr.pos[400]);
+        expect(again.roll[900]).toBe(tr.roll[900]);
+      });
+    });
+  }
+
+  it("tabel kriteria (pendekatan ukuran; luas siluet sungguhan diukur di peramban)", () => {
+    console.info(["", ...table].join("\n"));
+    expect(table).toHaveLength(LAYOUTS.length);
+  });
+});
