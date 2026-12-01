@@ -1,22 +1,20 @@
 // Jadwal animasi pembuka situs dan ukuran layar yang dipakai lintasan.
 //
-// Urutan: kursor berkedip → "Emberguard" diketik → titik memantul menjadi
-// koma → koma menjadi rangkong badak yang lepas landas, terbang satu
-// lintasan 3D kontinu (lib/introPath.ts), lalu menyapu dari depan (kiri ke
-// kanan) sambil menghapus teks → layar masuk ke beranda.
+// Urutan: kursor berkedip → "Emberguard" diketik → titik jatuh dan memantul
+// di akhir kata → titik menjadi rangkong badak yang lepas landas, mengitari
+// kata satu putaran penuh (lib/introPath.ts), lalu menyapu kata pelan dari
+// kiri ke kanan sambil menghapus huruf → layar masuk ke beranda.
 
 /**
  * Waktu adegan (detik). Temponya tenang dan sabar seperti acuan: kursor
- * berkedip cukup lama, huruf diketik pelan, lalu koreografi koma
- * (lib/introComma.ts) sebelum rangkong masuk.
+ * berkedip cukup lama, huruf diketik pelan, lalu titik jatuh dan memantul
+ * (lib/introDot.ts) sebelum menjadi rangkong.
  */
 export const INTRO = {
   cursorIn: 0.5,
   typeStart: 2.1,
   /** Jeda rata-rata antarhuruf; tiap huruf diberi selisih kecil seperti orang mengetik. */
   keyGap: 0.19,
-  /** Jeda sesudah koma duduk sebelum rangkong masuk. */
-  holdAfterComma: 0.5,
   /** Lama layar masuk ke beranda sesudah rangkong keluar. */
   exit: 1.4,
 } as const;
@@ -46,6 +44,6 @@ export type FlightLayout = {
   textH: number;
   birdFront: number;
   birdBack: number;
-  /** Pusat koma dari pusat teks (px): rangkong muncul di sini. */
-  comma: { x: number; y: number };
+  /** Pusat titik di akhir kata, dari pusat layar (px, y ke bawah): rangkong muncul di sini. */
+  dot: { x: number; y: number };
 };

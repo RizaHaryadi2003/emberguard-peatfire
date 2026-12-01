@@ -12,15 +12,15 @@ const BACK = 142;
 
 /** Empat ukuran laptop/desktop (ukuran huruf dan posisi koma seperti hasil ukur di peramban). */
 const LAYOUTS: { name: string; unit: number; L: FlightLayout }[] = [
-  { name: "1440×900", unit: 0.5, L: { vw: 1440, vh: 900, textW: 580, textH: 124, birdFront: FRONT * 0.5, birdBack: BACK * 0.5, comma: { x: 299, y: 34 } } },
-  { name: "1280×800", unit: 0.444, L: { vw: 1280, vh: 800, textW: 515, textH: 110, birdFront: FRONT * 0.444, birdBack: BACK * 0.444, comma: { x: 266, y: 30 } } },
-  { name: "1920×1080", unit: 0.55, L: { vw: 1920, vh: 1080, textW: 600, textH: 128, birdFront: FRONT * 0.55, birdBack: BACK * 0.55, comma: { x: 309, y: 35 } } },
-  { name: "800×700", unit: 0.3, L: { vw: 800, vh: 700, textW: 322, textH: 69, birdFront: FRONT * 0.3, birdBack: BACK * 0.3, comma: { x: 166, y: 19 } } },
+  { name: "1440×900", unit: 0.5, L: { vw: 1440, vh: 900, textW: 580, textH: 124, birdFront: FRONT * 0.5, birdBack: BACK * 0.5, dot: { x: 299, y: 34 } } },
+  { name: "1280×800", unit: 0.444, L: { vw: 1280, vh: 800, textW: 515, textH: 110, birdFront: FRONT * 0.444, birdBack: BACK * 0.444, dot: { x: 266, y: 30 } } },
+  { name: "1920×1080", unit: 0.55, L: { vw: 1920, vh: 1080, textW: 600, textH: 128, birdFront: FRONT * 0.55, birdBack: BACK * 0.55, dot: { x: 309, y: 35 } } },
+  { name: "800×700", unit: 0.3, L: { vw: 800, vh: 700, textW: 322, textH: 69, birdFront: FRONT * 0.3, birdBack: BACK * 0.3, dot: { x: 166, y: 19 } } },
 ];
 
 const DEG = 180 / Math.PI;
-/** Akhir percepatan dari diam di koma (detik): kriteria kecepatan dihitung sesudahnya. */
-const TAKEOFF_ACCEL = 0.9;
+/** Akhir peralihan titik → burung (detik): kriteria kecepatan dihitung sesudahnya. */
+const TAKEOFF_ACCEL = EMERGE.unfold;
 
 type Row = { t: number; x: number; y: number; f: number; vx: number; sp: number; sqrtArea: number; q: THREE.Quaternion; pitch: number; roll: number; glide: number };
 
@@ -80,25 +80,57 @@ function criteria(tr: FlightTrack, L: FlightLayout, unit: number) {
   return { rows, mean, minSpeed, slowReversals, maxArea, maxTurn, maxPitchStep, hidden, maxBank, exitT };
 }
 
+/**
+ * Lama penghapusan: dari ujung paruh melewati tengah huruf pertama sampai
+ * tengah huruf terakhir (paruh = depan badan searah gerak, di layar).
+ */
+function sweepSpan(tr: FlightTrack, L: FlightLayout, unit: number) {
+  const left = L.vw / 2 - L.textW / 2 + L.textW / 20;
+  const right = L.vw / 2 + L.textW / 2 - L.textW / 20;
+  let first = NaN;
+  let last = NaN;
+  for (let t = tr.sweepStart; t <= tr.duration; t += 1 / 120) {
+    const s = sampleTrack(tr, t);
+    const d = Math.hypot(...s.vel) || 1;
+    const nose = project(L.vw, L.vh, tr.D, [s.pos[0] + (s.vel[0] / d) * FRONT * unit, s.pos[1] + (s.vel[1] / d) * FRONT * unit, s.pos[2] + (s.vel[2] / d) * FRONT * unit]);
+    if (Number.isNaN(first) && nose.x >= left) first = t;
+    if (Number.isNaN(last) && nose.x >= right) last = t;
+  }
+  return { first, last, span: last - first };
+}
+
 describe("lintasan 3D pembuka", () => {
   const table: string[] = [];
   for (const { name, unit, L } of LAYOUTS) {
     describe(name, () => {
       const tr = buildFlight(L, GLB_SCALE * unit, EMERGE.unfold);
       const c = criteria(tr, L, unit);
+      const sweep = sweepSpan(tr, L, unit);
       table.push(
-        `${name.padEnd(10)} lama ${tr.duration.toFixed(2)} s | kec. min ${(c.minSpeed * 100).toFixed(0)}% rata-rata (${c.mean.toFixed(0)} px/s) | pembalikan lambat ${c.slowReversals} | Δ√luas maks ${c.maxArea.toFixed(1)} px/0,1 s | arah ${c.maxTurn.toFixed(2)}°/bingkai | bank maks ${c.maxBank.toFixed(0)}° | Δpitch ${c.maxPitchStep.toFixed(2)}°/bingkai | hilang ${c.hidden} bingkai`,
+        `${name.padEnd(10)} lama ${tr.duration.toFixed(2)} s | putaran ${(tr.orbitEnd - tr.orbitStart).toFixed(2)} s | hapus ${sweep.span.toFixed(2)} s | kec. min ${(c.minSpeed * 100).toFixed(0)}% rata-rata (${c.mean.toFixed(0)} px/s) | pembalikan lambat ${c.slowReversals} | Δ√luas maks ${c.maxArea.toFixed(1)} px/0,1 s | arah ${c.maxTurn.toFixed(2)}°/bingkai | bank maks ${c.maxBank.toFixed(0)}° | Δpitch ${c.maxPitchStep.toFixed(2)}°/bingkai | hilang ${c.hidden} bingkai`,
       );
 
-      it("berangkat dari koma dalam keadaan diam, naik miring 35–50° ke kiri atas", () => {
+      it("berangkat dari titik dalam keadaan diam, lalu naik", () => {
         const p0 = project(L.vw, L.vh, tr.D, sampleTrack(tr, 0).pos);
-        expect(p0.x).toBeCloseTo(L.vw / 2 + L.comma.x, 6);
-        expect(p0.y).toBeCloseTo(L.vh / 2 + L.comma.y, 6);
+        expect(p0.x).toBeCloseTo(L.vw / 2 + L.dot.x, 6);
+        expect(p0.y).toBeCloseTo(L.vh / 2 + L.dot.y, 6);
         expect(c.rows[0].sp).toBeLessThan(40);
-        const p1 = project(L.vw, L.vh, tr.D, sampleTrack(tr, 0.12).pos);
-        const angle = Math.atan2(p0.y - p1.y, p0.x - p1.x) * DEG;
-        expect(angle).toBeGreaterThanOrEqual(35);
-        expect(angle).toBeLessThanOrEqual(50);
+        const p1 = project(L.vw, L.vh, tr.D, sampleTrack(tr, 0.3).pos);
+        // Naik (y layar berkurang) lebih banyak daripada bergeser ke samping.
+        expect(p0.y - p1.y).toBeGreaterThan(Math.abs(p1.x - p0.x));
+      });
+
+      it("satu putaran penuh mengelilingi kata 4–5 s, lalu sapuan ≥ 2,5 s; total 9–10 s", () => {
+        expect(tr.orbitEnd - tr.orbitStart).toBeCloseTo(PATH.orbitDuration, 2);
+        expect(PATH.orbitDuration).toBeGreaterThanOrEqual(4);
+        expect(PATH.orbitDuration).toBeLessThanOrEqual(5);
+        // Selama putaran, burung berada di kiri dan kanan kata, di atas dan (di depan) kata.
+        const orbit = c.rows.filter((r) => r.t >= tr.orbitStart && r.t <= tr.orbitEnd);
+        expect(Math.min(...orbit.map((r) => r.x))).toBeLessThan(L.vw / 2 - L.textW / 2);
+        expect(Math.max(...orbit.map((r) => r.x))).toBeGreaterThan(L.vw / 2 + L.textW / 2);
+        expect(sweep.span).toBeGreaterThanOrEqual(2.5);
+        expect(tr.duration).toBeGreaterThanOrEqual(9);
+        expect(tr.duration).toBeLessThanOrEqual(10.5);
       });
 
       it("kecepatan layar tidak turun di bawah 30% rata-rata (sesudah lepas landas, sebelum keluar)", () => {
@@ -130,14 +162,17 @@ describe("lintasan 3D pembuka", () => {
         expect(tr.duration).toBeLessThanOrEqual(PATH.duration);
       });
 
-      it("menyapu kata dari kiri ke kanan dari dekat", () => {
+      it("menyapu kata pelan dari kiri ke kanan, rendah di atas huruf dan di depan teks", () => {
         const crossing = c.rows.filter((r) => r.t >= tr.sweepStart && Math.abs(r.x - L.vw / 2) < L.textW / 2);
         expect(crossing.length).toBeGreaterThan(5);
         for (const r of crossing) {
           expect(r.vx).toBeGreaterThan(0);
-          expect(r.f).toBeGreaterThan(1.4);
-          expect(Math.abs(r.y - L.vh / 2)).toBeLessThan(L.textH);
+          expect(r.f).toBeGreaterThan(1);
+          expect(Math.abs(r.y - L.vh / 2)).toBeLessThan(0.6 * L.textH);
         }
+        // Lebih pelan di atas teks daripada rata-rata terbang.
+        const meanCross = crossing.reduce((s2, r) => s2 + r.sp, 0) / crossing.length;
+        expect(meanCross).toBeLessThan(c.mean);
       });
 
       it("mengepak lebih cepat saat menanjak, meluncur saat menurun dan menyapu", () => {
@@ -156,16 +191,16 @@ describe("lintasan 3D pembuka", () => {
         expect(Math.max(...descending.map((r) => r.glide))).toBeGreaterThan(0.7);
       });
 
-      it("kecepatan dunia mengikuti energi: lebih lambat di puncak daripada saat meluncur turun", () => {
+      it("kecepatan mengikuti energi: kencang saat menukik, lebih lambat di puncak orbit", () => {
         let top = { y: -Infinity, v: 0 };
-        let low = { y: Infinity, v: 0 };
-        for (let t = 1.5; t < tr.sweepStart; t += 0.05) {
+        let dive = 0;
+        for (let t = tr.orbitStart; t < tr.sweepStart; t += 0.02) {
           const s = sampleTrack(tr, t);
           const v = Math.hypot(...s.vel);
-          if (s.pos[1] > top.y) top = { y: s.pos[1], v };
-          if (s.pos[1] < low.y) low = { y: s.pos[1], v };
+          if (t <= tr.orbitEnd && s.pos[1] > top.y) top = { y: s.pos[1], v };
+          if (t > tr.orbitEnd && s.vel[1] < -0.15 * v) dive = Math.max(dive, v);
         }
-        expect(low.v).toBeGreaterThan(top.v);
+        expect(dive).toBeGreaterThan(top.v * 1.2);
       });
 
       it("hasilnya sama setiap kali dibangun (deterministik)", () => {

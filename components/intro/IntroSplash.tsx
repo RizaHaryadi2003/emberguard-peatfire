@@ -131,7 +131,7 @@ export default function IntroSplash() {
     tl.set(cursor, { autoAlpha: 0 }, typed + shrink.at + shrink.dur);
 
     // ---- Rangkong 3D ----
-    const birdAt = typed + COMMA_DURATION + INTRO.holdAfterComma;
+    const birdAt = typed + COMMA_DURATION + 0.5;
     const canvas = canvasRef.current!;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") exit();
@@ -255,7 +255,7 @@ export default function IntroSplash() {
         textH: fontPx,
         birdFront: reach.front * unit,
         birdBack: reach.back * unit,
-        comma: {
+        dot: {
           x: mark.left + COMMA_CENTER_EM.x * fontPx - vw / 2,
           y: mark.top + COMMA_CENTER_EM.y * fontPx - vh / 2,
         },
