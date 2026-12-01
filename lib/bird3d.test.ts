@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { angleDelta, apply, attitudeAlong, attitudeFrom, rotation, wingAngle } from "./bird3d";
+import { angleDelta, apply, rotation, wingAngle } from "./bird3d";
 
 const close = (a: number[], b: number[]) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i], 6));
 
@@ -19,31 +19,6 @@ describe("rotation", () => {
     const m = rotation({ yaw: 0, pitch: 0, roll: 0.5 });
     close(apply(m, [1, 0, 0]), [1, 0, 0]);
     expect(apply(m, [0, 0, 1])[1]).toBeCloseTo(-Math.sin(0.5), 6);
-  });
-});
-
-describe("attitudeAlong", () => {
-  it("berbelok makin tajam = miring makin dalam", () => {
-    // Lintasan melingkar: arah hadap berputar tetap.
-    const circle = (w: number) => (t: number) => ({ vx: Math.cos(w * t) * 300, vy: 0, vs: (-Math.sin(w * t) * 300) / 900 });
-    const slow = Math.abs(attitudeAlong(circle(0.5), 1).att.roll);
-    const fast = Math.abs(attitudeAlong(circle(2), 1).att.roll);
-    expect(fast).toBeGreaterThan(slow);
-  });
-});
-
-describe("attitudeFrom", () => {
-  it("arah hadap mengikuti gerak, termasuk saat menjauh", () => {
-    expect(attitudeFrom({ vx: 300, vy: 0, vz: 0 }, 0).yaw).toBeCloseTo(0);
-    expect(Math.abs(attitudeFrom({ vx: -300, vy: 0, vz: 0 }, 0).yaw)).toBeCloseTo(Math.PI);
-    // Menjauh (vz negatif) = membelakangi penonton: yaw +π/2.
-    expect(attitudeFrom({ vx: 0, vy: 0, vz: -300 }, 0).yaw).toBeCloseTo(Math.PI / 2);
-  });
-
-  it("miring ke dalam belokan, sebanding laju belok, dan dibatasi", () => {
-    // Menghadap kanan lalu berbelok menjauh (ke kiri badannya): sayap kanan naik.
-    expect(attitudeFrom({ vx: 300, vy: 0, vz: 0 }, 1).roll).toBeCloseTo(-0.42);
-    expect(attitudeFrom({ vx: 300, vy: 0, vz: 0 }, -50).roll).toBeCloseTo(1.15);
   });
 });
 
