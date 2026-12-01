@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import * as THREE from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { wingAngle } from "@/lib/bird3d";
-import { GLB_RADIUS, GLB_REACH, GLB_SCALE, TAIL_FEATHER_TRACK, prepareClips, type HornbillGLB } from "./HornbillGLB";
+import { GLB_FOLDED, GLB_RADIUS, GLB_REACH, GLB_SCALE, TAIL_FEATHER_TRACK, prepareClips, type HornbillGLB } from "./HornbillGLB";
 import { HornbillRig, type HornbillMotion } from "./HornbillRig";
 import { parseHornbillGLB } from "./loadHornbill";
 
@@ -172,12 +172,36 @@ describe("pose", () => {
     // Rumus rig lama: belok positif memutar ekor −0,16 rad di sumbu y badan, ujung ekor ke −z.
     expect(turned.z).toBeLessThan(straight.z);
     expect(turned.y).toBeCloseTo(straight.y, 2);
-    // Miring badan memutar ekor di sumbu x badan sebesar roll × 0,25; arahnya
-    // bergeser paling banyak sebesar putaran itu.
+    // Miring badan memuntir kipas ekor di sumbu x badan sebesar roll × 0,25
+    // (arah ekor hampir sejajar sumbu itu, jadi yang berubah adalah puntirannya).
+    const tailQ = () => bird.group.getObjectByName("tail")!.quaternion.clone();
+    bird.pose({ ...BASE });
+    const level = tailQ();
     bird.pose({ ...BASE, roll: 1 });
-    const rolled = tailDir().angleTo(straight);
-    expect(rolled).toBeGreaterThan(0.02);
-    expect(rolled).toBeLessThanOrEqual(0.25 + 1e-6);
+    expect(tailQ().angleTo(level)).toBeCloseTo(0.25, 2);
+  });
+});
+
+describe("kemudi ekor tidak menumpuk", () => {
+  it("pose yang sama diulang menghasilkan ekor yang sama, juga saat klip unfold diam", () => {
+    const tailQ = () => bird.group.getObjectByName("tail")!.quaternion.clone();
+    // Di awal unfold nilai klip pangkal ekor tidak berubah antarbingkai.
+    bird.pose({ ...BASE, unfold: 0.2, roll: 0.8, yawRate: 2 });
+    const first = tailQ();
+    for (let i = 0; i < 10; i++) bird.pose({ ...BASE, unfold: 0.2, roll: 0.8, yawRate: 2 });
+    expect(tailQ().angleTo(first)).toBeLessThan(1e-6);
+  });
+
+  it("sepanjang unfold dengan kemudi tetap, pangkal ekor berubah halus (< 4° per langkah)", () => {
+    const tailQ = () => bird.group.getObjectByName("tail")!.quaternion.clone();
+    bird.pose({ ...BASE, unfold: 0, roll: 0.7, yawRate: 2.1 });
+    let prev = tailQ();
+    for (let i = 1; i <= 120; i++) {
+      bird.pose({ ...BASE, unfold: Math.min(0.999, i / 120), roll: 0.7, yawRate: 2.1 });
+      const q = tailQ();
+      expect(prev.angleTo(q) * (180 / Math.PI)).toBeLessThan(4);
+      prev = q;
+    }
   });
 });
 
@@ -225,6 +249,23 @@ describe("ukuran di layar", () => {
     console.info(`jangkauan meluncur: paruh ${front.toFixed(1)}, ekor ${back.toFixed(1)}`);
     expect(Math.abs(GLB_REACH.front / front - 1)).toBeLessThan(0.03);
     expect(Math.abs(GLB_REACH.back / back - 1)).toBeLessThan(0.03);
+  });
+});
+
+describe("pose terlipat (titik menjadi burung)", () => {
+  it("GLB_FOLDED.reach mencakup siluet dari depan dan GLB_FOLDED.core ada di dalam badan", () => {
+    bird.pose({ ...BASE, unfold: 0 });
+    const pts = skinnedPoints(bird);
+    // Dilihat dari depan (sepanjang x): jarak di bidang y–z.
+    const reach = Math.max(...pts.map((p) => Math.hypot(p.y, p.z)));
+    console.info(`pose terlipat: jangkauan dari depan ${reach.toFixed(1)}`);
+    expect(GLB_FOLDED.reach).toBeGreaterThanOrEqual(reach);
+    expect(GLB_FOLDED.reach).toBeLessThanOrEqual(reach * 1.05);
+    // Inti badan: ada bagian siluet ke atas, bawah, kiri, dan kanan sejauh core dari titik asal.
+    const up = Math.max(...pts.map((p) => p.y));
+    const down = -Math.min(...pts.map((p) => p.y));
+    const side = Math.max(...pts.map((p) => Math.abs(p.z)));
+    expect(Math.min(up, down, side)).toBeGreaterThanOrEqual(GLB_FOLDED.core);
   });
 });
 

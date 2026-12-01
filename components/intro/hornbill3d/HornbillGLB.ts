@@ -55,6 +55,14 @@ export const GLB_RADIUS = 206;
  */
 export const GLB_REACH = { front: 103, back: 142 } as const;
 
+/**
+ * Pose terlipat (bingkai pertama klip unfold) dilihat dari depan, dipakai
+ * saat titik menjadi burung: jangkauan terjauh siluet dari titik asal (di
+ * bidang tegak lurus arah paruh) dan jari-jari inti badan yang pasti
+ * tertutup siluet (satuan rig). Diukur di HornbillGLB.test.ts.
+ */
+export const GLB_FOLDED = { reach: 84, core: 22 } as const;
+
 /** Salinan klip tanpa trek bulu ekor. Klip asli tidak diubah. */
 export function stripTailFeatherTracks(clip: THREE.AnimationClip): THREE.AnimationClip {
   const tracks = clip.tracks.filter((t) => !TAIL_FEATHER_TRACK.test(t.name));
@@ -98,6 +106,8 @@ export class HornbillGLB implements HornbillModel {
   private readonly qParent = new THREE.Quaternion();
   private readonly qSteer = new THREE.Quaternion();
   private readonly eSteer = new THREE.Euler();
+  /** Kemudi ekor yang terpasang pada bingkai sebelumnya (dibatalkan sebelum klip diterapkan). */
+  private readonly lastSteer = new THREE.Quaternion();
 
   /**
    * @param options.shade bahan berpencahayaan sangat gelap (varian ?look=shade);
@@ -159,6 +169,9 @@ export class HornbillGLB implements HornbillModel {
     set(glide, w.glide, cycleTime(m.clock, dur(glide)));
     // Kipas ekor sendirian mengatur bulu ekor, jadi bobotnya selalu 1.
     set(tailFan, 1, tailOpen(m.yawRate, m.glide) * dur(tailFan));
+    // AnimationMixer hanya menulis ulang tulang bila nilai klipnya berubah, jadi
+    // kemudi bingkai sebelumnya dibatalkan dulu supaya tidak menumpuk.
+    this.tail?.quaternion.premultiply(this.qSteer.copy(this.lastSteer).invert());
     this.mixer.update(0);
     this.steerTail(m.roll, m.yawRate);
   }
@@ -167,10 +180,11 @@ export class HornbillGLB implements HornbillModel {
    * Kemudi ekor: pangkal ekor diputar sedikit (rumus rig lama) di sumbu badan,
    * bukan sumbu tulang. Putaran badan R diubah ke ruang induk tulang:
    * L' = P⁻¹ · R · P · L, dengan P putaran induk relatif terhadap akar model.
-   * Klip sudah menyetel ulang tulang ini tiap bingkai, jadi putaran tidak menumpuk.
+   * Putaran yang dipasang disimpan di lastSteer untuk dibatalkan pada bingkai berikutnya.
    */
   private steerTail(roll: number, yawRate: number) {
     const tail = this.tail;
+    this.lastSteer.identity();
     if (!tail?.parent) return;
     const s = tailSteer(roll, yawRate);
     if (s.x === 0 && s.y === 0) return;
@@ -181,6 +195,7 @@ export class HornbillGLB implements HornbillModel {
     this.qSteer.setFromEuler(this.eSteer.set(s.x, s.y, 0)); // R
     this.qSteer.premultiply(this.qRoot.copy(this.qParent).invert()).multiply(this.qParent); // P⁻¹ R P
     tail.quaternion.premultiply(this.qSteer);
+    this.lastSteer.copy(this.qSteer);
   }
 
   dispose() {
