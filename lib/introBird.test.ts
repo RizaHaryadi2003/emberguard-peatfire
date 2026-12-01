@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { EMERGE, clipWeights, commaFadeStart, cycleTime, emergeScale, flapClipTime, glideBlend, pickBirdModel, tailOpen, tailSteer } from "./introBird";
+import {
+  EMERGE,
+  clipWeights,
+  cycleTime,
+  dotScale,
+  dotShrinkStart,
+  emergeProgress,
+  emergeScale,
+  emergeStartScale,
+  emergeWings,
+  flapClipTime,
+  glideBlend,
+  pickBirdModel,
+  tailOpen,
+  tailSteer,
+} from "./introBird";
 
 describe("posisi klip", () => {
   it("satu putaran fase = satu klip penuh; fase negatif tetap di dalam klip", () => {
@@ -11,26 +26,45 @@ describe("posisi klip", () => {
   });
 });
 
-describe("kemunculan dari koma", () => {
-  it("mulai 40% dan membesar dengan ease-out sampai penuh di akhir unfold", () => {
-    expect(emergeScale(0)).toBeCloseTo(0.4, 9);
-    expect(emergeScale(EMERGE.unfold)).toBe(1);
-    expect(emergeScale(99)).toBe(1);
-    // Ease-out: separuh waktu pertama menempuh lebih dari separuh pertumbuhan.
-    expect(emergeScale(EMERGE.unfold / 2)).toBeGreaterThan(0.7);
+describe("titik menjadi burung", () => {
+  it("tumbuh dengan ease-in-out dari ukuran titik ke ukuran penuh", () => {
+    const s0 = emergeStartScale(7.9, 92, 0.5);
+    // Seluruh siluet muat di dalam titik.
+    expect(92 * 0.5 * s0).toBeCloseTo(0.95 * 7.9, 6);
+    expect(emergeScale(0, s0)).toBeCloseTo(s0, 9);
+    expect(emergeScale(EMERGE.unfold, s0)).toBe(1);
+    // Ease-in-out di skala logaritmik: pertumbuhan relatif tiap 1/60 s merata (< 3%).
+    for (let u = 1 / 60; u <= EMERGE.unfold; u += 1 / 60) expect(emergeScale(u, s0) / emergeScale(u - 1 / 60, s0)).toBeLessThan(1.03);
+    // Ease-in-out: pelan di awal dan akhir, simetris di tengah.
+    expect(emergeProgress(0.1 * EMERGE.unfold)).toBeLessThan(0.05);
+    expect(emergeProgress(0.5 * EMERGE.unfold)).toBeCloseTo(0.5, 9);
+    expect(emergeProgress(0.9 * EMERGE.unfold)).toBeGreaterThan(0.95);
     let prev = 0;
-    for (let u = 0; u <= EMERGE.unfold; u += 0.05) {
-      const s = emergeScale(u);
+    for (let u = 0; u <= EMERGE.unfold; u += 0.02) {
+      const s = emergeScale(u, s0);
       expect(s).toBeGreaterThanOrEqual(prev);
       prev = s;
     }
   });
 
-  it("koma mulai memudar saat skala burung ≥ 30%", () => {
-    expect(commaFadeStart()).toBe(0);
-    const t = commaFadeStart(0.1);
-    expect(emergeScale(t, 0.1)).toBeCloseTo(EMERGE.commaFadeScale, 6);
-    expect(emergeScale(t - 0.01, 0.1)).toBeLessThan(EMERGE.commaFadeScale);
+  it("lama peralihan 1,8–2,2 s; putaran ke arah terbang sedikit lebih panjang", () => {
+    expect(EMERGE.unfold).toBeGreaterThanOrEqual(1.8);
+    expect(EMERGE.unfold).toBeLessThanOrEqual(2.2);
+    expect(EMERGE.turn).toBeGreaterThanOrEqual(EMERGE.unfold);
+    // Sayap selesai membuka tepat di akhir peralihan, mulai sedikit sesudah awal.
+    expect(emergeWings(EMERGE.wingDelay)).toBe(0);
+    expect(emergeWings(EMERGE.unfold)).toBe(1);
+  });
+
+  it("titik baru menyusut setelah tertutup inti badan, lalu habis dalam ±0,25 s", () => {
+    const s0 = emergeStartScale(7.9, 92, 0.5);
+    const at = dotShrinkStart(s0, 7.9, 25, 0.5);
+    expect(at).toBeGreaterThan(0);
+    expect(at).toBeLessThan(EMERGE.unfold);
+    expect(25 * 0.5 * emergeScale(at, s0)).toBeCloseTo(EMERGE.dotCoverage * 7.9, 4);
+    expect(dotScale(at - 0.01, at)).toBe(1);
+    expect(dotScale(at + EMERGE.dotShrink / 2, at)).toBeCloseTo(0.5, 9);
+    expect(dotScale(at + EMERGE.dotShrink, at)).toBe(0);
   });
 });
 

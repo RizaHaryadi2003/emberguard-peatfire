@@ -5,13 +5,24 @@ import gsap from "gsap";
 import * as THREE from "three";
 import { BRAND_NAME } from "@/config/hero-content";
 import { clamp, rotation, wingAngle } from "@/lib/bird3d";
-import { COMMA_CENTER_EM, EMERGE, commaFadeStart, emergeScale, glideBlend, pickBirdModel } from "@/lib/introBird";
-import { COMMA_DURATION, COMMA_START, COMMA_STEPS, type CommaState } from "@/lib/introComma";
+import {
+  DOT_CENTER_EM,
+  EMERGE,
+  dotScale,
+  dotShrinkStart,
+  emergeScale,
+  emergeAttitude,
+  emergeStartScale,
+  emergeWings,
+  glideBlend,
+  pickBirdModel,
+} from "@/lib/introBird";
+import { CURSOR, DOT, DOT_FALL_AT, DOT_R, DOT_SEQUENCE, REST_X, dotBounce } from "@/lib/introDot";
 import { INTRO_DONE, INTRO_SEEN_KEY, introPlaying } from "@/lib/introGate";
 import { SHADE_LIGHTS, parseLook, shadowStyle } from "@/lib/introLook";
 import { INTRO, typingTimes, type FlightLayout } from "@/lib/introFlight";
 import { PATH, buildFlight, project, sampleTrack, type FlightTrack } from "@/lib/introPath";
-import { GLB_RADIUS, GLB_REACH, GLB_SCALE, type HornbillGLB } from "./hornbill3d/HornbillGLB";
+import { GLB_FOLDED, GLB_RADIUS, GLB_REACH, GLB_SCALE, type HornbillGLB } from "./hornbill3d/HornbillGLB";
 import { HornbillRig, type HornbillModel } from "./hornbill3d/HornbillRig";
 import { HORNBILL_REACH } from "./hornbillShape";
 
@@ -21,15 +32,19 @@ const BIRD_UNIT = 0.5;
 const MAX_DPR = 1.5;
 /** Jangkauan terjauh rig prosedural (cadangan) dari bahu (satuan model): sisi kanvas = 2 × ini. */
 const RIG_RADIUS = 260;
+/** Rig cadangan dilihat dari depan saat titik menjadi burung: jangkauan sayap dan inti badan (satuan model). */
+const RIG_FACE = { reach: 200, core: 24 } as const;
+/** Lama huruf memudar saat ujung paruh melewatinya (detik). */
+const LETTER_FADE = 0.3;
 
 /**
  * Pembuka situs (hanya di beranda, sekali per sesi):
- * kursor berkedip → nama diketik → kursor menjadi bola yang memantul lalu
- * menjadi koma (lib/introComma.ts) → rangkong badak muncul di koma pada 40%
- * ukurannya, membentangkan sayap sambil membesar, dan koma memudar → rangkong
- * terbang SATU lintasan 3D kontinu (lib/introPath.ts): lepas landas dari diam,
- * satu lengkung besar menjauh lalu berbelok turun mendekati kamera, menyapu
- * kata dari kiri ke kanan sambil menghapus huruf, lalu keluar layar → layar
+ * kursor berkedip → nama diketik → kursor menyusut menjadi titik yang jatuh
+ * dan memantul di akhir kata (lib/introDot.ts) → titik menjadi rangkong badak:
+ * burung meringkuk muat di dalam titik, tumbuh dan membuka sayap sambil naik,
+ * titik menyusut di balik badannya (lib/introBird.ts) → rangkong mengitari
+ * kata satu putaran penuh, menukik, lalu menyapu kata pelan dari kiri ke kanan;
+ * tiap huruf memudar saat ujung paruh melewatinya (lib/introPath.ts) → layar
  * masuk ke tengah dan beranda tampil.
  *
  * Rangkong adalah model 3D hitam pekat buatan Blender (hornbill3d/HornbillGLB.ts)
@@ -51,7 +66,6 @@ export default function IntroSplash() {
   const cursorRef = useRef<SVGLineElement>(null);
   const ballRef = useRef<SVGGElement>(null);
   const dotRef = useRef<SVGCircleElement>(null);
-  const tailRef = useRef<SVGPathElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const shadowRef = useRef<HTMLCanvasElement>(null);
   const exitRef = useRef<() => void>(() => {});
@@ -114,24 +128,39 @@ export default function IntroSplash() {
     });
     const typed = times[times.length - 1];
 
-    // ---- Kursor → bola → titik → koma ----
-    const comma: CommaState = { ...COMMA_START };
-    const renderComma = () => {
-      cursor.setAttribute("y2", String(comma.cursorBottom));
-      ballRef.current!.setAttribute("transform", `translate(${comma.x} ${comma.y}) rotate(${comma.rot})`);
-      dotRef.current!.setAttribute("r", String(comma.r));
-      tailRef.current!.setAttribute("transform", `scale(${comma.tail})`);
+    // ---- Kursor → titik → jatuh dan memantul (lib/introDot.ts) ----
+    const dot = { cursorBottom: CURSOR.bottom as number, r: 0, fall: 0 };
+    const dotGroup = ballRef.current!;
+    const dotCircle = dotRef.current!;
+    /** Saat titik menjadi burung: posisi (satuan SVG) dan skala titik, mengikuti burung. */
+    let dotFollow: { x: number; y: number; s: number } | null = null;
+    const renderDot = () => {
+      cursor.setAttribute("y2", String(dot.cursorBottom));
+      if (dotFollow) {
+        dotGroup.setAttribute("transform", `translate(${dotFollow.x} ${dotFollow.y}) scale(${dotFollow.s})`);
+        dotCircle.setAttribute("r", dotFollow.s > 0 ? String(DOT_R) : "0");
+        return;
+      }
+      if (dot.fall <= 0) {
+        dotGroup.setAttribute("transform", `translate(${CURSOR.x} ${CURSOR.top})`);
+        dotCircle.setAttribute("r", String(dot.r));
+        return;
+      }
+      const st = dotBounce(dot.fall);
+      dotGroup.setAttribute("transform", `translate(${st.x} ${st.y}) scale(${st.sx} ${st.sy})`);
+      dotCircle.setAttribute("r", String(DOT_R));
     };
-    renderComma();
-    for (const step of COMMA_STEPS) {
-      tl.to(comma, { ...step.to, duration: step.dur, ease: step.ease, onUpdate: renderComma }, typed + step.at);
-    }
-    // Kursor (garis) disembunyikan begitu susut habis.
-    const shrink = COMMA_STEPS[0];
-    tl.set(cursor, { autoAlpha: 0 }, typed + shrink.at + shrink.dur);
+    renderDot();
+    // Kursor menyusut ke atas, sisanya membulat menjadi titik di puncaknya.
+    tl.to(dot, { cursorBottom: CURSOR.shrunk, duration: DOT.shrinkDur, ease: "power2.in", onUpdate: renderDot }, typed + DOT.shrinkAt);
+    tl.set(cursor, { autoAlpha: 0 }, typed + DOT.shrinkAt + DOT.shrinkDur);
+    tl.to(dot, { r: DOT_R, duration: DOT.formDur, ease: "power2.out", onUpdate: renderDot }, typed + DOT.shrinkAt + DOT.shrinkDur);
+    // Jatuh, memantul tiga kali, lalu diam sebentar (gerak dihitung dotBounce).
+    const fallFor = DOT.bounceDur + DOT.rest;
+    tl.to(dot, { fall: fallFor, duration: fallFor, ease: "none", onUpdate: renderDot }, typed + DOT_FALL_AT);
 
     // ---- Rangkong 3D ----
-    const birdAt = typed + COMMA_DURATION + 0.5;
+    const birdAt = typed + DOT_SEQUENCE;
     const canvas = canvasRef.current!;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") exit();
@@ -171,6 +200,7 @@ export default function IntroSplash() {
     // sekitar burung, jadi perspektifnya tepat tanpa kanvas selebar layar.
     const camera = new THREE.PerspectiveCamera(PATH.fovDeg, 1, 10, 20000);
     const rot4 = new THREE.Matrix4();
+    const beak = new THREE.Vector3();
 
     // Rig prosedural selalu disiapkan sebagai cadangan. Shader dan geometri
     // diunggah sekarang, selagi layar baru menampilkan kursor, supaya rangkong
@@ -207,12 +237,15 @@ export default function IntroSplash() {
 
     let bird: HornbillModel = rig;
     let birdRadius = RIG_RADIUS;
+    /** Siluet dilihat dari depan saat titik menjadi burung (GLB: pose terlipat; rig: sayap terbuka). */
+    let face: { reach: number; core: number } = RIG_FACE;
     let reach: { front: number; back: number; wipe: number } = { ...HORNBILL_REACH, wipe: HORNBILL_REACH.neck };
     const chooseBird = () => {
       chosen = true;
       if (glb && pickBirdModel({ glbReady: true, glbFailed }) === "glb") {
         bird = glb;
         birdRadius = GLB_RADIUS;
+        face = GLB_FOLDED;
         // Huruf hilang saat ujung paruh melewatinya.
         reach = { ...GLB_REACH, wipe: GLB_REACH.front };
         rig.dispose();
@@ -224,8 +257,11 @@ export default function IntroSplash() {
 
     let layout: FlightLayout | null = null;
     let track: FlightTrack | null = null;
-    let wipeTargets: { el: HTMLElement; x: number }[] = [];
     let unit = 0;
+    /** Titik di layar (pusat, jari-jari, ukuran huruf) dan skala awal burung serta saat titik menyusut. */
+    let dotScreen = { x: 0, y: 0, r: 0, fontPx: 1 };
+    let startScale = 1;
+    let shrinkAt = 0;
     let dpr = 1;
     /** Setengah sisi kanvas (px CSS). Kanvas hanya seukuran rangkong dan digeser dengan
      *  CSS transform, jadi peramban tidak menyusun ulang lapisan selebar layar. */
@@ -246,8 +282,14 @@ export default function IntroSplash() {
       unit = BIRD_UNIT * Math.min(1.1, Math.max(0.6, vw / 1440));
       const rect = wordRef.current!.getBoundingClientRect();
       const fontPx = parseFloat(getComputedStyle(wordRef.current!).fontSize);
-      // Titik asal koma: kanan huruf terakhir, di garis dasar (lihat lib/introComma.ts).
+      // Asal titik: kanan huruf terakhir, di garis dasar (lihat lib/introDot.ts).
       const mark = markRef.current!.getBoundingClientRect();
+      dotScreen = {
+        x: mark.left + DOT_CENTER_EM.x * fontPx,
+        y: mark.top + DOT_CENTER_EM.y * fontPx,
+        r: (DOT_R / 100) * fontPx,
+        fontPx,
+      };
       layout = {
         vw,
         vh,
@@ -255,10 +297,7 @@ export default function IntroSplash() {
         textH: fontPx,
         birdFront: reach.front * unit,
         birdBack: reach.back * unit,
-        dot: {
-          x: mark.left + COMMA_CENTER_EM.x * fontPx - vw / 2,
-          y: mark.top + COMMA_CENTER_EM.y * fontPx - vh / 2,
-        },
+        dot: { x: dotScreen.x - vw / 2, y: dotScreen.y - vh / 2 },
       };
       // Satu lintasan 3D untuk layar ini (lib/introPath.ts). Gravitasi untuk
       // kemiringan sayap memakai ukuran burung: GLB_SCALE satuan model per meter.
@@ -266,14 +305,40 @@ export default function IntroSplash() {
       camera.aspect = vw / vh;
       camera.position.set(0, 0, track.D);
       camera.lookAt(0, 0, 0);
-      // Koma tidak ikut dihapus: ia sudah menjadi rangkong.
-      wipeTargets = letters.map((el) => {
+      // Burung mulai muat di dalam titik; titik menyusut setelah tertutup inti badannya.
+      startScale = emergeStartScale(dotScreen.r, face.reach, unit);
+      shrinkAt = dotShrinkStart(startScale, dotScreen.r, face.core, unit);
+      scheduleLetterFades(track, vw, vh);
+    };
+
+    /**
+     * Tiap huruf memudar (LETTER_FADE detik) tepat saat ujung paruh melewati
+     * tengahnya. Saatnya dihitung dari tabel terbang, lalu dijadwalkan di
+     * timeline, jadi tidak ada huruf yang hilang mendahului burung.
+     */
+    const scheduleLetterFades = (tr: FlightTrack, vw: number, vh: number) => {
+      const centers = letters.map((el) => {
         const r = el.getBoundingClientRect();
-        return { el, x: r.left + r.width / 2 };
+        return r.left + r.width / 2;
+      });
+      const passed = letters.map(() => -1);
+      const m4 = new THREE.Matrix4();
+      const q = new THREE.Quaternion();
+      for (let t = tr.sweepStart; t <= tr.duration; t += 1 / 240) {
+        const s = sampleTrack(tr, t);
+        const m = rotation(s);
+        m4.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
+        beak.set(reach.wipe, 0, 0).applyQuaternion(q.setFromRotationMatrix(m4)).multiplyScalar(unit);
+        const nose = project(vw, vh, tr.D, [s.pos[0] + beak.x, s.pos[1] + beak.y, s.pos[2] + beak.z]);
+        centers.forEach((c, i) => {
+          if (passed[i] < 0 && nose.x >= c) passed[i] = t;
+        });
+      }
+      passed.forEach((t, i) => {
+        if (t >= 0) tl.to(letters[i], { opacity: 0, duration: LETTER_FADE, ease: "power1.out" }, birdAt + t);
       });
     };
 
-    const beak = new THREE.Vector3();
     const debug = new URLSearchParams(window.location.search).has("debug-intro");
     /** Keadaan bingkai terakhir, untuk pemeriksaan (?debug-intro). */
     const probe = {
@@ -349,17 +414,18 @@ export default function IntroSplash() {
       shadowCanvas.style.visibility = "visible";
     };
 
-    /** u = detik sejak rangkong muncul di koma. */
+    /** u = detik sejak titik mulai menjadi rangkong. */
     const flight = { u: 0 };
     const renderBird = () => {
       if (!layout || !track) return;
       const u = Math.min(flight.u, track.duration);
       const s = sampleTrack(track, u);
       const p = project(layout.vw, layout.vh, track.D, s.pos);
-      const grow = emergeScale(u);
+      const grow = emergeScale(u, startScale);
 
-      // Sikap (sudah halus dari tabel terbang) → putaran; posisi dunia; skala model.
-      const m = rotation({ yaw: s.yaw, pitch: s.pitch, roll: s.roll });
+      // Sikap (sudah halus dari tabel terbang) → putaran; selama peralihan
+      // berputar dari menghadap kamera ke arah terbang. Posisi dunia; skala model.
+      const m = rotation(emergeAttitude(s, track.yaw[0], u));
       rot4.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
       bird.group.quaternion.setFromRotationMatrix(rot4);
       bird.group.position.set(s.pos[0], s.pos[1], s.pos[2]);
@@ -373,7 +439,8 @@ export default function IntroSplash() {
         roll: s.roll,
         yawRate: s.yawRate,
         pitch: s.pitch,
-        unfold: clamp(u / EMERGE.unfold, 0, 1),
+        // Sayap membuka mengikuti peralihan (ease-in-out), bukan laju klip aslinya.
+        unfold: u >= EMERGE.unfold ? 1 : clamp(emergeWings(u), 0, 0.999),
         clock: u,
       });
 
@@ -385,11 +452,15 @@ export default function IntroSplash() {
       renderer.render(scene, camera);
       if (shadowCtx) drawShadow(shadowCtx, p.f, p.x, p.y);
 
-      // Huruf hilang saat ujung paruh melewatinya (hanya saat menyapu kata).
-      if (s.sweeping) {
-        beak.set(reach.wipe, 0, 0).applyQuaternion(bird.group.quaternion).multiplyScalar(unit * grow);
-        const nose = project(layout.vw, layout.vh, track.D, [s.pos[0] + beak.x, s.pos[1] + beak.y, s.pos[2] + beak.z]);
-        for (const w of wipeTargets) if (w.x < nose.x) w.el.style.opacity = "0";
+      // Titik ikut terangkat bersama burung (pusatnya di pusat burung) dan
+      // menyusut di balik badannya; keduanya hitam pekat, jadi tampak satu bentuk.
+      if (u <= shrinkAt + EMERGE.dotShrink + 0.05) {
+        const k = 100 / dotScreen.fontPx;
+        dotFollow = { x: REST_X + (p.x - dotScreen.x) * k, y: -DOT_R + (p.y - dotScreen.y) * k, s: dotScale(u, shrinkAt) };
+        renderDot();
+      } else if (dotFollow && dotFollow.s > 0) {
+        dotFollow = { ...dotFollow, s: 0 };
+        renderDot();
       }
 
       if (debug) {
@@ -415,8 +486,6 @@ export default function IntroSplash() {
 
     tl.call(chooseBird, undefined, birdAt);
     tl.call(measure, undefined, birdAt);
-    // Koma baru memudar begitu rangkong cukup besar untuk terbaca sebagai burung.
-    tl.to(markRef.current, { opacity: 0, duration: EMERGE.commaFade, ease: "none" }, birdAt + commaFadeStart());
     tl.set(canvas, { autoAlpha: 1 }, birdAt);
     // Lama terbang sesungguhnya bergantung ukuran layar (lihat buildFlight);
     // PATH.duration adalah batas atasnya, dan exit() dipanggil dari renderBird.
@@ -452,7 +521,7 @@ export default function IntroSplash() {
       ref={rootRef}
       className="intro-splash fixed inset-0 z-[200] overflow-hidden bg-[#fafafa]"
       role="img"
-      aria-label={`${BRAND_NAME}: nama situs diketik, lalu komanya berubah menjadi rangkong badak yang terbang mengitarinya`}
+      aria-label={`${BRAND_NAME}: nama situs diketik, lalu sebuah titik memantul dan berubah menjadi rangkong badak yang terbang mengitarinya`}
     >
       <div ref={stageRef} className="absolute inset-0 flex items-center justify-center">
         <div
@@ -465,13 +534,13 @@ export default function IntroSplash() {
               ref={(el) => {
                 letterRefs.current[i] = el;
               }}
-              className="hidden transition-opacity duration-200"
+              className="hidden"
             >
               {ch}
             </span>
           ))}
-          {/* Kursor dan koma: lebar nol supaya teks tetap di tengah. Satuan SVG: 100 = 1 em,
-              asal di garis dasar tepat di kanan huruf terakhir (lihat lib/introComma.ts). */}
+          {/* Kursor dan titik: lebar nol supaya teks tetap di tengah. Satuan SVG: 100 = 1 em,
+              asal di garis dasar tepat di kanan huruf terakhir (lihat lib/introDot.ts). */}
           <span ref={markRef} className="relative inline-block h-0 w-0 align-baseline">
             <svg
               viewBox="-100 -200 300 300"
@@ -491,8 +560,6 @@ export default function IntroSplash() {
               />
               <g ref={ballRef}>
                 <circle ref={dotRef} r="0" fill="#0a0a0a" />
-                {/* Ekor koma: tumbuh dari sisi kanan bawah titik, melengkung turun ke kiri. */}
-                <path ref={tailRef} d="M 5.8 2.2 C 6.8 10.5 3.6 17.5 -5.6 23.5 C -1.6 16.8 0.2 10.4 -0.6 5.6 Z" fill="#0a0a0a" transform="scale(0)" />
               </g>
             </svg>
           </span>

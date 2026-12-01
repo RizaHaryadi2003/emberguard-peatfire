@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { rotation } from "./bird3d";
-import { EMERGE, emergeScale } from "./introBird";
+import { EMERGE, emergeAttitude, emergeScale } from "./introBird";
 import type { FlightLayout } from "./introFlight";
 import { PATH, buildFlight, project, sampleTrack, type FlightTrack } from "./introPath";
 
@@ -42,7 +42,7 @@ function frames(tr: FlightTrack, L: FlightLayout, unit: number): Row[] {
       vx: 0,
       sp: 0,
       // Pendekatan: luas siluet ∝ (panjang di layar)²; ukuran sungguhan diukur di peramban.
-      sqrtArea: 0.42 * (FRONT + BACK) * unit * p.f * emergeScale(t),
+      sqrtArea: 0.42 * (FRONT + BACK) * unit * p.f * emergeScale(t, 0.1),
       q: new THREE.Quaternion().setFromRotationMatrix(m4),
       pitch: s.pitch,
       roll: s.roll,
@@ -77,7 +77,21 @@ function criteria(tr: FlightTrack, L: FlightLayout, unit: number) {
   for (let i = 1; i < rows.length; i++) maxPitchStep = Math.max(maxPitchStep, Math.abs(rows[i].pitch - rows[i - 1].pitch) * DEG);
   const hidden = rows.filter((r) => r.t < exitT && (r.x < 0 || r.x > L.vw || r.y < 0 || r.y > L.vh)).length;
   const maxBank = Math.max(...rows.map((r) => Math.abs(r.roll))) * DEG;
-  return { rows, mean, minSpeed, slowReversals, maxArea, maxTurn, maxPitchStep, hidden, maxBank, exitT };
+  // Jari-jari belok di layar (|v|³ / |v × a|): tanpa tikungan tajam (hairpin).
+  let minRadius = Infinity;
+  for (let i = 1; i < rows.length - 1; i++) {
+    if (rows[i].t < EMERGE.unfold || rows[i].t >= exitT) continue;
+    const a = rows[i - 1];
+    const b = rows[i];
+    const c2 = rows[i + 1];
+    const vx = (c2.x - a.x) * 30;
+    const vy = (c2.y - a.y) * 30;
+    const ax = (c2.x - 2 * b.x + a.x) * 3600;
+    const ay = (c2.y - 2 * b.y + a.y) * 3600;
+    const cross = Math.abs(vx * ay - vy * ax);
+    if (cross > 1e-6) minRadius = Math.min(minRadius, Math.hypot(vx, vy) ** 3 / cross);
+  }
+  return { rows, mean, minSpeed, slowReversals, maxArea, maxTurn, maxPitchStep, hidden, maxBank, exitT, minRadius };
 }
 
 /**
@@ -91,8 +105,9 @@ function sweepSpan(tr: FlightTrack, L: FlightLayout, unit: number) {
   let last = NaN;
   for (let t = tr.sweepStart; t <= tr.duration; t += 1 / 120) {
     const s = sampleTrack(tr, t);
-    const d = Math.hypot(...s.vel) || 1;
-    const nose = project(L.vw, L.vh, tr.D, [s.pos[0] + (s.vel[0] / d) * FRONT * unit, s.pos[1] + (s.vel[1] / d) * FRONT * unit, s.pos[2] + (s.vel[2] / d) * FRONT * unit]);
+    // Ujung paruh = sumbu x badan (sikap sungguhan), seperti di peramban.
+    const m = rotation(s);
+    const nose = project(L.vw, L.vh, tr.D, [s.pos[0] + m[0] * FRONT * unit, s.pos[1] + m[3] * FRONT * unit, s.pos[2] + m[6] * FRONT * unit]);
     if (Number.isNaN(first) && nose.x >= left) first = t;
     if (Number.isNaN(last) && nose.x >= right) last = t;
   }
@@ -107,7 +122,7 @@ describe("lintasan 3D pembuka", () => {
       const c = criteria(tr, L, unit);
       const sweep = sweepSpan(tr, L, unit);
       table.push(
-        `${name.padEnd(10)} lama ${tr.duration.toFixed(2)} s | putaran ${(tr.orbitEnd - tr.orbitStart).toFixed(2)} s | hapus ${sweep.span.toFixed(2)} s | kec. min ${(c.minSpeed * 100).toFixed(0)}% rata-rata (${c.mean.toFixed(0)} px/s) | pembalikan lambat ${c.slowReversals} | Δ√luas maks ${c.maxArea.toFixed(1)} px/0,1 s | arah ${c.maxTurn.toFixed(2)}°/bingkai | bank maks ${c.maxBank.toFixed(0)}° | Δpitch ${c.maxPitchStep.toFixed(2)}°/bingkai | hilang ${c.hidden} bingkai`,
+        `${name.padEnd(10)} lama ${tr.duration.toFixed(2)} s | putaran ${(tr.orbitEnd - tr.orbitStart).toFixed(2)} s | hapus ${sweep.span.toFixed(2)} s | kec. min ${(c.minSpeed * 100).toFixed(0)}% rata-rata (${c.mean.toFixed(0)} px/s) | pembalikan lambat ${c.slowReversals} | Δ√luas maks ${c.maxArea.toFixed(1)} px/0,1 s | arah ${c.maxTurn.toFixed(2)}°/bingkai | bank maks ${c.maxBank.toFixed(0)}° | belok min ${c.minRadius.toFixed(0)} px | Δpitch ${c.maxPitchStep.toFixed(2)}°/bingkai | hilang ${c.hidden} bingkai`,
       );
 
       it("berangkat dari titik dalam keadaan diam, lalu naik", () => {
@@ -130,7 +145,7 @@ describe("lintasan 3D pembuka", () => {
         expect(Math.max(...orbit.map((r) => r.x))).toBeGreaterThan(L.vw / 2 + L.textW / 2);
         expect(sweep.span).toBeGreaterThanOrEqual(2.5);
         expect(tr.duration).toBeGreaterThanOrEqual(9);
-        expect(tr.duration).toBeLessThanOrEqual(10.5);
+        expect(tr.duration).toBeLessThanOrEqual(10.8);
       });
 
       it("kecepatan layar tidak turun di bawah 30% rata-rata (sesudah lepas landas, sebelum keluar)", () => {
@@ -145,8 +160,23 @@ describe("lintasan 3D pembuka", () => {
         expect(c.maxArea).toBeLessThanOrEqual(25);
       });
 
-      it("arah badan berubah paling banyak 3° per 1/60 s", () => {
+      it("arah badan berubah paling banyak 3° per 1/60 s, termasuk selama titik menjadi burung", () => {
         expect(c.maxTurn).toBeLessThanOrEqual(3);
+        const m4 = new THREE.Matrix4();
+        const quat = (t: number) => {
+          const m = rotation(emergeAttitude(sampleTrack(tr, t), tr.yaw[0], t));
+          return new THREE.Quaternion().setFromRotationMatrix(m4.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1));
+        };
+        let prev = quat(0);
+        for (let t = 1 / 60; t <= EMERGE.turn + 0.2; t += 1 / 60) {
+          const q = quat(t);
+          expect(prev.angleTo(q) * DEG).toBeLessThanOrEqual(3);
+          prev = q;
+        }
+      });
+
+      it("tanpa tikungan tajam di layar: jari-jari belok ≥ 0,2 tinggi huruf", () => {
+        expect(c.minRadius).toBeGreaterThanOrEqual(0.2 * L.textH);
       });
 
       it("bank ≤ 55° dan pitch tanpa sentakan", () => {

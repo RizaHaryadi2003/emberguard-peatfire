@@ -44,21 +44,21 @@ export const PATH = {
    * disetel berulang sampai lama hasilnya sama dengan sasaran; bentuk
    * kecepatan di dalam bagian tetap dari energi, dan sambungannya dihaluskan.
    */
-  takeoffDuration: 1.0,
+  takeoffDuration: 1.3,
   /** Lintasan belakang kedua: dari sisi kanan sampai puncak belakang (seperempat putaran). */
-  backDuration: 0.9,
-  diveDuration: 0.85,
-  sweepDuration: 3.0,
-  exitDuration: 0.7,
+  backDuration: 0.7,
+  diveDuration: 0.75,
+  sweepDuration: 3.45,
+  exitDuration: 0.5,
   /**
    * Orbit di layar: jari-jari mendatar (× setengah lebar layar, paling besar
    * orbitRadiusText × setengah lebar kata), tinggi tengah dan beda tinggi
    * depan–belakang (× tinggi huruf).
    */
   orbitRadius: 0.78,
-  orbitRadiusText: 2.1,
-  orbitHeight: 1.75,
-  orbitTilt: 0.95,
+  orbitRadiusText: 1.5,
+  orbitHeight: 1.95,
+  orbitTilt: 1.2,
   /** Kedalaman orbit: pusat dan jari-jari (× jarak kamera). Belakang = jauh, depan = dekat. */
   orbitDepth: -0.12,
   orbitDepthRadius: 0.38,
@@ -100,7 +100,7 @@ export const PATH = {
    * belok, jadi pada tikungan tajam badan sedikit menyerong, tidak kaku menempel garis.
    */
   headingOmega: 6,
-  maxYawRate: 2.1,
+  maxYawRate: 1.9,
   /** Pitch = gain × sudut lintasan, dibatasi, lewat pegas-redam. */
   pitchGain: 0.6,
   maxPitch: 32 * DEG,
@@ -112,7 +112,7 @@ export const PATH = {
   /** Bobot meluncur mengikuti sasaran dengan jeda (detik). */
   glideLag: 0.3,
   /** Derau organik: amplitudo menyamping dan tegak (px), panjang gelombang (px busur), benih. */
-  noiseLat: 14,
+  noiseLat: 8,
   noiseUp: 8,
   noiseWave: 1000,
   noiseSeed: 7,
@@ -172,7 +172,9 @@ export function waypoints(L: FlightLayout, D: number): Waypoints {
   const orbit = (deg: number): V3 => {
     const t = deg * DEG;
     const xs = R * Math.cos(t);
-    const ys = -(P.orbitHeight + P.orbitTilt * Math.sin(t)) * h + P.orbitWobbleY * h * Math.sin(2 * t + 0.6);
+    // Variasi tinggi cos 2θ: tidak mengubah kemiringan di kedua sisi orbit, jadi
+    // ujung elips di layar tidak meruncing.
+    const ys = -(P.orbitHeight + P.orbitTilt * Math.sin(t)) * h + P.orbitWobbleY * h * Math.cos(2 * t);
     const z = (P.orbitDepth - P.orbitDepthRadius * Math.sin(t) + P.orbitWobbleZ * Math.cos(2 * t)) * D;
     return lift(xs, ys, z);
   };
@@ -193,12 +195,27 @@ export function waypoints(L: FlightLayout, D: number): Waypoints {
   for (let deg = 0; deg <= 450; deg += 45) push(orbit(deg), P.speedOrbit);
   const orbitTo = orbitFrom + 8;
   const backTo = orbitFrom + 10;
-  // Menukik di sisi kiri: turun sambil mendekat, membulat ke arah kanan.
-  push(lift(-0.9 * R, -1.2 * h, -0.25 * D), P.speedDive);
-  push(lift(-1.13 * R, -0.45 * h, -0.02 * D), P.speedDive);
+  // Menukik di sisi kiri: busur setengah lingkaran besar dari puncak belakang
+  // turun ke garis sapuan (ke kiri → ke bawah → ke kanan) sambil mendekat,
+  // supaya berbalik arah tanpa tikungan tajam di layar.
+  const entryX = -(u + 0.55 * reach);
+  const yTop = (P.orbitHeight + P.orbitTilt) * h;
+  const yEntry = 0.2 * h;
+  const cy = -(yTop + yEntry) / 2;
+  const ry = (yTop - yEntry) / 2;
+  const rx = clamp(0.95 * W - Math.abs(entryX) - 30, 0.15 * W, 0.6 * R);
+  const arc: [number, number][] = [
+    [135, -0.4],
+    [180, -0.22],
+    [225, -0.05],
+  ];
+  for (const [deg, z] of arc) {
+    const a = deg * DEG;
+    push(lift(entryX + rx * Math.cos(a), cy - ry * Math.sin(a), z * D), P.speedDive);
+  }
   // Menyapu pelan dari kiri teks ke kanan, rendah di atas huruf.
   const sweepFrom = pts.length;
-  push(lift(-(u + 0.55 * reach), -0.2 * h, zs), P.speedSweep);
+  push(lift(entryX, -yEntry, zs), P.speedSweep);
   push(lift(0, -0.22 * h, zs), P.speedSweep);
   push(lift(u - 0.1 * reach, -0.26 * h, zs), P.speedSweep);
   const sweepTo = pts.length - 1;

@@ -17,8 +17,9 @@
 
 ## Acuan rancangan
 
-- Urutan pembuka (kursor berkedip, nama diketik, titik menjadi koma, satwa
-  hitam melintas) mengikuti pola halaman <https://www.lovefrom.com/>. Huruf,
-  satwa, lintasan terbang, dan peralihan ke beranda dibuat sendiri; huruf
+- Urutan pembuka (kursor berkedip, nama diketik, satwa hitam melintas)
+  mengikuti pola halaman <https://www.lovefrom.com/>. Titik yang memantul dan
+  menjadi rangkong, huruf, satwa, lintasan terbang, dan peralihan ke beranda
+  dibuat sendiri; huruf
   memakai Cormorant Garamond (SIL Open Font License) karena huruf acuan
   bersifat khusus milik pemiliknya.

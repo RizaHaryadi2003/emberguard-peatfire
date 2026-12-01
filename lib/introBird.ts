@@ -1,33 +1,63 @@
 // Kemunculan dan pose rangkong pada pembuka.
 //
-// Rangkong muncul di koma pada 40% ukurannya sambil membentangkan sayap
-// (klip "unfold" model 3D); koma memudar begitu burungnya terbaca. Lintasan
-// terbangnya ada di lib/introPath.ts; berkas ini menyimpan aturan bobot klip,
-// kipas dan kemudi ekor, serta pemilihan model (GLB atau rig cadangan).
+// Titik di akhir kata menjadi rangkong (± 2 s), tanpa crossfade: titik dan
+// burung sama-sama hitam pekat dan saling menumpuk, jadi selalu tampak satu
+// bentuk. Burung mulai meringkuk (bingkai pertama klip "unfold") menghadap
+// kamera, cukup kecil untuk tersembunyi di dalam titik, lalu tumbuh dan
+// membuka sayap dengan ease-in-out sambil naik; titik ikut terangkat bersama
+// burung dan baru menyusut setelah tertutup inti badannya.
+//
+// Lintasan terbangnya ada di lib/introPath.ts; berkas ini menyimpan aturan
+// kemunculan, bobot klip, kipas dan kemudi ekor, serta pemilihan model.
 
-import { clamp } from "./bird3d";
-import { DOT_R, REST_X } from "./introComma";
+import { angleDelta, clamp, type Attitude } from "./bird3d";
+import { DOT_R, REST_X } from "./introDot";
 
-/** Kemunculan rangkong di koma. */
+/** Peralihan titik → rangkong. */
 export const EMERGE = {
-  /** Lama klip unfold: sayap terbentang dari posisi terlipat (detik). */
-  unfold: 1.25,
-  /** Lama klip meluncur ikut berbaur sesudah unfold, supaya pose tidak meloncat (detik). */
+  /** Lama peralihan: tumbuh dan membuka sayap (klip unfold) (detik). */
+  unfold: 2.2,
+  /**
+   * Sayap mulai membuka sesudah sekian detik, supaya puncak laju membukanya
+   * tidak bertepatan dengan puncak laju tumbuh (luas siluet tetap halus).
+   */
+  wingDelay: 0.25,
+  /** Lama berputar dari menghadap kamera ke arah terbang; sedikit melewati peralihan supaya putarannya pelan (detik). */
+  turn: 3.8,
+  /** Lama klip meluncur ikut berbaur sesudah peralihan, supaya pose tidak meloncat (detik). */
   glideFade: 0.4,
-  /** Skala awal terhadap ukuran penuh: cukup besar untuk langsung terbaca sebagai burung. */
-  startScale: 0.4,
-  /** Koma baru mulai memudar saat skala burung sudah sebesar ini. */
-  commaFadeScale: 0.3,
-  /** Lama koma memudar (detik). */
-  commaFade: 0.35,
+  /** Burung awal muat di dalam titik: jangkauannya × ini = jari-jari titik. */
+  fitInside: 0.95,
+  /** Titik mulai menyusut saat inti badan burung sudah menutup bagian titik sebesar ini. */
+  dotCoverage: 0.8,
+  /** Lama titik menyusut di balik badan (detik). */
+  dotShrink: 0.25,
 } as const;
 
+/** Pusat titik (dan titik asal rangkong) relatif terhadap asal titik di garis dasar, dalam em; y ke bawah. */
+export const DOT_CENTER_EM = { x: REST_X / 100, y: -DOT_R / 100 } as const;
+
+/** Ease-in-out 0..1 (smoothstep: laju puncak 1,5 × rata-rata, jadi perubahan merata). */
+export function easeInOut(k: number): number {
+  const x = clamp(k, 0, 1);
+  return x * x * (3 - 2 * x);
+}
+
+/** Kemajuan peralihan (0..1, ease-in-out) pada u detik sejak titik mulai menjadi burung. */
+export function emergeProgress(u: number): number {
+  return easeInOut(u / EMERGE.unfold);
+}
+
 /**
- * Titik asal rangkong relatif terhadap titik asal koma (kanan huruf terakhir,
- * di garis dasar), dalam em; y ke bawah. Diletakkan di pusat titik koma, jadi
- * badan burung menutupi titik itu selama koma memudar.
+ * Skala awal burung (pecahan ukuran penuh) supaya seluruh siluetnya muat di
+ * dalam titik.
+ * @param dotRadiusPx jari-jari titik di layar
+ * @param reachUnits jangkauan siluet burung dari titik asalnya (satuan model)
+ * @param fullPxPerUnit px per satuan model pada ukuran penuh
  */
-export const COMMA_CENTER_EM = { x: REST_X / 100, y: -DOT_R / 100 } as const;
+export function emergeStartScale(dotRadiusPx: number, reachUnits: number, fullPxPerUnit: number): number {
+  return clamp((EMERGE.fitInside * dotRadiusPx) / (reachUnits * fullPxPerUnit), 0.01, 1);
+}
 
 /** Posisi di dalam klip berulang (detik, 0 ≤ hasil < duration). */
 export function cycleTime(t: number, duration: number): number {
@@ -74,25 +104,61 @@ export function tailSteer(roll: number, yawRate: number): { x: number; y: number
 }
 
 /**
- * Pengali skala selama unfold: dari EMERGE.startScale ke ukuran penuh dengan
- * ease-out (cepat membesar di awal supaya segera terbaca, lalu melambat).
+ * Pengali skala selama peralihan: dari startScale ke ukuran penuh, ease-in-out
+ * pada skala logaritmik (pertumbuhan relatif merata, jadi luas siluet tidak
+ * melonjak saat sayap mulai keluar dari titik).
  */
-export function emergeScale(u: number, startScale: number = EMERGE.startScale, duration: number = EMERGE.unfold): number {
-  const k = clamp(u / duration, 0, 1);
-  return startScale + (1 - startScale) * (1 - (1 - k) ** 3);
+export function emergeScale(u: number, startScale: number): number {
+  return startScale ** (1 - emergeProgress(u));
 }
 
-/** Saat (detik sejak burung muncul) skala burung mencapai EMERGE.commaFadeScale: koma mulai memudar. */
-export function commaFadeStart(startScale: number = EMERGE.startScale): number {
-  if (startScale >= EMERGE.commaFadeScale) return 0;
+/**
+ * Sikap selama peralihan: dari menghadap kamera ke sikap terbang. Sudut
+ * diinterpolasi langsung (yaw dibuka terhadap arah terbang awal), bukan lewat
+ * quaternion, supaya tidak meloncat saat selisihnya melewati 180°.
+ */
+export function emergeAttitude(path: Attitude, pathYawAtStart: number, u: number): Attitude {
+  const k = emergeTurn(u);
+  if (k >= 1) return path;
+  const faceYaw = pathYawAtStart + angleDelta(pathYawAtStart, -Math.PI / 2);
+  return {
+    yaw: faceYaw + (path.yaw - faceYaw) * k,
+    pitch: 0.15 + (path.pitch - 0.15) * k,
+    roll: path.roll * k,
+  };
+}
+
+/**
+ * Saat titik mulai menyusut: inti badan burung (jari-jari coreUnits satuan
+ * model) sudah menutup EMERGE.dotCoverage dari jari-jari titik.
+ */
+export function dotShrinkStart(startScale: number, dotRadiusPx: number, coreUnits: number, fullPxPerUnit: number): number {
+  const covered = (u: number) => coreUnits * fullPxPerUnit * emergeScale(u, startScale) >= EMERGE.dotCoverage * dotRadiusPx;
+  if (covered(0)) return 0;
   let lo = 0;
   let hi: number = EMERGE.unfold;
+  if (!covered(hi)) return hi;
   for (let i = 0; i < 40; i++) {
     const mid = (lo + hi) / 2;
-    if (emergeScale(mid, startScale) >= EMERGE.commaFadeScale) hi = mid;
+    if (covered(mid)) hi = mid;
     else lo = mid;
   }
   return hi;
+}
+
+/** Kemajuan membuka sayap (0..1, ease-in-out), selesai tepat di akhir peralihan. */
+export function emergeWings(u: number): number {
+  return easeInOut((u - EMERGE.wingDelay) / (EMERGE.unfold - EMERGE.wingDelay));
+}
+
+/** Kemajuan putaran dari menghadap kamera ke arah terbang (0..1, ease-in-out). */
+export function emergeTurn(u: number): number {
+  return easeInOut(u / EMERGE.turn);
+}
+
+/** Skala titik (1 = utuh, 0 = habis) selama menyusut di balik badan burung. */
+export function dotScale(u: number, shrinkAt: number): number {
+  return 1 - easeInOut((u - shrinkAt) / EMERGE.dotShrink);
 }
 
 /**
