@@ -106,36 +106,27 @@ ISPU. Semua takarannya **ilustratif**, bukan pengukuran:
 - Suara Babak 02 berganti ke suara kota (dengung lalu lintas, motor dan mobil
   lewat, klakson, sirene di kejauhan); makin pekat kabutnya, makin lengang.
 
-## 7. Ilustrasi sistem pernapasan Babak 03
+## 7. Visual Babak 03 (render Blender, sejak 3 Desember 2026)
 
-Atas permintaan pengguna, Babak 03 memakai ilustrasi sistem pernapasan dari
-Wikipedia (gambar utama artikel "Respiratory system"):
-`File:Respiratory system complete en.svg`, karya LadyofHats dan Jmarchn,
-**domain publik**, disusun mengacu atlas anatomi Sobotta (1982). Label teks,
-garis penunjuk, dan kotak labelnya dibuang; lihat
-`public/images/kabut-asap/SUMBER.md`. (Percobaan model paru-paru 3D sempat
-dibuat lalu dibatalkan pengguna pada hari yang sama.)
+Ilustrasi Wikipedia dan paru-paru vektor 24–25 November diganti render
+paru-paru buatan sendiri dari Blender (proyek `~/proyek-blender/kabut-asap-napas`,
+riwayat v01–v19 di `CATATAN.md`; sumber gambar di
+`public/images/kabut-asap/SUMBER.md`). Gaya mengikuti acuan pencarian gambar
+yang dipilih bersama pengguna: latar gelap, paru-paru kaca kebiruan, saluran
+napas jingga berpendar.
 
-Pembaruan 25 November 2026: ilustrasi Wikipedia kini hanya dipakai sebatas
-kepala dan leher (rongga hidung, mulut, tekak). Trakea, bronkus, paru-paru,
-diafragma, dan sisipan alveolus digambar ulang sebagai vektor bernada lembut
-(`LungArt.tsx`, `lungGeometry.ts`) agar menyatu dengan latar gelap: paru kanan
-tiga lobus, paru kiri dua lobus dengan lekuk jantung, trakea 17 cincin
-tulang rawan (dalam rentang 16–20), pohon bronkus 6–7 generasi pertama saja
-(aslinya ±23), dan lensa bulat berisi gugus kantong alveolus berbalut
-kapiler. Bentuknya disederhanakan, bukan atlas. Paru-paru sedikit mengembang
-selama tarikan napas (ilustratif).
+Yang **ilustratif**:
 
-Di atas ilustrasi, kanvas 2D menggambar masker di wajah, butir asap, dan
-lintasannya. Yang **ilustratif**:
-
-- Lintasan butir: hidung atau mulut → tekak → trakea → bronkus utama →
-  titik acak di paru-paru; nasib tiap butir tetap dari `breath()` (Kodros
-  dkk. 2021).
-- Butir yang terhirup tampak mengendap pada sisipan alveolus sesudah napas
-  selesai; jumlah titiknya sama dengan jumlah butir yang terhirup.
-- Ukuran butir tidak berskala (PM2.5 = 2,5 µm); bentuknya gumpalan jelaga.
-- Celah tepi masker digambar sebanding dengan kebocoran bawaan masker.
+- Bentuk paru-paru, trakea, laring, dan pohon bronkus disederhanakan
+  (±13 generasi dari ±23; cara membagi ruang Kitaoka dkk. 1999 dan Tawhai dkk.
+  2000 hanya sebagai gagasan pembentuk, bukan data ukur).
+- Alveolus tidak digambar karena mikroskopis; butir asap yang terhirup tampak
+  mengendap di ujung ranting terkecil.
+- Masker digambar sebagai lapisan penyaring di depan pintu laring (tanpa
+  wajah); celah tepinya sebanding dengan kebocoran bawaan masker.
+- Lintasan butir mengikuti jalur saluran napas yang diekspor bersama gambar
+  (`components/modul/kabut-asap/airwayRoutes.json`); nasib tiap butir tetap
+  dari `breath()` (Kodros dkk. 2021). Ukuran butir tidak berskala.
 
 Angka anatomi pendukung (Wikipedia, dibaca lewat API 24 November 2026):
 trakea panjang 10–11 cm, diameter 1,5–2 cm, 16–20 cincin tulang rawan C

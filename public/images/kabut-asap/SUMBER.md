@@ -1,16 +1,20 @@
 # Sumber gambar Modul Kabut Asap
 
-## sistem-pernapasan.svg
+## napas-babak03.webp (Babak 03 · Satu Tarikan Napas)
 
-- Asli: [File:Respiratory system complete en.svg](https://commons.wikimedia.org/wiki/File:Respiratory_system_complete_en.svg),
-  gambar utama artikel Wikipedia "Respiratory system".
-- Pembuat: LadyofHats (Mariana Ruiz Villarreal), Jmarchn; disusun mengacu
-  Sobotta, *Atlas der Anatomie des Menschen* (1982).
-- Lisensi: **domain publik** (Wikimedia Commons: "Public domain",
-  atribusi tidak diwajibkan). Diunduh 24 November 2026.
-- Diubah: semua label teks (banyak bahasa), garis penunjuk label, dan kotak
-  label dibuang; spasi dirapatkan. Label berbahasa Indonesia ditambahkan di
-  halaman, bukan di berkas ini.
-- Sejak 25 November 2026 halaman hanya menampilkan bagian kepala dan leher
-  (dipotong di halaman); trakea, paru-paru, dan sisipan alveolus digambar
-  ulang di `components/modul/kabut-asap/LungArt.tsx`.
+- **Karya sendiri**, dibangun dengan skrip Python di Blender 5.3 (Eevee),
+  proyek `~/proyek-blender/kabut-asap-napas` (di luar repositori; riwayat
+  versi v01–v19 di `CATATAN.md` proyek itu). Gambar dan jalur butir asap
+  (`components/modul/kabut-asap/airwayRoutes.json`) diekspor bersama oleh
+  `alat/ekspor_web.py`, jadi lintasan butir tepat di atas saluran napasnya.
+- Bentuk ILUSTRATIF, bukan atlas: paru-paru dari profil analitik (paru kanan
+  tiga lobus, kiri dua lobus berlekuk jantung), trakea berpenampang D dengan
+  cincin tulang rawan C dan laring sederhana, pohon bronkus dibangun dengan
+  cara membagi ruang (gagasan Kitaoka dkk. 1999; Tawhai dkk. 2000) sampai
+  ±13 generasi (aslinya ±23). Alveolus sengaja tidak digambar: ukurannya
+  mikroskopis, tidak cocok pada pandangan seluruh paru.
+- Gaya (latar gelap, paru kaca kebiruan, saluran jingga berpendar) mengikuti
+  acuan pencarian gambar umum "3d lungs bronchial tree medical illustration"
+  (2 Desember 2026); tidak ada gambar pihak ketiga yang disalin.
+- Ilustrasi Wikipedia `sistem-pernapasan.svg` (LadyofHats, domain publik)
+  yang dipakai 24–25 November 2026 sudah tidak dipakai dan dihapus.
