@@ -28,6 +28,11 @@ import {
   guideLevel,
 } from "@/config/modul/suksesi-gagal";
 import TransectView, { type TransectState } from "./TransectView";
+import dynamic from "next/dynamic";
+
+/** Hutan 3D untuk layar lebar; layar sempit memakai gambar 2D TransectView. */
+const TransectScene = dynamic(() => import("./TransectScene"), { ssr: false });
+const WIDE_PX = 1024;
 
 const TREES = transectTrees();
 /** Tahun terlama yang bisa ditunggu di babak 03. */
@@ -58,6 +63,14 @@ const countedUpTo = (m: number, fires: Fires) =>
  */
 export default function SuksesiGagalModule() {
   const [act, setAct] = useState(0);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(`(min-width: ${WIDE_PX}px)`);
+    const on = () => setWide(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
   const [walked, setWalked] = useState(0);
   const [maxWalked, setMaxWalked] = useState(0);
   // Babak 02: jumlah kebakaran yang dipilih dan yang sudah dicoba.
@@ -178,7 +191,7 @@ export default function SuksesiGagalModule() {
         background="#11140f"
         figure={
           <div data-guide="figure" className="absolute inset-0 overflow-clip">
-            <TransectView state={view} onWalk={walk} />
+            {wide ? <TransectScene state={view} onWalk={walk} /> : <TransectView state={view} onWalk={walk} />}
             {act === 2 && burning > 0 && (
               <p className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-[11px] font-medium text-[#ffb37a]">
                 {SUKSESI_TEXT.burningNow}
