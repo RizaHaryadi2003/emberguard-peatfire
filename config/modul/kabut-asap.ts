@@ -153,6 +153,7 @@ export const KABUT_TEXT = {
   results: "Butir yang terhirup per 100",
   outside: "Udara luar",
   lungs: "Paru-paru",
+  rotateHint: "Geser kiri–kanan untuk memutar",
   why: "Mengapa begitu",
   windowNote: "Pemandangan ilustratif dari jendela di tengah kota",
   close: "Tutup",

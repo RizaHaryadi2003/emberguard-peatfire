@@ -1,41 +1,97 @@
-// Lintasan butir asap Babak 03 di atas render paru-paru Blender.
+// Lintasan butir asap Babak 03 di atas render paru-paru Blender yang bisa
+// diputar.
 //
-// Gambar latar dan jalur saluran napas diekspor dari proyek Blender
-// ~/proyek-blender/kabut-asap-napas (alat/ekspor_web.py): jalur dihitung dari
-// pohon bronkus yang sama dengan gambarnya, lalu diproyeksikan ke koordinat
-// gambar 0–1 (x ke kanan, y ke bawah). Nasib tiap butir tetap dari model
-// (lib/model/haze.ts, Kodros dkk. 2021); berkas ini hanya menentukan ke mana
-// butir itu bergerak di layar.
+// Gambar dan jalur saluran napas diekspor dari proyek Blender
+// ~/proyek-blender/kabut-asap-napas (alat/ekspor_putar.py). Paru-paru
+// dirender dari −40° sampai +40° (sumbu tegak, tiap 5°) dengan latar
+// transparan. Jalur saluran napas disimpan dalam koordinat dunia 3D beserta
+// matriks kamera, supaya tiap sudut putar bisa diproyeksikan ulang ke
+// koordinat gambar 0–1 (x ke kanan, y ke bawah) dengan rumus yang sama
+// dengan Blender. Nasib tiap butir tetap dari model (lib/model/haze.ts,
+// Kodros dkk. 2021); berkas ini hanya menentukan ke mana butir bergerak.
 
 import routesData from "./airwayRoutes.json";
 import { MASKS, type Fate, type Mask } from "@/lib/model/haze";
 
 export type Pt = { x: number; y: number };
+type P3 = [number, number, number];
 
 type RoutesFile = {
   image: { w: number; h: number };
-  larynxTop: [number, number];
+  angles: number[];
+  pivot: [number, number];
+  /** Baris 0–2 matriks dunia → kamera (Blender: kamera menghadap −z). */
+  view: number[][];
+  /** Panjang fokus ÷ tinggi sensor. */
+  focal: number;
+  larynxTop: P3;
+  /** Setengah lebar laring dalam satuan dunia. */
   larynxHalfWidth: number;
-  routes: { side: number; pts: [number, number][] }[];
+  routes: { side: number; pts: P3[] }[];
 };
 
 const DATA = routesData as RoutesFile;
 
-/** Render paru-paru (lihat public/images/kabut-asap/SUMBER.md). */
-export const AIRWAY_IMAGE = {
-  src: "/images/kabut-asap/napas-babak03.webp",
-  w: DATA.image.w,
-  h: DATA.image.h,
-};
+/** Ukuran render paru-paru (lihat public/images/kabut-asap/SUMBER.md). */
+export const AIRWAY_IMAGE = { w: DATA.image.w, h: DATA.image.h };
+
+/** Sudut-sudut yang dirender (derajat), urut naik. */
+export const FRAME_ANGLES: readonly number[] = DATA.angles;
+export const ANGLE_MIN = FRAME_ANGLES[0];
+export const ANGLE_MAX = FRAME_ANGLES[FRAME_ANGLES.length - 1];
+
+/** Berkas gambar untuk satu sudut, mis. −5° → paru_m05.webp. */
+export function frameSrc(deg: number): string {
+  const tag = `${deg < 0 ? "m" : "p"}${String(Math.abs(deg)).padStart(2, "0")}`;
+  return `/images/kabut-asap/putar/paru_${tag}.webp`;
+}
 
 /** Lebar ÷ tinggi gambar, untuk mengubah ukuran mendatar ke tegak. */
 const ASPECT = DATA.image.w / DATA.image.h;
 
-/** Pintu laring: tempat udara masuk ke saluran napas. */
-export const LARYNX: Pt = { x: DATA.larynxTop[0], y: DATA.larynxTop[1] };
+/**
+ * Proyeksi titik dunia ke koordinat gambar 0–1 setelah paru-paru diputar
+ * `deg` derajat pada sumbu tegak lewat poros (sama arah dengan Blender:
+ * positif = berlawanan jarum jam dilihat dari atas).
+ */
+export function project(p: P3, deg: number): Pt {
+  const a = (deg * Math.PI) / 180;
+  const [px, py] = DATA.pivot;
+  const dx = p[0] - px;
+  const dy = p[1] - py;
+  const x = px + dx * Math.cos(a) - dy * Math.sin(a);
+  const y = py + dx * Math.sin(a) + dy * Math.cos(a);
+  const z = p[2];
+  const v = DATA.view;
+  const cx = v[0][0] * x + v[0][1] * y + v[0][2] * z + v[0][3];
+  const cy = v[1][0] * x + v[1][1] * y + v[1][2] * z + v[1][3];
+  const cz = v[2][0] * x + v[2][1] * y + v[2][2] * z + v[2][3];
+  return {
+    x: 0.5 + (cx / -cz) * (DATA.focal / ASPECT),
+    y: 1 - (0.5 + (cy / -cz) * DATA.focal),
+  };
+}
 
-/** Jalur saluran napas: dari atas laring sampai ujung ranting. */
-export const ROUTES: readonly Pt[][] = DATA.routes.map((r) => r.pts.map(([x, y]) => ({ x, y })));
+/** Jalur saluran napas (3D) dari atas laring sampai ujung ranting. */
+const ROUTES_3D: readonly P3[][] = DATA.routes.map((r) => r.pts);
+export const ROUTE_COUNT = ROUTES_3D.length;
+
+/** Semua jalur diproyeksikan untuk satu sudut putar. */
+export function routesAt(deg: number): Pt[][] {
+  return ROUTES_3D.map((r) => r.map((p) => project(p, deg)));
+}
+
+/**
+ * Pintu laring di layar. Poros putar hampir tepat di garis tengah trakea,
+ * jadi letaknya praktis tetap untuk semua sudut; masker dan udara luar
+ * diletakkan dari sudut 0°.
+ */
+export const LARYNX: Pt = project(DATA.larynxTop, 0);
+const LARYNX_HALF_WIDTH = (() => {
+  const [x, y, z] = DATA.larynxTop;
+  const h = DATA.larynxHalfWidth;
+  return Math.abs(project([x + h, y, z], 0).x - project([x - h, y, z], 0).x) / 2;
+})();
 
 /**
  * Masker digambar sebagai lapisan penyaring melengkung di depan pintu laring
@@ -45,8 +101,8 @@ export const ROUTES: readonly Pt[][] = DATA.routes.map((r) => r.pts.map(([x, y])
 export const MEMBRANE = {
   cx: LARYNX.x,
   cy: LARYNX.y - 0.05,
-  rx: DATA.larynxHalfWidth * 2.6,
-  ry: DATA.larynxHalfWidth * 2.6 * ASPECT * 0.3,
+  rx: LARYNX_HALF_WIDTH * 2.6,
+  ry: LARYNX_HALF_WIDTH * 2.6 * ASPECT * 0.3,
 };
 
 /** Udara berasap di atas masker, tempat butir melayang sebelum napas. */
@@ -73,8 +129,10 @@ export type ParticlePlan = {
   home: Pt;
   /** Titik pertama yang dituju saat napas: permukaan masker atau celah tepinya. */
   meet: Pt;
-  /** Lintasan sesudah `meet` sampai ujung ranting; null bila tertahan di masker. */
-  path: Pt[] | null;
+  /** Titik layar sesudah `meet` sampai pintu laring; null bila tertahan di masker. */
+  lead: Pt[] | null;
+  /** Nomor jalur saluran napas yang disusuri sesudah `lead`. */
+  route: number;
   /** Jeda mulai (porsi dari satu napas). */
   delay: number;
   /** Pengali ukuran butir. */
@@ -102,7 +160,7 @@ export function planBreath(fates: readonly Fate[], mask: Mask): ParticlePlan[] {
       y: AIR.y0 + hash(i * 2.7) * (AIR.y1 - AIR.y0),
     };
     const sign = hash(i * 4.1) < 0.5 ? -1 : 1;
-    const route = ROUTES[Math.floor(hash(i * 6.6) * ROUTES.length) % ROUTES.length];
+    const route = Math.floor(hash(i * 6.6) * ROUTE_COUNT) % ROUTE_COUNT;
     const delay = hash(i * 9.1) * 0.14;
     const size = 0.8 + hash(i * 4.6) * 0.5;
     const entry = { x: LARYNX.x + (hash(i * 3.3) - 0.5) * 0.02, y: LARYNX.y + 0.01 };
@@ -112,13 +170,13 @@ export function planBreath(fates: readonly Fate[], mask: Mask): ParticlePlan[] {
       const u = sign * (1 - hash(i * 5.3) * gap * 0.8);
       const meet = { x: MEMBRANE.cx + u * MEMBRANE.rx * 1.06, y: MEMBRANE.cy };
       const under = { x: MEMBRANE.cx + u * MEMBRANE.rx * 0.55, y: MEMBRANE.cy + MEMBRANE.ry * 1.6 };
-      return { home, meet, path: [under, entry, ...route], delay, size };
+      return { home, meet, lead: [under, entry], route, delay, size };
     }
     const u = sign * hash(i * 5.3) * body;
     const meet = onMembrane(u, 0.9);
-    if (fate === "tertahan" && mask !== "tanpa") return { home, meet, path: null, delay, size };
+    if (fate === "tertahan" && mask !== "tanpa") return { home, meet, lead: null, route, delay, size };
     // Menembus kain (atau tanpa masker: langsung masuk).
     const through = { x: MEMBRANE.cx + u * MEMBRANE.rx * 0.8, y: MEMBRANE.cy + MEMBRANE.ry * 1.2 };
-    return { home, meet, path: [through, entry, ...route], delay, size };
+    return { home, meet, lead: [through, entry], route, delay, size };
   });
 }

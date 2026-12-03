@@ -197,7 +197,7 @@ export default function KabutAsapModule() {
         actDone={actDone}
         progress={progress}
         onReset={reset}
-        background={act === 0 ? "#141210" : act === 2 ? "#000000" : "#1a1612"}
+        background={act === 0 ? "#141210" : "#1a1612"}
         figure={
           <>
             {act === 0 && (

@@ -1,12 +1,15 @@
 # Sumber gambar Modul Kabut Asap
 
-## napas-babak03.webp (Babak 03 · Satu Tarikan Napas)
+## putar/paru_*.webp (Babak 03 · Satu Tarikan Napas)
 
 - **Karya sendiri**, dibangun dengan skrip Python di Blender 5.3 (Eevee),
   proyek `~/proyek-blender/kabut-asap-napas` (di luar repositori; riwayat
-  versi v01–v19 di `CATATAN.md` proyek itu). Gambar dan jalur butir asap
+  versi v01–v19 di `CATATAN.md` proyek itu). 17 render sudut putar
+  (−40°…+40° tiap 5°, latar transparan, bayangan lembut dipanggang ke kanal
+  alfa) dan jalur butir asap 3D + matriks kamera
   (`components/modul/kabut-asap/airwayRoutes.json`) diekspor bersama oleh
-  `alat/ekspor_web.py`, jadi lintasan butir tepat di atas saluran napasnya.
+  `alat/ekspor_putar.py`, jadi lintasan butir tepat di atas saluran napasnya
+  di sudut mana pun.
 - Bentuk ILUSTRATIF, bukan atlas: paru-paru dari profil analitik (paru kanan
   tiga lobus, kiri dua lobus berlekuk jantung), trakea berpenampang D dengan
   cincin tulang rawan C dan laring sederhana, pohon bronkus dibangun dengan

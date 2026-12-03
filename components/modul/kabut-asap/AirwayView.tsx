@@ -3,13 +3,29 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MASKS, breath, type Fate, type Mask } from "@/lib/model/haze";
 import { KABUT_TEXT } from "@/config/modul/kabut-asap";
-import { AIR, AIRWAY_IMAGE, MEMBRANE, gapOf, hash, planBreath, type Pt } from "./airwayPlan";
+import {
+  AIR,
+  AIRWAY_IMAGE,
+  ANGLE_MAX,
+  ANGLE_MIN,
+  FRAME_ANGLES,
+  MEMBRANE,
+  frameSrc,
+  gapOf,
+  hash,
+  planBreath,
+  routesAt,
+  type Pt,
+} from "./airwayPlan";
 
 // Babak 03 · Satu Tarikan Napas.
 //
 // Latar: render paru-paru dari Blender (saluran napas jingga di dalam paru
 // kaca; proyek ~/proyek-blender/kabut-asap-napas, lihat
-// public/images/kabut-asap/SUMBER.md). Di atasnya kanvas menggambar udara
+// public/images/kabut-asap/SUMBER.md), latar transparan dengan bayangan
+// lembut yang sudah dipanggang di gambarnya. Pembaca bisa memutar paru-paru
+// dengan menggeser kiri–kanan: dua render sudut terdekat dipadukan, dan jalur
+// butir asap diproyeksikan ulang untuk sudut itu. Di atasnya kanvas menggambar udara
 // berasap, masker sebagai lapisan penyaring di depan pintu laring, dan seratus
 // butir asap. Saat pembaca menarik napas, tiap butir menjalani nasibnya dari
 // model (Kodros dkk. 2021): tertahan di masker, menembus kainnya, atau lewat
@@ -73,6 +89,22 @@ function makeSprite(rgb: string, withSoot: boolean): HTMLCanvasElement {
 /** Panjang jejak cahaya (jumlah posisi terakhir). */
 const TRAIL = 9;
 
+/** Layar sempit memuat separuh render saja (tiap 10°) supaya unduhan ringan. */
+const NARROW_PX = 768;
+
+/** Bingkai yang dipakai dan bobot tiap bingkai untuk satu sudut. */
+function blendFrames(frames: readonly number[], angle: number): Map<number, number> {
+  let i = 0;
+  while (i < frames.length - 2 && frames[i + 1] <= angle) i++;
+  const a = frames[i];
+  const b = frames[i + 1];
+  const t = clamp01((angle - a) / (b - a));
+  return new Map([
+    [a, 1],
+    [b, t],
+  ]);
+}
+
 export default function AirwayView({ mask, breathId }: { mask: Mask; breathId: number }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -82,6 +114,11 @@ export default function AirwayView({ mask, breathId }: { mask: Mask; breathId: n
   const plan = useMemo(() => planBreath(fates, mask), [fates, mask]);
   const startRef = useRef<number | null>(null);
   const seenBreath = useRef(breathId);
+  // Sudut putar: state untuk gambar, ref untuk kanvas (tanpa memulai ulang animasi).
+  const [angle, setAngle] = useState(0);
+  const angleRef = useRef(0);
+  const [turned, setTurned] = useState(false);
+  const drag = useRef<{ id: number; x: number; from: number } | null>(null);
   useEffect(() => {
     startRef.current = null;
   }, [mask]);
@@ -125,7 +162,18 @@ export default function AirwayView({ mask, breathId }: { mask: Mask; breathId: n
     const X = (x: number) => box.ox + x * box.w;
     const Y = (y: number) => box.oy + y * box.h;
     const k = box.w / 640; // skala ukuran butir dan garis
-    const routes = plan.map((pl) => (pl.path ? makePath([pl.meet, ...pl.path]) : null));
+    // Lintasan tiap butir untuk sudut putar sekarang; dihitung ulang hanya
+    // saat sudutnya berubah.
+    let routesAngle = NaN;
+    let routes: (Path | null)[] = [];
+    const routesFor = (deg: number) => {
+      if (deg !== routesAngle) {
+        const projected = routesAt(deg);
+        routes = plan.map((pl) => (pl.lead ? makePath([pl.meet, ...pl.lead, ...projected[pl.route]]) : null));
+        routesAngle = deg;
+      }
+      return routes;
+    };
     const sprites = {
       idle: makeSprite("232,185,138", true),
       kain: makeSprite("255,194,122", true),
@@ -203,15 +251,24 @@ export default function AirwayView({ mask, breathId }: { mask: Mask; breathId: n
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, box.W, box.H);
       const time = reduced ? 0 : now / 1000;
+      const routes = routesFor(angleRef.current);
 
       // Udara berasap di atas masker: kabut hangat dan debu halus berkilau.
       const ax = X((AIR.x0 + AIR.x1) / 2);
       const ay = Y((AIR.y0 + AIR.y1) / 2);
-      const haze = ctx.createRadialGradient(ax, ay, 0, ax, ay, (AIR.x1 - AIR.x0) * box.w * 0.7);
+      // Elips yang sudah pudar sebelum tepi atas kanvas; lingkaran penuh
+      // terpotong tepi kanvas dan tampak sebagai garis di latar transparan.
+      const hrx = (AIR.x1 - AIR.x0) * box.w * 0.7;
+      const hry = Math.max(1, Math.min(hrx, ay - 2));
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.scale(1, hry / hrx);
+      const haze = ctx.createRadialGradient(0, 0, 0, 0, 0, hrx);
       haze.addColorStop(0, "rgba(201,154,99,0.16)");
       haze.addColorStop(1, "rgba(201,154,99,0)");
       ctx.fillStyle = haze;
-      ctx.fillRect(0, 0, box.W, box.H);
+      ctx.fillRect(-hrx, -hrx, hrx * 2, hrx * 2);
+      ctx.restore();
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       ctx.fillStyle = "#ffe2bd";
@@ -300,24 +357,74 @@ export default function AirwayView({ mask, breathId }: { mask: Mask; breathId: n
     return () => cancelAnimationFrame(raf);
   }, [plan, fates, mask, box]);
 
+  const frames = useMemo(
+    () => (box.W > 0 && box.W < NARROW_PX ? FRAME_ANGLES.filter((a) => a % 10 === 0) : FRAME_ANGLES),
+    [box.W],
+  );
+  const weights = blendFrames(frames, angle);
+
+  const turnTo = (deg: number) => {
+    const a = Math.min(ANGLE_MAX, Math.max(ANGLE_MIN, deg));
+    angleRef.current = a;
+    setAngle(a);
+  };
+  // Seluruh rentang putar ≈ 70 % lebar gambar.
+  const degPerPx = box.w > 0 ? (ANGLE_MAX - ANGLE_MIN) / (box.w * 0.7) : 0;
+
   const at = (x: number, y: number) => ({ left: box.ox + x * box.w, top: box.oy + y * box.h });
   return (
-    <div ref={wrapRef} className="absolute inset-0">
+    <div
+      ref={wrapRef}
+      className="absolute inset-0 cursor-grab touch-pan-y select-none active:cursor-grabbing"
+      onPointerDown={(e) => {
+        drag.current = { id: e.pointerId, x: e.clientX, from: angleRef.current };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (!d || d.id !== e.pointerId) return;
+        turnTo(d.from + (e.clientX - d.x) * degPerPx);
+        if (!turned && Math.abs(e.clientX - d.x) > 6) setTurned(true);
+      }}
+      onPointerUp={() => (drag.current = null)}
+      onPointerCancel={() => (drag.current = null)}
+    >
       {box.w > 0 && (
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element -- render statis, ukurannya diatur sendiri */}
-          <img
-            src={AIRWAY_IMAGE.src}
-            alt="Paru-paru tembus pandang dengan trakea dan pohon bronkus yang bercabang sampai ranting terkecil"
-            className="pointer-events-none absolute select-none"
-            style={{
-              left: box.ox,
-              top: box.oy,
-              width: box.w,
-              height: box.h,
-            }}
-            draggable={false}
-          />
+          {frames.map((deg) => {
+            const w = weights.get(deg) ?? 0;
+            return (
+              // eslint-disable-next-line @next/next/no-img-element -- render statis, ukurannya diatur sendiri
+              <img
+                key={deg}
+                src={frameSrc(deg)}
+                alt={
+                  deg === 0
+                    ? "Paru-paru tembus pandang dengan trakea dan pohon bronkus yang bercabang sampai ranting terkecil"
+                    : ""
+                }
+                aria-hidden={deg !== 0}
+                className="pointer-events-none absolute select-none"
+                style={{
+                  left: box.ox,
+                  top: box.oy,
+                  width: box.w,
+                  height: box.h,
+                  opacity: w,
+                  visibility: w > 0 ? "visible" : "hidden",
+                }}
+                fetchPriority={deg === 0 ? "high" : "low"}
+                draggable={false}
+              />
+            );
+          })}
+          {/* Ajakan memutar, hilang setelah pembaca menggeser pertama kali. */}
+          <p
+            className="pointer-events-none absolute -translate-x-1/2 whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.18em] text-white/50 transition-opacity duration-700"
+            style={{ ...at(0.5, 0.95), opacity: turned ? 0 : 1 }}
+          >
+            ← {KABUT_TEXT.rotateHint} →
+          </p>
           {/* Label hanya bila gambar cukup besar; di ponsel saling bertumpuk. */}
           {box.w >= 360 && (
             <>
