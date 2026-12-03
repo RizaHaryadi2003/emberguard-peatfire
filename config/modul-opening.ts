@@ -1,8 +1,8 @@
 // Naskah animasi pembuka menu Modul (halaman /modul).
 //
-// Lima adegan mengikuti video acuan: siluet Kalimantan Barat, Kota Pontianak
+// Lima adegan mengikuti video acuan: pita partikel 3D, pita yang sama
 // berwarna dengan label di sekelilingnya, jaringan dari api sampai ke rumah,
-// grafik titik muka air gambut, lalu kartu judul. Setiap angka di sini
+// grafik titik muka air gambut, lalu judul dari partikel. Setiap angka di sini
 // dicatat sumbernya di docs/md/acuan-modul/acuan-modul-opening.md; layar
 // sendiri tidak menampilkan kutipan.
 //
@@ -41,14 +41,16 @@ export const OPENING_SCENES: readonly OpeningScene[] = [
     labels: [],
   },
   {
-    line: "Di bawah kota ini ada 2.311,8 hektare gambut.",
+    line: "Di bawah Pontianak ada 2.311,8 hektare gambut.",
+    // Letak dan urutan muncul mengikuti video acuan (label bawah lebih dulu).
     labels: [
-      { text: "Gambut", x: 0.43, y: 0.17 },
-      { text: "Sungai Kapuas", x: 0.7, y: 0.21 },
-      { text: "Kanal", x: 0.2, y: 0.33 },
-      { text: "Permukiman", x: 0.84, y: 0.45 },
-      { text: "Titik api", x: 0.2, y: 0.58 },
-      { text: "Asap", x: 0.72, y: 0.66 },
+      { text: "Asap", x: 0.44, y: 0.715 },
+      { text: "Gambut", x: 0.43, y: 0.175 },
+      { text: "Sungai Kapuas", x: 0.7, y: 0.22 },
+      { text: "Kanal", x: 0.2, y: 0.325 },
+      { text: "Permukiman", x: 0.83, y: 0.44 },
+      { text: "Titik api", x: 0.2, y: 0.565 },
+      { text: "Kebun", x: 0.71, y: 0.66 },
     ],
   },
   {

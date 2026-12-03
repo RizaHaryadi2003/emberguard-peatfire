@@ -1,8 +1,11 @@
 // Bentuk-bentuk yang dibentuk partikel pembuka menu Modul. Murni: masukannya
-// data peta (data/sekitarmu-map.json, OpenStreetMap + Natural Earth; sumber di
-// data/SUMBER.md) dan seri muka air tahun El Niño dari model Modul Musim Api
-// (lib/model/fireSeason.ts); keluarannya larik angka siap dipakai sebagai
-// atribut peneduh.
+// seri muka air tahun El Niño dari model Modul Musim Api
+// (lib/model/fireSeason.ts) dan topeng huruf judul yang sudah digambar
+// komponen; keluarannya larik angka siap dipakai sebagai atribut peneduh.
+//
+// Bentuk dan urutannya mengikuti video acuan pengguna (lihat
+// docs/md/acuan-modul/acuan-modul-opening.md): pita 3D abstrak yang meliuk,
+// jaringan klaster, grafik titik, lalu judul dari partikel bercincin.
 //
 // Ruang dunia: satuan bebas, x ke kanan, y ke atas, kamera diam di z = 10,4
 // melihat ke titik asal (tinggi bidang pandang ±6,4 satuan).
@@ -10,154 +13,15 @@
 import { BURN_CM, HIGH_DANGER_CM, simulateYear } from "@/lib/model/fireSeason";
 
 export type Pt = [number, number];
-export type Ring = Pt[];
 
-/** Data peta yang dibutuhkan (bagian dari data/sekitarmu-map.json). */
-export type OpeningMapData = {
-  kalbar: string;
-  countries: { code: string; d: string }[];
-  districts: { name: string; d: string; label: number[] }[];
-  rivers: string[];
-};
+/** Topeng huruf: 1 bila piksel termasuk huruf. */
+export type TextMask = { width: number; height: number; data: ArrayLike<number> };
+
+/** Letak judul di dunia: titik tengah dan lebar kata. */
+export type WordLayout = { cx: number; cy: number; width: number };
 
 /** Pembangkit acak 0–1 (lihat lib/random.ts). */
 export type Rand = () => number;
-
-/** Membaca jalur SVG mutlak berperintah M/L/Z menjadi cincin titik. */
-export function parsePath(d: string): Ring[] {
-  const rings: Ring[] = [];
-  let cur: Ring | null = null;
-  const re = /([MLZ])\s*([-\d.]+)?[ ,]?([-\d.]+)?/gi;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(d))) {
-    const cmd = m[1].toUpperCase();
-    if (cmd === "Z") {
-      if (cur && cur.length) rings.push(cur);
-      cur = null;
-      continue;
-    }
-    const p: Pt = [Number(m[2]), Number(m[3])];
-    if (cmd === "M") {
-      if (cur && cur.length) rings.push(cur);
-      cur = [p];
-    } else cur?.push(p);
-  }
-  if (cur && cur.length) rings.push(cur);
-  return rings;
-}
-
-export type Box = { minX: number; minY: number; maxX: number; maxY: number };
-
-export function bboxOf(rings: Ring[]): Box {
-  const b = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
-  for (const r of rings)
-    for (const [x, y] of r) {
-      if (x < b.minX) b.minX = x;
-      if (y < b.minY) b.minY = y;
-      if (x > b.maxX) b.maxX = x;
-      if (y > b.maxY) b.maxY = y;
-    }
-  return b;
-}
-
-const overlaps = (a: Box, b: Box) => a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY;
-
-/** Titik di dalam gabungan cincin (aturan genap-ganjil, lubang ikut terhitung). */
-export function pointInRings(x: number, y: number, rings: Ring[]): boolean {
-  let inside = false;
-  for (const r of rings) {
-    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-      const [xi, yi] = r[i];
-      const [xj, yj] = r[j];
-      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-    }
-  }
-  return inside;
-}
-
-/** Titik acak di dalam cincin (dan di dalam `clip` bila ada). */
-export function sampleInside(rings: Ring[], n: number, rand: Rand, clip?: Ring[]): Pt[] {
-  const b = bboxOf(rings);
-  const out: Pt[] = [];
-  let tries = 0;
-  while (out.length < n && tries < n * 60) {
-    tries++;
-    const x = b.minX + rand() * (b.maxX - b.minX);
-    const y = b.minY + rand() * (b.maxY - b.minY);
-    if (pointInRings(x, y, rings) && (!clip || pointInRings(x, y, clip))) out.push([x, y]);
-  }
-  return out;
-}
-
-/** Ruas-ruas garis dari cincin (tertutup) atau polyline (terbuka). */
-function segmentsOf(lines: Ring[], closed: boolean): [Pt, Pt][] {
-  const segs: [Pt, Pt][] = [];
-  for (const r of lines) {
-    for (let i = 0; i < r.length - 1; i++) segs.push([r[i], r[i + 1]]);
-    if (closed && r.length > 2) segs.push([r[r.length - 1], r[0]]);
-  }
-  return segs;
-}
-
-/**
- * Titik acak di sepanjang garis, sebanding panjangnya. Bila `keep` diberikan,
- * hanya titik yang lolos saringan itu yang diambil (misal: batas provinsi
- * yang ada di darat saja, bukan garis laut wilayah).
- */
-export function sampleAlong(lines: Ring[], n: number, rand: Rand, closed = true, keep?: (x: number, y: number) => boolean): Pt[] {
-  const segs = segmentsOf(lines, closed);
-  const cum: number[] = [];
-  let total = 0;
-  for (const [a, b] of segs) {
-    total += Math.hypot(b[0] - a[0], b[1] - a[1]);
-    cum.push(total);
-  }
-  const out: Pt[] = [];
-  let tries = 0;
-  while (out.length < n && total > 0 && tries < n * 40) {
-    tries++;
-    const target = rand() * total;
-    let lo = 0;
-    let hi = cum.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (cum[mid] < target) lo = mid + 1;
-      else hi = mid;
-    }
-    const [a, b] = segs[lo];
-    const t = rand();
-    const x = a[0] + (b[0] - a[0]) * t;
-    const y = a[1] + (b[1] - a[1]) * t;
-    if (!keep || keep(x, y)) out.push([x, y]);
-  }
-  return out;
-}
-
-/** Pemetaan dari koordinat peta (km, y ke bawah) ke ruang dunia (y ke atas). */
-export type MapFrame = { scale: number; originX: number; originY: number; centerX: number; centerY: number };
-
-export function makeFrame(box: Box, center: Pt, height: number, scale?: number): MapFrame {
-  const s = scale ?? height / (box.maxY - box.minY);
-  return { scale: s, originX: (box.minX + box.maxX) / 2, originY: (box.minY + box.maxY) / 2, centerX: center[0], centerY: center[1] };
-}
-
-export function toWorld(f: MapFrame, x: number, y: number): Pt {
-  return [f.centerX + (x - f.originX) * f.scale, f.centerY - (y - f.originY) * f.scale];
-}
-
-/** Kecamatan bergambut menurut Parabi dkk. (2026), sumber yang dipakai Modul 01. */
-export const PEAT_DISTRICTS = ["Pontianak Utara", "Pontianak Tenggara"] as const;
-
-/**
- * Bagian luas kecamatan yang bergambut (Parabi dkk., 2026: Utara 17,320 km² =
- * 42,14%, Tenggara 5,798 km² = 35,95%). Sumber tidak memberi letak gambut di
- * dalam kecamatan, jadi titik yang menyala dipilih acak dengan peluang ini:
- * jumlahnya sebanding, letaknya ilustratif.
- */
-export const PEAT_SHARE: Record<(typeof PEAT_DISTRICTS)[number], number> = {
-  "Pontianak Utara": 0.4214,
-  "Pontianak Tenggara": 0.3595,
-};
 
 /** Kamera diam yang sama dengan komponen partikel. */
 export const CAMERA = { z: 10.4, fov: 34 } as const;
@@ -167,6 +31,27 @@ export const VIEW_HEIGHT = 2 * CAMERA.z * Math.tan((CAMERA.fov * Math.PI) / 360)
 /** Letak titik dunia (z = 0) di layar, 0–1 dari kiri atas, untuk label HTML. */
 export function screenOf(x: number, y: number, aspect: number): Pt {
   return [0.5 + x / (VIEW_HEIGHT * aspect), 0.5 - y / VIEW_HEIGHT];
+}
+
+/** Kebalikan screenOf: letak layar (0–1) ke dunia pada z = 0. */
+export function worldOf(sx: number, sy: number, aspect: number): Pt {
+  return [(sx - 0.5) * VIEW_HEIGHT * aspect, (0.5 - sy) * VIEW_HEIGHT];
+}
+
+/** Titik acak pada piksel huruf, dinormalkan ke −0,5…0,5 (lebar) dengan y ke atas. */
+export function sampleMask(mask: TextMask, n: number, rand: Rand): Pt[] {
+  const { width: w, height: h, data } = mask;
+  const filled: number[] = [];
+  for (let i = 0; i < w * h; i++) if (data[i]) filled.push(i);
+  if (!filled.length) return [];
+  const out: Pt[] = [];
+  for (let k = 0; k < n; k++) {
+    const i = filled[Math.floor(rand() * filled.length)];
+    const px = (i % w) + rand();
+    const py = Math.floor(i / w) + rand();
+    out.push([px / w - 0.5, (0.5 - py / h) * (h / w)]);
+  }
+  return out;
 }
 
 export type ClusterKey = "gambut" | "api" | "asap" | "kota" | "rumah";
@@ -196,16 +81,19 @@ const LINKS: [ClusterKey, ClusterKey][] = [
 
 /** Letak dan ukuran tiap bentuk (satuan dunia). */
 export const LAYOUT = {
-  mapCenter: [0.2, 0.5] as Pt,
-  kalbarHeight: 3.9,
-  cityHeight: 3.9,
+  /** Pusat pita 3D dan ukurannya (setengah panjang, tebal penampang). */
+  ribbon: { cx: 0.15, cy: 0.55, half: 2.6, a: 0.95, b: 0.5 },
   chart: { x0: -3.9, x1: 3.9, base: -1.4, height: 2.8 },
   ring: { cx: 0, cy: 0.45, rx: 4.5, ry: 1.95 },
   scatter: { x: 6.5, y: 4, z: 3 },
 } as const;
 
+/** Bagian partikel cincin pada bentuk penutup; sisanya (sampai FINALE_SHARE) membentuk kata. */
+export const RING_SHARE = 0.035;
+export const FINALE_SHARE = 0.55;
+
 /** Bagian partikel yang terlihat pada tiap bentuk (sisanya padam, ikut berpindah saja). */
-export const VISIBLE_SHARE = [1, 0.7, 0.7, 0.24, 0.5, 0.035] as const;
+export const VISIBLE_SHARE = [1, 0.3, 0.3, 0.24, 0.5, FINALE_SHARE] as const;
 
 export type ChartInfo = {
   /** Kedalaman muka air harian (cm), tahun El Niño. */
@@ -221,42 +109,23 @@ export type ChartInfo = {
 
 export type OpeningShapes = {
   count: number;
-  /** Enam bentuk (xyz per partikel): sebaran, Kalbar, kota, jaringan, grafik, cincin. */
+  /** Sebaran awal (xyz). */
   scatter: Float32Array;
-  kalbar: Float32Array;
-  city: Float32Array;
+  /** Pita 3D dalam koordinat parameter: u (−1…1 sepanjang pita), sudut penampang, jari-jari relatif. */
+  ribbon: Float32Array;
+  /** Jaringan, grafik, dan penutup (kata atau cincin), xyz. */
   net: Float32Array;
   chart: Float32Array;
-  ring: Float32Array;
+  finale: Float32Array;
   /** Bilangan acak per partikel: x = tunda, y = peringkat terlihat, z dan w = lain-lain. */
   seed: Float32Array;
-  /** x = 1 bila titik gambut (kota), y = nomor klaster (jaringan). */
+  /** x = 1 bila partikel kata judul, y = nomor klaster (jaringan). */
   flag: Float32Array;
   /** Garis jaringan: pasangan titik (xyz) dan warnanya (rgb). */
   netLines: Float32Array;
   netColors: Float32Array;
   chartInfo: ChartInfo;
-  /** Pemetaan kedua peta (untuk uji). */
-  kalbarFrame: MapFrame;
-  cityFrame: MapFrame;
 };
-
-function shuffleInPlace<T>(a: T[], rand: Rand) {
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-}
-
-/** Tambah titik sampai jumlahnya tepat n (titik yang ada diulang dengan sedikit geser). */
-function fill(points: Pt[], n: number, rand: Rand, jitter: number): Pt[] {
-  const out = points.slice(0, n);
-  for (let i = 0; out.length < n && points.length; i++) {
-    const [x, y] = points[i % points.length];
-    out.push([x + (rand() - 0.5) * jitter, y + (rand() - 0.5) * jitter]);
-  }
-  return out;
-}
 
 /** Titik di sekitar pusat klaster: rapat di tengah, merenggang ke tepi. */
 function clusterPoint(c: (typeof CLUSTERS)[number], rand: Rand): [number, number, number] {
@@ -288,46 +157,7 @@ export function chartBand(depthCm: number): 0 | 1 | 2 {
 }
 
 /** Bangun semua bentuk untuk `n` partikel. */
-export function buildOpeningShapes(map: OpeningMapData, n: number, rand: Rand): OpeningShapes {
-  const kalbarRings = parsePath(map.kalbar);
-  const kb = bboxOf(kalbarRings);
-  const idn = map.countries.find((c) => c.code === "IDN");
-  // Hanya pulau Indonesia yang bersentuhan dengan Kalbar (Kalimantan): jauh lebih cepat.
-  const land = idn ? parsePath(idn.d).filter((r) => overlaps(bboxOf([r]), kb)) : kalbarRings;
-
-  const districts = map.districts.map((d) => ({ name: d.name, rings: parsePath(d.d) }));
-  const cityRings = districts.flatMap((d) => d.rings);
-  const cb = bboxOf(cityRings);
-
-  // --- Kalimantan Barat: isi daratan + garis tepi (batas darat dan pantai).
-  const nKalbarEdge = Math.round(n * 0.3);
-  const kInside = sampleInside(kalbarRings, n - nKalbarEdge, rand, land);
-  const kEdge = [
-    ...sampleAlong(kalbarRings, Math.round(nKalbarEdge * 0.55), rand, true, (x, y) => pointInRings(x, y, land)),
-    ...sampleAlong(land, Math.round(nKalbarEdge * 0.45), rand, true, (x, y) => pointInRings(x, y, kalbarRings)),
-  ];
-  const kalbarPts = fill([...kInside, ...kEdge], n, rand, 1.2);
-  shuffleInPlace(kalbarPts, rand);
-  // Bingkai dari daratan saja: batas provinsi di data ikut memuat laut wilayah.
-  const kalbarFrame = makeFrame(bboxOf([kalbarPts]), LAYOUT.mapCenter, LAYOUT.kalbarHeight);
-  const cityFrame = makeFrame(cb, LAYOUT.mapCenter, LAYOUT.cityHeight);
-
-  // --- Kota Pontianak: isi kecamatan, batas kecamatan, sungai.
-  const nCityEdge = Math.round(n * 0.26);
-  const nRiver = Math.round(n * 0.12);
-  const nCityIn = n - nCityEdge - nRiver;
-  const cityIn = sampleInside(cityRings, nCityIn, rand);
-  const cityEdge = sampleAlong(cityRings, nCityEdge, rand, true);
-  // Sungai di data memanjang jauh ke luar kota; hanya ruas di dalam kotak kota yang dipakai.
-  const inCityBox = (x: number, y: number) => x >= cb.minX && x <= cb.maxX && y >= cb.minY && y <= cb.maxY;
-  const riverPts = sampleAlong(map.rivers.flatMap(parsePath), nRiver, rand, false, inCityBox);
-  const cityPts: { p: Pt; kind: "in" | "edge" }[] = [
-    ...fill(cityIn, nCityIn, rand, 0.05).map((p) => ({ p, kind: "in" as const })),
-    ...fill([...cityEdge, ...riverPts], nCityEdge + nRiver, rand, 0.05).map((p) => ({ p, kind: "edge" as const })),
-  ];
-  shuffleInPlace(cityPts, rand);
-  const peatDistricts = districts.filter((d) => (PEAT_DISTRICTS as readonly string[]).includes(d.name));
-
+export function buildOpeningShapes(n: number, rand: Rand, mask: TextMask, word: WordLayout): OpeningShapes {
   // --- Grafik: luas di bawah kurva menentukan banyak titik per hari.
   const chartInfo = chartSeries();
   const { series, topDepth } = chartInfo;
@@ -337,12 +167,13 @@ export function buildOpeningShapes(map: OpeningMapData, n: number, rand: Rand): 
   colH.reduce((a, h, i) => ((cum[i] = a + h), a + h), 0);
   const total = cum[cum.length - 1];
 
+  const wordPts = sampleMask(mask, n, rand);
+
   const scatter = new Float32Array(n * 3);
-  const kalbar = new Float32Array(n * 3);
-  const city = new Float32Array(n * 3);
+  const ribbon = new Float32Array(n * 3);
   const net = new Float32Array(n * 3);
   const chart = new Float32Array(n * 3);
-  const ring = new Float32Array(n * 3);
+  const finale = new Float32Array(n * 3);
   const seed = new Float32Array(n * 4);
   const flag = new Float32Array(n * 2);
   const clusterNodes: [number, number, number][][] = CLUSTERS.map(() => []);
@@ -352,14 +183,10 @@ export function buildOpeningShapes(map: OpeningMapData, n: number, rand: Rand): 
     const S = LAYOUT.scatter;
     scatter.set([(rand() * 2 - 1) * S.x, (rand() * 2 - 1) * S.y, (rand() * 2 - 1) * S.z], i * 3);
 
-    const [kx, ky] = toWorld(kalbarFrame, kalbarPts[i][0], kalbarPts[i][1]);
-    kalbar.set([kx, ky, (rand() - 0.5) * 0.28], i * 3);
-
-    const c = cityPts[i];
-    const [cx, cy] = toWorld(cityFrame, c.p[0], c.p[1]);
-    city.set([cx, cy, (rand() - 0.5) * 0.28], i * 3);
-    const d = c.kind === "in" ? peatDistricts.find((q) => pointInRings(c.p[0], c.p[1], q.rings)) : undefined;
-    flag[i * 2] = d && rand() < PEAT_SHARE[d.name as (typeof PEAT_DISTRICTS)[number]] ? 1 : 0;
+    // Pita: sebagian besar di kulit penampang supaya bentuknya terbaca sebagai benda.
+    const u = rand() * 2 - 1;
+    const r = rand() < 0.75 ? 0.85 + rand() * 0.15 : Math.sqrt(rand());
+    ribbon.set([u, rand() * Math.PI * 2, r], i * 3);
 
     // Jaringan: pilih klaster menurut bobotnya.
     let pick = rand() * weightSum;
@@ -382,15 +209,21 @@ export function buildOpeningShapes(map: OpeningMapData, n: number, rand: Rand): 
     const gy = C.base + colH[lo] * C.height * Math.pow(rand(), 1.5);
     chart.set([gx, gy, (rand() - 0.5) * 0.12], i * 3);
 
-    // Cincin judul: elips tebal yang nanti berputar pelan.
-    const a = rand() * Math.PI * 2;
-    const R = LAYOUT.ring;
-    const spread = 1 + (rand() - 0.5) * 0.28;
-    ring.set([R.cx + Math.cos(a) * R.rx * spread, R.cy + Math.sin(a) * R.ry * spread, (rand() - 0.5) * 0.6], i * 3);
-
     const s = [rand(), rand(), rand(), rand()];
     seed.set(s, i * 4);
     if (s[1] < VISIBLE_SHARE[3]) clusterNodes[k].push(np);
+
+    // Penutup: sedikit partikel menjadi cincin, sisanya membentuk kata judul.
+    if (s[1] < RING_SHARE) {
+      const a = rand() * Math.PI * 2;
+      const R = LAYOUT.ring;
+      const spread = 1 + (rand() - 0.5) * 0.28;
+      finale.set([R.cx + Math.cos(a) * R.rx * spread, R.cy + Math.sin(a) * R.ry * spread, (rand() - 0.5) * 0.6], i * 3);
+    } else {
+      const [wx, wy] = wordPts[i] ?? [0, 0];
+      finale.set([word.cx + wx * word.width, word.cy + wy * word.width, (rand() - 0.5) * 0.08], i * 3);
+      flag[i * 2] = 1;
+    }
   }
 
   // --- Garis jaringan: pusat ke pusat, pusat ke simpul klaster lain, dan jari-jari di dalam klaster.
@@ -398,15 +231,15 @@ export function buildOpeningShapes(map: OpeningMapData, n: number, rand: Rand): 
   const colors: number[] = [];
   const hub = (key: ClusterKey) => CLUSTERS.find((c) => c.key === key)!;
   const idx = (key: ClusterKey) => CLUSTERS.findIndex((c) => c.key === key);
-  const push = (a: [number, number, number], b: [number, number, number], ca: readonly number[], cbb: readonly number[]) => {
+  const push = (a: [number, number, number], b: [number, number, number], ca: readonly number[], cb: readonly number[]) => {
     lines.push(...a, ...b);
-    colors.push(...ca, ...cbb);
+    colors.push(...ca, ...cb);
   };
-  for (const [ka, kb2] of LINKS) {
+  for (const [ka, kb] of LINKS) {
     const A = hub(ka);
-    const B = hub(kb2);
+    const B = hub(kb);
     push([A.x, A.y, 0], [B.x, B.y, 0], A.color, B.color);
-    const nodes = clusterNodes[idx(kb2)];
+    const nodes = clusterNodes[idx(kb)];
     for (let j = 0; j < 9 && nodes.length; j++) push([A.x, A.y, 0], nodes[Math.floor(rand() * nodes.length)], A.color, B.color);
   }
   CLUSTERS.forEach((c, k) => {
@@ -417,17 +250,14 @@ export function buildOpeningShapes(map: OpeningMapData, n: number, rand: Rand): 
   return {
     count: n,
     scatter,
-    kalbar,
-    city,
+    ribbon,
     net,
     chart,
-    ring,
+    finale,
     seed,
     flag,
     netLines: new Float32Array(lines),
     netColors: new Float32Array(colors),
     chartInfo,
-    kalbarFrame,
-    cityFrame,
   };
 }

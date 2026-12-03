@@ -3,15 +3,14 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import mapData from "@/data/sekitarmu-map.json";
 import { seeded } from "@/lib/random";
-import { CAMERA, CLUSTERS, LAYOUT, VISIBLE_SHARE, buildOpeningShapes, type OpeningMapData, type OpeningShapes } from "@/lib/opening/shapes";
+import { CAMERA, CLUSTERS, LAYOUT, VISIBLE_SHARE, buildOpeningShapes, type OpeningShapes, type TextMask, type WordLayout } from "@/lib/opening/shapes";
 import { frameAt, type OpeningFrame } from "@/lib/opening/timeline";
 import { particleBudget } from "@/lib/opening/gate";
 
 // Partikel animasi pembuka menu Modul: ±30 ribu garis pendek bercahaya dalam
 // SATU jala berinstans. Posisi tiap garis dihitung seluruhnya di peneduh
-// verteks dari enam bentuk yang disimpan sebagai atribut (lib/opening/shapes.ts)
+// verteks dari bentuk-bentuk yang disimpan sebagai atribut (lib/opening/shapes.ts)
 // dan angka-angka garis waktu (lib/opening/timeline.ts); prosesor hanya
 // mengirim belasan angka per gambar.
 //
@@ -27,11 +26,10 @@ const TRAIL_DT = 0.04;
 
 const vertexShader = /* glsl */ `
   attribute vec3 aScatter;
-  attribute vec3 aKalbar;
-  attribute vec3 aCity;
+  attribute vec3 aRibbon;
   attribute vec3 aNet;
   attribute vec3 aChart;
-  attribute vec3 aRing;
+  attribute vec3 aFinale;
   attribute vec4 aSeed;
   attribute vec2 aFlag;
 
@@ -40,14 +38,20 @@ const vertexShader = /* glsl */ `
   // x = perpindahan, y = ledakan, z = waktu (detik).
   uniform vec3 uA;
   uniform vec3 uAp;
-  // Putaran peta: x = mengangguk, y = menoleh.
+  // Putaran pita: x = mengangguk, y = menoleh.
   uniform vec2 uRot;
   uniform vec2 uRotP;
-  uniform vec2 uMapCenter;
+  // Pita: x, y = pusat, z = setengah panjang, w = tebal penampang (a); uRibbonB = tebal lain (b).
+  uniform vec4 uRibbon;
+  uniform float uRibbonB;
   uniform vec4 uRing;
+  // Kata judul: x = pusat, y = lebar.
+  uniform vec2 uWord;
+  uniform float uSolid;
   // x = dasar, y = tinggi, z = kedalaman setinggi grafik (cm).
   uniform vec3 uChart;
   uniform vec3 uNetColor[5];
+  uniform vec2 uNetCenter[5];
   uniform float uPalette;
   uniform float uFade;
   uniform float uWidth;
@@ -66,16 +70,30 @@ const vertexShader = /* glsl */ `
   const vec3 PINK = vec3(0.98, 0.47, 0.58);
   const vec3 BLUE = vec3(0.42, 0.6, 1.0);
 
-  mat3 mapRotation(vec2 r) {
+  mat3 ribbonRotation(vec2 r) {
     float cx = cos(r.x), sx = sin(r.x), cy = cos(r.y), sy = sin(r.y);
     mat3 rx = mat3(1.0, 0.0, 0.0, 0.0, cx, sx, 0.0, -sx, cx);
     mat3 ry = mat3(cy, 0.0, -sy, 0.0, 1.0, 0.0, sy, 0.0, cy);
-    return ry * rx;
+    // Sedikit miring supaya pita tidak pernah tampak lurus mendatar.
+    float rz = 0.35;
+    mat3 mz = mat3(cos(rz), sin(rz), 0.0, -sin(rz), cos(rz), 0.0, 0.0, 0.0, 1.0);
+    return mz * ry * rx;
   }
 
-  vec3 onMap(vec3 p, mat3 R) {
-    vec3 c = vec3(uMapCenter, 0.0);
-    return R * (p - c) + c;
+  // Pita 3D abstrak seperti di video acuan: tabung pipih yang poros tengahnya
+  // meliuk dan penampangnya terpilin, berubah pelan menurut waktu.
+  vec3 ribbonAt(float t, mat3 R, out vec3 tangent) {
+    float u = aRibbon.x;
+    float L = uRibbon.z;
+    float ph = u * 2.2 + t * 0.8;
+    float pz = u * 1.7 + t * 0.6;
+    vec3 c = vec3(u * L, 0.75 * sin(ph), 0.6 * cos(pz));
+    vec3 dc = vec3(L, 0.75 * 2.2 * cos(ph), -0.6 * 1.7 * sin(pz));
+    float taper = pow(max(1.0 - u * u, 0.0), 0.35) * (1.0 + 0.22 * sin(u * 3.0 + t * 1.1));
+    float tw = u * 1.4 + t * 0.35 + aRibbon.y;
+    vec3 off = vec3(0.0, cos(tw) * uRibbon.w, sin(tw) * uRibbonB) * aRibbon.z * taper;
+    tangent = R * normalize(dc);
+    return R * (c + off) + vec3(uRibbon.xy, 0.0);
   }
 
   float shareOf(int i) {
@@ -88,48 +106,59 @@ const vertexShader = /* glsl */ `
 
   // Panjang goresan diam dan besar alirannya, per bentuk.
   float dashOf(int i) {
-    if (i == 1 || i == 2) return 0.085;
-    if (i == 3) return 0.028;
+    if (i == 1) return 0.13;
+    if (i == 2) return 0.17;
+    if (i == 3) return 0.06 + 0.07 * aSeed.w;
     if (i == 4) return 0.05;
-    if (i == 5) return 0.08;
+    if (i == 5) return aFlag.x > 0.5 ? 0.018 : 0.08;
     return 0.06;
   }
   // Kecerahan per bentuk: peta rapat dibuat lebih redup supaya goresannya terbaca.
   float gainOf(int i) {
-    if (i == 1) return 0.6;
-    if (i == 2) return 0.75;
+    if (i == 1) return 0.85;
+    if (i == 2) return 0.85;
+    if (i == 5 && aFlag.x > 0.5) return 0.85 * (1.0 - 0.85 * uSolid);
     if (i == 4) return 0.75;
     if (i == 0) return 0.5;
     return 1.0;
   }
   float flowOf(int i) {
-    if (i == 1 || i == 2) return 0.2;
-    if (i == 5) return 0.16;
+    if (i == 1) return 0.2;
+    if (i == 2) return 0.34;
+    if (i == 5) return aFlag.x > 0.5 ? 0.01 : 0.16;
     return 0.04;
   }
 
-  vec3 shapeAt(int i, float t, mat3 R) {
+  vec3 shapeAt(int i, float t, mat3 R, out vec3 tangent) {
+    tangent = vec3(1.0, 0.0, 0.0);
     if (i == 0) return aScatter + vec3(sin(t * 0.31 + aSeed.x * 6.0), cos(t * 0.27 + aSeed.y * 6.0), 0.0) * 0.3;
-    if (i == 1) return onMap(aKalbar, R);
-    if (i == 2) return onMap(aCity, R);
+    if (i == 1 || i == 2) return ribbonAt(t, R, tangent);
     if (i == 3) return aNet + vec3(sin(t * 0.9 + aSeed.z * 6.283), cos(t * 0.8 + aSeed.w * 6.283), 0.0) * 0.025;
     if (i == 4) return aChart;
-    // Cincin: titik beredar pelan di sepanjang elips.
-    vec2 q = (aRing.xy - uRing.xy) / uRing.zw;
+    // Kata judul diam; cincin beredar pelan di sepanjang elips.
+    if (aFlag.x > 0.5) return aFinale;
+    vec2 q = (aFinale.xy - uRing.xy) / uRing.zw;
     float a = t * 0.12;
     q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q;
-    return vec3(uRing.xy + q * uRing.zw, aRing.z);
+    return vec3(uRing.xy + q * uRing.zw, aFinale.z);
   }
 
-  // Arah arus goresan pada bentuk i (sebelum diputar ikut peta).
-  vec3 dirAt(int i, vec3 p, float t, mat3 R) {
-    if (i == 1 || i == 2) {
-      vec3 base = i == 1 ? aKalbar : aCity;
-      float a = 0.4 + 0.5 * sin(base.x * 0.6 + base.y * 0.42 + t * 0.15);
-      return R * vec3(cos(a), sin(a), 0.0);
+  // Arah arus goresan pada bentuk i.
+  vec3 dirAt(int i, vec3 p, vec3 tangent) {
+    // Pita: searah porosnya, sebagian sedikit berpusar.
+    if (i == 1 || i == 2) return normalize(tangent + vec3(0.0, (aSeed.w - 0.5) * 0.9, (aSeed.z - 0.5) * 0.6));
+    // Jaringan: goresan memancar dari pusat klasternya, seperti video acuan.
+    if (i == 3) {
+      int k = int(aFlag.y + 0.5);
+      vec2 c = k == 0 ? uNetCenter[0] : k == 1 ? uNetCenter[1] : k == 2 ? uNetCenter[2] : k == 3 ? uNetCenter[3] : uNetCenter[4];
+      vec2 q = aNet.xy - c + vec2(aSeed.z - 0.5, aSeed.w - 0.5) * 0.25;
+      return normalize(vec3(q, 0.0) + 1e-4);
     }
-    if (i == 4) return normalize(vec3(aSeed.z - 0.5, 1.0, 0.0));
-    if (i == 5) {
+    if (i == 4) {
+      float a = aSeed.z * 6.283;
+      return vec3(cos(a), sin(a), 0.0);
+    }
+    if (i == 5 && aFlag.x < 0.5) {
       vec2 q = p.xy - uRing.xy;
       return normalize(vec3(-q.y * uRing.z / uRing.w, q.x * uRing.w / uRing.z, 0.0));
     }
@@ -142,10 +171,7 @@ const vertexShader = /* glsl */ `
     vec3 ice = mix(ICE, WHITE, aSeed.z);
     if (i == 1) return ice;
     if (i == 2) {
-      // Titik gambut menjadi hangat (kuning/merah muda), sisanya sejuk.
-      vec3 c = aFlag.x > 0.5
-        ? (aSeed.z < 0.6 ? YELLOW : PINK)
-        : (aSeed.z < 0.5 ? CYAN : (aSeed.z < 0.82 ? WHITE : BLUE));
+      vec3 c = aSeed.z < 0.42 ? CYAN : (aSeed.z < 0.6 ? WHITE : (aSeed.z < 0.8 ? YELLOW : PINK));
       return mix(ice, c, uPalette);
     }
     if (i == 3) {
@@ -161,18 +187,22 @@ const vertexShader = /* glsl */ `
       float cm = (aChart.y - uChart.x) / uChart.y * uChart.z + (aSeed.w - 0.5) * 16.0;
       return cm < 40.0 ? CYAN : (cm < 60.0 ? YELLOW : PINK);
     }
-    return mix(CYAN, YELLOW, smoothstep(-uRing.z, uRing.z, aRing.x - uRing.x));
+    // Kata dan cincin bergradasi sian → kuning dari kiri ke kanan, seperti judulnya.
+    if (aFlag.x > 0.5) return mix(CYAN, YELLOW, clamp((aFinale.x - uWord.x) / uWord.y + 0.5, 0.0, 1.0));
+    return mix(CYAN, YELLOW, smoothstep(-uRing.z, uRing.z, aFinale.x - uRing.x));
   }
 
   vec3 positionAt(vec3 a, vec2 rot, out vec3 dir, out float k) {
-    mat3 R = mapRotation(rot);
+    mat3 R = ribbonRotation(rot);
     float t = a.z;
     // Tiap partikel menunda perpindahannya sendiri: bentuk mengalir, tidak serempak.
     float S = 0.85;
     k = clamp(a.x * (1.0 + S) - aSeed.x * S, 0.0, 1.0);
     k = k * k * k * (k * (k * 6.0 - 15.0) + 10.0);
-    vec3 A = shapeAt(uFrom, t, R);
-    vec3 B = shapeAt(uTo, t, R);
+    vec3 tA;
+    vec3 tB;
+    vec3 A = shapeAt(uFrom, t, R, tA);
+    vec3 B = shapeAt(uTo, t, R, tB);
     vec3 p = mix(A, B, k);
     float arc = sin(PI * k);
     // Ledakan memuncak lebih awal dari perpindahan, lalu mengumpul pelan.
@@ -192,7 +222,7 @@ const vertexShader = /* glsl */ `
     p.xy += calm * arc * vec2(aSeed.z - 0.5, aSeed.y - 0.5) * 0.5;
 
     // Goresan mengalir di sepanjang arus bentuknya.
-    dir = normalize(mix(dirAt(uFrom, A, t, R), dirAt(uTo, B, t, R), k) + 1e-4);
+    dir = normalize(mix(dirAt(uFrom, A, tA), dirAt(uTo, B, tB), k) + 1e-4);
     float phase = fract(t * 0.42 + aSeed.z * 3.7);
     p += dir * (phase - 0.5) * mix(flowOf(uFrom), flowOf(uTo), k);
     return p;
@@ -268,15 +298,18 @@ function setFrameUniforms(u: Record<string, THREE.IUniform>, f: OpeningFrame, p:
   (u.uRot.value as THREE.Vector2).set(f.pitch, f.yaw);
   (u.uRotP.value as THREE.Vector2).set(p.pitch, p.yaw);
   u.uPalette.value = f.palette;
+  u.uSolid.value = f.solid;
   u.uFade.value = f.fade;
 }
 
 function Scene({
   shapes,
+  word,
   clock,
   onFps,
 }: {
   shapes: OpeningShapes;
+  word: WordLayout;
   clock: MutableRefObject<number | null>;
   onFps: (fps: number) => void;
 }) {
@@ -288,11 +321,10 @@ function Scene({
     g.setAttribute("position", quad.getAttribute("position"));
     const add = (name: string, arr: Float32Array, n: number) => g.setAttribute(name, new THREE.InstancedBufferAttribute(arr, n));
     add("aScatter", shapes.scatter, 3);
-    add("aKalbar", shapes.kalbar, 3);
-    add("aCity", shapes.city, 3);
+    add("aRibbon", shapes.ribbon, 3);
     add("aNet", shapes.net, 3);
     add("aChart", shapes.chart, 3);
-    add("aRing", shapes.ring, 3);
+    add("aFinale", shapes.finale, 3);
     add("aSeed", shapes.seed, 4);
     add("aFlag", shapes.flag, 2);
     g.instanceCount = shapes.count;
@@ -304,6 +336,7 @@ function Scene({
   const material = useMemo(() => {
     const R = LAYOUT.ring;
     const C = LAYOUT.chart;
+    const B = LAYOUT.ribbon;
     return new THREE.ShaderMaterial({
       vertexShader,
       fragmentShader,
@@ -318,17 +351,21 @@ function Scene({
         uAp: { value: new THREE.Vector3() },
         uRot: { value: new THREE.Vector2() },
         uRotP: { value: new THREE.Vector2() },
-        uMapCenter: { value: new THREE.Vector2(...LAYOUT.mapCenter) },
+        uRibbon: { value: new THREE.Vector4(B.cx, B.cy, B.half, B.a) },
+        uRibbonB: { value: B.b },
         uRing: { value: new THREE.Vector4(R.cx, R.cy, R.rx, R.ry) },
+        uWord: { value: new THREE.Vector2(word.cx, word.width) },
+        uSolid: { value: 0 },
         uChart: { value: new THREE.Vector3(C.base, C.height, shapes.chartInfo.topDepth) },
         uNetColor: { value: CLUSTERS.map((c) => new THREE.Vector3(...c.color)) },
+        uNetCenter: { value: CLUSTERS.map((c) => new THREE.Vector2(c.x, c.y)) },
         uPalette: { value: 0 },
         uFade: { value: 0 },
         uWidth: { value: 1.25 },
         uPixel: { value: 0.001 },
       },
     });
-  }, [shapes]);
+  }, [shapes, word]);
 
   const lineGeometry = useMemo(() => {
     const g = new THREE.BufferGeometry();
@@ -397,31 +434,76 @@ function Scene({
   );
 }
 
-/** Bentuk partikel dibangun sekali saat komponen dipasang. */
-function useShapes(onReady: (shapes: OpeningShapes) => void): OpeningShapes | null {
-  const [shapes, setShapes] = useState<OpeningShapes | null>(null);
+/** Gambar kata ke kanvas tersembunyi dengan huruf judul, lalu ambil pikselnya sebagai topeng (dipotong rapat). */
+function wordMask(text: string, font: string): TextMask {
+  const W = 1600;
+  const H = 360;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.font = font;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillStyle = "#fff";
+  g.fillText(text, W / 2, H / 2);
+  const img = g.getImageData(0, 0, W, H).data;
+  let x0 = W;
+  let x1 = 0;
+  let y0 = H;
+  let y1 = 0;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++)
+      if (img[(y * W + x) * 4 + 3] > 128) {
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y);
+      }
+  const w = Math.max(1, x1 - x0 + 1);
+  const h = Math.max(1, y1 - y0 + 1);
+  const data = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) data[y * w + x] = img[((y + y0) * W + (x + x0)) * 4 + 3] > 128 ? 1 : 0;
+  return { width: w, height: h, data };
+}
+
+/** Kata judul yang dibentuk partikel: teks, huruf kanvas, dan letaknya di dunia (diukur dari judul HTML). */
+export type OpeningWord = { text: string; font: string; layout: WordLayout };
+
+/** Bentuk partikel dibangun sekali, setelah huruf judul siap (kata digambar dengan huruf yang sama). */
+function useShapes(getWord: () => OpeningWord | null, onReady: (shapes: OpeningShapes) => void) {
+  const [built, setBuilt] = useState<{ shapes: OpeningShapes; word: WordLayout } | null>(null);
   useEffect(() => {
-    // Ditunda satu gambar supaya lapisan gelap sempat tampil sebelum hitungan berat.
-    const id = requestAnimationFrame(() => {
-      const s = buildOpeningShapes(mapData as unknown as OpeningMapData, PARTICLE_COUNT, seeded(20261203));
-      setShapes(s);
-      onReady(s);
-    });
-    return () => cancelAnimationFrame(id);
-  }, [onReady]);
-  return shapes;
+    let alive = true;
+    const build = () => {
+      if (!alive) return;
+      const w = getWord();
+      if (!w) return;
+      const shapes = buildOpeningShapes(PARTICLE_COUNT, seeded(20261203), wordMask(w.text, w.font), w.layout);
+      setBuilt({ shapes, word: w.layout });
+      onReady(shapes);
+    };
+    document.fonts.ready.then(build, build);
+    return () => {
+      alive = false;
+    };
+  }, [getWord, onReady]);
+  return built;
 }
 
 export default function OpeningParticles({
   clock,
+  getWord,
   onReady,
   onFps,
 }: {
   clock: MutableRefObject<number | null>;
+  getWord: () => OpeningWord | null;
   onReady: (shapes: OpeningShapes) => void;
   onFps: (fps: number) => void;
 }) {
-  const shapes = useShapes(onReady);
+  const built = useShapes(getWord, onReady);
   return (
     <Canvas
       className="!absolute inset-0"
@@ -429,7 +511,7 @@ export default function OpeningParticles({
       gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
       camera={{ fov: CAMERA.fov, near: 0.1, far: 60, position: [0, 0, CAMERA.z] }}
     >
-      {shapes && <Scene shapes={shapes} clock={clock} onFps={onFps} />}
+      {built && <Scene shapes={built.shapes} word={built.word} clock={clock} onFps={onFps} />}
     </Canvas>
   );
 }

@@ -19,10 +19,11 @@ import {
   writeSeen,
   type OpeningMode,
 } from "@/lib/opening/gate";
-import { CLUSTERS, LAYOUT, VIEW_HEIGHT, screenOf, type ChartInfo, type OpeningShapes } from "@/lib/opening/shapes";
+import { CLUSTERS, LAYOUT, VIEW_HEIGHT, screenOf, worldOf, type ChartInfo, type OpeningShapes } from "@/lib/opening/shapes";
 import { charOpacity, clamp01, counterValue, formatId, frameAt, smooth } from "@/lib/opening/timeline";
 import { DAYS_PER_YEAR, MONTH_SHORT, MONTH_START_DAY, dateOfDay } from "@/lib/model/fireSeason";
 import { endOpening } from "./openingDom";
+import type { OpeningWord } from "./OpeningParticles";
 
 // Animasi pembuka menu Modul (±15 detik), tampil sekali per sesi sebelum
 // daftar modul. Lapisan ini selalu ada di HTML tetapi disembunyikan CSS;
@@ -168,6 +169,7 @@ export default function ModuleOpening() {
   const network = useRef<HTMLDivElement>(null);
   const chart = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLDivElement>(null);
+  const sweep = useRef<HTMLDivElement>(null);
   const clock = useRef<number | null>(null);
   const finishing = useRef(false);
 
@@ -283,10 +285,16 @@ export default function ModuleOpening() {
       if (counter.current) setOpacity(counter.current, chrome);
       if (counterNum.current) counterNum.current.textContent = counterValue(OPENING_COUNTER.value, OPENING_COUNTER.decimals, f.count);
       if (corners.current) setOpacity(corners.current, chrome);
+      if (sweep.current) {
+        const k = f.sweep;
+        const on = k > 0 && k < 1;
+        sweep.current.style.opacity = on ? String(1 - smooth(0.8, 1, k)) : "0";
+        if (on) sweep.current.style.transform = `translate3d(${(-25 + k * 130).toFixed(2)}vw,0,0)`;
+      }
 
       if (tags.current) {
         const show = f.scene === 1 ? f.labels : 0;
-        Array.from(tags.current.children).forEach((el, i) => setOpacity(el as HTMLElement, clamp01(show * 1.5 - i * 0.09), 4));
+        Array.from(tags.current.children).forEach((el, i) => setOpacity(el as HTMLElement, clamp01(show * 1.6 - i * 0.1), 4));
       }
       if (network.current) setOpacity(network.current, f.scene === 2 ? f.labels * f.net : 0);
       if (chart.current) setOpacity(chart.current, f.chart);
@@ -294,7 +302,8 @@ export default function ModuleOpening() {
       if (title.current) {
         const tt = f.title;
         const [word, sub, line, name, role] = Array.from(title.current.children) as HTMLElement[];
-        Array.from(word.children).forEach((el, i) => setOpacity(el as HTMLElement, clamp01((tt * 14 - i) / 3), 10));
+        // Kata dari partikel lebih dulu; judul padat muncul menggantikannya.
+        Array.from(word.children).forEach((el) => setOpacity(el as HTMLElement, f.solid, 6));
         setOpacity(sub, smooth(0.45, 0.85, tt), 4);
         setOpacity(line, smooth(0.75, 1.05, tt));
         setOpacity(name, smooth(1.0, 1.35, tt), 3);
@@ -305,6 +314,34 @@ export default function ModuleOpening() {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [mode, finish]);
+
+  // Letak tinta kata judul HTML di dunia, supaya partikel membentuk kata tepat
+  // di tempat judul padat nanti muncul.
+  const getWord = useCallback((): OpeningWord | null => {
+    const word = title.current?.firstElementChild as HTMLElement | null;
+    const first = word?.firstElementChild as HTMLElement | null;
+    if (!word || !first) return null;
+    const cs = getComputedStyle(word);
+    const size = parseFloat(cs.fontSize);
+    const font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+    const g = document.createElement("canvas").getContext("2d");
+    if (!g) return null;
+    g.font = font;
+    const m = g.measureText(OPENING_TITLE.title);
+    const box = first.getBoundingClientRect();
+    const lineH = parseFloat(cs.lineHeight) || size;
+    const baseline = box.top + (lineH - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent;
+    const inkLeft = box.left - m.actualBoundingBoxLeft;
+    const inkW = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+    const inkCy = baseline + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2;
+    const aspectNow = innerWidth / innerHeight;
+    const [cx, cy] = worldOf((inkLeft + inkW / 2) / innerWidth, inkCy / innerHeight, aspectNow);
+    return {
+      text: OPENING_TITLE.title,
+      font: `${cs.fontWeight} 260px ${cs.fontFamily}`,
+      layout: { cx, cy, width: (inkW / innerHeight) * VIEW_HEIGHT },
+    };
+  }, []);
 
   const onReady = useCallback((shapes: OpeningShapes) => {
     setChartInfo(shapes.chartInfo);
@@ -329,7 +366,13 @@ export default function ModuleOpening() {
     >
       {mode === "play" && (
         <div className="absolute inset-0 z-[1]" aria-hidden="true">
-          <OpeningParticles clock={clock} onReady={onReady} onFps={onFps} />
+          <OpeningParticles clock={clock} getWord={getWord} onReady={onReady} onFps={onFps} />
+          {/* Garis pindai yang menyapu layar saat pita berganti warna (seperti video acuan). */}
+          <div
+            ref={sweep}
+            className="pointer-events-none absolute inset-y-0 left-0 w-[22vw] border-r-2 border-[#7fe6ff]/80 opacity-0"
+            style={{ background: "linear-gradient(90deg, transparent, rgb(63 212 239 / 0.16))", boxShadow: "8px 0 24px rgb(63 212 239 / 0.35)" }}
+          />
           <div ref={corners} className="pointer-events-none absolute inset-0 opacity-0">
             <CornerMarks />
           </div>

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import mapData from "@/data/sekitarmu-map.json";
 import { seeded } from "@/lib/random";
 import { OPENING_COUNTER, OPENING_FACTS, OPENING_SCENES } from "@/config/modul-opening";
 import { BURN_CM, dateOfDay } from "@/lib/model/fireSeason";
@@ -27,20 +26,26 @@ import {
 import {
   CLUSTERS,
   LAYOUT,
-  PEAT_DISTRICTS,
+  RING_SHARE,
   VISIBLE_SHARE,
   buildOpeningShapes,
   chartBand,
-  parsePath,
-  pointInRings,
+  sampleMask,
   screenOf,
-  type OpeningMapData,
+  worldOf,
+  type TextMask,
 } from "./shapes";
 
-const MAP = mapData as unknown as OpeningMapData;
+// Topeng huruf tiruan: dua balok (seperti huruf "I I") di kanvas 20 × 10.
+const MASK: TextMask = {
+  width: 20,
+  height: 10,
+  data: Array.from({ length: 200 }, (_, i) => ((i % 20 < 4 || (i % 20 >= 14 && i % 20 < 18)) ? 1 : 0)),
+};
+const WORD = { cx: 0, cy: 0.45, width: 5 };
 
 const N = 4000;
-const SHAPES = buildOpeningShapes(MAP, N, seeded(7));
+const SHAPES = buildOpeningShapes(N, seeded(7), MASK, WORD);
 
 describe("garis waktu pembuka", () => {
   it("lima adegan, total ±15 detik, sesuai jumlah adegan di naskah", () => {
@@ -177,59 +182,37 @@ describe("penentu tayang", () => {
 });
 
 describe("bentuk partikel", () => {
-  it("membaca jalur peta menjadi cincin tertutup", () => {
-    const rings = parsePath("M0,0L10,0L10,10L0,10ZM20,20L30,20L30,30Z");
-    expect(rings.length).toBe(2);
-    expect(pointInRings(5, 5, rings)).toBe(true);
-    expect(pointInRings(15, 15, rings)).toBe(false);
-  });
-
-  it("semua titik bentuk Kalbar ada di daratan Kalimantan Barat", () => {
-    const kalbar = parsePath(MAP.kalbar);
-    const idn = parsePath(MAP.countries.find((c) => c.code === "IDN")!.d);
-    const f = SHAPES.kalbarFrame;
-    let inside = 0;
-    for (let i = 0; i < N; i += 7) {
-      const wx = SHAPES.kalbar[i * 3];
-      const wy = SHAPES.kalbar[i * 3 + 1];
-      const x = f.originX + (wx - f.centerX) / f.scale;
-      const y = f.originY - (wy - f.centerY) / f.scale;
-      // Titik tepi bisa jatuh tepat di garis; beri kelonggaran 3 km.
-      const near = [0, 3, -3].some((dx) => [0, 3, -3].some((dy) => pointInRings(x + dx, y + dy, kalbar) && pointInRings(x + dx, y + dy, idn)));
-      if (near) inside++;
+  it("topeng huruf: titik hanya jatuh di piksel huruf", () => {
+    const pts = sampleMask(MASK, 500, seeded(3));
+    for (const [x, y] of pts) {
+      const px = Math.floor((x + 0.5) * MASK.width);
+      const py = Math.floor((0.5 - y / (MASK.height / MASK.width)) * MASK.height);
+      expect(MASK.data[py * MASK.width + px]).toBe(1);
     }
-    expect(inside / Math.ceil(N / 7)).toBeGreaterThan(0.99);
   });
 
-  it("titik gambut menyala hanya di kecamatan bergambut", () => {
-    const peat = MAP.districts.filter((d) => (PEAT_DISTRICTS as readonly string[]).includes(d.name)).flatMap((d) => parsePath(d.d));
-    const f = SHAPES.cityFrame;
-    let peatCount = 0;
+  it("pita 3D: parameter dalam rentangnya", () => {
+    for (let i = 0; i < N; i++) {
+      const [u, , r] = [SHAPES.ribbon[i * 3], SHAPES.ribbon[i * 3 + 1], SHAPES.ribbon[i * 3 + 2]];
+      expect(Math.abs(u)).toBeLessThanOrEqual(1);
+      expect(r).toBeGreaterThanOrEqual(0);
+      expect(r).toBeLessThanOrEqual(1);
+    }
+    // Sebagian besar titik di kulit pita supaya bentuknya terbaca sebagai benda.
+    let skin = 0;
+    for (let i = 0; i < N; i++) if (SHAPES.ribbon[i * 3 + 2] >= 0.85) skin++;
+    expect(skin / N).toBeGreaterThan(0.7);
+  });
+
+  it("kata judul: titik kata berada di dalam kotak kata", () => {
+    let words = 0;
     for (let i = 0; i < N; i++) {
       if (!SHAPES.flag[i * 2]) continue;
-      peatCount++;
-      const x = f.originX + (SHAPES.city[i * 3] - f.centerX) / f.scale;
-      const y = f.originY - (SHAPES.city[i * 3 + 1] - f.centerY) / f.scale;
-      expect(pointInRings(x, y, peat)).toBe(true);
+      words++;
+      expect(Math.abs(SHAPES.finale[i * 3] - WORD.cx)).toBeLessThanOrEqual(WORD.width / 2 + 1e-6);
+      expect(Math.abs(SHAPES.finale[i * 3 + 1] - WORD.cy)).toBeLessThanOrEqual(WORD.width / 4 + 1e-6);
     }
-    // Gambut 23,1 km² dari ±118 km² kota (Parabi dkk., 2026) ≈ 19,5% titik isi;
-    // titik isi = 62% semua titik → ±12%.
-    const inner = Math.round(N * 0.62);
-    expect(peatCount / inner).toBeGreaterThan(0.16);
-    expect(peatCount / inner).toBeLessThan(0.23);
-  });
-
-  it("peta muat di layar dan tidak menabrak kalimat", () => {
-    for (const arr of [SHAPES.kalbar, SHAPES.city]) {
-      let minY = Infinity;
-      let maxY = -Infinity;
-      for (let i = 0; i < N; i++) {
-        minY = Math.min(minY, arr[i * 3 + 1]);
-        maxY = Math.max(maxY, arr[i * 3 + 1]);
-      }
-      expect(maxY - minY).toBeGreaterThan(3.5);
-      expect(maxY - minY).toBeLessThan(4.3);
-    }
+    expect(words / N).toBeGreaterThan(1 - RING_SHARE - 0.02);
   });
 
   it("titik jaringan berada di klasternya", () => {
@@ -262,10 +245,10 @@ describe("bentuk partikel", () => {
     expect(chartBand(70)).toBe(2);
   });
 
-  it("cincin judul jarang dan bentuk berpartikel sedikit tetap utuh", () => {
-    expect(VISIBLE_SHARE[5]).toBeLessThan(0.1);
-    const visible = Array.from({ length: N }, (_, i) => i).filter((i) => SHAPES.seed[i * 4 + 1] < VISIBLE_SHARE[5]);
-    const left = visible.filter((i) => SHAPES.ring[i * 3] < LAYOUT.ring.cx).length;
+  it("cincin judul jarang dan seimbang kiri-kanan", () => {
+    expect(RING_SHARE).toBeLessThan(VISIBLE_SHARE[5]);
+    const visible = Array.from({ length: N }, (_, i) => i).filter((i) => !SHAPES.flag[i * 2]);
+    const left = visible.filter((i) => SHAPES.finale[i * 3] < LAYOUT.ring.cx).length;
     expect(left / visible.length).toBeGreaterThan(0.35);
     expect(left / visible.length).toBeLessThan(0.65);
   });
@@ -275,12 +258,16 @@ describe("bentuk partikel", () => {
     const [x, y] = screenOf(1, 1, 1.6);
     expect(x).toBeGreaterThan(0.5);
     expect(y).toBeLessThan(0.5);
+    const [wx, wy] = worldOf(x, y, 1.6);
+    expect(wx).toBeCloseTo(1, 9);
+    expect(wy).toBeCloseTo(1, 9);
   });
 
   it("dapat diulang: benih sama, bentuk sama", () => {
-    const again = buildOpeningShapes(MAP, 200, seeded(7));
-    const first = buildOpeningShapes(MAP, 200, seeded(7));
-    expect(Array.from(again.kalbar)).toEqual(Array.from(first.kalbar));
+    const again = buildOpeningShapes(200, seeded(7), MASK, WORD);
+    const first = buildOpeningShapes(200, seeded(7), MASK, WORD);
+    expect(Array.from(again.ribbon)).toEqual(Array.from(first.ribbon));
+    expect(Array.from(again.finale)).toEqual(Array.from(first.finale));
     expect(Array.from(again.net)).toEqual(Array.from(first.net));
   });
 });

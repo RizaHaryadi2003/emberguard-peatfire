@@ -3,8 +3,9 @@
 // digambar pada saat itu. Peneduh partikel dan teks di layar membaca hasil
 // yang sama, jadi keduanya selalu serempak.
 //
-// Urutan bentuk partikel: 0 = sebaran awal, 1 = Kalimantan Barat,
-// 2 = Kota Pontianak, 3 = jaringan, 4 = grafik titik, 5 = cincin judul.
+// Urutan bentuk partikel: 0 = sebaran awal, 1 = pita 3D putih kebiruan,
+// 2 = pita yang sama berwarna-warni, 3 = jaringan, 4 = grafik titik,
+// 5 = kata judul bercincin.
 // Adegan k (0–4) membawa partikel dari bentuk k ke bentuk k + 1.
 //
 // Irama mengikuti video acuan (showreel partikel ±15 detik): bentuk pertama
@@ -16,7 +17,7 @@
 export const SCENE_DURATIONS = [3.0, 3.0, 3.0, 3.0, 3.2] as const;
 
 /** Lama perpindahan bentuk di awal tiap adegan (detik). */
-export const MORPH_DURATIONS = [1.4, 1.5, 1.15, 1.2, 1.1] as const;
+export const MORPH_DURATIONS = [0.9, 1.2, 1.15, 1.2, 1.0] as const;
 
 /** Kekuatan "ledakan" goresan saat berpindah bentuk (0 = mengalir saja). */
 export const BURST = [0, 0.3, 1, 1, 0.85] as const;
@@ -48,10 +49,10 @@ export type OpeningFrame = {
   morph: number;
   /** Kekuatan ledakan goresan untuk perpindahan ini. */
   burst: number;
-  /** Putaran peta 3D (radian): mengangguk (x) dan menoleh (y). */
+  /** Putaran pita 3D (radian): mengangguk (x) dan menoleh (y). */
   pitch: number;
   yaw: number;
-  /** Peta kota berganti dari putih kebiruan ke warna-warni, 0–1. */
+  /** Pita berganti dari putih kebiruan ke warna-warni, 0–1. */
   palette: number;
   /** Garis dan simpul pusat jaringan, 0–1. */
   net: number;
@@ -63,6 +64,10 @@ export type OpeningFrame = {
   chrome: number;
   /** Kemajuan kartu judul, detik sejak judul mulai (negatif = belum). */
   title: number;
+  /** Judul padat menggantikan kata dari partikel, 0–1. */
+  solid: number;
+  /** Garis pindai yang menyapu layar saat pita berganti warna, 0–1 (di luar itu = tidak tampil). */
+  sweep: number;
   /** Kecerahan keseluruhan, 0–1. */
   fade: number;
   /** Bagian penghitung yang sudah tercapai, 0–1. */
@@ -105,19 +110,22 @@ export function frameAt(t: number): OpeningFrame {
   const sceneT = tt - SCENE_STARTS[scene];
   const morph = clamp01(sceneT / MORPH_DURATIONS[scene]);
 
-  // Peta berputar pelan sepanjang dua adegan pertama, seperti benda 3D.
-  const pitch = -0.62 + 0.06 * Math.sin(tt * 0.6);
-  const yaw = -0.42 + 0.12 * tt;
+  // Pita berputar sepanjang dua adegan pertama, seperti benda 3D di video acuan.
+  const pitch = -0.45 + 0.3 * Math.sin(tt * 0.55);
+  const yaw = -0.8 + 0.34 * tt;
 
   const palette = scene === 1 ? smooth(0.35, 1.6, sceneT) : scene > 1 ? 1 : 0;
   const net = scene === 2 ? smooth(0.95, 1.6, sceneT) : scene === 3 ? 1 - smooth(0, 0.35, sceneT) : 0;
   const labels =
     scene === 1 || scene === 2 || scene === 3
-      ? smooth(1.0, 1.5, sceneT) * (1 - smooth(SCENE_DURATIONS[scene] - 0.55, SCENE_DURATIONS[scene] - 0.15, sceneT))
+      ? smooth(scene === 1 ? 0.35 : 1.0, scene === 1 ? 1.1 : 1.5, sceneT) *
+        (1 - smooth(SCENE_DURATIONS[scene] - 0.55, SCENE_DURATIONS[scene] - 0.15, sceneT))
       : 0;
   const chart = scene === 3 ? smooth(1.0, 1.5, sceneT) * (1 - smooth(SCENE_DURATIONS[3] - 0.5, SCENE_DURATIONS[3] - 0.1, sceneT)) : 0;
   const chrome = scene < 4 ? 1 : 1 - smooth(0, 0.35, sceneT);
   const title = scene === 4 ? sceneT - 0.55 : -1;
+  const solid = scene === 4 ? smooth(1.5, 2.1, sceneT) : 0;
+  const sweep = scene === 1 ? (sceneT - 0.15) / 0.8 : -1;
 
   const fade = smooth(0, 0.9, tt);
   const count = easeOutCubic((tt - 0.2) / (COUNT_END - 0.2));
@@ -137,6 +145,8 @@ export function frameAt(t: number): OpeningFrame {
     chart,
     chrome,
     title,
+    solid,
+    sweep,
     fade,
     count,
     done: tt >= TOTAL_DURATION,

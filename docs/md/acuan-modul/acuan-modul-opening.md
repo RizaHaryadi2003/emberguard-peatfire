@@ -21,11 +21,11 @@ Semua teks, angka, data, dan nama pada layar milik Emberguard. Huruf: Syne
 
 | Adegan | Bentuk partikel | Kalimat |
 |---|---|---|
-| 1 | Siluet Kalimantan Barat, berputar 3D | "Hampir setiap tahun, Kalimantan Barat terbakar." |
-| 2 | Peta Kota Pontianak berwarna + label (Gambut, Sungai Kapuas, Kanal, Permukiman, Titik api, Asap) | "Di bawah kota ini ada 2.311,8 hektare gambut." |
+| 1 | Pita partikel 3D abstrak putih kebiruan, berputar (bentuk sama dengan acuan; bukan peta) | "Hampir setiap tahun, Kalimantan Barat terbakar." |
+| 2 | Pita yang sama menjadi warna-warni, garis pindai menyapu layar, label di sekeliling (Gambut, Sungai Kapuas, Kanal, Permukiman, Titik api, Kebun, Asap) | "Di bawah Pontianak ada 2.311,8 hektare gambut." |
 | 3 | Jaringan: Titik api, Gambut membara, Asap, Kota Pontianak, Rumahmu | "Apinya di bawah tanah. Asapnya sampai ke rumahmu." |
 | 4 | Grafik titik muka air gambut setahun | "Kebakaran ini bisa dicegah. Mulai dari tahu." |
-| 5 | Cincin di sekeliling judul "Edukasi" | (judul, subjudul, nama situs) |
+| 5 | Kata "Edukasi" tersusun dari partikel bercincin, lalu menjadi judul padat | (judul, subjudul, nama situs) |
 
 ## 1. Luas lahan terbakar Kalimantan Barat, Januari–Juni 2026
 
@@ -50,27 +50,12 @@ Semua teks, angka, data, dan nama pada layar milik Emberguard. Huruf: Syne
 (Pemkot/BPBD Pontianak lewat ANTARA, 2024). Angka itu tidak menjelaskan cara
 pengukurannya dan berbeda dengan Parabi dkk. (2026); situs memakai 2.311,8 ha.
 
-### Titik gambut berwarna hangat
+## 3. Bentuk partikel
 
-Pada peta kota (adegan 2), titik berwarna hangat (kuning dan merah muda) hanya
-ada di Pontianak Utara dan Pontianak Tenggara, dengan peluang 42,14% dan 35,95%
-per titik (bagian luas bergambut); titik lain berwarna sejuk. Parabi dkk.
-melaporkan luas per kecamatan, bukan letak gambut di dalamnya, jadi
-**jumlah** titik hangat sebanding dengan sumber sedangkan **letaknya di dalam
-kecamatan ilustratif**.
-
-## 3. Bentuk peta
-
-Siluet Kalimantan Barat, enam kecamatan Kota Pontianak, dan Sungai
-Kapuas/Landak dibaca dari `data/sekitarmu-map.json`, data yang sama dengan
-Modul 01 (OpenStreetMap ODbL dan Natural Earth; rincian dan atribusi di
-`data/SUMBER.md`). Batas provinsi di data memuat laut wilayah, jadi titik
-Kalbar dipotong dengan daratan Indonesia. Tidak ada bentuk yang digambar
-tangan.
-
-Label "Kanal" adalah label suasana, bukan penunjuk: garis terang di peta kota
-adalah Sungai Kapuas dan Landak, dan label sengaja diletakkan di luar garis
-itu.
+Atas permintaan pengguna (3 Desember 2026), bentuk partikel disamakan dengan
+video acuan: pita 3D abstrak, bukan peta. Pita itu tidak mewakili data atau
+wilayah apa pun; label di sekelilingnya pada adegan 2 hanya label suasana.
+Karena itu siluet Kalbar dan peta kota tidak lagi dipakai di pembuka.
 
 ## 4. Grafik titik (adegan 4)
 
@@ -104,7 +89,7 @@ ruangan). Ukuran klaster dan jumlah titiknya ilustratif dan tidak memuat angka.
 - Sekali per sesi (`sessionStorage`, kunci `emberguard-pembuka-modul`).
 - Laptop (lebar ≥ 1024 px, bukan layar sentuh): animasi penuh. Ponsel dan
   tablet: langsung daftar modul.
-- `prefers-reduced-motion`: versi diam (siluet Kalbar, seluruh kalimat, dan judul).
+- `prefers-reduced-motion`: versi diam (seluruh kalimat dan judul).
 - Tombol "Lewati" selalu terlihat, menerima fokus, dan Esc juga melewati.
 - Jumlah garis 30.000; turun ke 70% atau 45% bila laptop terukur di bawah
   50 atau 38 gambar per detik (`particleBudget`).
