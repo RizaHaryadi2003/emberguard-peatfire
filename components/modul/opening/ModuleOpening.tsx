@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import dynamic from "next/dynamic";
 import gsap from "gsap";
 import {
+  MONTH_LONG,
   OPENING_CHART,
   OPENING_COUNTER,
   OPENING_NETWORK,
@@ -19,9 +20,9 @@ import {
   writeSeen,
   type OpeningMode,
 } from "@/lib/opening/gate";
-import { CLUSTERS, LAYOUT, VIEW_HEIGHT, screenOf, worldOf, type ChartInfo, type OpeningShapes } from "@/lib/opening/shapes";
-import { charOpacity, clamp01, counterValue, formatId, frameAt, smooth } from "@/lib/opening/timeline";
-import { DAYS_PER_YEAR, MONTH_SHORT, MONTH_START_DAY, dateOfDay } from "@/lib/model/fireSeason";
+import { CLUSTERS, LAYOUT, PALETTE, VIEW_HEIGHT, chartPoint, screenOf, type ChartInfo, type OpeningShapes } from "@/lib/opening/shapes";
+import { clamp01, counterValue, frameAt, wordOpacity } from "@/lib/opening/timeline";
+import { MONTH_SHORT, MONTH_START_DAY, MONTH_DAYS, dateOfDay } from "@/lib/model/fireSeason";
 import { endOpening } from "./openingDom";
 import type { OpeningWord } from "./OpeningParticles";
 
@@ -30,9 +31,10 @@ import type { OpeningWord } from "./OpeningParticles";
 // kelas pada <html> (dari skrip di <head>, lib/opening/gate.ts) yang
 // memunculkannya sebelum halaman digambar, jadi tidak ada kedipan.
 //
-// Semua teks (kalimat yang diketik huruf demi huruf, penghitung, label,
-// nama klaster, sumbu grafik, judul) diperbarui langsung lewat ref dari garis
-// waktu yang sama dengan peneduh partikel, tanpa render ulang React per gambar.
+// Semua teks (kalimat yang menyala kata demi kata, penghitung, label, nama
+// klaster, sumbu grafik, kalimat penutup) dan garis sapuan diperbarui langsung
+// lewat ref dari garis waktu yang sama dengan peneduh partikel, tanpa render
+// ulang React per gambar.
 
 const OpeningParticles = dynamic(() => import("./OpeningParticles"), { ssr: false });
 const OpeningStatic = dynamic(() => import("./OpeningStatic"), { ssr: false });
@@ -41,17 +43,12 @@ const OpeningStatic = dynamic(() => import("./OpeningStatic"), { ssr: false });
 const LOAD_TIMEOUT = 8;
 
 const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
+const rgb = (c: readonly number[], a = 1) => `rgb(${c.map((v) => Math.round(v * 255)).join(" ")} / ${a})`;
 
-/** Tulis gaya hanya bila berubah (puluhan huruf diperbarui tiap gambar). */
-function setOpacity(el: HTMLElement, o: number, blurPx = 0, shiftPx = 0) {
+/** Tulis gaya hanya bila berubah (puluhan unsur diperbarui tiap gambar). */
+function setOpacity(el: HTMLElement, o: number) {
   const op = o.toFixed(3);
   if (el.style.opacity !== op) el.style.opacity = op;
-  const f = o > 0.001 && o < 0.999 && blurPx ? `blur(${((1 - o) * blurPx).toFixed(2)}px)` : "none";
-  if (el.style.filter !== f) el.style.filter = f;
-  if (shiftPx) {
-    const tr = `translate3d(${((1 - o) * shiftPx).toFixed(2)}px,0,0)`;
-    if (el.style.transform !== tr) el.style.transform = tr;
-  }
 }
 
 function CornerMarks() {
@@ -65,29 +62,28 @@ function CornerMarks() {
   );
 }
 
-/** Nama klaster, simpul pusatnya, dan lingkaran sorotan (adegan 3). */
+/** Simpul pusat, label samar yang melayang, dan lingkaran sorotan (adegan 3). */
 function NetworkOverlay({ aspect }: { aspect: number }) {
   return (
     <>
       {CLUSTERS.map((c) => {
         const [hx, hy] = screenOf(c.x, c.y, aspect);
-        const [lx, ly] = screenOf(c.x, c.y + c.r * 0.92 + 0.2, aspect);
+        const [, ly] = screenOf(0, c.y + c.r * 0.95 + 0.2, aspect);
         const hot = c.key === OPENING_NETWORK.highlight;
-        const rgb = c.color.map((v) => Math.round(v * 255)).join(" ");
         return (
           <div key={c.key}>
             <span
-              className="absolute size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white"
-              style={{ left: pct(hx), top: pct(hy), boxShadow: `0 0 10px 3px rgb(${rgb} / 0.9), 0 0 28px 10px rgb(${rgb} / 0.35)` }}
+              className="absolute size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f2efe9]"
+              style={{ left: pct(hx), top: pct(hy), boxShadow: `0 0 8px 2px ${rgb(c.color, 0.8)}, 0 0 24px 8px ${rgb(c.color, 0.25)}` }}
             />
             {hot && (
               <>
                 <span
                   className="absolute aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border"
-                  style={{ left: pct(hx), top: pct(hy), height: pct((c.r * 2.5) / VIEW_HEIGHT), borderColor: `rgb(${rgb} / 0.7)` }}
+                  style={{ left: pct(hx), top: pct(hy), height: pct((c.r * 2.5) / VIEW_HEIGHT), borderColor: rgb(c.color, 0.55) }}
                 />
                 <span
-                  className="absolute -translate-x-1/2 whitespace-nowrap text-[12px] text-white/55"
+                  className="absolute -translate-x-1/2 whitespace-nowrap text-[12px] text-white/45"
                   style={{ left: pct(hx), top: pct(screenOf(0, c.y - c.r * 1.3 - 0.08, aspect)[1]) }}
                 >
                   {OPENING_NETWORK.note}
@@ -95,13 +91,13 @@ function NetworkOverlay({ aspect }: { aspect: number }) {
               </>
             )}
             <span
-              className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap"
+              data-float
+              className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[13px]"
               style={{
-                left: pct(lx),
+                left: pct(hx),
                 top: pct(hot ? screenOf(0, c.y + c.r * 1.3 + 0.18, aspect)[1] : ly),
-                fontSize: hot ? 15 : 13,
                 fontWeight: hot ? 600 : 400,
-                color: hot ? `rgb(${rgb})` : "rgb(255 255 255 / 0.85)",
+                color: hot ? rgb(c.color, 0.95) : "rgb(242 239 233 / 0.5)",
               }}
             >
               {OPENING_NETWORK.labels[c.key]}
@@ -113,43 +109,85 @@ function NetworkOverlay({ aspect }: { aspect: number }) {
   );
 }
 
-/** Sumbu bulan, legenda, dan anotasi puncak grafik titik (adegan 4). */
+/** Sumbu, legenda, kurva tahun normal, dan keterangan bergaris penunjuk (adegan 5). */
 function ChartOverlay({ aspect, info }: { aspect: number; info: ChartInfo }) {
   const C = LAYOUT.chart;
+  const days = info.series.length;
+  const at = (day: number, cm: number) => screenOf(...chartPoint(day, cm, days, info.topDepth), aspect);
   const [bx0, by] = screenOf(C.x0, C.base, aspect);
   const [bx1] = screenOf(C.x1, C.base, aspect);
-  const [px, py] = screenOf(info.peak[0], info.peak[1], aspect);
-  const [, dotY] = screenOf(0, info.peak[1] + 0.32, aspect);
-  const [, legendY] = screenOf(0, C.base + C.height + 0.15, aspect);
-  const { month, date } = dateOfDay(info.peakDay);
-  const swatch = ["#3fd4ef", "#ffcc66", "#fa7894"];
+  const [, ty] = screenOf(0, C.base + C.height, aspect);
+  const [cx, cy] = screenOf(...info.cross, aspect);
+  // Keterangan di kiri atas titik, di ruang kosong tengah tahun (muka air dangkal).
+  const [ax, ay] = screenOf(info.cross[0] - 1.25, info.cross[1] + 1.45, aspect);
+  const { month, date } = dateOfDay(info.crossDay);
+  const swatch = [PALETTE.safe, PALETTE.danger, PALETTE.burn];
+  // Kurva tahun normal: satu titik tiap 3 hari, dalam satuan 0–1000 kotak SVG.
+  const normal = Array.from({ length: Math.ceil(days / 3) }, (_, i) => {
+    const d = Math.min(days - 1, i * 3);
+    const [x, y] = at(d, info.normal[d]);
+    return `${(x * 1000).toFixed(1)},${(y * 1000).toFixed(1)}`;
+  }).join(" ");
+  let normalPeak = 0;
+  for (let d = 1; d < days; d++) if (info.normal[d] > info.normal[normalPeak]) normalPeak = d;
+  const [nx, ny] = at(normalPeak, info.normal[normalPeak]);
+  const line = (x1: number, y1: number, x2: number, y2: number) => ({ x1: x1 * 1000, y1: y1 * 1000, x2: x2 * 1000, y2: y2 * 1000 });
   return (
     <>
-      <div className="absolute flex gap-6 text-[12px] text-white/75" style={{ left: pct(bx0), top: pct(legendY) }}>
+      <svg className="absolute inset-0 size-full" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+        <line {...line(bx0, by, bx1, by)} stroke="rgb(242 239 233 / 0.3)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        <line {...line(bx0, by, bx0, ty)} stroke="rgb(242 239 233 / 0.18)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        {[40, 60].map((cm) => {
+          const [, y] = at(0, cm);
+          return <line key={cm} {...line(bx0, y, bx1, y)} stroke="rgb(242 239 233 / 0.12)" strokeWidth={1} strokeDasharray="3 5" vectorEffect="non-scaling-stroke" />;
+        })}
+        <polyline points={normal} fill="none" stroke="rgb(242 239 233 / 0.35)" strokeWidth={1.2} strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+        <line {...line(ax + 0.004, ay, cx, cy)} stroke="rgb(242 239 233 / 0.7)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+      </svg>
+      {/* Legenda di kiri atas grafik. */}
+      <div className="absolute flex -translate-y-full gap-6 pb-6 text-[12px] text-[#f2efe9]/80" style={{ left: pct(bx0), top: pct(ty) }}>
         {OPENING_CHART.legend.map((l, i) => (
           <span key={l} className="flex items-center gap-2">
-            <span className="size-[6px] rounded-full" style={{ background: swatch[i] }} />
+            <span className="size-[7px] rounded-full" style={{ background: rgb(swatch[i]) }} />
             {l}
           </span>
         ))}
       </div>
-      <span className="absolute h-px bg-white/25" style={{ left: pct(bx0), top: pct(by), width: pct(bx1 - bx0) }} />
-      {OPENING_CHART.months.map((m) => {
-        const mi = MONTH_SHORT.indexOf(m as (typeof MONTH_SHORT)[number]);
-        // "Des" ditaruh di ujung kanan (akhir tahun), bulan lain di awal bulannya.
-        const day = mi === 11 ? DAYS_PER_YEAR : MONTH_START_DAY[mi];
-        const x = bx0 + (bx1 - bx0) * (day / DAYS_PER_YEAR);
+      {/* Sumbu tegak: kedalaman (cm). */}
+      {OPENING_CHART.ticks.map((cm) => {
+        const [, y] = at(0, cm);
         return (
-          <span key={m} className="absolute -translate-x-1/2 pt-3 text-[11px] text-white/45" style={{ left: pct(x), top: pct(by) }}>
+          <span key={cm} className="absolute -translate-x-full -translate-y-1/2 pr-2 text-[11px] tabular-nums text-[#f2efe9]/45" style={{ left: pct(bx0), top: pct(y) }}>
+            {cm}
+          </span>
+        );
+      })}
+      <span
+        className="absolute origin-center -translate-x-1/2 -translate-y-1/2 -rotate-90 whitespace-nowrap text-[11px] text-[#f2efe9]/50"
+        style={{ left: pct(bx0 - 0.04), top: pct((by + ty) / 2) }}
+      >
+        {OPENING_CHART.axisY}
+      </span>
+      {/* Sumbu waktu: Jan–Des di tengah tiap bulan. */}
+      {MONTH_SHORT.map((m, i) => {
+        const [x] = at(MONTH_START_DAY[i] + MONTH_DAYS[i] / 2, 0);
+        return (
+          <span key={m} className="absolute -translate-x-1/2 pt-2.5 text-[11px] text-[#f2efe9]/50" style={{ left: pct(x), top: pct(by) }}>
             {m}
           </span>
         );
       })}
-      <span className="absolute w-px border-l border-dashed border-white/50" style={{ left: pct(px), top: pct(dotY), height: pct(py - dotY) }} />
-      <span className="absolute size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_10px_2px_rgb(255_255_255/0.6)]" style={{ left: pct(px), top: pct(dotY) }} />
-      <div className="absolute -translate-y-1/2 pl-3" style={{ left: pct(px), top: pct(dotY) }}>
-        <p className="whitespace-nowrap text-[14px] font-semibold text-white">{OPENING_CHART.peakTitle(`${date} ${MONTH_SHORT[month]}`)}</p>
-        <p className="mt-1 whitespace-nowrap text-[12px] text-[#fa9aaa]">{OPENING_CHART.peakNote(formatId(Math.round(info.peakDepth), 0))}</p>
+      <span className="absolute -translate-x-full pt-8 text-[11px] text-[#f2efe9]/40" style={{ left: pct(bx1), top: pct(by) }}>
+        {OPENING_CHART.source}
+      </span>
+      <span className="absolute -translate-x-1/2 -translate-y-full pb-1.5 text-[11px] text-[#f2efe9]/45" style={{ left: pct(nx), top: pct(ny) }}>
+        {OPENING_CHART.normalLabel}
+      </span>
+      {/* Titik dan keterangan: hari pertama muka air melewati 40 cm. */}
+      <span className="absolute size-[8px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f2efe9] shadow-[0_0_10px_2px_rgb(240_163_94/0.7)]" style={{ left: pct(cx), top: pct(cy) }} />
+      <div className="absolute -translate-x-full -translate-y-1/2 pr-3 text-right" style={{ left: pct(ax), top: pct(ay) }}>
+        <p className="whitespace-nowrap text-[15px] font-semibold text-[#f2efe9]">{OPENING_CHART.calloutTitle(`${date} ${MONTH_LONG[month]}`)}</p>
+        <p className="mt-1 whitespace-nowrap text-[12px] text-[#f0a35e]">{OPENING_CHART.calloutNote}</p>
       </div>
     </>
   );
@@ -168,8 +206,8 @@ export default function ModuleOpening() {
   const tags = useRef<HTMLDivElement>(null);
   const network = useRef<HTMLDivElement>(null);
   const chart = useRef<HTMLDivElement>(null);
-  const title = useRef<HTMLDivElement>(null);
-  const sweep = useRef<HTMLDivElement>(null);
+  const closing = useRef<HTMLParagraphElement>(null);
+  const swipe = useRef<HTMLDivElement>(null);
   const clock = useRef<number | null>(null);
   const finishing = useRef(false);
 
@@ -199,19 +237,6 @@ export default function ModuleOpening() {
     setMode(m);
     if (m === "play") setAspect(innerWidth / innerHeight);
   }, []);
-
-  // Gradasi judul membentang satu kata: tiap huruf memakai potongan gradasinya sendiri.
-  useLayoutEffect(() => {
-    const word = title.current?.firstElementChild as HTMLElement | null;
-    if (mode !== "play" || !word) return;
-    const spans = Array.from(word.children) as HTMLElement[];
-    const left = spans[0]?.offsetLeft ?? 0;
-    const width = spans.reduce((w, el) => Math.max(w, el.offsetLeft + el.offsetWidth), 0) - left;
-    spans.forEach((el) => {
-      el.style.backgroundSize = `${width}px 100%`;
-      el.style.backgroundPosition = `${left - el.offsetLeft}px 0`;
-    });
-  }, [mode, aspect]);
 
   // Letak label dihitung dari perbandingan layar (kamera partikel tetap).
   useEffect(() => {
@@ -262,7 +287,7 @@ export default function ModuleOpening() {
     if (mode !== "play") return;
     let raf = 0;
     let shownScene = -1;
-    let chars: HTMLSpanElement[] = [];
+    let words: HTMLSpanElement[] = [];
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const start = clock.current;
@@ -271,76 +296,54 @@ export default function ModuleOpening() {
       const f = frameAt(t);
       if (f.scene !== shownScene && caption.current) {
         shownScene = f.scene;
-        chars = Array.from(OPENING_SCENES[f.scene].line, (ch) => {
-          const el = document.createElement("span");
-          el.textContent = ch;
-          el.style.opacity = "0";
-          return el;
-        });
-        caption.current.replaceChildren(...chars);
+        const line = OPENING_SCENES[f.scene].line;
+        words = line
+          ? line.split(" ").map((w, i, all) => {
+              const el = document.createElement("span");
+              el.textContent = i < all.length - 1 ? `${w} ` : w;
+              el.style.opacity = "0";
+              return el;
+            })
+          : [];
+        caption.current.replaceChildren(...words);
       }
-      chars.forEach((el, i) => setOpacity(el, charOpacity(f.scene, f.sceneT, i), 6, 10));
+      words.forEach((el, i) => setOpacity(el, wordOpacity(f.scene, f.sceneT, i)));
 
-      const chrome = f.chrome * f.fade;
-      if (counter.current) setOpacity(counter.current, chrome);
+      if (counter.current) setOpacity(counter.current, f.fade);
       if (counterNum.current) counterNum.current.textContent = counterValue(OPENING_COUNTER.value, OPENING_COUNTER.decimals, f.count);
-      if (corners.current) setOpacity(corners.current, chrome);
-      if (sweep.current) {
-        const k = f.sweep;
-        const on = k > 0 && k < 1;
-        sweep.current.style.opacity = on ? String(1 - smooth(0.8, 1, k)) : "0";
-        if (on) sweep.current.style.transform = `translate3d(${(-25 + k * 130).toFixed(2)}vw,0,0)`;
+      if (corners.current) setOpacity(corners.current, f.fade);
+
+      // Garis sapuan tepat di letak yang dipakai peneduh partikel.
+      if (swipe.current) {
+        const on = f.front > -0.05 && f.front < 1.08;
+        setOpacity(swipe.current, on ? 1 - clamp01((f.front - 0.98) / 0.1) : 0);
+        if (on) swipe.current.style.transform = `translate3d(${(f.front * innerWidth).toFixed(1)}px,0,0)`;
       }
 
       if (tags.current) {
-        const show = f.scene === 1 ? f.labels : 0;
-        Array.from(tags.current.children).forEach((el, i) => setOpacity(el as HTMLElement, clamp01(show * 1.6 - i * 0.1), 4));
+        const show = f.labels;
+        Array.from(tags.current.children).forEach((el, i) => setOpacity(el as HTMLElement, clamp01(show * 1.6 - i * 0.1)));
       }
-      if (network.current) setOpacity(network.current, f.scene === 2 ? f.labels * f.net : 0);
+      if (network.current) {
+        setOpacity(network.current, f.net);
+        // Label melayang pelan naik-turun.
+        if (f.net > 0)
+          network.current.querySelectorAll<HTMLElement>("[data-float]").forEach((el, i) => {
+            el.style.translate = `0 ${(Math.sin(t * 1.1 + i * 1.7) * 4).toFixed(2)}px`;
+          });
+      }
       if (chart.current) setOpacity(chart.current, f.chart);
-
-      if (title.current) {
-        const tt = f.title;
-        const [word, sub, line, name, role] = Array.from(title.current.children) as HTMLElement[];
-        // Kata dari partikel lebih dulu; judul padat muncul menggantikannya.
-        Array.from(word.children).forEach((el) => setOpacity(el as HTMLElement, f.solid, 6));
-        setOpacity(sub, smooth(0.45, 0.85, tt), 4);
-        setOpacity(line, smooth(0.75, 1.05, tt));
-        setOpacity(name, smooth(1.0, 1.35, tt), 3);
-        setOpacity(role, smooth(1.2, 1.55, tt), 3);
-      }
+      if (closing.current) setOpacity(closing.current, f.closing * f.fade);
       if (f.done) finish();
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [mode, finish]);
 
-  // Letak tinta kata judul HTML di dunia, supaya partikel membentuk kata tepat
-  // di tempat judul padat nanti muncul.
-  const getWord = useCallback((): OpeningWord | null => {
-    const word = title.current?.firstElementChild as HTMLElement | null;
-    const first = word?.firstElementChild as HTMLElement | null;
-    if (!word || !first) return null;
-    const cs = getComputedStyle(word);
-    const size = parseFloat(cs.fontSize);
-    const font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
-    const g = document.createElement("canvas").getContext("2d");
-    if (!g) return null;
-    g.font = font;
-    const m = g.measureText(OPENING_TITLE.title);
-    const box = first.getBoundingClientRect();
-    const lineH = parseFloat(cs.lineHeight) || size;
-    const baseline = box.top + (lineH - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent;
-    const inkLeft = box.left - m.actualBoundingBoxLeft;
-    const inkW = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
-    const inkCy = baseline + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2;
-    const aspectNow = innerWidth / innerHeight;
-    const [cx, cy] = worldOf((inkLeft + inkW / 2) / innerWidth, inkCy / innerHeight, aspectNow);
-    return {
-      text: OPENING_TITLE.title,
-      font: `${cs.fontWeight} 260px ${cs.fontFamily}`,
-      layout: { cx, cy, width: (inkW / innerHeight) * VIEW_HEIGHT },
-    };
+  // Huruf penutup digambar partikel dengan huruf web (Inter tebal).
+  const getWord = useCallback((): OpeningWord => {
+    const family = getComputedStyle(document.documentElement).getPropertyValue("--font-inter").trim() || "Inter, sans-serif";
+    return { text: OPENING_TITLE.title, font: `700 260px ${family}`, letterSpacing: "18px" };
   }, []);
 
   const onReady = useCallback((shapes: OpeningShapes) => {
@@ -356,6 +359,8 @@ export default function ModuleOpening() {
     if (root.current) root.current.dataset.fps = fps.toFixed(1);
   }, []);
 
+  const W = LAYOUT.word;
+
   return (
     <div
       ref={root}
@@ -367,12 +372,8 @@ export default function ModuleOpening() {
       {mode === "play" && (
         <div className="absolute inset-0 z-[1]" aria-hidden="true">
           <OpeningParticles clock={clock} getWord={getWord} onReady={onReady} onFps={onFps} />
-          {/* Garis pindai yang menyapu layar saat pita berganti warna (seperti video acuan). */}
-          <div
-            ref={sweep}
-            className="pointer-events-none absolute inset-y-0 left-0 w-[22vw] border-r-2 border-[#7fe6ff]/80 opacity-0"
-            style={{ background: "linear-gradient(90deg, transparent, rgb(63 212 239 / 0.16))", boxShadow: "8px 0 24px rgb(63 212 239 / 0.35)" }}
-          />
+          {/* Garis cahaya yang menyapu ke kanan; di kirinya bentuk baru, di kanannya bentuk lama. */}
+          <div ref={swipe} className="modul-opening-swipe pointer-events-none absolute inset-y-0 left-0 opacity-0" />
           <div ref={corners} className="pointer-events-none absolute inset-0 opacity-0">
             <CornerMarks />
           </div>
@@ -390,36 +391,25 @@ export default function ModuleOpening() {
             {chartInfo && <ChartOverlay aspect={aspect} info={chartInfo} />}
           </div>
           <div ref={counter} className="pointer-events-none absolute right-14 top-12 text-right opacity-0">
-            <span className="block text-[11px] text-white/55">{OPENING_COUNTER.label}</span>
-            <span ref={counterNum} className="mt-1 block font-syne text-[28px] font-bold leading-none tabular-nums text-white">
+            <span className="block text-[10.5px] font-medium uppercase tracking-[0.14em] text-[#f2efe9]/55">{OPENING_COUNTER.label}</span>
+            <span ref={counterNum} className="mt-1.5 block text-[30px] font-semibold leading-none tabular-nums text-[#f2efe9]">
               0
             </span>
           </div>
+          <p ref={caption} className="modul-opening-caption pointer-events-none absolute bottom-[11%] left-[6.2%] text-[2.2vw] leading-none" />
           <p
-            ref={caption}
-            className="modul-opening-caption pointer-events-none absolute bottom-[11%] left-[6.2%] text-[clamp(24px,2.65vw,50px)] leading-none tracking-[-0.01em]"
-          />
-          <div ref={title} className="pointer-events-none absolute inset-x-0 top-[32%] flex flex-col items-center text-center">
-            <p className="modul-opening-title font-syne text-[clamp(80px,9.4vw,164px)] font-bold leading-none tracking-[-0.01em]">
-              {Array.from(OPENING_TITLE.title, (ch, i) => (
-                <span key={i} style={{ opacity: 0 }}>
-                  {ch}
-                </span>
-              ))}
-            </p>
-            <p className="mt-6 font-syne text-[clamp(18px,1.7vw,28px)] font-semibold text-white opacity-0">
-              {OPENING_TITLE.subtitle}
-            </p>
-            <span className="mt-9 h-px w-16 bg-white/40 opacity-0" />
-            <p className="mt-8 text-[17px] font-semibold text-white/85 opacity-0">{OPENING_TITLE.name}</p>
-            <p className="mt-2 text-[12px] text-white/50 opacity-0">{OPENING_TITLE.role}</p>
-          </div>
+            ref={closing}
+            className="pointer-events-none absolute inset-x-0 -translate-y-1/2 text-center text-[clamp(15px,1.25vw,20px)] font-medium text-[#f2efe9]/85 opacity-0"
+            style={{ top: pct(screenOf(0, W.cy - 1.15, aspect)[1]) }}
+          >
+            {OPENING_TITLE.line}
+          </p>
         </div>
       )}
       {mode === "play" && (
         // Pembaca layar mendapat seluruh naskah sekaligus.
         <p className="sr-only">
-          {[...OPENING_SCENES.map((s) => s.line), OPENING_TITLE.title, OPENING_TITLE.subtitle].filter(Boolean).join(" ")}
+          {[...OPENING_SCENES.map((s) => s.line), OPENING_TITLE.title, OPENING_TITLE.line].filter(Boolean).join(" ")}
         </p>
       )}
       {mode === "static" && <OpeningStatic onContinue={finish} />}

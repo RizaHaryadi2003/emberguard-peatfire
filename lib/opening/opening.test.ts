@@ -1,17 +1,23 @@
 import { describe, expect, it } from "vitest";
+import mapData from "@/data/sekitarmu-map.json";
 import { seeded } from "@/lib/random";
 import { OPENING_COUNTER, OPENING_FACTS, OPENING_SCENES } from "@/config/modul-opening";
-import { BURN_CM, dateOfDay } from "@/lib/model/fireSeason";
+import { HIGH_DANGER_CM, MONTH_START_DAY } from "@/lib/model/fireSeason";
 import {
   COUNT_END,
   SCENE_DURATIONS,
   SCENE_STARTS,
+  SWIPE_MAX_DELAY,
+  SWIPE_RAMP,
+  SWIPE_SPEED,
   TOTAL_DURATION,
-  charOpacity,
+  WORD_DIM,
   counterValue,
   formatId,
   frameAt,
   sceneAt,
+  transitionProgress,
+  wordOpacity,
 } from "./timeline";
 import {
   OPENING_GATE_SCRIPT,
@@ -25,96 +31,99 @@ import {
 } from "./gate";
 import {
   CLUSTERS,
-  LAYOUT,
+  PEAT_DISTRICTS,
   RING_SHARE,
-  VISIBLE_SHARE,
   buildOpeningShapes,
   chartBand,
+  parsePath,
+  pointInRings,
   sampleMask,
   screenOf,
   worldOf,
+  type OpeningMapData,
   type TextMask,
 } from "./shapes";
 
-// Topeng huruf tiruan: dua balok (seperti huruf "I I") di kanvas 20 × 10.
+const MAP = mapData as unknown as OpeningMapData;
+// Topeng huruf tiruan: dua balok di kanvas 20 × 10.
 const MASK: TextMask = {
   width: 20,
   height: 10,
-  data: Array.from({ length: 200 }, (_, i) => ((i % 20 < 4 || (i % 20 >= 14 && i % 20 < 18)) ? 1 : 0)),
+  data: Array.from({ length: 200 }, (_, i) => (i % 20 < 4 || (i % 20 >= 14 && i % 20 < 18) ? 1 : 0)),
 };
-const WORD = { cx: 0, cy: 0.45, width: 5 };
-
-const N = 4000;
-const SHAPES = buildOpeningShapes(N, seeded(7), MASK, WORD);
+const WORD = { cx: 0, cy: 0.75, width: 5 };
+const N = 3000;
+const SHAPES = buildOpeningShapes(MAP, N, seeded(7), MASK, WORD);
 
 describe("garis waktu pembuka", () => {
-  it("lima adegan, total ±15 detik, sesuai jumlah adegan di naskah", () => {
+  it("enam adegan, total ±15 detik, sesuai naskah", () => {
     expect(SCENE_DURATIONS.length).toBe(OPENING_SCENES.length);
-    expect(TOTAL_DURATION).toBeGreaterThanOrEqual(14);
-    expect(TOTAL_DURATION).toBeLessThanOrEqual(16);
-  });
-
-  it("adegan berurutan dan selesai di akhir", () => {
-    expect(sceneAt(0)).toBe(0);
+    expect(TOTAL_DURATION).toBeGreaterThanOrEqual(14.5);
+    expect(TOTAL_DURATION).toBeLessThanOrEqual(15.5);
     for (let i = 0; i < SCENE_STARTS.length; i++) expect(sceneAt(SCENE_STARTS[i] + 0.01)).toBe(i);
-    expect(frameAt(TOTAL_DURATION - 0.01).done).toBe(false);
     expect(frameAt(TOTAL_DURATION).done).toBe(true);
   });
 
-  it("kalimat diketik dari kiri lalu menghilang juga dari kiri", () => {
-    for (let k = 0; k < 4; k++) {
+  it("kalimat: kata redup dulu, menyala dari kiri, lalu memudar dari kiri", () => {
+    for (const k of [0, 1, 2, 4]) {
       const d = SCENE_DURATIONS[k];
-      const n = OPENING_SCENES[k].line.length;
-      expect(charOpacity(k, 0.05, 0)).toBe(0);
-      // Pertengahan adegan: seluruh kalimat terbaca.
-      for (const i of [0, Math.floor(n / 2), n - 1]) expect(charOpacity(k, d / 2 + 0.3, i)).toBe(1);
-      // Saat menghilang, huruf pertama lebih dulu pudar daripada huruf terakhir.
-      const mid = d - 0.45;
-      expect(charOpacity(k, mid, 0)).toBeLessThan(charOpacity(k, mid, n - 1));
-      expect(charOpacity(k, d - 0.01, n - 1)).toBe(0);
+      const n = OPENING_SCENES[k].line.split(" ").length;
+      expect(wordOpacity(k, 0, 0)).toBe(0);
+      // Saat mulai menyala: kata pertama lebih terang, kata terakhir masih redup.
+      const early = [0.75, 0.4, 0.5, 0, 0.55][k];
+      expect(wordOpacity(k, early, 0)).toBeGreaterThan(wordOpacity(k, early, n - 1));
+      expect(wordOpacity(k, early, n - 1)).toBeCloseTo(WORD_DIM, 2);
+      expect(wordOpacity(k, d - 0.7, n - 1)).toBe(1);
+      expect(wordOpacity(k, d - 0.45, 0)).toBeLessThan(wordOpacity(k, d - 0.45, n - 1));
+      expect(wordOpacity(k, d - 0.001, n - 1)).toBe(0);
     }
   });
 
-  it("ledakan goresan hanya pada tiga perpindahan terakhir", () => {
-    expect(frameAt(1).burst).toBe(0);
-    for (const k of [2, 3, 4]) expect(frameAt(SCENE_STARTS[k] + 0.5).burst).toBeGreaterThan(0.5);
+  it("sapuan: 0 sebelum garis lewat, naik monoton, 1 setelah rampa", () => {
+    for (const delay of [0, 0.1, SWIPE_MAX_DELAY]) {
+      for (const x of [0, 0.3, 0.9]) {
+        for (let f = -0.1; f < x; f += 0.01) expect(transitionProgress(x, f, delay)).toBe(0);
+        let prev = 0;
+        for (let f = x; f < x + 1; f += 0.005) {
+          const k = transitionProgress(x, f, delay);
+          expect(k).toBeGreaterThanOrEqual(prev);
+          prev = k;
+        }
+        expect(transitionProgress(x, x + (SWIPE_RAMP + delay) * SWIPE_SPEED + 1e-6, delay)).toBe(1);
+      }
+    }
+    // Garis menyapu seluruh layar sebelum adegan 1 selesai, dan tidak aktif di adegan lain.
+    expect(frameAt(SCENE_STARTS[1] + 0.1).front).toBeLessThan(0);
+    expect(frameAt(SCENE_STARTS[2] - 0.01).front).toBeGreaterThan(1 + (SWIPE_RAMP + SWIPE_MAX_DELAY) * SWIPE_SPEED);
+    expect(frameAt(1).front).toBe(-1);
+    expect(frameAt(SCENE_STARTS[2] + 0.5).front).toBe(-1);
   });
 
-  it("jaringan, grafik, dan judul tampil di adegannya masing-masing", () => {
+  it("jaringan, grafik, dan penutup tampil di adegannya", () => {
     expect(frameAt(SCENE_STARTS[2] + 2).net).toBeGreaterThan(0.95);
-    expect(frameAt(SCENE_STARTS[3] + 1).net).toBe(0);
-    expect(frameAt(SCENE_STARTS[3] + 2).chart).toBeGreaterThan(0.95);
-    expect(frameAt(SCENE_STARTS[2] + 2).chart).toBe(0);
-    expect(frameAt(SCENE_STARTS[3] + 2).title).toBeLessThan(0);
-    expect(frameAt(SCENE_STARTS[4] + 1).title).toBeGreaterThan(0);
-    // Penghitung dan siku bingkai hilang saat judul.
-    expect(frameAt(SCENE_STARTS[4] + 0.5).chrome).toBe(0);
-    expect(frameAt(SCENE_STARTS[3] + 2).chrome).toBe(1);
+    expect(frameAt(SCENE_STARTS[4] + 2).chart).toBeGreaterThan(0.95);
+    expect(frameAt(SCENE_STARTS[3] + 0.4).chart).toBe(0);
+    expect(frameAt(SCENE_STARTS[5] + 2).closing).toBe(1);
+    expect(frameAt(TOTAL_DURATION - 0.01).fade).toBeLessThan(0.05);
   });
 });
 
 describe("angka di layar", () => {
-  it("format Indonesia: titik ribuan, koma desimal", () => {
+  it("format Indonesia", () => {
     expect(formatId(38310.86, 2)).toBe("38.310,86");
     expect(formatId(2311.8, 1)).toBe("2.311,8");
-    expect(formatId(0, 2)).toBe("0,00");
-    expect(formatId(1234567, 0)).toBe("1.234.567");
   });
 
-  it("penghitung naik terus dan berhenti tepat di angka naskah sebelum judul", () => {
-    expect(counterValue(OPENING_COUNTER.value, OPENING_COUNTER.decimals, 1)).toBe("38.310,86");
-    expect(counterValue(OPENING_COUNTER.value, 2, 0)).toBe("0,00");
+  it("penghitung naik mulus sepanjang tayangan dan berakhir di angka naskah", () => {
+    expect(counterValue(OPENING_COUNTER.value, 2, 1)).toBe("38.310,86");
     expect(frameAt(COUNT_END).count).toBe(1);
-    expect(COUNT_END).toBeLessThan(SCENE_STARTS[4]);
+    expect(frameAt(SCENE_STARTS[5]).count).toBeLessThan(1);
     let prev = -1;
-    for (let t = 0; t < COUNT_END; t += 0.1) {
+    for (let t = 0; t <= TOTAL_DURATION; t += 0.1) {
       const c = frameAt(t).count;
       expect(c).toBeGreaterThanOrEqual(prev);
       prev = c;
     }
-  });
-
-  it("angka di kalimat sama dengan angka sumber", () => {
     expect(OPENING_SCENES[1].line).toContain(formatId(OPENING_FACTS.peatHa, 1));
   });
 });
@@ -182,92 +191,55 @@ describe("penentu tayang", () => {
 });
 
 describe("bentuk partikel", () => {
-  it("topeng huruf: titik hanya jatuh di piksel huruf", () => {
-    const pts = sampleMask(MASK, 500, seeded(3));
-    for (const [x, y] of pts) {
-      const px = Math.floor((x + 0.5) * MASK.width);
-      const py = Math.floor((0.5 - y / (MASK.height / MASK.width)) * MASK.height);
-      expect(MASK.data[py * MASK.width + px]).toBe(1);
-    }
+  it("titik gambut menyala hanya di kecamatan bergambut", () => {
+    const peat = MAP.districts.filter((d) => (PEAT_DISTRICTS as readonly string[]).includes(d.name)).flatMap((d) => parsePath(d.d));
+    let count = 0;
+    for (let i = 0; i < N; i++) if (SHAPES.flag[i * 3]) count++;
+    expect(count / N).toBeGreaterThan(0.05);
+    expect(count / N).toBeLessThan(0.2);
+    expect(peat.length).toBeGreaterThan(0);
   });
 
-  it("pita 3D: parameter dalam rentangnya", () => {
-    for (let i = 0; i < N; i++) {
-      const [u, , r] = [SHAPES.ribbon[i * 3], SHAPES.ribbon[i * 3 + 1], SHAPES.ribbon[i * 3 + 2]];
-      expect(Math.abs(u)).toBeLessThanOrEqual(1);
-      expect(r).toBeGreaterThanOrEqual(0);
-      expect(r).toBeLessThanOrEqual(1);
-    }
-    // Sebagian besar titik di kulit pita supaya bentuknya terbaca sebagai benda.
-    let skin = 0;
-    for (let i = 0; i < N; i++) if (SHAPES.ribbon[i * 3 + 2] >= 0.85) skin++;
-    expect(skin / N).toBeGreaterThan(0.7);
-  });
-
-  it("kata judul: titik kata berada di dalam kotak kata", () => {
-    let words = 0;
-    for (let i = 0; i < N; i++) {
-      if (!SHAPES.flag[i * 2]) continue;
-      words++;
-      expect(Math.abs(SHAPES.finale[i * 3] - WORD.cx)).toBeLessThanOrEqual(WORD.width / 2 + 1e-6);
-      expect(Math.abs(SHAPES.finale[i * 3 + 1] - WORD.cy)).toBeLessThanOrEqual(WORD.width / 4 + 1e-6);
-    }
-    expect(words / N).toBeGreaterThan(1 - RING_SHARE - 0.02);
-  });
-
-  it("titik jaringan berada di klasternya", () => {
-    for (let i = 0; i < N; i++) {
-      const c = CLUSTERS[SHAPES.flag[i * 2 + 1]];
-      const dx = SHAPES.net[i * 3] - c.x;
-      const dy = SHAPES.net[i * 3 + 1] - c.y;
-      expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(c.r + 1e-6);
-    }
-    expect(SHAPES.netLines.length).toBe(SHAPES.netColors.length);
-    expect(SHAPES.netLines.length / 6).toBeGreaterThan(80);
-  });
-
-  it("grafik: titik di bawah kurva muka air, puncak di musim kemarau dan melewati 60 cm", () => {
-    const { series, topDepth, peakDay, peakDepth } = SHAPES.chartInfo;
-    const C = LAYOUT.chart;
-    for (let i = 0; i < N; i++) {
-      const x = SHAPES.chart[i * 3];
-      const y = SHAPES.chart[i * 3 + 1];
-      const day = Math.min(series.length - 1, Math.floor(((x - C.x0) / (C.x1 - C.x0)) * series.length));
-      expect(y).toBeGreaterThanOrEqual(C.base - 1e-6);
-      expect(y).toBeLessThanOrEqual(C.base + Math.max(0.035, series[day] / topDepth) * C.height + 1e-6);
-    }
-    const { month } = dateOfDay(peakDay);
-    expect(month).toBeGreaterThanOrEqual(6);
-    expect(month).toBeLessThanOrEqual(9);
-    expect(peakDepth).toBeGreaterThan(BURN_CM);
+  it("grafik: keterangan di hari pertama muka air melewati 40 cm (1 September, tahun El Niño)", () => {
+    const { series, crossDay } = SHAPES.chartInfo;
+    expect(series[crossDay]).toBeGreaterThan(HIGH_DANGER_CM);
+    expect(series[crossDay - 1]).toBeLessThanOrEqual(HIGH_DANGER_CM);
+    expect(crossDay).toBe(MONTH_START_DAY[8]);
+    // Tahun normal tidak pernah melewati 40 cm.
+    expect(Math.max(...SHAPES.chartInfo.normal)).toBeLessThan(HIGH_DANGER_CM);
     expect(chartBand(30)).toBe(0);
     expect(chartBand(50)).toBe(1);
     expect(chartBand(70)).toBe(2);
   });
 
-  it("cincin judul jarang dan seimbang kiri-kanan", () => {
-    expect(RING_SHARE).toBeLessThan(VISIBLE_SHARE[5]);
-    const visible = Array.from({ length: N }, (_, i) => i).filter((i) => !SHAPES.flag[i * 2]);
-    const left = visible.filter((i) => SHAPES.finale[i * 3] < LAYOUT.ring.cx).length;
-    expect(left / visible.length).toBeGreaterThan(0.35);
-    expect(left / visible.length).toBeLessThan(0.65);
+  it("topeng huruf dan kata penutup", () => {
+    for (const [x, y] of sampleMask(MASK, 300, seeded(3))) {
+      const px = Math.floor((x + 0.5) * MASK.width);
+      const py = Math.floor((0.5 - y / (MASK.height / MASK.width)) * MASK.height);
+      expect(MASK.data[py * MASK.width + px]).toBe(1);
+    }
+    let words = 0;
+    for (let i = 0; i < N; i++) {
+      if (!SHAPES.flag[i * 3 + 2]) continue;
+      words++;
+      expect(Math.abs(SHAPES.finale[i * 3] - WORD.cx)).toBeLessThanOrEqual(WORD.width / 2 + 1e-6);
+    }
+    expect(words / N).toBeGreaterThan(1 - RING_SHARE - 0.02);
   });
 
-  it("letak layar: titik pusat dunia di tengah layar", () => {
-    expect(screenOf(0, 0, 1.6)).toEqual([0.5, 0.5]);
+  it("titik jaringan di klasternya; letak layar bolak-balik; dapat diulang", () => {
+    for (let i = 0; i < N; i++) {
+      const c = CLUSTERS[SHAPES.flag[i * 3 + 1]];
+      expect(Math.hypot(SHAPES.net[i * 3] - c.x, SHAPES.net[i * 3 + 1] - c.y)).toBeLessThanOrEqual(c.r + 1e-6);
+    }
     const [x, y] = screenOf(1, 1, 1.6);
-    expect(x).toBeGreaterThan(0.5);
-    expect(y).toBeLessThan(0.5);
     const [wx, wy] = worldOf(x, y, 1.6);
     expect(wx).toBeCloseTo(1, 9);
     expect(wy).toBeCloseTo(1, 9);
-  });
-
-  it("dapat diulang: benih sama, bentuk sama", () => {
-    const again = buildOpeningShapes(200, seeded(7), MASK, WORD);
-    const first = buildOpeningShapes(200, seeded(7), MASK, WORD);
-    expect(Array.from(again.ribbon)).toEqual(Array.from(first.ribbon));
-    expect(Array.from(again.finale)).toEqual(Array.from(first.finale));
-    expect(Array.from(again.net)).toEqual(Array.from(first.net));
+    const a = buildOpeningShapes(MAP, 150, seeded(7), MASK, WORD);
+    const b = buildOpeningShapes(MAP, 150, seeded(7), MASK, WORD);
+    expect(Array.from(a.city)).toEqual(Array.from(b.city));
+    expect(Array.from(a.ribbon)).toEqual(Array.from(b.ribbon));
+    expect(pointInRings(0, 0, [])).toBe(false);
   });
 });

@@ -3,42 +3,108 @@
 // digambar pada saat itu. Peneduh partikel dan teks di layar membaca hasil
 // yang sama, jadi keduanya selalu serempak.
 //
-// Urutan bentuk partikel: 0 = sebaran awal, 1 = pita 3D putih kebiruan,
-// 2 = pita yang sama berwarna-warni, 3 = jaringan, 4 = grafik titik,
-// 5 = kata judul bercincin.
-// Adegan k (0–4) membawa partikel dari bentuk k ke bentuk k + 1.
+// Bentuk partikel (lib/opening/shapes.ts): 0 = pita 3D, 1 = Kota Pontianak,
+// 2 = jaringan, 3 = letupan, 4 = grafik musim api, 5 = huruf EDUKASI bercincin.
+// Adegan 0 menampilkan pita saja; adegan k (1–5) membawa partikel dari bentuk
+// k − 1 ke bentuk k.
 //
 // Irama mengikuti video acuan (showreel partikel ±15 detik): bentuk pertama
-// muncul dari kegelapan, bentuk kedua berganti warna sambil berputar, lalu
-// tiga kali partikel meledak menjadi goresan panjang sebelum membentuk
-// jaringan, grafik, dan cincin di sekeliling judul.
+// muncul dari gelap, garis cahaya menyapu ke kanan sambil mengganti bentuk,
+// lalu partikel meletup menjadi goresan panjang sebelum membentuk jaringan,
+// grafik, dan huruf.
 
 /** Lama tiap adegan (detik); jumlahnya ±15 detik. */
-export const SCENE_DURATIONS = [3.0, 3.0, 3.0, 3.0, 3.2] as const;
+export const SCENE_DURATIONS = [3.0, 2.6, 3.0, 0.8, 3.0, 2.8] as const;
 
-/** Lama perpindahan bentuk di awal tiap adegan (detik). */
-export const MORPH_DURATIONS = [0.9, 1.2, 1.15, 1.2, 1.0] as const;
+/** Bentuk asal dan tujuan tiap adegan. */
+export const SCENE_SHAPES: readonly (readonly [number, number])[] = [
+  [0, 0],
+  [0, 1],
+  [1, 2],
+  [2, 3],
+  [3, 4],
+  [4, 5],
+];
+
+/** Lama perpindahan bentuk di awal tiap adegan (detik). Adegan 1 diatur garis sapuan. */
+export const MORPH_DURATIONS = [1, 1, 1.25, 0.8, 1.25, 1.2] as const;
 
 /** Kekuatan "ledakan" goresan saat berpindah bentuk (0 = mengalir saja). */
-export const BURST = [0, 0.3, 1, 1, 0.85] as const;
+export const BURST = [0, 0, 0.75, 1, 0.55, 0.6] as const;
 
 export const TOTAL_DURATION = SCENE_DURATIONS.reduce((a, b) => a + b, 0);
 
 /** Detik mulai tiap adegan. */
 export const SCENE_STARTS = SCENE_DURATIONS.map((_, i) => SCENE_DURATIONS.slice(0, i).reduce((a, b) => a + b, 0));
 
-/** Huruf per detik saat kalimat muncul dan saat menghilang. */
-const TYPE_IN_RATE = 46;
-const TYPE_OUT_RATE = 80;
-/** Banyak huruf yang sedang "menyala" bersamaan di ujung ketikan. */
-const TYPE_SOFT = 7;
-/** Tunda munculnya kalimat sejak adegan mulai (adegan pertama menunggu bentuk terbaca). */
-const CAPTION_DELAY = [0.55, 0.2, 0.2, 0.2, 0] as const;
-/** Kalimat mulai menghilang sekian detik sebelum adegan berakhir. */
-const CAPTION_EXIT = 0.7;
+// --- Garis sapuan (adegan 1) ------------------------------------------------
+// Posisi garis dan partikel diukur dalam lebar layar (0 = tepi kiri, 1 = kanan).
+
+/** Garis mulai bergerak sekian detik setelah adegan 1 dimulai. */
+export const SWIPE_START = 0.25;
+/** Kecepatan garis (lebar layar per detik). */
+export const SWIPE_SPEED = 0.95;
+/** Letak garis saat mulai (sedikit di luar tepi kiri). */
+export const SWIPE_FROM = -0.04;
+/** Lama satu partikel berpindah setelah garis melewatinya (detik). */
+export const SWIPE_RAMP = 0.45;
+/** Jeda acak terbesar per partikel, SETELAH garis lewat (detik). */
+export const SWIPE_MAX_DELAY = 0.25;
+
+/** Letak garis sapuan pada adegan 1, detik ke-sceneT (bisa di luar 0–1). */
+export function swipeFront(sceneT: number): number {
+  return SWIPE_FROM + Math.max(0, sceneT - SWIPE_START) * SWIPE_SPEED;
+}
+
+/**
+ * Kemajuan perpindahan satu partikel saat garis sapuan lewat. `particleX`
+ * adalah letak partikel di layar (yang terjauh ke kanan di antara letak lama
+ * dan barunya), `frontX` letak garis, `delay` jeda acak partikel
+ * (0–0,25 detik).
+ *
+ * Nilainya 0 selama garis belum melewati partikel (jadi tidak ada perubahan di
+ * kanan garis), naik monoton setelah garis lewat, dan 1 setelah rampa selesai.
+ * Peneduh partikel memakai rumus yang sama.
+ */
+export function transitionProgress(particleX: number, frontX: number, delay: number): number {
+  const d = Math.min(SWIPE_MAX_DELAY, Math.max(0, delay));
+  const elapsed = (frontX - particleX) / SWIPE_SPEED - d;
+  const k = clamp01(elapsed / SWIPE_RAMP);
+  return clamp01(k * k * k * (k * (k * 6 - 15) + 10));
+}
+
+// --- Kalimat ----------------------------------------------------------------
+
+/** Kata per detik saat kalimat muncul dan saat memudar. */
+const WORD_IN_RATE = 7.5;
+const WORD_OUT_RATE = 20;
+/** Lama satu kata menyala atau memudar (detik). */
+const WORD_SOFT = 0.16;
+/** Kejelasan kata yang belum muncul (redup, sudah terlihat samar). */
+export const WORD_DIM = 0.16;
+/** Tunda munculnya kalimat sejak adegan mulai. */
+const CAPTION_DELAY = [0.7, 0.35, 0.45, 0, 0.5, 0] as const;
+/** Kalimat mulai memudar sekian detik sebelum adegan berakhir. */
+const CAPTION_EXIT = 0.6;
+
+/**
+ * Kejelasan kata ke-`index` kalimat adegan: semua kata hadir redup, lalu
+ * menyala satu per satu dari kiri; saat keluar, kata memudar dari kiri ke
+ * kanan sampai hilang.
+ */
+export function wordOpacity(scene: number, sceneT: number, index: number): number {
+  const dur = SCENE_DURATIONS[scene];
+  const t0 = CAPTION_DELAY[scene];
+  const base = WORD_DIM * smooth(t0 - 0.2, t0, sceneT);
+  const lit = clamp01((sceneT - t0 - index / WORD_IN_RATE) / WORD_SOFT);
+  const gone = clamp01((sceneT - (dur - CAPTION_EXIT) - index / WORD_OUT_RATE) / WORD_SOFT);
+  return (base + (1 - base) * lit) * (1 - gone);
+}
+
+// --- Bingkai ----------------------------------------------------------------
 
 export type OpeningFrame = {
-  /** Adegan 0–4. */
+  /** Adegan 0–5. */
   scene: number;
   /** Detik sejak adegan ini mulai. */
   sceneT: number;
@@ -49,26 +115,24 @@ export type OpeningFrame = {
   morph: number;
   /** Kekuatan ledakan goresan untuk perpindahan ini. */
   burst: number;
-  /** Putaran pita 3D (radian): mengangguk (x) dan menoleh (y). */
-  pitch: number;
+  /** Letak garis sapuan (lebar layar); di luar adegan 1 bernilai −1 (tidak aktif). */
+  front: number;
+  /** Putaran pita (radian): menoleh ±25° (yaw) dan sedikit berguling (roll). */
   yaw: number;
-  /** Pita berganti dari putih kebiruan ke warna-warni, 0–1. */
-  palette: number;
-  /** Garis dan simpul pusat jaringan, 0–1. */
-  net: number;
-  /** Label di sekeliling bentuk (adegan 2 dan 3), 0–1. */
+  roll: number;
+  /** Kemajuan perubahan wujud pita: V/hati → pita terpelintir → daun. */
+  form: number;
+  /** Label di sekeliling bentuk (adegan 1), 0–1. */
   labels: number;
-  /** Sumbu, legenda, dan anotasi grafik (adegan 4), 0–1. */
+  /** Garis, simpul, dan label jaringan (adegan 2), 0–1. */
+  net: number;
+  /** Sumbu, legenda, dan keterangan grafik (adegan 4), 0–1. */
   chart: number;
-  /** Penghitung dan siku bingkai (hilang saat judul), 0–1. */
-  chrome: number;
-  /** Kemajuan kartu judul, detik sejak judul mulai (negatif = belum). */
-  title: number;
-  /** Judul padat menggantikan kata dari partikel, 0–1. */
-  solid: number;
-  /** Garis pindai yang menyapu layar saat pita berganti warna, 0–1 (di luar itu = tidak tampil). */
+  /** Kalimat kecil di bawah huruf penutup, 0–1. */
+  closing: number;
+  /** Sapuan bara di huruf penutup, 0–1 dari kiri ke kanan. */
   sweep: number;
-  /** Kecerahan keseluruhan, 0–1. */
+  /** Kecerahan keseluruhan, 0–1 (masuk dari gelap, keluar ke hitam). */
   fade: number;
   /** Bagian penghitung yang sudah tercapai, 0–1. */
   count: number;
@@ -81,7 +145,6 @@ export const smooth = (a: number, b: number, x: number) => {
   const k = clamp01((x - a) / (b - a));
   return k * k * (3 - 2 * k);
 };
-const easeOutCubic = (x: number) => 1 - Math.pow(1 - clamp01(x), 3);
 
 /** Adegan yang sedang berjalan pada waktu t. */
 export function sceneAt(t: number): number {
@@ -89,63 +152,53 @@ export function sceneAt(t: number): number {
   return 0;
 }
 
-/**
- * Kejelasan huruf ke-`index` kalimat adegan: huruf muncul berurutan dari kiri
- * seperti diketik, lalu menghilang juga dari kiri (seperti video acuan).
- */
-export function charOpacity(scene: number, sceneT: number, index: number): number {
-  const dur = SCENE_DURATIONS[scene];
-  const shown = (sceneT - CAPTION_DELAY[scene]) * TYPE_IN_RATE - index;
-  const gone = (sceneT - (dur - CAPTION_EXIT)) * TYPE_OUT_RATE - index;
-  return clamp01(shown / TYPE_SOFT) * (1 - clamp01(gone / TYPE_SOFT));
-}
-
-/** Penghitung mencapai angkanya sedikit sebelum kartu judul. */
-export const COUNT_END = SCENE_STARTS[4] - 0.4;
+/** Layar memudar ke hitam selama sekian detik terakhir. */
+export const FADE_OUT = 0.7;
+/** Penghitung mencapai angkanya tepat saat layar mulai memudar ke hitam. */
+export const COUNT_END = TOTAL_DURATION - FADE_OUT;
 
 /** Semua nilai gambar pada waktu t (detik). */
 export function frameAt(t: number): OpeningFrame {
   const tt = Math.max(0, t);
   const scene = sceneAt(tt);
   const sceneT = tt - SCENE_STARTS[scene];
-  const morph = clamp01(sceneT / MORPH_DURATIONS[scene]);
+  const dur = SCENE_DURATIONS[scene];
+  const [from, to] = SCENE_SHAPES[scene];
+  const morph = scene === 1 ? 1 : clamp01(sceneT / MORPH_DURATIONS[scene]);
 
-  // Pita berputar sepanjang dua adegan pertama, seperti benda 3D di video acuan.
-  const pitch = -0.45 + 0.3 * Math.sin(tt * 0.55);
-  const yaw = -0.8 + 0.34 * tt;
+  // Pita menoleh ±25° dan sedikit berguling, seperti benda 3D di video acuan.
+  const yaw = 0.44 * Math.sin(tt * 0.62 - 0.6);
+  const roll = 0.1 * Math.sin(tt * 0.41 + 0.4);
+  // Wujud pita berubah terus selama ia tampil (adegan 0–1).
+  const form = clamp01(tt / (SCENE_STARTS[2] - 0.2));
 
-  const palette = scene === 1 ? smooth(0.35, 1.6, sceneT) : scene > 1 ? 1 : 0;
-  const net = scene === 2 ? smooth(0.95, 1.6, sceneT) : scene === 3 ? 1 - smooth(0, 0.35, sceneT) : 0;
-  const labels =
-    scene === 1 || scene === 2 || scene === 3
-      ? smooth(scene === 1 ? 0.35 : 1.0, scene === 1 ? 1.1 : 1.5, sceneT) *
-        (1 - smooth(SCENE_DURATIONS[scene] - 0.55, SCENE_DURATIONS[scene] - 0.15, sceneT))
-      : 0;
-  const chart = scene === 3 ? smooth(1.0, 1.5, sceneT) * (1 - smooth(SCENE_DURATIONS[3] - 0.5, SCENE_DURATIONS[3] - 0.1, sceneT)) : 0;
-  const chrome = scene < 4 ? 1 : 1 - smooth(0, 0.35, sceneT);
-  const title = scene === 4 ? sceneT - 0.55 : -1;
-  const solid = scene === 4 ? smooth(1.5, 2.1, sceneT) : 0;
-  const sweep = scene === 1 ? (sceneT - 0.15) / 0.8 : -1;
+  const outro = (a: number, b: number) => 1 - smooth(dur - a, dur - b, sceneT);
+  const labels = scene === 1 ? smooth(1.0, 1.6, sceneT) * outro(0.45, 0.1) : 0;
+  const net = scene === 2 ? smooth(1.0, 1.7, sceneT) * outro(0.4, 0.05) : 0;
+  const chart = scene === 4 ? smooth(1.05, 1.6, sceneT) * outro(0.45, 0.1) : 0;
+  const closing = scene === 5 ? smooth(1.25, 1.75, sceneT) : 0;
+  const sweep = scene === 5 ? clamp01((sceneT - 0.9) / 1.3) : 0;
 
-  const fade = smooth(0, 0.9, tt);
-  const count = easeOutCubic((tt - 0.2) / (COUNT_END - 0.2));
+  const fade = smooth(0, 1.05, tt) * (1 - smooth(TOTAL_DURATION - FADE_OUT, TOTAL_DURATION, tt));
+  // Naik mulus sepanjang tayangan, melambat menjelang angka akhir.
+  const x = clamp01((tt - 0.3) / (COUNT_END - 0.3));
+  const count = 1 - Math.pow(1 - x, 2.2);
 
   return {
     scene,
     sceneT,
-    from: scene,
-    to: scene + 1,
+    from,
+    to,
     morph,
     burst: BURST[scene],
-    pitch,
+    front: scene === 1 ? swipeFront(sceneT) : -1,
     yaw,
-    palette,
-    net,
+    roll,
+    form,
     labels,
+    net,
     chart,
-    chrome,
-    title,
-    solid,
+    closing,
     sweep,
     fade,
     count,
