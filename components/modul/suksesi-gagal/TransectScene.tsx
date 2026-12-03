@@ -16,6 +16,7 @@ import {
   forestTrees,
   hash,
   treeLook,
+  understoryTrees,
   type ForestTree,
 } from "./transectWorld";
 
@@ -33,6 +34,7 @@ const ALAM_URL = "/models/simulasi/alam.glb";
 useGLTF.preload(ALAM_URL);
 
 const TREES = forestTrees();
+const YOUNG = understoryTrees();
 
 /** Jendela yang digambar di sekitar pembaca (m). */
 const VIEW = { back: 22, ahead: 105, coverAhead: 60, coverZ: 15 } as const;
@@ -50,17 +52,24 @@ const OPEN_FOG = new THREE.Color("#7d7669");
 const SMOKE_FOG = new THREE.Color("#4b3c30");
 
 /* ==========================================================================
- *  Ukuran pohon: model Quaternius setinggi ±1 m, direntang ke pohon hutan
- *  rawa gambut yang tinggi dengan tajuk sempit.
+ *  Ukuran pohon. Model Quaternius tingginya ±1,6–2,4 kali lebar tajuk;
+ *  skala dibuat hampir seragam (tinggi hanya ×1,18) supaya tajuk tetap
+ *  bundar lebar seperti aslinya, tidak memanjang dan menyempit. Pohon
+ *  besar rawa gambut setinggi ±14–24 m dengan tajuk ±7–11 m.
  * ========================================================================== */
 
+/** Lebar skala (≈ tinggi model 1 m) dan tinggi untuk pohon hidup. */
 function liveScale(t: ForestTree) {
-  const h = 14 + t.size * 12;
-  const w = 4.6 + t.size * 2.6;
-  return { h, w };
+  const w = 12 + t.size * 7;
+  return { h: w * 1.18, w };
 }
 function snagScale(t: ForestTree) {
-  return { h: (9 + t.size * 10) / 0.85, w: 2.2 + t.size * 1.4 };
+  const w = 9 + t.size * 6;
+  return { h: w * 1.15, w };
+}
+function youngScale(size: number) {
+  const w = 3 + size * 3.5;
+  return { h: w * 1.15, w };
 }
 
 const tmpM = new THREE.Matrix4();
@@ -68,20 +77,35 @@ const tmpQ = new THREE.Quaternion();
 const tmpQ2 = new THREE.Quaternion();
 const tmpP = new THREE.Vector3();
 const tmpS = new THREE.Vector3();
+const tmpD = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 const FWD = new THREE.Vector3(0, 0, 1);
 
-/** Batang Quaternius gemuk (jari-jari ±0,1 tinggi pohon); pohon rawa gambut ramping. */
-const TRUNK_SLIM = 0.5;
-/** Jari-jari batang model di pangkal, sebagai bagian dari lebar skala. */
-const TRUNK_R = 0.095 * TRUNK_SLIM;
+/**
+ * Batang Quaternius gemuk (jari-jari pangkal ±0,1 tinggi model). Hanya
+ * bagian di dekat poros (batang) yang dirampingkan; titik di luar jari-jari
+ * itu (dahan, daun) cukup digeser ke dalam sejauh tetap, jadi dahan tetap
+ * menyambung ke batang dan lebar tajuk hampir tidak berubah.
+ */
+const LIVE_SLIM = { rt: 0.12, slim: 0.2 } as const;
+const SNAG_SLIM = { rt: 0.08, slim: 0.4 } as const;
+/** Jari-jari batang hidup di pangkal, sebagai bagian dari lebar skala. */
+const TRUNK_R = 0.1 * LIVE_SLIM.slim;
 
-/** Batang (bagian bukan daun) dirampingkan; tajuk tetap. */
-function slimTrunk(parts: Part[]): Part[] {
+function slimRadial(parts: Part[], { rt, slim }: { rt: number; slim: number }): Part[] {
   return parts.map((p) => {
-    if (p.foliage) return p;
     const g = p.geometry.clone();
-    g.scale(TRUNK_SLIM, 1, TRUNK_SLIM);
+    const pos = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const r = Math.hypot(x, z);
+      if (r < 1e-6) continue;
+      const k = r < rt ? slim : (r - rt * (1 - slim)) / r;
+      pos.setXYZ(i, x * k, pos.getY(i), z * k);
+    }
+    pos.needsUpdate = true;
+    g.computeBoundingSphere();
     return { ...p, geometry: g };
   });
 }
@@ -98,6 +122,43 @@ function charred(parts: Part[]): Part[] {
     });
     return { ...p, material: mats.length === 1 ? mats[0] : mats };
   });
+}
+
+/** Bahan kulit kayu model (untuk akar), diambil dari bagian bukan daun. */
+function barkOf(parts: Part[]): THREE.Material {
+  const p = parts.find((q) => !q.foliage) ?? parts[0];
+  return Array.isArray(p.material) ? p.material[0] : p.material;
+}
+
+/* ==========================================================================
+ *  Bekas bakar: satu pengubah shader dipakai tanah dan gundukan gambut.
+ * ========================================================================== */
+
+const CHAR = { uChar: { value: 0 }, uFront: { value: 1e6 } };
+
+function withChar(m: THREE.MeshStandardMaterial) {
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uChar = CHAR.uChar;
+    shader.uniforms.uFront = CHAR.uFront;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vGround;")
+      .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvGround = (modelMatrix * instMat(transformed)).xyz;")
+      .replace("void main() {", "vec4 instMat(vec3 p) {\n#ifdef USE_INSTANCING\n  return instanceMatrix * vec4(p, 1.0);\n#else\n  return vec4(p, 1.0);\n#endif\n}\nvoid main() {");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vGround;\nuniform float uChar;\nuniform float uFront;")
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        // Bekas bakar: arang hitam berbintik abu; garis api memanggang tanah di belakangnya.
+        float burnt = max(uChar, smoothstep(uFront - 2.0, uFront + 2.0, vGround.x));
+        float ash = fract(sin(dot(floor(vGround.xz * 16.0), vec2(12.9898, 78.233))) * 43758.5453);
+        float soot = fract(sin(dot(floor(vGround.xz * 1.7), vec2(39.3468, 11.135))) * 43758.5453);
+        vec3 charCol = mix(vec3(0.035, 0.03, 0.028), vec3(0.075, 0.065, 0.058), soot);
+        charCol = mix(charCol, vec3(0.2, 0.19, 0.18), step(0.975, ash) * 0.6);
+        diffuseColor.rgb = mix(diffuseColor.rgb, charCol, burnt * 0.9);`,
+      );
+  };
+  return m;
 }
 
 function InstancedParts({
@@ -146,8 +207,20 @@ function Trees({ state }: { state: TransectState }) {
   const alam = useGLTF(ALAM_URL);
   const invalidate = useThree((s) => s.invalidate);
   const nodes = alam.nodes as Record<string, THREE.Object3D>;
-  const live = useMemo(() => LIVE_KINDS.map((k) => slimTrunk(partsOf(nodes[k]))), [nodes]);
-  const snag = useMemo(() => SNAG_KINDS.map((k) => charred(partsOf(nodes[k]))), [nodes]);
+  const live = useMemo(() => LIVE_KINDS.map((k) => slimRadial(partsOf(nodes[k]), LIVE_SLIM)), [nodes]);
+  const snag = useMemo(() => SNAG_KINDS.map((k) => charred(slimRadial(partsOf(nodes[k]), SNAG_SLIM))), [nodes]);
+  const bark = useMemo(() => barkOf(live[0]), [live]);
+  const moundMat = useMemo(() => withChar(new THREE.MeshStandardMaterial({ color: "#4a3823", roughness: 1 })), []);
+  const rootGeo = useMemo(() => {
+    // Akar tunjang: silinder meruncing dari pangkal (y 0) ke ujung (y 1).
+    const g = new THREE.CylinderGeometry(0.55, 1, 1, 7, 1);
+    g.translate(0, 0.5, 0);
+    return g;
+  }, []);
+  const moundGeo = useMemo(() => new THREE.SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), []);
+  const rootRef = useRef<THREE.InstancedMesh>(null);
+  const deadRootRef = useRef<THREE.InstancedMesh>(null);
+  const moundRef = useRef<THREE.InstancedMesh>(null);
   const liveRefs = useRef<(THREE.InstancedMesh | null)[][]>(LIVE_KINDS.map(() => []));
   const snagRefs = useRef<(THREE.InstancedMesh | null)[][]>(SNAG_KINDS.map(() => []));
   const logRef = useRef<THREE.InstancedMesh>(null);
@@ -163,6 +236,30 @@ function Trees({ state }: { state: TransectState }) {
     const snagM: THREE.Matrix4[][] = SNAG_KINDS.map(() => []);
     const logs: THREE.Matrix4[] = [];
     const rings: THREE.Matrix4[] = [];
+    const roots: THREE.Matrix4[] = [];
+    const deadRoots: THREE.Matrix4[] = [];
+    const mounds: THREE.Matrix4[] = [];
+    /** Akar tunjang di sekeliling batang, tumpu khas pohon rawa gambut. */
+    const addRoots = (t: { x: number; z: number; rot: number; seed: number }, trunkR: number, size: number, out: THREE.Matrix4[]) => {
+      const n = 5 + Math.floor(t.seed * 3);
+      for (let k = 0; k < n; k++) {
+        const a = t.rot + (k / n) * Math.PI * 2 + (hash(t.seed * 97 + k) - 0.5) * 0.6;
+        const top = 0.5 + size * 0.9 + hash(t.seed * 31 + k) * 0.5;
+        const reach = trunkR + 0.45 + size * 0.6 + hash(t.seed * 53 + k) * 0.35;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        // Dari ujung di tanah naik ke batang.
+        tmpP.set(t.x + ca * reach, -0.05, t.z + sa * reach);
+        tmpD.set(t.x + ca * trunkR * 0.6, top, t.z + sa * trunkR * 0.6).sub(tmpP);
+        const len = tmpD.length();
+        tmpQ2.setFromUnitVectors(UP, tmpD.normalize());
+        const rad = 0.03 + size * 0.03;
+        out.push(new THREE.Matrix4().compose(tmpP, tmpQ2, tmpS.set(rad, len, rad)));
+      }
+    };
+    const addMound = (x: number, z: number, r: number, hgt: number) => {
+      mounds.push(new THREE.Matrix4().compose(tmpP.set(x, -0.02, z), tmpQ2.identity(), tmpS.set(r, hgt, r)));
+    };
     // Pohon di samping dan di belakang kamera tidak digambar: dari dekat
     // batangnya menutupi seluruh layar.
     const camX = walked - CAM.back;
@@ -174,14 +271,19 @@ function Trees({ state }: { state: TransectState }) {
       if (look === "alive") {
         const { h, w } = liveScale(t);
         liveM[t.kind].push(new THREE.Matrix4().compose(tmpP.set(t.x, 0, t.z), tmpQ, tmpS.set(w, h, w)));
+        addRoots(t, TRUNK_R * w, t.size, roots);
+        addMound(t.x, t.z, TRUNK_R * w + 1.0 + t.size * 0.5, 0.12 + t.size * 0.08);
         // Pita penanda pada pohon di jalur yang sudah dilewati (dicatat).
         if (t.inTransect && t.x <= walked) {
-          const r = TRUNK_R * w * 1.35 + 0.05;
-          rings.push(new THREE.Matrix4().compose(tmpP.set(t.x, 1.4, t.z), tmpQ, tmpS.set(r, 0.28, r)));
+          const r = TRUNK_R * w * 0.8 + 0.015;
+          rings.push(new THREE.Matrix4().compose(tmpP.set(t.x, 1.5, t.z), tmpQ, tmpS.set(r, 0.12, r)));
         }
       } else if (look === "snag") {
         const { h, w } = snagScale(t);
         snagM[t.kind % SNAG_KINDS.length].push(new THREE.Matrix4().compose(tmpP.set(t.x, 0, t.z), tmpQ, tmpS.set(w, h, w)));
+        const r = 0.064 * SNAG_SLIM.slim * w;
+        addRoots(t, r, t.size * 0.7, deadRoots);
+        addMound(t.x, t.z, r + 0.9 + t.size * 0.4, 0.14 + t.size * 0.08);
       } else if (look === "log") {
         const r = 0.11 + t.size * 0.12;
         const len = 6 + t.size * 9;
@@ -191,7 +293,18 @@ function Trees({ state }: { state: TransectState }) {
         logs.push(new THREE.Matrix4().compose(tmpP.set(t.x, r * 0.8, t.z), tmpQ, tmpS.set(r, len, r)));
       }
     }
+    // Pohon muda di bawah tajuk: model yang sama, jauh lebih kecil.
+    for (const y of YOUNG) {
+      if (y.x < x0 || y.x > x1 || y.survives < fires) continue;
+      if (Math.abs(y.z) < 5 && y.x < camX + 3) continue;
+      const { h, w } = youngScale(y.size);
+      tmpQ.setFromAxisAngle(UP, y.rot);
+      liveM[y.kind].push(new THREE.Matrix4().compose(tmpP.set(y.x, 0, y.z), tmpQ, tmpS.set(w, h, w)));
+    }
     liveRefs.current.forEach((ms, k) => writeAll(ms, liveM[k]));
+    writeAll([rootRef.current], roots);
+    writeAll([deadRootRef.current], deadRoots);
+    writeAll([moundRef.current], mounds);
     snagRefs.current.forEach((ms, k) => writeAll(ms, snagM[k]));
     writeAll([logRef.current], logs);
     writeAll([ringRef.current], rings);
@@ -199,7 +312,7 @@ function Trees({ state }: { state: TransectState }) {
     // bucket mewakili walked dalam langkah 4 m; pita penanda perlu walked persis.
   }, [bucket, walked, fires, invalidate]);
 
-  const cap = TREES.length;
+  const cap = TREES.length + YOUNG.length;
   return (
     <group>
       {live.map((parts, k) => (
@@ -222,6 +335,11 @@ function Trees({ state }: { state: TransectState }) {
           }}
         />
       ))}
+      <instancedMesh ref={rootRef} args={[rootGeo, bark, TREES.length * 8]} castShadow receiveShadow frustumCulled={false} />
+      <instancedMesh ref={deadRootRef} args={[rootGeo, undefined, TREES.length * 8]} castShadow receiveShadow frustumCulled={false}>
+        <meshStandardMaterial color="#17120e" roughness={1} />
+      </instancedMesh>
+      <instancedMesh ref={moundRef} args={[moundGeo, moundMat, TREES.length]} receiveShadow frustumCulled={false} />
       <instancedMesh ref={logRef} args={[undefined, undefined, cap]} castShadow receiveShadow frustumCulled={false}>
         <cylinderGeometry args={[1, 0.7, 1, 10, 1]} />
         <meshStandardMaterial color="#17120e" roughness={1} />
@@ -289,79 +407,110 @@ function Cover({ state }: { state: TransectState }) {
  *  Tanah gambut: serasah dan genangan; menghitam di bekas bakar
  * ========================================================================== */
 
-function groundTexture(): THREE.CanvasTexture {
-  const S = 512;
-  const c = document.createElement("canvas");
-  c.width = c.height = S;
-  const g = c.getContext("2d")!;
-  g.fillStyle = "#4a3624";
+/** Tekstur tanah gambut (warna) dan peta kekasaran (genangan licin). */
+function groundTextures() {
+  const S = 1024;
+  const make = () => {
+    const c = document.createElement("canvas");
+    c.width = c.height = S;
+    return [c, c.getContext("2d")!] as const;
+  };
+  const [cc, g] = make();
+  const [rc, r] = make();
+  g.fillStyle = "#47331f";
   g.fillRect(0, 0, S, S);
-  // Belang gambut dan serasah daun.
-  for (let i = 0; i < 2600; i++) {
+  r.fillStyle = "rgb(245,245,245)";
+  r.fillRect(0, 0, S, S);
+  // Belang gambut lembap dan kering.
+  for (let i = 0; i < 1800; i++) {
     const x = hash(i * 1.3) * S;
     const y = hash(i * 2.9) * S;
-    const r = 1 + hash(i * 4.1) ** 2 * 7;
+    const rad = 6 + hash(i * 4.1) ** 2 * 30;
     const k = hash(i * 5.3);
-    g.fillStyle = k < 0.45 ? "rgba(92,64,38,0.55)" : k < 0.8 ? "rgba(28,20,14,0.5)" : "rgba(120,92,52,0.45)";
+    g.fillStyle = k < 0.5 ? "rgba(30,21,14,0.22)" : "rgba(98,70,40,0.18)";
     g.beginPath();
-    g.ellipse(x, y, r * 1.6, r, hash(i * 6.7) * Math.PI, 0, Math.PI * 2);
+    g.ellipse(x, y, rad * 1.5, rad, hash(i * 6.7) * Math.PI, 0, Math.PI * 2);
     g.fill();
   }
-  // Genangan air hitam khas rawa gambut.
-  for (let i = 0; i < 7; i++) {
+  // Serasah daun: helai lonjong dengan tulang daun, cokelat jingga sampai gelap.
+  const leaf = ["#6e4a28", "#8a5c30", "#5a3d22", "#3e2b19", "#9a6a38", "#4f4424"];
+  for (let i = 0; i < 5200; i++) {
+    const x = hash(i * 7.1 + 1) * S;
+    const y = hash(i * 8.3 + 2) * S;
+    const len = 5 + hash(i * 9.7) * 9;
+    const a = hash(i * 3.9) * Math.PI;
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    g.globalAlpha = 0.55 + hash(i * 2.2) * 0.4;
+    g.fillStyle = leaf[Math.floor(hash(i * 4.4) * leaf.length)];
+    g.beginPath();
+    g.ellipse(0, 0, len, len * 0.36, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = "rgba(25,17,10,0.45)";
+    g.lineWidth = 0.8;
+    g.beginPath();
+    g.moveTo(-len, 0);
+    g.lineTo(len, 0);
+    g.stroke();
+    g.restore();
+  }
+  g.globalAlpha = 1;
+  // Ranting kecil.
+  g.strokeStyle = "rgba(34,24,15,0.7)";
+  for (let i = 0; i < 260; i++) {
+    const x = hash(i * 11.1) * S;
+    const y = hash(i * 12.7) * S;
+    const a = hash(i * 13.3) * Math.PI;
+    const l = 14 + hash(i * 14.9) * 34;
+    g.lineWidth = 1 + hash(i * 15.1) * 1.6;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    g.stroke();
+  }
+  // Genangan air hitam khas rawa gambut; licin di peta kekasaran.
+  for (let i = 0; i < 9; i++) {
     const x = hash(i * 9.1 + 4) * S;
     const y = hash(i * 3.7 + 9) * S;
-    const r = 26 + hash(i * 7.3) * 40;
-    const gr = g.createRadialGradient(x, y, 0, x, y, r);
-    gr.addColorStop(0, "rgba(10,9,8,0.92)");
-    gr.addColorStop(0.75, "rgba(14,12,10,0.8)");
-    gr.addColorStop(1, "rgba(14,12,10,0)");
-    g.fillStyle = gr;
-    g.beginPath();
-    g.ellipse(x, y, r * 1.5, r, 0, 0, Math.PI * 2);
-    g.fill();
+    const rad = 40 + hash(i * 7.3) * 70;
+    for (const [ctx, inner, edge] of [
+      [g, "rgba(9,8,7,0.95)", "rgba(20,16,12,0)"],
+      [r, "rgba(25,25,25,1)", "rgba(245,245,245,0)"],
+    ] as const) {
+      const gr = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, inner);
+      gr.addColorStop(0.7, inner);
+      gr.addColorStop(1, edge);
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rad * 1.5, rad, hash(i * 2.7), 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
+  const map = new THREE.CanvasTexture(cc);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const rough = new THREE.CanvasTexture(rc);
+  for (const t of [map, rough]) {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+  }
+  return { map, rough };
 }
 
 function Ground({ state }: { state: TransectState }) {
-  const uniforms = useRef({ uChar: { value: 0 }, uFront: { value: 1e6 } });
   const material = useMemo(() => {
-    const map = groundTexture();
+    const { map, rough } = groundTextures();
     const L = 560;
     const Wd = 70;
-    map.repeat.set(L / 9, Wd / 9);
-    const m = new THREE.MeshStandardMaterial({ map, roughness: 0.92 });
-    m.onBeforeCompile = (shader) => {
-      shader.uniforms.uChar = uniforms.current.uChar;
-      shader.uniforms.uFront = uniforms.current.uFront;
-      shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", "#include <common>\nvarying vec3 vGround;")
-        .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvGround = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-      shader.fragmentShader = shader.fragmentShader
-        .replace("#include <common>", "#include <common>\nvarying vec3 vGround;\nuniform float uChar;\nuniform float uFront;")
-        .replace(
-          "#include <map_fragment>",
-          `#include <map_fragment>
-          // Bekas bakar: arang hitam berbintik abu; garis api memanggang tanah di belakangnya.
-          float burnt = max(uChar, smoothstep(uFront - 2.0, uFront + 2.0, vGround.x));
-          float ash = fract(sin(dot(floor(vGround.xz * 16.0), vec2(12.9898, 78.233))) * 43758.5453);
-          float soot = fract(sin(dot(floor(vGround.xz * 1.7), vec2(39.3468, 11.135))) * 43758.5453);
-          vec3 charCol = mix(vec3(0.035, 0.03, 0.028), vec3(0.075, 0.065, 0.058), soot);
-          charCol = mix(charCol, vec3(0.2, 0.19, 0.18), step(0.975, ash) * 0.6);
-          diffuseColor.rgb = mix(diffuseColor.rgb, charCol, burnt * 0.9);`,
-        );
-    };
-    return m;
+    map.repeat.set(L / 14, Wd / 14);
+    rough.repeat.copy(map.repeat);
+    return withChar(new THREE.MeshStandardMaterial({ map, roughnessMap: rough, roughness: 1, metalness: 0 }));
   }, []);
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
-    uniforms.current.uChar.value = state.char;
-    uniforms.current.uFront.value = state.burning > 0 && state.burning < 1 ? frontX(state.walkedM, state.burning) : state.burning >= 1 ? -1e6 : 1e6;
+    CHAR.uChar.value = state.char;
+    CHAR.uFront.value = state.burning > 0 && state.burning < 1 ? frontX(state.walkedM, state.burning) : state.burning >= 1 ? -1e6 : 1e6;
     invalidate();
   }, [state.char, state.burning, state.walkedM, invalidate]);
   return (
@@ -568,9 +717,9 @@ function Atmosphere({ state }: { state: TransectState }) {
   const smoky = state.burning > 0 && state.burning < 1 ? 1 : 0;
   const fog = useMemo(() => FOREST_FOG.clone().lerp(OPEN_FOG, open).lerp(SMOKE_FOG, smoky * 0.6), [open, smoky]);
   useEffect(() => {
-    if (sun.current) sun.current.intensity = lerp(1.7, 3.0, open);
+    if (sun.current) sun.current.intensity = lerp(2.0, 3.0, open);
     if (hemi.current) {
-      hemi.current.intensity = lerp(1.25, 1.5, open);
+      hemi.current.intensity = lerp(1.45, 1.55, open);
       hemi.current.color.set("#8fb07c").lerp(new THREE.Color("#d8cfbe"), open);
     }
     invalidate();
@@ -605,6 +754,7 @@ function Atmosphere({ state }: { state: TransectState }) {
         shadow-camera-far={140}
         shadow-bias={-0.0006}
         shadow-normalBias={0.04}
+        shadow-radius={3}
       />
     </>
   );
@@ -683,7 +833,7 @@ export default function TransectScene({
       <Canvas
         frameloop={animating ? "always" : "demand"}
         dpr={[1, 2]}
-        shadows
+        shadows={{ type: THREE.PCFShadowMap }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         camera={{ fov: 52, near: 0.2, far: 160, position: [state.walkedM - CAM.back, CAM.height, CAM.side] }}
       >

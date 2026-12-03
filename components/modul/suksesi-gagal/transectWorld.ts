@@ -93,6 +93,34 @@ export function forestTrees(): ForestTree[] {
   return [...inside, ...around];
 }
 
+/** Pohon muda di bawah tajuk (diameter < 10 cm, jadi tidak dihitung peneliti). */
+export type YoungTree = { x: number; z: number; size: number; kind: number; rot: number; survives: Fires };
+
+/** Kerapatan pohon muda (ilustratif) dan lebar lorong yang dibiarkan kosong. */
+export const UNDERSTORY = { perM2: 0.028, minZ: 1.4, maxZ: 16, startX: -30, endX: 440 } as const;
+
+/**
+ * Lapisan pohon muda yang mengisi ruang di bawah tajuk. Seperti pohon besar,
+ * bagian yang selamat mengikuti persentase sumber; yang mati habis terbakar
+ * (terlalu kecil untuk tersisa sebagai batang).
+ */
+export function understoryTrees(): YoungTree[] {
+  const { perM2, minZ, maxZ, startX, endX } = UNDERSTORY;
+  const n = Math.round((endX - startX) * (maxZ - minZ) * 2 * perM2);
+  return Array.from({ length: n }, (_, k) => {
+    const i = k + 5000;
+    const side = hash(i * 1.3) < 0.5 ? -1 : 1;
+    return {
+      x: startX + ((k + hash(i * 2.1)) / n) * (endX - startX),
+      z: side * (minZ + hash(i * 3.3) * (maxZ - minZ)),
+      size: hash(i * 4.9),
+      kind: Math.floor(hash(i * 6.7) * LIVE_KINDS.length),
+      rot: hash(i * 7.3) * Math.PI * 2,
+      survives: survivesFor(hash(i * 8.1)),
+    };
+  });
+}
+
 export type TreeLook = "alive" | "snag" | "log" | "gone";
 
 /**

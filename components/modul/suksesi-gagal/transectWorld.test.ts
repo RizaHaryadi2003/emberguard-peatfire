@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FIRES, TRANSECT, remainingShare, treesInTransect } from "@/lib/model/succession";
-import { FOREST_BAND, coverItems, forestTrees, treeLook } from "./transectWorld";
+import { FOREST_BAND, UNDERSTORY, coverItems, forestTrees, treeLook, understoryTrees } from "./transectWorld";
 
 const TREES = forestTrees();
 
@@ -46,5 +46,12 @@ describe("transectWorld", () => {
     const n = (s: number) => coverItems(0, 60, 8, 0, 0, s).filter((c) => c.kind === "seedling").length;
     expect(n(4.48)).toBeGreaterThan(n(1.29) * 2);
     expect(n(0)).toBe(0);
+  });
+
+  it("pohon muda tidak menghalangi lorong jalan dan ikut berkurang sesuai sumber", () => {
+    const young = understoryTrees();
+    for (const t of young) expect(Math.abs(t.z)).toBeGreaterThanOrEqual(UNDERSTORY.minZ);
+    const share = young.filter((t) => t.survives >= 1).length / young.length;
+    expect(share).toBeCloseTo(remainingShare(1), 1);
   });
 });
