@@ -1,26 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { breath, inhaled } from "@/lib/model/haze";
 import {
-  ANGLE_MAX,
-  ANGLE_MIN,
-  FRAME_ANGLES,
   LARYNX,
   MEMBRANE,
   ROUTE_COUNT,
+  TURN_STEP,
+  TURN_STEP_SMALL,
   frameSrc,
   gapOf,
+  isClearZone,
+  larynxShift,
   planBreath,
   routesAt,
 } from "./airwayPlan";
 
 describe("airwayPlan", () => {
-  it("sudut render −40°…+40° tiap 5° dengan nama berkas yang cocok", () => {
-    expect(ANGLE_MIN).toBe(-40);
-    expect(ANGLE_MAX).toBe(40);
-    expect(FRAME_ANGLES).toHaveLength(17);
-    expect(frameSrc(-5)).toBe("/images/kabut-asap/putar/paru_m05.webp");
-    expect(frameSrc(0)).toBe("/images/kabut-asap/putar/paru_p00.webp");
-    expect(frameSrc(40)).toBe("/images/kabut-asap/putar/paru_p40.webp");
+  it("putaran penuh 360° dengan langkah yang membagi habis dan nama berkas terbungkus", () => {
+    expect(360 % TURN_STEP).toBe(0);
+    expect(TURN_STEP_SMALL % TURN_STEP).toBe(0);
+    expect(frameSrc(0)).toBe("/images/kabut-asap/putar/paru_000.webp");
+    expect(frameSrc(27)).toBe("/images/kabut-asap/putar/paru_027.webp");
+    expect(frameSrc(-3)).toBe("/images/kabut-asap/putar/paru_357.webp");
+    expect(frameSrc(372, true)).toBe("/images/kabut-asap/putar-hp/paru_012.webp");
   });
 
   it("proyeksi 0° sama dengan ekspor gambar tegak lama (pintu laring)", () => {
@@ -31,9 +32,9 @@ describe("airwayPlan", () => {
 
   it("di semua sudut, jalur dimulai di pintu laring dan berada di dalam gambar", () => {
     expect(ROUTE_COUNT).toBeGreaterThan(100);
-    for (const deg of [ANGLE_MIN, 0, ANGLE_MAX]) {
+    for (const deg of [0, 90, 180, 270]) {
       for (const r of routesAt(deg)) {
-        expect(Math.abs(r[0].x - LARYNX.x)).toBeLessThan(0.02);
+        expect(Math.abs(r[0].x - (LARYNX.x + larynxShift(deg)))).toBeLessThan(0.001);
         expect(Math.abs(r[0].y - LARYNX.y)).toBeLessThan(0.01);
         for (const p of r) {
           expect(p.x).toBeGreaterThanOrEqual(0);
@@ -57,6 +58,18 @@ describe("airwayPlan", () => {
       dy += Math.abs(q.y - p.y);
     }
     expect(dx).toBeGreaterThan(dy * 3);
+  });
+
+  it("butir udara tersebar di seluruh bidang (bukan hanya di atas), di luar lajur masker", () => {
+    const field = { x0: -0.1, x1: 1.1, y0: 0, y1: 1 };
+    const plan = planBreath(breath("kain"), "kain", field);
+    const below = plan.filter((p) => p.home.y > 0.5).length;
+    expect(below).toBeGreaterThan(plan.length * 0.3);
+    for (const p of plan) {
+      expect(isClearZone(p.home)).toBe(false);
+      expect(p.home.x).toBeGreaterThanOrEqual(field.x0);
+      expect(p.home.x).toBeLessThanOrEqual(field.x1);
+    }
   });
 
   it("jumlah butir yang punya lintasan sama dengan jumlah yang terhirup", () => {

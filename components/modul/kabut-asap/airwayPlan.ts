@@ -3,8 +3,8 @@
 //
 // Gambar dan jalur saluran napas diekspor dari proyek Blender
 // ~/proyek-blender/kabut-asap-napas (alat/ekspor_putar.py). Paru-paru
-// dirender dari −40° sampai +40° (sumbu tegak, tiap 5°) dengan latar
-// transparan. Jalur saluran napas disimpan dalam koordinat dunia 3D beserta
+// dirender berputar penuh 360° pada sumbu tegak (tiap 3°; ponsel tiap 12°
+// dengan setengah ukuran) dengan latar transparan. Jalur saluran napas disimpan dalam koordinat dunia 3D beserta
 // matriks kamera, supaya tiap sudut putar bisa diproyeksikan ulang ke
 // koordinat gambar 0–1 (x ke kanan, y ke bawah) dengan rumus yang sama
 // dengan Blender. Nasib tiap butir tetap dari model (lib/model/haze.ts,
@@ -18,7 +18,9 @@ type P3 = [number, number, number];
 
 type RoutesFile = {
   image: { w: number; h: number };
-  angles: number[];
+  /** Jarak sudut antarbingkai (derajat), layar lebar dan ponsel. */
+  step: number;
+  smallStep: number;
   pivot: [number, number];
   /** Baris 0–2 matriks dunia → kamera (Blender: kamera menghadap −z). */
   view: number[][];
@@ -35,15 +37,19 @@ const DATA = routesData as RoutesFile;
 /** Ukuran render paru-paru (lihat public/images/kabut-asap/SUMBER.md). */
 export const AIRWAY_IMAGE = { w: DATA.image.w, h: DATA.image.h };
 
-/** Sudut-sudut yang dirender (derajat), urut naik. */
-export const FRAME_ANGLES: readonly number[] = DATA.angles;
-export const ANGLE_MIN = FRAME_ANGLES[0];
-export const ANGLE_MAX = FRAME_ANGLES[FRAME_ANGLES.length - 1];
+/** Jarak sudut antarbingkai render (derajat). */
+export const TURN_STEP = DATA.step;
+export const TURN_STEP_SMALL = DATA.smallStep;
 
-/** Berkas gambar untuk satu sudut, mis. −5° → paru_m05.webp. */
-export function frameSrc(deg: number): string {
-  const tag = `${deg < 0 ? "m" : "p"}${String(Math.abs(deg)).padStart(2, "0")}`;
-  return `/images/kabut-asap/putar/paru_${tag}.webp`;
+/** Sudut 0 ≤ a < 360. */
+export function wrapDeg(a: number): number {
+  return ((a % 360) + 360) % 360;
+}
+
+/** Berkas gambar untuk satu sudut, mis. 27° → paru_027.webp. */
+export function frameSrc(deg: number, small = false): string {
+  const tag = String(wrapDeg(deg)).padStart(3, "0");
+  return `/images/kabut-asap/${small ? "putar-hp" : "putar"}/paru_${tag}.webp`;
 }
 
 /** Lebar ÷ tinggi gambar, untuk mengubah ukuran mendatar ke tegak. */
@@ -87,6 +93,15 @@ export function routesAt(deg: number): Pt[][] {
  * diletakkan dari sudut 0°.
  */
 export const LARYNX: Pt = project(DATA.larynxTop, 0);
+
+/**
+ * Geser mendatar pintu laring pada sudut `deg` terhadap 0°. Pangkal trakea
+ * sedikit di depan poros, jadi saat diputar ia berayun ±0,02 lebar gambar;
+ * masker dan jalan masuk butir ikut digeser sebesar ini.
+ */
+export function larynxShift(deg: number): number {
+  return project(DATA.larynxTop, deg).x - LARYNX.x;
+}
 const LARYNX_HALF_WIDTH = (() => {
   const [x, y, z] = DATA.larynxTop;
   const h = DATA.larynxHalfWidth;
@@ -105,7 +120,7 @@ export const MEMBRANE = {
   ry: LARYNX_HALF_WIDTH * 2.6 * ASPECT * 0.3,
 };
 
-/** Udara berasap di atas masker, tempat butir melayang sebelum napas. */
+/** Udara di atas masker (letak label "Udara luar"). */
 export const AIR = {
   x0: LARYNX.x - 0.3,
   x1: LARYNX.x + 0.3,
@@ -116,6 +131,29 @@ export const AIR = {
 /** Bagian tepi masker yang tidak menempel, sebagai porsi dari tiap ujung (ilustratif, sebanding kebocoran bawaan). */
 export function gapOf(mask: Mask): number {
   return mask === "tanpa" ? 0 : Math.min(0.32, MASKS[mask].leak * 0.6);
+}
+
+/** Bidang tempat udara berasap melayang, dalam koordinat gambar (boleh di luar 0–1). */
+export type Field = { x0: number; x1: number; y0: number; y1: number };
+
+/** Bawaan: seluas gambar. */
+export const IMAGE_FIELD: Field = { x0: 0.02, x1: 0.98, y0: 0.02, y1: 0.98 };
+
+/** Lajur masker dan pangkal trakea dibiarkan kosong supaya masker tetap terbaca. */
+export function isClearZone(p: Pt): boolean {
+  return Math.abs(p.x - MEMBRANE.cx) < MEMBRANE.rx * 1.25 && p.y > MEMBRANE.cy - MEMBRANE.ry * 2.5 && p.y < LARYNX.y + 0.12;
+}
+
+/** Titik semu yang tersebar di seluruh bidang, di luar lajur masker. */
+export function scatter(i: number, field: Field): Pt {
+  for (let k = 0; k < 12; k++) {
+    const p = {
+      x: field.x0 + hash(i * 1.3 + k * 17.1) * (field.x1 - field.x0),
+      y: field.y0 + hash(i * 2.7 + k * 23.9) * (field.y1 - field.y0),
+    };
+    if (!isClearZone(p)) return p;
+  }
+  return { x: field.x0, y: field.y0 + hash(i * 2.7) * (field.y1 - field.y0) };
 }
 
 /** Bilangan semu 0–1 yang tetap untuk masukan yang sama. */
@@ -129,7 +167,7 @@ export type ParticlePlan = {
   home: Pt;
   /** Titik pertama yang dituju saat napas: permukaan masker atau celah tepinya. */
   meet: Pt;
-  /** Titik layar sesudah `meet` sampai pintu laring; null bila tertahan di masker. */
+  /** Titik layar sesudah `meet` menuju pintu laring (posisi 0°); null bila tertahan di masker. */
   lead: Pt[] | null;
   /** Nomor jalur saluran napas yang disusuri sesudah `lead`. */
   route: number;
@@ -151,32 +189,28 @@ function onMembrane(u: number, lift: number): Pt {
  * renggang. Butir yang lolos masuk pintu laring lalu menyusuri satu jalur
  * saluran napas sampai ujung ranting.
  */
-export function planBreath(fates: readonly Fate[], mask: Mask): ParticlePlan[] {
+export function planBreath(fates: readonly Fate[], mask: Mask, field: Field = IMAGE_FIELD): ParticlePlan[] {
   const gap = gapOf(mask);
   const body = Math.max(0.2, 1 - gap - 0.06);
   return fates.map((fate, i) => {
-    const home = {
-      x: AIR.x0 + hash(i * 1.3) * (AIR.x1 - AIR.x0),
-      y: AIR.y0 + hash(i * 2.7) * (AIR.y1 - AIR.y0),
-    };
+    const home = scatter(i, field);
     const sign = hash(i * 4.1) < 0.5 ? -1 : 1;
     const route = Math.floor(hash(i * 6.6) * ROUTE_COUNT) % ROUTE_COUNT;
-    const delay = hash(i * 9.1) * 0.14;
+    const delay = hash(i * 9.1) * 0.12;
     const size = 0.8 + hash(i * 4.6) * 0.5;
-    const entry = { x: LARYNX.x + (hash(i * 3.3) - 0.5) * 0.02, y: LARYNX.y + 0.01 };
 
     if (fate === "celah" && mask !== "tanpa") {
       // Lewat tepi yang renggang: menyusup di bawah ujung masker.
       const u = sign * (1 - hash(i * 5.3) * gap * 0.8);
       const meet = { x: MEMBRANE.cx + u * MEMBRANE.rx * 1.06, y: MEMBRANE.cy };
       const under = { x: MEMBRANE.cx + u * MEMBRANE.rx * 0.55, y: MEMBRANE.cy + MEMBRANE.ry * 1.6 };
-      return { home, meet, lead: [under, entry], route, delay, size };
+      return { home, meet, lead: [under], route, delay, size };
     }
     const u = sign * hash(i * 5.3) * body;
     const meet = onMembrane(u, 0.9);
     if (fate === "tertahan" && mask !== "tanpa") return { home, meet, lead: null, route, delay, size };
     // Menembus kain (atau tanpa masker: langsung masuk).
     const through = { x: MEMBRANE.cx + u * MEMBRANE.rx * 0.8, y: MEMBRANE.cy + MEMBRANE.ry * 1.2 };
-    return { home, meet, lead: [through, entry], route, delay, size };
+    return { home, meet, lead: [through], route, delay, size };
   });
 }
