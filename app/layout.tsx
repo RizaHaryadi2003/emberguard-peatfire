@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter, Marcellus, Playfair_Display } from "next/font/google";
 import Navbar from "@/components/layout/Navbar";
 import { INTRO_GATE_SCRIPT } from "@/lib/introGate";
+import { OPENING_GATE_SCRIPT } from "@/lib/opening/gate";
 import "./globals.css";
 
 // Font dimuat lewat next/font (di-host sendiri, tanpa pergeseran tata letak).
@@ -54,6 +55,8 @@ export default function RootLayout({
             letak ini hanya dirender sekali di server: skrip tidak ikut dirender
             ulang saat berpindah halaman di dalam situs. */}
         <script dangerouslySetInnerHTML={{ __html: INTRO_GATE_SCRIPT }} />
+        {/* Penentu pembuka menu Modul (/modul), dengan cara yang sama (lib/opening/gate.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: OPENING_GATE_SCRIPT }} />
       </head>
       <body>
         <Navbar />

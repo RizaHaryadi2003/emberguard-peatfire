@@ -7,6 +7,7 @@ import { useGSAP } from "@gsap/react";
 import Link from "next/link";
 import { ArrowUpRight, Lock } from "lucide-react";
 import { MODULE_LIST_INTRO, MODULE_PARTS, MODULES, type NumberedModule } from "@/config/modules-content";
+import { afterOpening } from "@/components/modul/opening/openingDom";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -66,7 +67,8 @@ export default function ModuleList() {
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
+      // Bila animasi pembuka sedang tampil, judul dan kartu baru bergerak sesudahnya.
+      const cancel = afterOpening(() => mm.add("(prefers-reduced-motion: no-preference)", () => {
         gsap.from(".intro-anim", { opacity: 0, y: 32, filter: "blur(10px)", duration: 1.1, stagger: 0.1, ease: "expo.out" });
         gsap.utils.toArray<HTMLElement>(".part-block").forEach((part) => {
           gsap.from(part.querySelectorAll(".part-anim, .module-card"), {
@@ -78,7 +80,8 @@ export default function ModuleList() {
             scrollTrigger: { trigger: part, start: "top 85%" },
           });
         });
-      });
+      }));
+      return cancel;
     },
     { scope: rootRef },
   );

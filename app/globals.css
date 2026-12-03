@@ -850,3 +850,54 @@ html.intro-playing {
   -webkit-appearance: none;
   opacity: 0 !important;
 }
+
+/* ----------------------------------------------------------------------------
+   Pembuka menu Modul (components/modul/opening). Lapisannya selalu ada di HTML
+   tetapi tersembunyi; kelas pada <html> dari skrip <head> (lib/opening/gate.ts)
+   memunculkannya sebelum halaman digambar.
+   ------------------------------------------------------------------------- */
+.modul-opening {
+  display: none;
+  background:
+    radial-gradient(120% 90% at 62% 46%, #1a130d 0%, #0d0a08 58%, #070605 100%);
+}
+html.modul-opening-play .modul-opening,
+html.modul-opening-static .modul-opening {
+  display: block;
+}
+html.modul-opening-play,
+html.modul-opening-static {
+  overflow: hidden;
+}
+/* Daftar modul menunggu di balik pembuka; animasi masuknya dimulai sesudahnya. */
+html.modul-opening-play #modul,
+html.modul-opening-static #modul {
+  visibility: hidden;
+}
+.modul-opening-skip {
+  border: 1px solid rgb(242 239 233 / 0.45);
+  border-radius: 999px;
+  padding: 0.55rem 1.3rem;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: #f2efe9;
+  background: rgb(13 10 8 / 0.4);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+.modul-opening-skip:hover {
+  border-color: #f2efe9;
+  background: #f2efe9;
+  color: #0d0a08;
+}
+.modul-opening-skip:focus-visible {
+  outline: 2px solid #ff8a3d;
+  outline-offset: 3px;
+}
+.modul-opening-label {
+  position: absolute;
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgb(242 239 233 / 0.85);
+  white-space: nowrap;
+}

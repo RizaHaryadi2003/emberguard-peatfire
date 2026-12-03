@@ -22,6 +22,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Skrip bawaan skill AI, bukan kode aplikasi.
     ".claude/**",
+    // Pengurai Draco bawaan three.js (disalin apa adanya) dan skrip bantu Playwright.
+    "public/draco/**",
+    ".playwright-mcp/**",
   ]),
 ]);
 
