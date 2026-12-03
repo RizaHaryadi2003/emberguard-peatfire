@@ -1,22 +1,18 @@
 // Naskah animasi pembuka menu Modul (halaman /modul).
 //
-// Enam adegan mengikuti video acuan: pita partikel 3D, Kota Pontianak dengan
-// titik gambut menyala, jaringan dari api sampai ke rumah, letupan goresan,
-// grafik musim api, lalu huruf EDUKASI dari partikel. Setiap angka di sini
-// dicatat sumbernya di docs/md/acuan-modul/acuan-modul-opening.md; layar
-// sendiri tidak menampilkan kutipan.
+// Enam adegan mengikuti video acuan: pita partikel 3D, pita miring yang
+// diwarnai garis sapuan dengan label sumber samar, hub-hub berpendar, letupan
+// goresan, grafik musim api, lalu huruf EDUKASI. Setiap angka di sini dicatat
+// sumbernya di docs/md/acuan-modul/acuan-modul-opening.md; layar sendiri
+// tidak menampilkan kutipan.
 //
 // Waktu dan letak bentuk bukan teks, jadi tidak ada di sini (lihat
 // lib/opening/timeline.ts dan lib/opening/shapes.ts).
-
-import type { ClusterKey } from "@/lib/opening/shapes";
 
 /** Angka yang muncul di layar. */
 export const OPENING_FACTS = {
   /** SiPongi, Kalimantan Barat, Januari–Juni 2026 (acuan bagian 1). */
   burnedHa: 38310.86,
-  /** Parabi dkk. (2026), sama dengan Modul 01 (acuan bagian 2). */
-  peatHa: 2311.8,
 } as const;
 
 /** Penghitung di pojok kanan atas; naik terus sepanjang tayangan. */
@@ -38,18 +34,18 @@ export type OpeningScene = {
 export const OPENING_SCENES: readonly OpeningScene[] = [
   { line: "Hampir setiap tahun, Kalimantan Barat terbakar.", labels: [] },
   {
-    line: "Di bawah Pontianak ada 2.311,8 hektare gambut.",
-    // Label suasana di sekeliling peta, muncul berurutan seperti video acuan.
+    line: "Setiap titik api tercatat.",
+    // Label sumber kecil dan samar di sekeliling pita, muncul berurutan
+    // (urutan dan letaknya mengikuti label di video acuan).
     labels: [
-      { text: "Gambut", x: 0.4, y: 0.16 },
-      { text: "Sungai Kapuas", x: 0.69, y: 0.2 },
-      { text: "Kanal", x: 0.2, y: 0.33 },
-      { text: "Permukiman", x: 0.82, y: 0.44 },
-      { text: "Titik api", x: 0.21, y: 0.57 },
-      { text: "Kebun", x: 0.7, y: 0.67 },
-      { text: "Asap", x: 0.43, y: 0.72 },
+      { text: "Laporan warga", x: 0.41, y: 0.72 },
+      { text: "BPBD", x: 0.19, y: 0.56 },
+      { text: "SiPongi", x: 0.21, y: 0.31 },
+      { text: "Satelit", x: 0.45, y: 0.17 },
+      { text: "Patroli", x: 0.84, y: 0.47 },
     ],
   },
+  // Hub tanpa teks di sekitarnya; hanya kalimat ini.
   { line: "Apinya di bawah tanah. Asapnya sampai ke rumahmu.", labels: [] },
   // Letupan goresan: tanpa kalimat.
   { line: "", labels: [] },
@@ -57,19 +53,6 @@ export const OPENING_SCENES: readonly OpeningScene[] = [
   // Huruf penutup: kalimat kecilnya ada di OPENING_TITLE.
   { line: "", labels: [] },
 ];
-
-/** Nama klaster jaringan (adegan 3) dan catatan pada klaster yang disorot. */
-export const OPENING_NETWORK: { labels: Record<ClusterKey, string>; highlight: ClusterKey; note: string } = {
-  labels: {
-    gambut: "Gambut membara",
-    api: "Titik api",
-    asap: "Asap",
-    kota: "Kota Pontianak",
-    rumah: "Rumahmu",
-  },
-  highlight: "rumah",
-  note: "Asap masuk lewat jendela dan ventilasi",
-};
 
 /** Nama bulan lengkap untuk keterangan grafik. */
 export const MONTH_LONG = [
@@ -87,15 +70,15 @@ export const MONTH_LONG = [
   "Desember",
 ] as const;
 
-/** Teks grafik musim api (adegan 5): muka air gambut tahun El Niño, model Modul Musim Api. */
+/** Teks grafik musim api (adegan 5): muka air gambut harian tahun El Niño, model Modul Musim Api. */
 export const OPENING_CHART = {
   legend: ["Aman", "Rawan", "Terbakar"],
-  axisY: "Kedalaman muka air (cm)",
+  normalLabel: "Tahun normal",
+  axisY: "cm di bawah permukaan",
   ticks: [0, 20, 40, 60, 80, 100],
-  /** Judul keterangan: tanggal diisi dari data (hari pertama melewati 40 cm). */
+  /** Judul keterangan: tanggal diisi dari data (hari pertama kurva melewati 40 cm). */
   calloutTitle: (date: string) => `${date} · muka air melewati 40 cm`,
   calloutNote: "Kemarau panjang, gambut mulai rawan terbakar",
-  normalLabel: "Tahun normal",
   source: "Simulasi Modul Musim Api, tahun El Niño",
 } as const;
 

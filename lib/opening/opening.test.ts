@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import mapData from "@/data/sekitarmu-map.json";
 import { seeded } from "@/lib/random";
 import { OPENING_COUNTER, OPENING_FACTS, OPENING_SCENES } from "@/config/modul-opening";
 import { HIGH_DANGER_CM, MONTH_START_DAY } from "@/lib/model/fireSeason";
@@ -7,6 +6,7 @@ import {
   COUNT_END,
   SCENE_DURATIONS,
   SCENE_STARTS,
+  SWIPE_DONE,
   SWIPE_MAX_DELAY,
   SWIPE_RAMP,
   SWIPE_SPEED,
@@ -15,6 +15,7 @@ import {
   counterValue,
   formatId,
   frameAt,
+  labelOpacity,
   sceneAt,
   transitionProgress,
   wordOpacity,
@@ -31,20 +32,18 @@ import {
 } from "./gate";
 import {
   CLUSTERS,
-  PEAT_DISTRICTS,
+  LAYOUT,
   RING_SHARE,
+  SMOOTH_DAYS,
   buildOpeningShapes,
   chartBand,
-  parsePath,
-  pointInRings,
   sampleMask,
   screenOf,
+  smoothSeries,
   worldOf,
-  type OpeningMapData,
   type TextMask,
 } from "./shapes";
 
-const MAP = mapData as unknown as OpeningMapData;
 // Topeng huruf tiruan: dua balok di kanvas 20 × 10.
 const MASK: TextMask = {
   width: 20,
@@ -53,7 +52,7 @@ const MASK: TextMask = {
 };
 const WORD = { cx: 0, cy: 0.75, width: 5 };
 const N = 3000;
-const SHAPES = buildOpeningShapes(MAP, N, seeded(7), MASK, WORD);
+const SHAPES = buildOpeningShapes(N, seeded(7), MASK, WORD);
 
 describe("garis waktu pembuka", () => {
   it("enam adegan, total ±15 detik, sesuai naskah", () => {
@@ -70,7 +69,7 @@ describe("garis waktu pembuka", () => {
       const n = OPENING_SCENES[k].line.split(" ").length;
       expect(wordOpacity(k, 0, 0)).toBe(0);
       // Saat mulai menyala: kata pertama lebih terang, kata terakhir masih redup.
-      const early = [0.75, 0.4, 0.5, 0, 0.55][k];
+      const early = [0.75, 0.35, 0.55, 0, 0.45][k];
       expect(wordOpacity(k, early, 0)).toBeGreaterThan(wordOpacity(k, early, n - 1));
       expect(wordOpacity(k, early, n - 1)).toBeCloseTo(WORD_DIM, 2);
       expect(wordOpacity(k, d - 0.7, n - 1)).toBe(1);
@@ -92,11 +91,18 @@ describe("garis waktu pembuka", () => {
         expect(transitionProgress(x, x + (SWIPE_RAMP + delay) * SWIPE_SPEED + 1e-6, delay)).toBe(1);
       }
     }
-    // Garis menyapu seluruh layar sebelum adegan 1 selesai, dan tidak aktif di adegan lain.
-    expect(frameAt(SCENE_STARTS[1] + 0.1).front).toBeLessThan(0);
-    expect(frameAt(SCENE_STARTS[2] - 0.01).front).toBeGreaterThan(1 + (SWIPE_RAMP + SWIPE_MAX_DELAY) * SWIPE_SPEED);
+    // Garis mulai di luar tepi kiri pada awal adegan 1 dan sudah menyapu
+    // seluruh layar (semua goresan berganti warna) jauh sebelum adegan selesai.
+    expect(frameAt(SCENE_STARTS[1] + 0.02).front).toBeLessThan(0);
+    expect(frameAt(SCENE_STARTS[1] + 1.2).front).toBeGreaterThan(1 + (SWIPE_RAMP + SWIPE_MAX_DELAY) * SWIPE_SPEED);
+    // Sebelum sapuan semua putih; sesudahnya warna tetap (garis "sudah lewat").
     expect(frameAt(1).front).toBe(-1);
-    expect(frameAt(SCENE_STARTS[2] + 0.5).front).toBe(-1);
+    expect(transitionProgress(0, frameAt(1).front, 0)).toBe(0);
+    expect(frameAt(SCENE_STARTS[2] + 0.5).front).toBe(SWIPE_DONE);
+    expect(transitionProgress(1, SWIPE_DONE, SWIPE_MAX_DELAY)).toBe(1);
+    // Bentuk tidak berubah selama sapuan: adegan 1 memakai pita yang sama.
+    expect(frameAt(SCENE_STARTS[1] + 0.5).from).toBe(0);
+    expect(frameAt(SCENE_STARTS[1] + 0.5).to).toBe(0);
   });
 
   it("jaringan, grafik, dan penutup tampil di adegannya", () => {
@@ -104,6 +110,16 @@ describe("garis waktu pembuka", () => {
     expect(frameAt(SCENE_STARTS[4] + 2).chart).toBeGreaterThan(0.95);
     expect(frameAt(SCENE_STARTS[3] + 0.4).chart).toBe(0);
     expect(frameAt(SCENE_STARTS[5] + 2).closing).toBe(1);
+    // Keterangan grafik: judul dulu, baris keterangan menyusul, setelah titik mengendap.
+    const c = frameAt(SCENE_STARTS[4] + 1.1);
+    expect(c.calloutTitle).toBeGreaterThan(c.calloutNote);
+    expect(frameAt(SCENE_STARTS[4] + 0.6).calloutTitle).toBe(0);
+    // Huruf padat muncul setelah huruf dari partikel terbentuk.
+    expect(frameAt(SCENE_STARTS[5] + 0.5).solid).toBe(0);
+    expect(frameAt(SCENE_STARTS[5] + 2).solid).toBe(1);
+    // Label sumber muncul berurutan, lalu hilang sebelum hub.
+    expect(labelOpacity(0.6, 0)).toBeGreaterThan(labelOpacity(0.6, 2));
+    expect(labelOpacity(SCENE_DURATIONS[1] - 0.05, 0)).toBe(0);
     expect(frameAt(TOTAL_DURATION - 0.01).fade).toBeLessThan(0.05);
   });
 });
@@ -124,7 +140,7 @@ describe("angka di layar", () => {
       expect(c).toBeGreaterThanOrEqual(prev);
       prev = c;
     }
-    expect(OPENING_SCENES[1].line).toContain(formatId(OPENING_FACTS.peatHa, 1));
+    expect(OPENING_FACTS.burnedHa).toBe(OPENING_COUNTER.value);
   });
 });
 
@@ -191,13 +207,30 @@ describe("penentu tayang", () => {
 });
 
 describe("bentuk partikel", () => {
-  it("titik gambut menyala hanya di kecamatan bergambut", () => {
-    const peat = MAP.districts.filter((d) => (PEAT_DISTRICTS as readonly string[]).includes(d.name)).flatMap((d) => parsePath(d.d));
-    let count = 0;
-    for (let i = 0; i < N; i++) if (SHAPES.flag[i * 3]) count++;
-    expect(count / N).toBeGreaterThan(0.05);
-    expect(count / N).toBeLessThan(0.2);
-    expect(peat.length).toBeGreaterThan(0);
+  it("grafik: titik di bawah kurva, paling rapat dekat kurva; kubah di atas garis dasar", () => {
+    const { series, topDepth } = SHAPES.chartInfo;
+    const C = LAYOUT.chart;
+    let nearCurve = 0;
+    for (let i = 0; i < N; i++) {
+      const x = SHAPES.chart[i * 3];
+      const y = SHAPES.chart[i * 3 + 1];
+      const day = Math.min(series.length - 1, Math.floor(((x - C.x0) / (C.x1 - C.x0)) * series.length));
+      const top = C.base + Math.max(0.012, series[day] / topDepth) * C.height;
+      expect(x).toBeGreaterThanOrEqual(C.x0);
+      expect(x).toBeLessThanOrEqual(C.x1);
+      expect(y).toBeGreaterThanOrEqual(C.base - 1e-6);
+      expect(y).toBeLessThanOrEqual(top + 1e-6);
+      if (SHAPES.flag[i * 3] > 0.5) nearCurve++;
+    }
+    // Lebih dari separuh titik berada di separuh atas kolomnya (dekat kurva).
+    expect(nearCurve / N).toBeGreaterThan(0.6);
+    for (let i = 0; i < N; i++) expect(SHAPES.dome[i * 3 + 1]).toBeGreaterThanOrEqual(LAYOUT.dome.cy - 1e-6);
+  });
+
+  it("penghalus: rata-rata bergerak menjaga nilai tetap dan tidak menggeser tanggal 40 cm", () => {
+    expect(Array.from(smoothSeries([5, 5, 5, 5], 2))).toEqual([5, 5, 5, 5]);
+    expect(Array.from(smoothSeries([0, 0, 3, 0, 0], 1))).toEqual([0, 1, 1, 1, 0]);
+    expect(SMOOTH_DAYS).toBeGreaterThan(0);
   });
 
   it("grafik: keterangan di hari pertama muka air melewati 40 cm (1 September, tahun El Niño)", () => {
@@ -236,10 +269,9 @@ describe("bentuk partikel", () => {
     const [wx, wy] = worldOf(x, y, 1.6);
     expect(wx).toBeCloseTo(1, 9);
     expect(wy).toBeCloseTo(1, 9);
-    const a = buildOpeningShapes(MAP, 150, seeded(7), MASK, WORD);
-    const b = buildOpeningShapes(MAP, 150, seeded(7), MASK, WORD);
-    expect(Array.from(a.city)).toEqual(Array.from(b.city));
+    const a = buildOpeningShapes(150, seeded(7), MASK, WORD);
+    const b = buildOpeningShapes(150, seeded(7), MASK, WORD);
+    expect(Array.from(a.chart)).toEqual(Array.from(b.chart));
     expect(Array.from(a.ribbon)).toEqual(Array.from(b.ribbon));
-    expect(pointInRings(0, 0, [])).toBe(false);
   });
 });
