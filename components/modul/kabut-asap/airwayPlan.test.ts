@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import * as THREE from "three";
 import { breath, inhaled } from "@/lib/model/haze";
 import {
   LARYNX,
+  LUNG_CAMERA,
   MEMBRANE,
   ROUTE_COUNT,
   TURN_STEP,
@@ -11,7 +13,9 @@ import {
   isClearZone,
   larynxShift,
   planBreath,
+  project,
   routesAt,
+  toThree,
 } from "./airwayPlan";
 
 describe("airwayPlan", () => {
@@ -90,5 +94,24 @@ describe("airwayPlan", () => {
       if (f === "celah") expect(off).toBeGreaterThan(1 - gap);
       else expect(off).toBeLessThan(1 - gap);
     });
+  });
+
+  it("kamera three.js dari ekspor memproyeksikan titik 3D sama dengan rumus web (model tepat di bawah butir)", () => {
+    const cam = new THREE.PerspectiveCamera(LUNG_CAMERA.fovDeg, LUNG_CAMERA.aspect, 0.1, 100);
+    cam.position.set(...LUNG_CAMERA.position);
+    cam.up.set(...LUNG_CAMERA.up);
+    cam.lookAt(...LUNG_CAMERA.target);
+    cam.updateMatrixWorld();
+    const group = new THREE.Group();
+    for (const deg of [0, 47, 180, 301]) {
+      group.rotation.y = (deg * Math.PI) / 180;
+      group.updateMatrixWorld();
+      for (const p of [[0.3, -0.2, 0.9], [-0.8, 0.4, -0.5], [0, -0.07, 1.4]] as [number, number, number][]) {
+        const q = new THREE.Vector3(...toThree(p)).applyMatrix4(group.matrixWorld).project(cam);
+        const ref = project(p, deg);
+        expect((q.x + 1) / 2).toBeCloseTo(ref.x, 4);
+        expect((1 - q.y) / 2).toBeCloseTo(ref.y, 4);
+      }
+    }
   });
 });

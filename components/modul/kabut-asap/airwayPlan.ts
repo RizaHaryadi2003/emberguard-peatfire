@@ -78,6 +78,32 @@ export function project(p: P3, deg: number): Pt {
   };
 }
 
+/** Koordinat Blender (z ke atas) → three.js/glTF (y ke atas). */
+export function toThree([x, y, z]: P3): P3 {
+  return [x, z, -y];
+}
+
+/**
+ * Kamera render Blender dalam koordinat three.js, diturunkan langsung dari
+ * matriks dunia → kamera ekspor: posisi = −Rᵀt, arah pandang = −baris 2,
+ * atas = baris 1. Bidang pandang tegak dari panjang fokus ÷ tinggi sensor.
+ * Dengan kamera ini model 3D jatuh tepat di titik yang sama dengan `project`.
+ */
+export const LUNG_CAMERA = (() => {
+  const v = DATA.view;
+  const t = [v[0][3], v[1][3], v[2][3]];
+  const pos: P3 = [0, 1, 2].map((j) => -(v[0][j] * t[0] + v[1][j] * t[1] + v[2][j] * t[2])) as P3;
+  const fwd: P3 = [-v[2][0], -v[2][1], -v[2][2]];
+  const up: P3 = [v[1][0], v[1][1], v[1][2]];
+  return {
+    position: toThree(pos),
+    target: toThree([pos[0] + fwd[0], pos[1] + fwd[1], pos[2] + fwd[2]]),
+    up: toThree(up),
+    fovDeg: (2 * Math.atan(0.5 / DATA.focal) * 180) / Math.PI,
+    aspect: ASPECT,
+  };
+})();
+
 /** Jalur saluran napas (3D) dari atas laring sampai ujung ranting. */
 const ROUTES_3D: readonly P3[][] = DATA.routes.map((r) => r.pts);
 export const ROUTE_COUNT = ROUTES_3D.length;

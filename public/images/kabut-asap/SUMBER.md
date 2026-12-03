@@ -1,12 +1,15 @@
 # Sumber gambar Modul Kabut Asap
 
-## putar/ dan putar-hp/ paru_*.webp (Babak 03 · Satu Tarikan Napas)
+## Paru-paru Babak 03 (public/models/kabut-asap/paru.glb, paru-poster.webp, putar-hp/)
 
 - **Karya sendiri**, dibangun dengan skrip Python di Blender 5.3 (Eevee),
   proyek `~/proyek-blender/kabut-asap-napas` (di luar repositori; riwayat
-  versi v01–v19 di `CATATAN.md` proyek itu). render putaran penuh 360°
-  (tiap 3° = 120 bingkai 840×1062; ponsel tiap 12° = 30 bingkai 420×531;
-  latar transparan, bayangan lembut dipanggang ke kanal alfa) dan jalur butir asap 3D + matriks kamera
+  versi v01–v19 di `CATATAN.md` proyek itu). Laptop memakai model 3D
+  langsung (`paru.glb`, model v19 disederhanakan ±0,87 juta segitiga, Draco,
+  diekspor `alat/ekspor_glb.py`; bahan dibangun ulang di `LungModel.tsx`).
+  `paru-poster.webp` = render 0° selama model dimuat. Ponsel memakai render
+  putaran tiap 12° (30 bingkai 420×531, latar transparan, bayangan lembut
+  dipanggang ke kanal alfa) dan jalur butir asap 3D + matriks kamera
   (`components/modul/kabut-asap/airwayRoutes.json`) diekspor bersama oleh
   `alat/ekspor_putar.py`, jadi lintasan butir tepat di atas saluran napasnya
   di sudut mana pun.

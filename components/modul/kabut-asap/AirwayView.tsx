@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { MASKS, breath, type Fate, type Mask } from "@/lib/model/haze";
 import { KABUT_TEXT } from "@/config/modul/kabut-asap";
 import {
   AIR,
   AIRWAY_IMAGE,
   MEMBRANE,
-  TURN_STEP,
   TURN_STEP_SMALL,
   frameSrc,
   gapOf,
@@ -94,6 +94,12 @@ const TRAIL = 9;
 
 /** Porsi napas untuk udara bergerak dari tempatnya ke masker. */
 const APPROACH = 0.32;
+
+/** Model 3D hanya dimuat di peramban (WebGL). */
+const LungModel = dynamic(() => import("./LungModel"), { ssr: false });
+
+/** Gambar diam sudut 0° selama model 3D dimuat. */
+const POSTER_SRC = "/images/kabut-asap/paru-poster.webp";
 
 /** Layar sempit memuat render ponsel (tiap 12°, setengah ukuran) supaya unduhan ringan. */
 const NARROW_PX = 768;
@@ -397,9 +403,16 @@ export default function AirwayView({ mask, breathId }: { mask: Mask; breathId: n
     return () => cancelAnimationFrame(raf);
   }, [plan, fates, mask, box, field]);
 
+  // Laptop: model 3D langsung. Ponsel: render per 12° (ringan, cukup).
   const small = box.vw > 0 && box.vw < NARROW_PX;
-  const step = small ? TURN_STEP_SMALL : TURN_STEP;
-  const frames = useMemo(() => loadOrder(step), [step]);
+  const step = TURN_STEP_SMALL;
+  const frames = useMemo(() => (small ? loadOrder(step) : []), [small, step]);
+  const invalidate3d = useRef<(() => void) | null>(null);
+  const [modelReady, setModelReady] = useState(false);
+  const onModelReady = useCallback(() => {
+    setModelReady(true);
+    dirty.current = true;
+  }, []);
   const degPerPx = box.w > 0 ? 360 / (box.w * TURN_PER_WIDTH) : 0;
 
   // Putaran: sudut tampil mengejar sasaran (redaman eksponensial), lalu
@@ -462,7 +475,8 @@ export default function AirwayView({ mask, breathId }: { mask: Mask; breathId: n
       if (dirty.current || Math.abs(a - shown) > 0.003) {
         dirty.current = false;
         shown = a;
-        apply(a);
+        if (small) apply(a);
+        else invalidate3d.current?.();
       }
       raf = requestAnimationFrame(tick);
     };
@@ -506,7 +520,29 @@ export default function AirwayView({ mask, breathId }: { mask: Mask; breathId: n
     >
       {box.w > 0 && (
         <>
-          {/* Urutan elemen = urutan unduh (kasar dulu). */}
+          {!small && (
+            <div className="pointer-events-none absolute" style={{ left: box.ox, top: box.oy, width: box.w, height: box.h }}>
+              {/* Gambar diam 0° sampai model 3D siap. */}
+              {/* eslint-disable-next-line @next/next/no-img-element -- render statis, ukurannya diatur sendiri */}
+              <img
+                src={POSTER_SRC}
+                alt="Paru-paru tembus pandang dengan trakea dan pohon bronkus yang bercabang sampai ranting terkecil"
+                className="absolute inset-0 h-full w-full select-none transition-opacity duration-500"
+                style={{ opacity: modelReady ? 0 : 1 }}
+                draggable={false}
+              />
+              <div className="absolute inset-0 transition-opacity duration-500" style={{ opacity: modelReady ? 1 : 0 }}>
+                <LungModel
+                  width={box.w}
+                  height={box.h}
+                  angleRef={angleRef}
+                  invalidateRef={invalidate3d}
+                  onReady={onModelReady}
+                />
+              </div>
+            </div>
+          )}
+          {/* Ponsel: urutan elemen = urutan unduh (kasar dulu). */}
           {frames.map((deg) => (
             // eslint-disable-next-line @next/next/no-img-element -- render statis, diatur langsung saat diputar
             <img
