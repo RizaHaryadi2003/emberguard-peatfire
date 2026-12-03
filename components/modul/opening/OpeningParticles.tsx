@@ -5,53 +5,50 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import mapData from "@/data/sekitarmu-map.json";
 import { seeded } from "@/lib/random";
-import { buildOpeningShapes, type OpeningMapData, type OpeningShapes, type TextMask } from "@/lib/opening/shapes";
-import { DIVE_ZOOM, frameAt, type OpeningFrame } from "@/lib/opening/timeline";
+import { CAMERA, CLUSTERS, LAYOUT, VISIBLE_SHARE, buildOpeningShapes, type OpeningMapData, type OpeningShapes } from "@/lib/opening/shapes";
+import { frameAt, type OpeningFrame } from "@/lib/opening/timeline";
 import { particleBudget } from "@/lib/opening/gate";
-import { OPENING_WORD } from "@/config/modul-opening";
 
-// Partikel animasi pembuka menu Modul: ±30 ribu garis pendek dalam SATU
-// jala berinstans. Posisi tiap garis dihitung seluruhnya di peneduh verteks
-// dari lima bentuk yang disimpan sebagai atribut (lib/opening/shapes.ts) dan
-// angka-angka garis waktu (lib/opening/timeline.ts); prosesor hanya mengirim
-// belasan angka per gambar. Tiap garis memanjang searah geraknya (posisi
-// sekarang dibandingkan dengan 45 ms sebelumnya), jadi saat partikel melesat
-// ia tampak sebagai goresan cahaya, dan saat diam sebagai titik pendek.
+// Partikel animasi pembuka menu Modul: ±30 ribu garis pendek bercahaya dalam
+// SATU jala berinstans. Posisi tiap garis dihitung seluruhnya di peneduh
+// verteks dari enam bentuk yang disimpan sebagai atribut (lib/opening/shapes.ts)
+// dan angka-angka garis waktu (lib/opening/timeline.ts); prosesor hanya
+// mengirim belasan angka per gambar.
+//
+// Tiap garis adalah goresan pendek yang mengalir searah arus bentuknya; saat
+// partikel melesat (perpindahan bentuk), goresan memanjang searah geraknya
+// sehingga tampak seperti ledakan garis cahaya. Garis jaringan (adegan 3)
+// digambar sebagai jala garis terpisah yang kecil.
 
 export const PARTICLE_COUNT = 30000;
 
 /** Selisih waktu untuk arah dan panjang goresan (detik). */
-const TRAIL_DT = 0.045;
+const TRAIL_DT = 0.04;
 
 const vertexShader = /* glsl */ `
   attribute vec3 aScatter;
   attribute vec3 aKalbar;
   attribute vec3 aCity;
-  attribute vec3 aCalm;
-  attribute vec3 aWord;
+  attribute vec3 aNet;
+  attribute vec3 aChart;
+  attribute vec3 aRing;
   attribute vec4 aSeed;
   attribute vec2 aFlag;
 
   uniform int uFrom;
   uniform int uTo;
-  // x = perpindahan, y = pembesaran, z = fase selam, w = waktu (detik).
-  uniform vec4 uA;
-  uniform vec4 uAp;
-  // x = urai, y = tenang, z = arus.
-  uniform vec4 uB;
-  uniform vec4 uBp;
-  uniform vec2 uZoomFrom;
-  uniform vec2 uZoomTo;
-  uniform float uZoomMax;
-  uniform vec3 uPlume0;
-  uniform vec3 uPlume0b;
-  uniform vec3 uPlume1;
-  uniform vec3 uPlume2;
-  uniform vec2 uCalmCenter;
-  uniform float uFire;
-  uniform float uPeat;
-  uniform float uSmoke;
-  uniform float uWipe;
+  // x = perpindahan, y = ledakan, z = waktu (detik).
+  uniform vec3 uA;
+  uniform vec3 uAp;
+  // Putaran peta: x = mengangguk, y = menoleh.
+  uniform vec2 uRot;
+  uniform vec2 uRotP;
+  uniform vec2 uMapCenter;
+  uniform vec4 uRing;
+  // x = dasar, y = tinggi, z = kedalaman setinggi grafik (cm).
+  uniform vec3 uChart;
+  uniform vec3 uNetColor[5];
+  uniform float uPalette;
   uniform float uFade;
   uniform float uWidth;
   uniform float uPixel;
@@ -59,127 +56,186 @@ const vertexShader = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vMotion;
 
   const float PI = 3.14159265;
+  const vec3 CYAN = vec3(0.25, 0.83, 0.94);
+  const vec3 WHITE = vec3(0.92, 0.96, 1.0);
+  const vec3 ICE = vec3(0.66, 0.82, 1.0);
+  const vec3 YELLOW = vec3(1.0, 0.8, 0.4);
+  const vec3 PINK = vec3(0.98, 0.47, 0.58);
+  const vec3 BLUE = vec3(0.42, 0.6, 1.0);
 
-  // Fase asap 0 (di gambut) … 1 (di atas kota).
-  float plumeS(float t) {
-    return fract(aSeed.y + t * 0.09);
+  mat3 mapRotation(vec2 r) {
+    float cx = cos(r.x), sx = sin(r.x), cy = cos(r.y), sy = sin(r.y);
+    mat3 rx = mat3(1.0, 0.0, 0.0, 0.0, cx, sx, 0.0, -sx, cx);
+    mat3 ry = mat3(cy, 0.0, -sy, 0.0, 1.0, 0.0, sy, 0.0, cy);
+    return ry * rx;
   }
 
-  // Lintasan asap: naik dari gambut Utara atau Tenggara, lalu condong ke atas pusat kota.
-  vec3 plume(float t) {
-    float s = plumeS(t);
-    vec3 base = aSeed.w < 0.5 ? uPlume0 : uPlume0b;
-    vec3 a = mix(base, uPlume1, s);
-    vec3 b = mix(uPlume1, uPlume2, s);
-    vec3 c = mix(a, b, s);
-    float spread = 0.32 + s * 1.25;
-    c.x += (aSeed.z - 0.5) * spread * 1.7 + sin(s * 9.0 + aSeed.w * 6.283 + t * 0.9) * 0.22 * s;
-    c.y += (aSeed.w - 0.5) * spread * 0.8;
-    c.z += (fract(aSeed.z * 7.13) - 0.5) * spread * 1.2;
-    return c;
+  vec3 onMap(vec3 p, mat3 R) {
+    vec3 c = vec3(uMapCenter, 0.0);
+    return R * (p - c) + c;
   }
 
-  vec3 shapeAt(int i, vec4 a) {
-    float t = a.w;
-    if (i == 0) return aScatter + vec3(sin(t * 0.31 + aSeed.x * 6.0), cos(t * 0.27 + aSeed.y * 6.0), 0.0) * 0.35;
-    if (i == 1) {
-      // Penyelaman: bentuk Kalbar membesar ke arah Pontianak; pada pembesaran
-      // penuh titik-titik kota tepat di tempatnya pada bentuk kota.
-      float z = a.y;
-      vec2 xy = uZoomFrom + (aKalbar.xy - uZoomFrom) * z + (uZoomTo - uZoomFrom) * (z - 1.0) / (uZoomMax - 1.0);
-      // Sebagian partikel di luar kota melesat melewati kamera.
-      // (paling jauh z = 9, tetap di depan kamera yang berada di z ±10,3).
-      float dive = sin(PI * a.z) * step(0.5, aSeed.z) * (2.0 + aSeed.w * 7.0);
-      return vec3(xy, aKalbar.z + dive);
+  float shareOf(int i) {
+    if (i == 1 || i == 2) return ${VISIBLE_SHARE[1].toFixed(3)};
+    if (i == 3) return ${VISIBLE_SHARE[3].toFixed(3)};
+    if (i == 4) return ${VISIBLE_SHARE[4].toFixed(3)};
+    if (i == 5) return ${VISIBLE_SHARE[5].toFixed(3)};
+    return 1.0;
+  }
+
+  // Panjang goresan diam dan besar alirannya, per bentuk.
+  float dashOf(int i) {
+    if (i == 1 || i == 2) return 0.085;
+    if (i == 3) return 0.028;
+    if (i == 4) return 0.05;
+    if (i == 5) return 0.08;
+    return 0.06;
+  }
+  // Kecerahan per bentuk: peta rapat dibuat lebih redup supaya goresannya terbaca.
+  float gainOf(int i) {
+    if (i == 1) return 0.6;
+    if (i == 2) return 0.75;
+    if (i == 4) return 0.75;
+    if (i == 0) return 0.5;
+    return 1.0;
+  }
+  float flowOf(int i) {
+    if (i == 1 || i == 2) return 0.2;
+    if (i == 5) return 0.16;
+    return 0.04;
+  }
+
+  vec3 shapeAt(int i, float t, mat3 R) {
+    if (i == 0) return aScatter + vec3(sin(t * 0.31 + aSeed.x * 6.0), cos(t * 0.27 + aSeed.y * 6.0), 0.0) * 0.3;
+    if (i == 1) return onMap(aKalbar, R);
+    if (i == 2) return onMap(aCity, R);
+    if (i == 3) return aNet + vec3(sin(t * 0.9 + aSeed.z * 6.283), cos(t * 0.8 + aSeed.w * 6.283), 0.0) * 0.025;
+    if (i == 4) return aChart;
+    // Cincin: titik beredar pelan di sepanjang elips.
+    vec2 q = (aRing.xy - uRing.xy) / uRing.zw;
+    float a = t * 0.12;
+    q = mat2(cos(a), sin(a), -sin(a), cos(a)) * q;
+    return vec3(uRing.xy + q * uRing.zw, aRing.z);
+  }
+
+  // Arah arus goresan pada bentuk i (sebelum diputar ikut peta).
+  vec3 dirAt(int i, vec3 p, float t, mat3 R) {
+    if (i == 1 || i == 2) {
+      vec3 base = i == 1 ? aKalbar : aCity;
+      float a = 0.4 + 0.5 * sin(base.x * 0.6 + base.y * 0.42 + t * 0.15);
+      return R * vec3(cos(a), sin(a), 0.0);
     }
-    if (i == 2) return aCity;
-    if (i == 3) return aFlag.y > 0.5 ? aCity : plume(t);
+    if (i == 4) return normalize(vec3(aSeed.z - 0.5, 1.0, 0.0));
+    if (i == 5) {
+      vec2 q = p.xy - uRing.xy;
+      return normalize(vec3(-q.y * uRing.z / uRing.w, q.x * uRing.w / uRing.z, 0.0));
+    }
+    float a = aSeed.z * 6.283;
+    return vec3(cos(a), sin(a), 0.0);
+  }
+
+  vec3 colorOf(int i, vec3 p) {
+    if (i == 0) return ICE;
+    vec3 ice = mix(ICE, WHITE, aSeed.z);
+    if (i == 1) return ice;
+    if (i == 2) {
+      // Titik gambut menjadi hangat (kuning/merah muda), sisanya sejuk.
+      vec3 c = aFlag.x > 0.5
+        ? (aSeed.z < 0.6 ? YELLOW : PINK)
+        : (aSeed.z < 0.5 ? CYAN : (aSeed.z < 0.82 ? WHITE : BLUE));
+      return mix(ice, c, uPalette);
+    }
+    if (i == 3) {
+      int k = int(aFlag.y + 0.5);
+      if (k == 0) return uNetColor[0];
+      if (k == 1) return uNetColor[1];
+      if (k == 2) return uNetColor[2];
+      if (k == 3) return uNetColor[3];
+      return uNetColor[4];
+    }
     if (i == 4) {
-      float r = t * 0.16;
-      float c = cos(r);
-      float s = sin(r);
-      vec3 p = aCalm - vec3(uCalmCenter, 0.0);
-      p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
-      p *= 1.0 + 0.035 * sin(t * 1.4 + aSeed.x * 2.0);
-      return p + vec3(uCalmCenter, 0.0);
+      // Batas warna sedikit berbaur, tidak lurus seperti garis penggaris.
+      float cm = (aChart.y - uChart.x) / uChart.y * uChart.z + (aSeed.w - 0.5) * 16.0;
+      return cm < 40.0 ? CYAN : (cm < 60.0 ? YELLOW : PINK);
     }
-    return aWord;
+    return mix(CYAN, YELLOW, smoothstep(-uRing.z, uRing.z, aRing.x - uRing.x));
   }
 
-  // Arus berpusar murah (jumlah gelombang sinus); membuat partikel tetap hidup.
-  vec3 flowAt(vec3 p, float t, float amp) {
-    float s = aSeed.x * 6.283;
-    return amp * vec3(
-      sin(p.y * 1.9 + t * 0.7 + s) + 0.5 * sin(p.y * 4.3 - t * 1.3 + s * 2.0),
-      cos(p.x * 1.7 - t * 0.6 + s) + 0.5 * cos(p.x * 3.9 + t * 1.1 + s * 3.0),
-      0.6 * sin(p.x * 1.3 + p.y * 1.1 + t * 0.5 + s)
-    );
-  }
-
-  vec3 positionAt(vec4 a, vec4 b) {
+  vec3 positionAt(vec3 a, vec2 rot, out vec3 dir, out float k) {
+    mat3 R = mapRotation(rot);
+    float t = a.z;
     // Tiap partikel menunda perpindahannya sendiri: bentuk mengalir, tidak serempak.
-    float S = 0.9;
-    float k = clamp(a.x * (1.0 + S) - aSeed.x * S, 0.0, 1.0);
+    float S = 0.85;
+    k = clamp(a.x * (1.0 + S) - aSeed.x * S, 0.0, 1.0);
     k = k * k * k * (k * (k * 6.0 - 15.0) + 10.0);
-    vec3 p = mix(shapeAt(uFrom, a), shapeAt(uTo, a), k);
-    // Lengkung di tengah perjalanan supaya lintasan tidak lurus kaku.
+    vec3 A = shapeAt(uFrom, t, R);
+    vec3 B = shapeAt(uTo, t, R);
+    vec3 p = mix(A, B, k);
     float arc = sin(PI * k);
-    p.z += arc * (aSeed.w - 0.5) * 1.6;
-    p.xy += arc * vec2(aSeed.z - 0.5, aSeed.y - 0.5) * 0.7;
-    p += flowAt(p, a.w, b.z);
-    // Urai: naik pelan dan menyebar seperti asap tipis.
-    float d = b.x * (0.6 + aSeed.y * 0.8);
-    p.y += d * d * (1.1 + aSeed.y * 1.4);
-    p.x += d * (aSeed.z - 0.5) * 1.6 + sin(d * 6.0 + aSeed.w * 6.283) * d * 0.25;
+    // Ledakan memuncak lebih awal dari perpindahan, lalu mengumpul pelan.
+    float env = sin(PI * pow(clamp(a.x * 1.15 - aSeed.x * 0.15, 0.0, 1.0), 0.6));
+
+    // Ledakan: partikel terlempar memutari sumbu tegak lalu mengumpul lagi.
+    vec3 c = vec3(0.1, 0.35, 0.0);
+    vec3 q = p - c;
+    float ang = a.y * env * (1.8 + aSeed.w * 1.6);
+    q.xz = mat2(cos(ang), sin(ang), -sin(ang), cos(ang)) * q.xz;
+    q.xy += a.y * env * normalize(q.xy + 1e-3) * (0.6 + aSeed.z * 1.6);
+    q.y *= 1.0 - a.y * env * 0.35;
+    p = q + c;
+    // Tanpa ledakan: lengkung lembut saja.
+    float calm = 1.0 - a.y;
+    p.z += calm * arc * (aSeed.w - 0.5) * 1.2;
+    p.xy += calm * arc * vec2(aSeed.z - 0.5, aSeed.y - 0.5) * 0.5;
+
+    // Goresan mengalir di sepanjang arus bentuknya.
+    dir = normalize(mix(dirAt(uFrom, A, t, R), dirAt(uTo, B, t, R), k) + 1e-4);
+    float phase = fract(t * 0.42 + aSeed.z * 3.7);
+    p += dir * (phase - 0.5) * mix(flowOf(uFrom), flowOf(uTo), k);
     return p;
   }
 
   void main() {
-    vec3 head = positionAt(uA, uB);
-    vec3 prev = positionAt(uAp, uBp);
+    vec3 dirW;
+    float k;
+    vec3 head = positionAt(uA, uRot, dirW, k);
+    vec3 dirP;
+    float kp;
+    vec3 prev = positionAt(uAp, uRotP, dirP, kp);
     vec4 mvHead = modelViewMatrix * vec4(head, 1.0);
     vec4 mvPrev = modelViewMatrix * vec4(prev, 1.0);
 
-    // Goresan dari posisi lama ke posisi kini, dalam bidang pandang.
-    vec2 dir = (mvHead.xy - mvPrev.xy) * 2.4;
-    float len = length(dir);
-    float minLen = 0.018 + aSeed.w * 0.02;
-    vec2 fallback = vec2(cos(aSeed.x * 6.283 + uA.w * 0.4), sin(aSeed.x * 6.283 + uA.w * 0.4));
-    // Goresan dibatasi: urai dan perpindahan tidak boleh menjadi "hujan" garis panjang.
-    float maxLen = mix(0.9, 0.05, smoothstep(0.0, 0.35, uB.x));
-    dir = len < minLen ? (len > 1e-5 ? dir / len : fallback) * minLen : dir * min(1.0, maxLen / len);
+    // Goresan = gerak (saat melesat) + goresan diam searah arus.
+    vec2 motion = (mvHead.xy - mvPrev.xy) * 2.2;
+    float dash = mix(dashOf(uFrom), dashOf(uTo), k) * (0.55 + aSeed.w * 0.9);
+    vec2 idle = (modelViewMatrix * vec4(dirW, 0.0)).xy * dash;
+    float ml = length(motion);
+    vec2 dir = ml > length(idle) ? motion : idle;
+    float len = max(length(dir), 1e-4);
+    dir *= min(1.0, 1.15 / len);
+    vMotion = smoothstep(0.08, 0.4, ml);
     vec2 side = normalize(vec2(-dir.y, dir.x));
     float along = position.x + 0.5;
-    float w = uWidth * (0.6 + aSeed.z * 0.8) * (-mvHead.z) * uPixel;
+    // Lebar ×3 untuk pendar di sekeliling inti garis.
+    float w = uWidth * 3.0 * (0.7 + aSeed.z * 0.6) * (-mvHead.z) * uPixel;
     vec4 mv = mvHead;
     mv.xy = mvHead.xy - dir * (1.0 - along) + side * position.y * w;
     gl_Position = projectionMatrix * mv;
     vUv = vec2(along, position.y + 0.5);
 
-    // Warna: putih hangat; bara oranye untuk titik api, gambut menyala, dan sapuan.
-    vec3 warm = vec3(0.96, 0.92, 0.85);
-    vec3 ember = vec3(1.0, 0.42, 0.12);
-    float flick = 0.55 + 0.45 * sin(uA.w * 9.0 + aSeed.y * 40.0);
-    float fire = step(aSeed.w, 0.045) * uFire * flick;
-    float peat = (aFlag.x > 0.0 && aFlag.x < uPeat) ? 0.75 + 0.25 * flick : 0.0;
-    // Bara gambut hanya pada partikel yang masih di peta kota.
-    peat *= (uTo == 2 || uTo == 3) ? (uTo == 3 && aFlag.y < 0.5 ? (1.0 - smoothstep(0.0, 0.6, uA.x)) : 1.0) : (1.0 - smoothstep(0.0, 0.5, uA.x));
-    // Sapuan bara padam setelah melewati huruf terakhir.
-    float wipe = uTo == 5 ? exp(-abs(head.x / 3.3 - uWipe) * 9.0) * (1.0 - smoothstep(1.0, 1.12, uWipe)) : 0.0;
-    // Bara di pangkal asap (gambut yang masih menyala di bawah).
-    float sP = plumeS(uA.w);
-    float smokeEmber = uSmoke * (1.0 - smoothstep(0.0, 0.13, sP)) * (1.0 - aFlag.y) * (0.7 + 0.3 * flick);
-    float e = clamp(fire + peat + wipe * 1.4 + smokeEmber, 0.0, 1.0);
-    vec3 col = mix(warm, ember * 1.7, e);
-    col = mix(col, vec3(0.62, 0.57, 0.52), uSmoke * (1.0 - aFlag.y) * (1.0 - e));
-    // Huruf yang sudah dilewati bara tetap sedikit hangat.
-    if (uTo == 5 && head.x / 3.3 < uWipe) col = mix(col, vec3(1.0, 0.8, 0.6), 0.25);
-    vColor = col;
+    vColor = mix(colorOf(uFrom, head), colorOf(uTo, head), k);
 
-    float base = 0.5 + aSeed.y * 0.5;
-    vAlpha = base * uFade * (1.0 - smoothstep(0.0, 0.85, uB.x * (0.6 + aSeed.x * 0.8))) * (1.0 + e * 0.8);
+    float arc = sin(PI * k);
+    float vis = mix(step(aSeed.y, shareOf(uFrom)), step(aSeed.y, shareOf(uTo)), k);
+    float env = sin(PI * pow(clamp(uA.x * 1.15 - aSeed.x * 0.15, 0.0, 1.0), 0.6));
+    vis = max(vis, env * uA.y * 0.7);
+    float phase = fract(uA.z * 0.42 + aSeed.z * 3.7);
+    float blink = smoothstep(0.0, 0.12, phase) * (1.0 - smoothstep(0.88, 1.0, phase));
+    float gain = mix(gainOf(uFrom), gainOf(uTo), k);
+    vAlpha = (0.5 + 0.5 * aSeed.w) * gain * uFade * vis * mix(1.0, blink, 0.85);
   }
 `;
 
@@ -187,68 +243,35 @@ const fragmentShader = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vColor;
   varying float vAlpha;
+  varying float vMotion;
   void main() {
-    // Ekor memudar, tepi melunak.
-    float edge = 1.0 - abs(vUv.y * 2.0 - 1.0);
-    float a = vAlpha * smoothstep(0.0, 0.7, edge) * mix(0.15, 1.0, vUv.x);
+    // Inti tajam dan pendar lebar (quad selebar 3× inti).
+    float d = abs(vUv.y * 2.0 - 1.0) * 3.0;
+    float core = exp(-d * d * 2.4);
+    float halo = exp(-d * d * 0.35) * 0.3;
+    // Ujung melunak; saat melesat ekornya memudar.
+    float ends = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
+    float tail = mix(1.0, mix(0.15, 1.0, vUv.x), vMotion);
+    float a = vAlpha * (core + halo) * mix(ends, 1.0, vMotion * 0.6) * tail;
     gl_FragColor = vec4(vColor * a, a);
   }
 `;
 
-/** Gambar kata ke kanvas tersembunyi, lalu ambil pikselnya sebagai topeng (dipotong rapat). */
-function wordMask(word: string): TextMask {
-  const W = 1400;
-  const H = 320;
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const g = c.getContext("2d", { willReadFrequently: true })!;
-  const family = getComputedStyle(document.documentElement).getPropertyValue("--font-inter").trim() || "sans-serif";
-  g.font = `800 250px ${family}`;
-  (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = "18px";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillStyle = "#fff";
-  g.fillText(word, W / 2, H / 2 + 10);
-  const img = g.getImageData(0, 0, W, H).data;
-  let x0 = W;
-  let x1 = 0;
-  let y0 = H;
-  let y1 = 0;
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++)
-      if (img[(y * W + x) * 4 + 3] > 128) {
-        x0 = Math.min(x0, x);
-        x1 = Math.max(x1, x);
-        y0 = Math.min(y0, y);
-        y1 = Math.max(y1, y);
-      }
-  const w = Math.max(1, x1 - x0 + 1);
-  const h = Math.max(1, y1 - y0 + 1);
-  const data = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) data[y * w + x] = img[((y + y0) * W + (x + x0)) * 4 + 3] > 128 ? 1 : 0;
-  return { width: w, height: h, data };
-}
-
 function setFrameUniforms(u: Record<string, THREE.IUniform>, f: OpeningFrame, p: OpeningFrame, t: number) {
   u.uFrom.value = f.from;
   u.uTo.value = f.to;
-  (u.uA.value as THREE.Vector4).set(f.morph, f.zoom, f.dive, t);
-  (u.uB.value as THREE.Vector4).set(f.dissolve, f.calm, f.flow, 0);
+  (u.uA.value as THREE.Vector3).set(f.morph, f.burst, t);
   // Pada pergantian adegan bentuk asal/tujuan berubah: posisi lama dihitung
   // dengan adegan yang sama supaya goresan tidak melompat satu gambar.
   const same = p.scene === f.scene;
-  (u.uAp.value as THREE.Vector4).set(same ? p.morph : 0, same ? p.zoom : f.zoom, same ? p.dive : f.dive, t - TRAIL_DT);
-  (u.uBp.value as THREE.Vector4).set(same ? p.dissolve : f.dissolve, p.calm, p.flow, 0);
-  u.uFire.value = f.fire;
-  u.uPeat.value = f.peat;
-  u.uSmoke.value = f.smoke;
-  u.uWipe.value = f.wipe;
+  (u.uAp.value as THREE.Vector3).set(same ? p.morph : 0, f.burst, t - TRAIL_DT);
+  (u.uRot.value as THREE.Vector2).set(f.pitch, f.yaw);
+  (u.uRotP.value as THREE.Vector2).set(p.pitch, p.yaw);
+  u.uPalette.value = f.palette;
   u.uFade.value = f.fade;
 }
 
-function Lines({
+function Scene({
   shapes,
   clock,
   onFps,
@@ -267,61 +290,77 @@ function Lines({
     add("aScatter", shapes.scatter, 3);
     add("aKalbar", shapes.kalbar, 3);
     add("aCity", shapes.city, 3);
-    add("aCalm", shapes.calm, 3);
-    add("aWord", shapes.word, 3);
+    add("aNet", shapes.net, 3);
+    add("aChart", shapes.chart, 3);
+    add("aRing", shapes.ring, 3);
     add("aSeed", shapes.seed, 4);
     add("aFlag", shapes.flag, 2);
     g.instanceCount = shapes.count;
-    // Bentuk bergerak jauh (menyelam melewati kamera): jangan dipotong batas jala.
+    // Ledakan melempar garis jauh: jangan dipotong batas jala.
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
     return g;
   }, [shapes]);
 
-  const material = useMemo(
+  const material = useMemo(() => {
+    const R = LAYOUT.ring;
+    const C = LAYOUT.chart;
+    return new THREE.ShaderMaterial({
+      vertexShader,
+      fragmentShader,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uFrom: { value: 0 },
+        uTo: { value: 1 },
+        uA: { value: new THREE.Vector3() },
+        uAp: { value: new THREE.Vector3() },
+        uRot: { value: new THREE.Vector2() },
+        uRotP: { value: new THREE.Vector2() },
+        uMapCenter: { value: new THREE.Vector2(...LAYOUT.mapCenter) },
+        uRing: { value: new THREE.Vector4(R.cx, R.cy, R.rx, R.ry) },
+        uChart: { value: new THREE.Vector3(C.base, C.height, shapes.chartInfo.topDepth) },
+        uNetColor: { value: CLUSTERS.map((c) => new THREE.Vector3(...c.color)) },
+        uPalette: { value: 0 },
+        uFade: { value: 0 },
+        uWidth: { value: 1.25 },
+        uPixel: { value: 0.001 },
+      },
+    });
+  }, [shapes]);
+
+  const lineGeometry = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(shapes.netLines, 3));
+    g.setAttribute("color", new THREE.BufferAttribute(shapes.netColors, 3));
+    return g;
+  }, [shapes]);
+  const lineMaterial = useMemo(
     () =>
-      new THREE.ShaderMaterial({
-        vertexShader,
-        fragmentShader,
+      new THREE.LineBasicMaterial({
+        vertexColors: true,
         transparent: true,
-        depthWrite: false,
+        opacity: 0,
         depthTest: false,
+        depthWrite: false,
         blending: THREE.AdditiveBlending,
-        uniforms: {
-          uFrom: { value: 0 },
-          uTo: { value: 1 },
-          uA: { value: new THREE.Vector4() },
-          uAp: { value: new THREE.Vector4() },
-          uB: { value: new THREE.Vector4() },
-          uBp: { value: new THREE.Vector4() },
-          uZoomFrom: { value: new THREE.Vector2(...shapes.zoomFrom) },
-          uZoomTo: { value: new THREE.Vector2(...shapes.zoomTo) },
-          uZoomMax: { value: DIVE_ZOOM },
-          uPlume0: { value: new THREE.Vector3(...shapes.plume[0]) },
-          uPlume0b: { value: new THREE.Vector3(...shapes.plume[1]) },
-          uPlume1: { value: new THREE.Vector3(...shapes.plume[2]) },
-          uPlume2: { value: new THREE.Vector3(...shapes.plume[3]) },
-          uCalmCenter: { value: new THREE.Vector2(...shapes.calmCenter) },
-          uFire: { value: 0 },
-          uPeat: { value: 0 },
-          uSmoke: { value: 0 },
-          uWipe: { value: -2 },
-          uFade: { value: 0 },
-          uWidth: { value: 1.3 },
-          uPixel: { value: 0.001 },
-        },
       }),
-    [shapes],
+    [],
   );
 
   useEffect(
     () => () => {
       geometry.dispose();
       material.dispose();
+      lineGeometry.dispose();
+      lineMaterial.dispose();
     },
-    [geometry, material],
+    [geometry, material, lineGeometry, lineMaterial],
   );
 
   const mesh = useRef<THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>>(null);
+  const lines = useRef<THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>>(null);
   const fpsWin = useRef({ frames: 0, time: 0, decided: false });
   useFrame(({ camera }, delta) => {
     const start = clock.current;
@@ -334,10 +373,7 @@ function Lines({
     setFrameUniforms(u, f, p, t);
     // Lebar garis dalam piksel layar: satuan dunia per piksel pada jarak 1.
     u.uPixel.value = (2 * Math.tan(((camera as THREE.PerspectiveCamera).fov * Math.PI) / 360)) / size.height;
-
-    // Kamera bergerak pelan seperti kamera film: sedikit mendekat dan bergeser.
-    camera.position.set(Math.sin(t * 0.21) * 0.35, 0.1 + Math.sin(t * 0.17) * 0.12, 10.4 - t * 0.04);
-    camera.lookAt(0.35, 0.1, 0);
+    if (lines.current) lines.current.material.opacity = f.net * 0.2 * f.fade;
 
     // Ukur kecepatan sekali (detik 1–2,5); laptop lambat → garis dikurangi.
     const w = fpsWin.current;
@@ -353,23 +389,25 @@ function Lines({
     }
   });
 
-  return <mesh ref={mesh} geometry={geometry} material={material} frustumCulled={false} />;
+  return (
+    <>
+      <lineSegments ref={lines} geometry={lineGeometry} material={lineMaterial} frustumCulled={false} />
+      <mesh ref={mesh} geometry={geometry} material={material} frustumCulled={false} />
+    </>
+  );
 }
 
-/** Bentuk partikel dibangun sekali, setelah fon siap (kata digambar dengan fon situs). */
-function useShapes(onReady: () => void): OpeningShapes | null {
+/** Bentuk partikel dibangun sekali saat komponen dipasang. */
+function useShapes(onReady: (shapes: OpeningShapes) => void): OpeningShapes | null {
   const [shapes, setShapes] = useState<OpeningShapes | null>(null);
   useEffect(() => {
-    let alive = true;
-    const build = () => {
-      if (!alive) return;
-      setShapes(buildOpeningShapes(mapData as unknown as OpeningMapData, wordMask(OPENING_WORD), PARTICLE_COUNT, seeded(20261203)));
-      onReady();
-    };
-    document.fonts.ready.then(build, build);
-    return () => {
-      alive = false;
-    };
+    // Ditunda satu gambar supaya lapisan gelap sempat tampil sebelum hitungan berat.
+    const id = requestAnimationFrame(() => {
+      const s = buildOpeningShapes(mapData as unknown as OpeningMapData, PARTICLE_COUNT, seeded(20261203));
+      setShapes(s);
+      onReady(s);
+    });
+    return () => cancelAnimationFrame(id);
   }, [onReady]);
   return shapes;
 }
@@ -380,7 +418,7 @@ export default function OpeningParticles({
   onFps,
 }: {
   clock: MutableRefObject<number | null>;
-  onReady: () => void;
+  onReady: (shapes: OpeningShapes) => void;
   onFps: (fps: number) => void;
 }) {
   const shapes = useShapes(onReady);
@@ -389,9 +427,9 @@ export default function OpeningParticles({
       className="!absolute inset-0"
       dpr={[1, 1.5]}
       gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
-      camera={{ fov: 34, near: 0.1, far: 60, position: [0, 0.1, 10.4] }}
+      camera={{ fov: CAMERA.fov, near: 0.1, far: 60, position: [0, 0, CAMERA.z] }}
     >
-      {shapes && <Lines shapes={shapes} clock={clock} onFps={onFps} />}
+      {shapes && <Scene shapes={shapes} clock={clock} onFps={onFps} />}
     </Canvas>
   );
 }

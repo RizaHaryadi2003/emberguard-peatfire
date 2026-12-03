@@ -3,7 +3,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import gsap from "gsap";
-import { OPENING_SCENES, OPENING_UI } from "@/config/modul-opening";
+import {
+  OPENING_CHART,
+  OPENING_COUNTER,
+  OPENING_NETWORK,
+  OPENING_SCENES,
+  OPENING_TITLE,
+  OPENING_UI,
+} from "@/config/modul-opening";
 import {
   OPENING_PLAY_CLASS,
   OPENING_STATIC_CLASS,
@@ -12,7 +19,9 @@ import {
   writeSeen,
   type OpeningMode,
 } from "@/lib/opening/gate";
-import { SCENE_DURATIONS, TOTAL_DURATION, counterOpacity, counterValue, frameAt } from "@/lib/opening/timeline";
+import { CLUSTERS, LAYOUT, VIEW_HEIGHT, screenOf, type ChartInfo, type OpeningShapes } from "@/lib/opening/shapes";
+import { charOpacity, clamp01, counterValue, formatId, frameAt, smooth } from "@/lib/opening/timeline";
+import { DAYS_PER_YEAR, MONTH_SHORT, MONTH_START_DAY, dateOfDay } from "@/lib/model/fireSeason";
 import { endOpening } from "./openingDom";
 
 // Animasi pembuka menu Modul (±15 detik), tampil sekali per sesi sebelum
@@ -20,9 +29,9 @@ import { endOpening } from "./openingDom";
 // kelas pada <html> (dari skrip di <head>, lib/opening/gate.ts) yang
 // memunculkannya sebelum halaman digambar, jadi tidak ada kedipan.
 //
-// Teks di layar (kalimat, penghitung, label samar) diperbarui langsung lewat
-// ref dari garis waktu yang sama dengan peneduh partikel, tanpa render ulang
-// React per gambar.
+// Semua teks (kalimat yang diketik huruf demi huruf, penghitung, label,
+// nama klaster, sumbu grafik, judul) diperbarui langsung lewat ref dari garis
+// waktu yang sama dengan peneduh partikel, tanpa render ulang React per gambar.
 
 const OpeningParticles = dynamic(() => import("./OpeningParticles"), { ssr: false });
 const OpeningStatic = dynamic(() => import("./OpeningStatic"), { ssr: false });
@@ -30,17 +39,135 @@ const OpeningStatic = dynamic(() => import("./OpeningStatic"), { ssr: false });
 /** Bila partikel belum siap selama ini (detik), pembuka dilewati saja. */
 const LOAD_TIMEOUT = 8;
 
+const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
+
+/** Tulis gaya hanya bila berubah (puluhan huruf diperbarui tiap gambar). */
+function setOpacity(el: HTMLElement, o: number, blurPx = 0, shiftPx = 0) {
+  const op = o.toFixed(3);
+  if (el.style.opacity !== op) el.style.opacity = op;
+  const f = o > 0.001 && o < 0.999 && blurPx ? `blur(${((1 - o) * blurPx).toFixed(2)}px)` : "none";
+  if (el.style.filter !== f) el.style.filter = f;
+  if (shiftPx) {
+    const tr = `translate3d(${((1 - o) * shiftPx).toFixed(2)}px,0,0)`;
+    if (el.style.transform !== tr) el.style.transform = tr;
+  }
+}
+
+function CornerMarks() {
+  return (
+    <>
+      <span className="modul-opening-corner left-7 top-7 border-l border-t" />
+      <span className="modul-opening-corner right-7 top-7 border-r border-t" />
+      <span className="modul-opening-corner bottom-7 left-7 border-b border-l" />
+      <span className="modul-opening-corner bottom-7 right-7 border-b border-r" />
+    </>
+  );
+}
+
+/** Nama klaster, simpul pusatnya, dan lingkaran sorotan (adegan 3). */
+function NetworkOverlay({ aspect }: { aspect: number }) {
+  return (
+    <>
+      {CLUSTERS.map((c) => {
+        const [hx, hy] = screenOf(c.x, c.y, aspect);
+        const [lx, ly] = screenOf(c.x, c.y + c.r * 0.92 + 0.2, aspect);
+        const hot = c.key === OPENING_NETWORK.highlight;
+        const rgb = c.color.map((v) => Math.round(v * 255)).join(" ");
+        return (
+          <div key={c.key}>
+            <span
+              className="absolute size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white"
+              style={{ left: pct(hx), top: pct(hy), boxShadow: `0 0 10px 3px rgb(${rgb} / 0.9), 0 0 28px 10px rgb(${rgb} / 0.35)` }}
+            />
+            {hot && (
+              <>
+                <span
+                  className="absolute aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full border"
+                  style={{ left: pct(hx), top: pct(hy), height: pct((c.r * 2.5) / VIEW_HEIGHT), borderColor: `rgb(${rgb} / 0.7)` }}
+                />
+                <span
+                  className="absolute -translate-x-1/2 whitespace-nowrap text-[12px] text-white/55"
+                  style={{ left: pct(hx), top: pct(screenOf(0, c.y - c.r * 1.3 - 0.08, aspect)[1]) }}
+                >
+                  {OPENING_NETWORK.note}
+                </span>
+              </>
+            )}
+            <span
+              className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap"
+              style={{
+                left: pct(lx),
+                top: pct(hot ? screenOf(0, c.y + c.r * 1.3 + 0.18, aspect)[1] : ly),
+                fontSize: hot ? 15 : 13,
+                fontWeight: hot ? 600 : 400,
+                color: hot ? `rgb(${rgb})` : "rgb(255 255 255 / 0.85)",
+              }}
+            >
+              {OPENING_NETWORK.labels[c.key]}
+            </span>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/** Sumbu bulan, legenda, dan anotasi puncak grafik titik (adegan 4). */
+function ChartOverlay({ aspect, info }: { aspect: number; info: ChartInfo }) {
+  const C = LAYOUT.chart;
+  const [bx0, by] = screenOf(C.x0, C.base, aspect);
+  const [bx1] = screenOf(C.x1, C.base, aspect);
+  const [px, py] = screenOf(info.peak[0], info.peak[1], aspect);
+  const [, dotY] = screenOf(0, info.peak[1] + 0.32, aspect);
+  const [, legendY] = screenOf(0, C.base + C.height + 0.15, aspect);
+  const { month, date } = dateOfDay(info.peakDay);
+  const swatch = ["#3fd4ef", "#ffcc66", "#fa7894"];
+  return (
+    <>
+      <div className="absolute flex gap-6 text-[12px] text-white/75" style={{ left: pct(bx0), top: pct(legendY) }}>
+        {OPENING_CHART.legend.map((l, i) => (
+          <span key={l} className="flex items-center gap-2">
+            <span className="size-[6px] rounded-full" style={{ background: swatch[i] }} />
+            {l}
+          </span>
+        ))}
+      </div>
+      <span className="absolute h-px bg-white/25" style={{ left: pct(bx0), top: pct(by), width: pct(bx1 - bx0) }} />
+      {OPENING_CHART.months.map((m) => {
+        const mi = MONTH_SHORT.indexOf(m as (typeof MONTH_SHORT)[number]);
+        // "Des" ditaruh di ujung kanan (akhir tahun), bulan lain di awal bulannya.
+        const day = mi === 11 ? DAYS_PER_YEAR : MONTH_START_DAY[mi];
+        const x = bx0 + (bx1 - bx0) * (day / DAYS_PER_YEAR);
+        return (
+          <span key={m} className="absolute -translate-x-1/2 pt-3 text-[11px] text-white/45" style={{ left: pct(x), top: pct(by) }}>
+            {m}
+          </span>
+        );
+      })}
+      <span className="absolute w-px border-l border-dashed border-white/50" style={{ left: pct(px), top: pct(dotY), height: pct(py - dotY) }} />
+      <span className="absolute size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_10px_2px_rgb(255_255_255/0.6)]" style={{ left: pct(px), top: pct(dotY) }} />
+      <div className="absolute -translate-y-1/2 pl-3" style={{ left: pct(px), top: pct(dotY) }}>
+        <p className="whitespace-nowrap text-[14px] font-semibold text-white">{OPENING_CHART.peakTitle(`${date} ${MONTH_SHORT[month]}`)}</p>
+        <p className="mt-1 whitespace-nowrap text-[12px] text-[#fa9aaa]">{OPENING_CHART.peakNote(formatId(Math.round(info.peakDepth), 0))}</p>
+      </div>
+    </>
+  );
+}
+
 export default function ModuleOpening() {
   const [mode, setMode] = useState<OpeningMode>("none");
+  const [chartInfo, setChartInfo] = useState<ChartInfo | null>(null);
+  const [aspect, setAspect] = useState(16 / 10);
   const root = useRef<HTMLDivElement>(null);
   const skipBtn = useRef<HTMLButtonElement>(null);
   const caption = useRef<HTMLParagraphElement>(null);
   const counter = useRef<HTMLDivElement>(null);
   const counterNum = useRef<HTMLSpanElement>(null);
-  const counterUnit = useRef<HTMLSpanElement>(null);
-  const counterCap = useRef<HTMLSpanElement>(null);
-  const labels = useRef<HTMLDivElement>(null);
-  const progress = useRef<HTMLDivElement>(null);
+  const corners = useRef<HTMLDivElement>(null);
+  const tags = useRef<HTMLDivElement>(null);
+  const network = useRef<HTMLDivElement>(null);
+  const chart = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLDivElement>(null);
   const clock = useRef<number | null>(null);
   const finishing = useRef(false);
 
@@ -68,7 +195,29 @@ export default function ModuleOpening() {
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- keputusan dari DOM harus diambil sebelum digambar.
     setMode(m);
+    if (m === "play") setAspect(innerWidth / innerHeight);
   }, []);
+
+  // Gradasi judul membentang satu kata: tiap huruf memakai potongan gradasinya sendiri.
+  useLayoutEffect(() => {
+    const word = title.current?.firstElementChild as HTMLElement | null;
+    if (mode !== "play" || !word) return;
+    const spans = Array.from(word.children) as HTMLElement[];
+    const left = spans[0]?.offsetLeft ?? 0;
+    const width = spans.reduce((w, el) => Math.max(w, el.offsetLeft + el.offsetWidth), 0) - left;
+    spans.forEach((el) => {
+      el.style.backgroundSize = `${width}px 100%`;
+      el.style.backgroundPosition = `${left - el.offsetLeft}px 0`;
+    });
+  }, [mode, aspect]);
+
+  // Letak label dihitung dari perbandingan layar (kamera partikel tetap).
+  useEffect(() => {
+    if (mode !== "play") return;
+    const onResize = () => setAspect(innerWidth / innerHeight);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [mode]);
 
   const finish = useCallback(() => {
     if (finishing.current) return;
@@ -111,53 +260,54 @@ export default function ModuleOpening() {
     if (mode !== "play") return;
     let raf = 0;
     let shownScene = -1;
+    let chars: HTMLSpanElement[] = [];
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const start = clock.current;
       if (start === null) return;
       const t = (performance.now() - start) / 1000;
       const f = frameAt(t);
-      const scene = OPENING_SCENES[f.scene];
-      if (f.scene !== shownScene) {
+      if (f.scene !== shownScene && caption.current) {
         shownScene = f.scene;
-        if (caption.current) caption.current.textContent = scene.line;
-        if (counterUnit.current) counterUnit.current.textContent = scene.counter?.unit ?? "";
-        if (counterCap.current) counterCap.current.textContent = scene.counter?.caption ?? "";
-        if (labels.current) {
-          labels.current.replaceChildren(
-            ...scene.labels.map((l) => {
-              const el = document.createElement("span");
-              el.className = "modul-opening-label";
-              el.textContent = l.text;
-              el.style.left = `${l.x * 100}%`;
-              el.style.top = `${l.y * 100}%`;
-              return el;
-            }),
-          );
-        }
+        chars = Array.from(OPENING_SCENES[f.scene].line, (ch) => {
+          const el = document.createElement("span");
+          el.textContent = ch;
+          el.style.opacity = "0";
+          return el;
+        });
+        caption.current.replaceChildren(...chars);
       }
-      if (caption.current) {
-        caption.current.style.opacity = String(f.caption);
-        caption.current.style.transform = `translate3d(0, ${(1 - f.caption) * 18}px, 0)`;
-        caption.current.style.letterSpacing = `${(1 - f.caption) * 0.04}em`;
+      chars.forEach((el, i) => setOpacity(el, charOpacity(f.scene, f.sceneT, i), 6, 10));
+
+      const chrome = f.chrome * f.fade;
+      if (counter.current) setOpacity(counter.current, chrome);
+      if (counterNum.current) counterNum.current.textContent = counterValue(OPENING_COUNTER.value, OPENING_COUNTER.decimals, f.count);
+      if (corners.current) setOpacity(corners.current, chrome);
+
+      if (tags.current) {
+        const show = f.scene === 1 ? f.labels : 0;
+        Array.from(tags.current.children).forEach((el, i) => setOpacity(el as HTMLElement, clamp01(show * 1.5 - i * 0.09), 4));
       }
-      if (counter.current && counterNum.current) {
-        const c = scene.counter;
-        counter.current.style.opacity = c ? String(counterOpacity(f.sceneT, SCENE_DURATIONS[f.scene])) : "0";
-        if (c) counterNum.current.textContent = counterValue(c.value, c.decimals, f.count);
+      if (network.current) setOpacity(network.current, f.scene === 2 ? f.labels * f.net : 0);
+      if (chart.current) setOpacity(chart.current, f.chart);
+
+      if (title.current) {
+        const tt = f.title;
+        const [word, sub, line, name, role] = Array.from(title.current.children) as HTMLElement[];
+        Array.from(word.children).forEach((el, i) => setOpacity(el as HTMLElement, clamp01((tt * 14 - i) / 3), 10));
+        setOpacity(sub, smooth(0.45, 0.85, tt), 4);
+        setOpacity(line, smooth(0.75, 1.05, tt));
+        setOpacity(name, smooth(1.0, 1.35, tt), 3);
+        setOpacity(role, smooth(1.2, 1.55, tt), 3);
       }
-      if (labels.current) {
-        labels.current.style.opacity = String(f.caption * 0.5);
-        labels.current.style.transform = `translate3d(${Math.sin(t * 0.3) * 6}px, ${Math.sin(t * 0.45) * 5}px, 0)`;
-      }
-      if (progress.current) progress.current.style.transform = `scaleX(${Math.min(1, t / TOTAL_DURATION)})`;
       if (f.done) finish();
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [mode, finish]);
 
-  const onReady = useCallback(() => {
+  const onReady = useCallback((shapes: OpeningShapes) => {
+    setChartInfo(shapes.chartInfo);
     // Mulai menghitung waktu pada gambar berikutnya, saat bentuk sudah siap.
     requestAnimationFrame(() => {
       clock.current = performance.now();
@@ -178,28 +328,59 @@ export default function ModuleOpening() {
       aria-label={OPENING_UI.dialogLabel}
     >
       {mode === "play" && (
-        <>
+        <div className="absolute inset-0 z-[1]" aria-hidden="true">
           <OpeningParticles clock={clock} onReady={onReady} onFps={onFps} />
-          <div ref={labels} className="pointer-events-none absolute inset-0" aria-hidden="true" />
-          <div ref={counter} className="pointer-events-none absolute right-12 top-10 text-right opacity-0" aria-hidden="true">
-            <span ref={counterNum} className="block font-cormorant text-[clamp(44px,4.6vw,68px)] font-medium leading-none tabular-nums text-[#f2efe9]" />
-            <span ref={counterUnit} className="mt-1 inline-block text-[13px] uppercase tracking-[0.2em] text-[#ff8a3d]" />
-            <span ref={counterCap} className="mt-2 block text-[12px] tracking-wide text-white/55" />
+          <div ref={corners} className="pointer-events-none absolute inset-0 opacity-0">
+            <CornerMarks />
+          </div>
+          <div ref={tags} className="pointer-events-none absolute inset-0">
+            {OPENING_SCENES[1].labels.map((l) => (
+              <span key={l.text} className="modul-opening-tag opacity-0" style={{ left: pct(l.x), top: pct(l.y) }}>
+                {l.text}
+              </span>
+            ))}
+          </div>
+          <div ref={network} className="pointer-events-none absolute inset-0 opacity-0">
+            <NetworkOverlay aspect={aspect} />
+          </div>
+          <div ref={chart} className="pointer-events-none absolute inset-0 opacity-0">
+            {chartInfo && <ChartOverlay aspect={aspect} info={chartInfo} />}
+          </div>
+          <div ref={counter} className="pointer-events-none absolute right-14 top-12 text-right opacity-0">
+            <span className="block text-[11px] text-white/55">{OPENING_COUNTER.label}</span>
+            <span ref={counterNum} className="mt-1 block font-syne text-[28px] font-bold leading-none tabular-nums text-white">
+              0
+            </span>
           </div>
           <p
             ref={caption}
-            className="pointer-events-none absolute bottom-16 left-14 max-w-[17ch] font-marcellus text-[clamp(34px,3.6vw,58px)] leading-[1.08] text-[#f2efe9] opacity-0"
-            aria-hidden="true"
+            className="modul-opening-caption pointer-events-none absolute bottom-[11%] left-[6.2%] text-[clamp(24px,2.65vw,50px)] leading-none tracking-[-0.01em]"
           />
-          <div className="absolute inset-x-0 bottom-0 h-px bg-white/10" aria-hidden="true">
-            <div ref={progress} className="h-full origin-left scale-x-0 bg-[#ff8a3d]/70" />
+          <div ref={title} className="pointer-events-none absolute inset-x-0 top-[32%] flex flex-col items-center text-center">
+            <p className="modul-opening-title font-syne text-[clamp(80px,9.4vw,164px)] font-bold leading-none tracking-[-0.01em]">
+              {Array.from(OPENING_TITLE.title, (ch, i) => (
+                <span key={i} style={{ opacity: 0 }}>
+                  {ch}
+                </span>
+              ))}
+            </p>
+            <p className="mt-6 font-syne text-[clamp(18px,1.7vw,28px)] font-semibold text-white opacity-0">
+              {OPENING_TITLE.subtitle}
+            </p>
+            <span className="mt-9 h-px w-16 bg-white/40 opacity-0" />
+            <p className="mt-8 text-[17px] font-semibold text-white/85 opacity-0">{OPENING_TITLE.name}</p>
+            <p className="mt-2 text-[12px] text-white/50 opacity-0">{OPENING_TITLE.role}</p>
           </div>
-          {/* Pembaca layar mendapat seluruh naskah sekaligus. */}
-          <p className="sr-only">{OPENING_SCENES.map((s) => s.line).filter(Boolean).join(" ")}</p>
-        </>
+        </div>
+      )}
+      {mode === "play" && (
+        // Pembaca layar mendapat seluruh naskah sekaligus.
+        <p className="sr-only">
+          {[...OPENING_SCENES.map((s) => s.line), OPENING_TITLE.title, OPENING_TITLE.subtitle].filter(Boolean).join(" ")}
+        </p>
       )}
       {mode === "static" && <OpeningStatic onContinue={finish} />}
-      <button ref={skipBtn} type="button" onClick={finish} className="modul-opening-skip absolute bottom-12 right-12" aria-label={OPENING_UI.skipLabel}>
+      <button ref={skipBtn} type="button" onClick={finish} className="modul-opening-skip !absolute bottom-12 right-14 z-[2]" aria-label={OPENING_UI.skipLabel}>
         {OPENING_UI.skip}
       </button>
     </div>

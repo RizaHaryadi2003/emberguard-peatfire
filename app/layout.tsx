@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Inter, Marcellus, Playfair_Display } from "next/font/google";
+import { Cormorant_Garamond, Inter, Marcellus, Playfair_Display, Syne } from "next/font/google";
 import Navbar from "@/components/layout/Navbar";
 import { INTRO_GATE_SCRIPT } from "@/lib/introGate";
 import { OPENING_GATE_SCRIPT } from "@/lib/opening/gate";
@@ -35,6 +35,13 @@ const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
 });
 
+// Syne: huruf lebar tebal untuk kalimat dan judul animasi pembuka menu Modul.
+const syne = Syne({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-syne",
+});
+
 export const metadata: Metadata = {
   title: "Emberguard — Media Edukasi Pencegahan Karhutla",
   description:
@@ -48,7 +55,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     // suppressHydrationWarning: skrip pembuka menambah kelas pada <html> sebelum React hidup.
-    <html lang="id" className={`${inter.variable} ${playfair.variable} ${marcellus.variable} ${cormorant.variable}`} suppressHydrationWarning>
+    <html lang="id" className={`${inter.variable} ${playfair.variable} ${marcellus.variable} ${cormorant.variable} ${syne.variable}`} suppressHydrationWarning>
       <head>
         {/* Penentu tayang-tidaknya pembuka, dijalankan sebelum halaman digambar
             (lihat lib/introGate.ts). Diletakkan di tata letak akar karena tata

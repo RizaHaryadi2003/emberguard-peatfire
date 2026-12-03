@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import mapData from "@/data/sekitarmu-map.json";
 import { seeded } from "@/lib/random";
-import { OPENING_SCENES } from "@/config/modul-opening";
+import { OPENING_COUNTER, OPENING_FACTS, OPENING_SCENES } from "@/config/modul-opening";
+import { BURN_CM, dateOfDay } from "@/lib/model/fireSeason";
 import {
-  DIVE_ZOOM,
-  MORPH_DURATIONS,
+  COUNT_END,
   SCENE_DURATIONS,
   SCENE_STARTS,
   TOTAL_DURATION,
-  counterOpacity,
+  charOpacity,
   counterValue,
   formatId,
   frameAt,
@@ -25,31 +25,22 @@ import {
   writeSeen,
 } from "./gate";
 import {
+  CLUSTERS,
+  LAYOUT,
   PEAT_DISTRICTS,
+  VISIBLE_SHARE,
   buildOpeningShapes,
+  chartBand,
   parsePath,
   pointInRings,
-  sampleMask,
-  toWorld,
-  zoomedKalbar,
+  screenOf,
   type OpeningMapData,
-  type TextMask,
 } from "./shapes";
 
 const MAP = mapData as unknown as OpeningMapData;
 
-/** Topeng tiruan: dua balok "huruf" di kiri dan kanan. */
-function fakeMask(): TextMask {
-  const width = 80;
-  const height = 20;
-  const data = new Uint8Array(width * height);
-  for (let y = 4; y < 16; y++)
-    for (let x = 0; x < width; x++) if ((x > 5 && x < 25) || (x > 50 && x < 75)) data[y * width + x] = 1;
-  return { width, height, data };
-}
-
 const N = 4000;
-const SHAPES = buildOpeningShapes(MAP, fakeMask(), N, seeded(7));
+const SHAPES = buildOpeningShapes(MAP, N, seeded(7));
 
 describe("garis waktu pembuka", () => {
   it("lima adegan, total ±15 detik, sesuai jumlah adegan di naskah", () => {
@@ -65,50 +56,35 @@ describe("garis waktu pembuka", () => {
     expect(frameAt(TOTAL_DURATION).done).toBe(true);
   });
 
-  it("kalimat muncul lalu hilang sebelum adegan berganti", () => {
-    for (let i = 0; i < 4; i++) {
-      const s = SCENE_STARTS[i];
-      expect(frameAt(s + 0.1).caption).toBeLessThan(0.05);
-      expect(frameAt(s + SCENE_DURATIONS[i] / 2 + 0.3).caption).toBeGreaterThan(0.95);
-      expect(frameAt(s + SCENE_DURATIONS[i] - 0.02).caption).toBeLessThan(0.05);
+  it("kalimat diketik dari kiri lalu menghilang juga dari kiri", () => {
+    for (let k = 0; k < 4; k++) {
+      const d = SCENE_DURATIONS[k];
+      const n = OPENING_SCENES[k].line.length;
+      expect(charOpacity(k, 0.05, 0)).toBe(0);
+      // Pertengahan adegan: seluruh kalimat terbaca.
+      for (const i of [0, Math.floor(n / 2), n - 1]) expect(charOpacity(k, d / 2 + 0.3, i)).toBe(1);
+      // Saat menghilang, huruf pertama lebih dulu pudar daripada huruf terakhir.
+      const mid = d - 0.45;
+      expect(charOpacity(k, mid, 0)).toBeLessThan(charOpacity(k, mid, n - 1));
+      expect(charOpacity(k, d - 0.01, n - 1)).toBe(0);
     }
   });
 
-  it("penyelaman membesar dari 1 sampai DIVE_ZOOM lalu tetap", () => {
-    expect(frameAt(SCENE_STARTS[1]).zoom).toBeCloseTo(1);
-    expect(frameAt(SCENE_STARTS[1] + 0.75).zoom).toBeGreaterThan(5);
-    expect(frameAt(SCENE_STARTS[1] + 1.6).zoom).toBeCloseTo(DIVE_ZOOM);
-    let prev = 0;
-    for (let t = SCENE_STARTS[1]; t < SCENE_STARTS[2]; t += 0.05) {
-      const z = frameAt(t).zoom;
-      expect(z).toBeGreaterThanOrEqual(prev - 1e-9);
-      prev = z;
-    }
+  it("ledakan goresan hanya pada tiga perpindahan terakhir", () => {
+    expect(frameAt(1).burst).toBe(0);
+    for (const k of [2, 3, 4]) expect(frameAt(SCENE_STARTS[k] + 0.5).burst).toBeGreaterThan(0.5);
   });
 
-  it("titik gambut menyala setelah kota terbentuk, sapuan bara lalu urai di adegan terakhir", () => {
-    expect(frameAt(SCENE_STARTS[1] + 0.5).peat).toBe(0);
-    expect(frameAt(SCENE_STARTS[2] - 0.1).peat).toBeGreaterThan(0.95);
-    const last = SCENE_STARTS[4];
-    expect(frameAt(last + 0.5).wipe).toBeLessThan(-1);
-    // Kata sudah utuh sebelum sapuan dimulai.
-    expect(frameAt(last + MORPH_DURATIONS[4]).wipe).toBeLessThan(-1);
-    expect(frameAt(last + 2.55).wipe).toBeGreaterThan(1);
-    expect(frameAt(last + 2.55).dissolve).toBe(0);
-    expect(frameAt(TOTAL_DURATION - 0.01).dissolve).toBeGreaterThan(0.95);
-  });
-
-  it("penghitung tampil sebelum kalimat dan hilang bersamanya", () => {
-    const d = SCENE_DURATIONS[0];
-    expect(counterOpacity(0.6, d)).toBeGreaterThan(0.95);
-    expect(frameAt(0.6).caption).toBeLessThan(0.5);
-    expect(counterOpacity(d - 0.02, d)).toBeLessThan(0.05);
-  });
-
-  it("arus deras saat kacau dan saat berpindah, pelan saat tenang", () => {
-    const chaos = frameAt(0.2).flow;
-    const calm = frameAt(SCENE_STARTS[3] + 2).flow;
-    expect(chaos).toBeGreaterThan(calm * 4);
+  it("jaringan, grafik, dan judul tampil di adegannya masing-masing", () => {
+    expect(frameAt(SCENE_STARTS[2] + 2).net).toBeGreaterThan(0.95);
+    expect(frameAt(SCENE_STARTS[3] + 1).net).toBe(0);
+    expect(frameAt(SCENE_STARTS[3] + 2).chart).toBeGreaterThan(0.95);
+    expect(frameAt(SCENE_STARTS[2] + 2).chart).toBe(0);
+    expect(frameAt(SCENE_STARTS[3] + 2).title).toBeLessThan(0);
+    expect(frameAt(SCENE_STARTS[4] + 1).title).toBeGreaterThan(0);
+    // Penghitung dan siku bingkai hilang saat judul.
+    expect(frameAt(SCENE_STARTS[4] + 0.5).chrome).toBe(0);
+    expect(frameAt(SCENE_STARTS[3] + 2).chrome).toBe(1);
   });
 });
 
@@ -120,18 +96,21 @@ describe("angka di layar", () => {
     expect(formatId(1234567, 0)).toBe("1.234.567");
   });
 
-  it("penghitung berhenti tepat di angka naskah", () => {
-    const [first, second] = OPENING_SCENES;
-    expect(counterValue(first.counter!.value, first.counter!.decimals, 1)).toBe("38.310,86");
-    expect(counterValue(second.counter!.value, second.counter!.decimals, 1)).toBe("2.311,8");
-    expect(counterValue(first.counter!.value, 2, 0)).toBe("0,00");
-    // Penghitung mencapai angkanya sebelum kalimat hilang.
-    expect(frameAt(SCENE_STARTS[0] + SCENE_DURATIONS[0] - 0.6).count).toBeGreaterThan(0.995);
+  it("penghitung naik terus dan berhenti tepat di angka naskah sebelum judul", () => {
+    expect(counterValue(OPENING_COUNTER.value, OPENING_COUNTER.decimals, 1)).toBe("38.310,86");
+    expect(counterValue(OPENING_COUNTER.value, 2, 0)).toBe("0,00");
+    expect(frameAt(COUNT_END).count).toBe(1);
+    expect(COUNT_END).toBeLessThan(SCENE_STARTS[4]);
+    let prev = -1;
+    for (let t = 0; t < COUNT_END; t += 0.1) {
+      const c = frameAt(t).count;
+      expect(c).toBeGreaterThanOrEqual(prev);
+      prev = c;
+    }
   });
 
-  it("angka di kalimat sama dengan angka penghitung", () => {
-    const s = OPENING_SCENES[1];
-    expect(s.line).toContain(formatId(s.counter!.value, s.counter!.decimals));
+  it("angka di kalimat sama dengan angka sumber", () => {
+    expect(OPENING_SCENES[1].line).toContain(formatId(OPENING_FACTS.peatHa, 1));
   });
 });
 
@@ -240,20 +219,7 @@ describe("bentuk partikel", () => {
     expect(peatCount / inner).toBeLessThan(0.23);
   });
 
-  it("penyelaman mendarat tepat di peta kota", () => {
-    // Satu titik Pontianak: di bentuk Kalbar diperbesar DIVE_ZOOM kali harus sama dengan di bentuk kota.
-    const label = MAP.districts[3].label as [number, number];
-    const onKalbar = toWorld(SHAPES.kalbarFrame, label[0], label[1]);
-    const onCity = toWorld(SHAPES.cityFrame, label[0], label[1]);
-    const zoomed = zoomedKalbar(onKalbar, DIVE_ZOOM, SHAPES.zoomFrom, SHAPES.zoomTo);
-    expect(zoomed[0]).toBeCloseTo(onCity[0], 4);
-    expect(zoomed[1]).toBeCloseTo(onCity[1], 4);
-    // Tanpa pembesaran, bentuk Kalbar tidak bergeser.
-    const same = zoomedKalbar(onKalbar, 1, SHAPES.zoomFrom, SHAPES.zoomTo);
-    expect(same[0]).toBeCloseTo(onKalbar[0], 6);
-  });
-
-  it("kedua peta muat di layar (tinggi ±4,5 satuan dari ±6)", () => {
+  it("peta muat di layar dan tidak menabrak kalimat", () => {
     for (const arr of [SHAPES.kalbar, SHAPES.city]) {
       let minY = Infinity;
       let maxY = -Infinity;
@@ -261,37 +227,60 @@ describe("bentuk partikel", () => {
         minY = Math.min(minY, arr[i * 3 + 1]);
         maxY = Math.max(maxY, arr[i * 3 + 1]);
       }
-      expect(maxY - minY).toBeGreaterThan(3.8);
-      expect(maxY - minY).toBeLessThan(5.2);
+      expect(maxY - minY).toBeGreaterThan(3.5);
+      expect(maxY - minY).toBeLessThan(4.3);
     }
   });
 
-  it("topeng huruf: semua titik di piksel huruf", () => {
-    const mask = fakeMask();
-    const pts = sampleMask(mask, 500, seeded(3));
-    for (const [x, y] of pts) {
-      const px = Math.floor((x + 0.5) * mask.width);
-      const py = Math.floor((0.5 - y / (mask.height / mask.width)) * mask.height);
-      expect(mask.data[py * mask.width + px]).toBe(1);
+  it("titik jaringan berada di klasternya", () => {
+    for (let i = 0; i < N; i++) {
+      const c = CLUSTERS[SHAPES.flag[i * 2 + 1]];
+      const dx = SHAPES.net[i * 3] - c.x;
+      const dy = SHAPES.net[i * 3 + 1] - c.y;
+      expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(c.r + 1e-6);
     }
+    expect(SHAPES.netLines.length).toBe(SHAPES.netColors.length);
+    expect(SHAPES.netLines.length / 6).toBeGreaterThan(80);
   });
 
-  it("sebagian garis saja tetap membentuk bola utuh (atas dan bawah)", () => {
-    const part = Math.floor(N * 0.45);
-    let top = 0;
-    let bottom = 0;
-    for (let i = 0; i < part; i++) {
-      const y = SHAPES.calm[i * 3 + 1] - SHAPES.calmCenter[1];
-      if (y > 0.8) top++;
-      if (y < -0.8) bottom++;
+  it("grafik: titik di bawah kurva muka air, puncak di musim kemarau dan melewati 60 cm", () => {
+    const { series, topDepth, peakDay, peakDepth } = SHAPES.chartInfo;
+    const C = LAYOUT.chart;
+    for (let i = 0; i < N; i++) {
+      const x = SHAPES.chart[i * 3];
+      const y = SHAPES.chart[i * 3 + 1];
+      const day = Math.min(series.length - 1, Math.floor(((x - C.x0) / (C.x1 - C.x0)) * series.length));
+      expect(y).toBeGreaterThanOrEqual(C.base - 1e-6);
+      expect(y).toBeLessThanOrEqual(C.base + Math.max(0.035, series[day] / topDepth) * C.height + 1e-6);
     }
-    expect(bottom / top).toBeGreaterThan(0.8);
-    expect(bottom / top).toBeLessThan(1.25);
+    const { month } = dateOfDay(peakDay);
+    expect(month).toBeGreaterThanOrEqual(6);
+    expect(month).toBeLessThanOrEqual(9);
+    expect(peakDepth).toBeGreaterThan(BURN_CM);
+    expect(chartBand(30)).toBe(0);
+    expect(chartBand(50)).toBe(1);
+    expect(chartBand(70)).toBe(2);
+  });
+
+  it("cincin judul jarang dan bentuk berpartikel sedikit tetap utuh", () => {
+    expect(VISIBLE_SHARE[5]).toBeLessThan(0.1);
+    const visible = Array.from({ length: N }, (_, i) => i).filter((i) => SHAPES.seed[i * 4 + 1] < VISIBLE_SHARE[5]);
+    const left = visible.filter((i) => SHAPES.ring[i * 3] < LAYOUT.ring.cx).length;
+    expect(left / visible.length).toBeGreaterThan(0.35);
+    expect(left / visible.length).toBeLessThan(0.65);
+  });
+
+  it("letak layar: titik pusat dunia di tengah layar", () => {
+    expect(screenOf(0, 0, 1.6)).toEqual([0.5, 0.5]);
+    const [x, y] = screenOf(1, 1, 1.6);
+    expect(x).toBeGreaterThan(0.5);
+    expect(y).toBeLessThan(0.5);
   });
 
   it("dapat diulang: benih sama, bentuk sama", () => {
-    const again = buildOpeningShapes(MAP, fakeMask(), 200, seeded(7));
-    const first = buildOpeningShapes(MAP, fakeMask(), 200, seeded(7));
+    const again = buildOpeningShapes(MAP, 200, seeded(7));
+    const first = buildOpeningShapes(MAP, 200, seeded(7));
     expect(Array.from(again.kalbar)).toEqual(Array.from(first.kalbar));
+    expect(Array.from(again.net)).toEqual(Array.from(first.net));
   });
 });
