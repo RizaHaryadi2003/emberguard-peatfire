@@ -13,7 +13,8 @@ import {
   type OpeningMode,
 } from "@/lib/opening/gate";
 import { CLUSTERS, screenOf, type ChartInfo, type OpeningShapes } from "@/lib/opening/shapes";
-import { REVEAL, SKIP_WASH, counterValue, flashOf, frameAt, wordOpacity } from "@/lib/opening/timeline";
+import { REVEAL, SKIP_FADE, counterValue, frameAt, wordOpacity } from "@/lib/opening/timeline";
+import { skyDrive } from "@/lib/sky/drive";
 import { endOpening, revealModules } from "./openingDom";
 import { ChartCallout, ChartFrame, pct, rgb } from "./OpeningChart";
 
@@ -23,13 +24,16 @@ import { ChartCallout, ChartFrame, pct, rgb } from "./OpeningChart";
 // memunculkannya sebelum halaman digambar, jadi tidak ada kedipan.
 //
 // Semua teks (kalimat yang menyala kata demi kata, penghitung, sumbu dan
-// keterangan grafik), garis sapuan, dan lapisan warna latar daftar modul di
-// akhir diperbarui langsung lewat ref dari garis waktu yang sama dengan
-// peneduh partikel, tanpa render ulang React per gambar.
+// keterangan grafik) dan garis sapuan diperbarui langsung lewat ref dari garis
+// waktu yang sama dengan peneduh partikel, tanpa render ulang React per gambar.
 //
-// Penutup: kamera maju menembus titik grafik, layar menghangat lalu berwarna
-// sama persis dengan latar daftar modul (kelas section-backdrop yang sama),
-// dan daftar modul mulai masuk di balik lapisan pembuka yang memudar singkat.
+// Latar pembuka tembus pandang: langit berbintang di baliknya (StarSky di
+// halaman /modul) adalah latar daftar modul juga. Pembuka menulis gerak
+// kameranya ke skyDrive supaya bintang ikut merenggang saat maju.
+//
+// Penutup: kamera maju menembus titik grafik sampai tinggal langit, lalu daftar
+// modul mulai masuk di balik lapisan pembuka yang memudar singkat. Latarnya
+// tidak berubah warna sama sekali.
 
 const OpeningParticles = dynamic(() => import("./OpeningParticles"), { ssr: false });
 const OpeningStatic = dynamic(() => import("./OpeningStatic"), { ssr: false });
@@ -87,8 +91,6 @@ export default function ModuleOpening() {
   const chart = useRef<HTMLDivElement>(null);
   const calloutHead = useRef<HTMLDivElement>(null);
   const calloutNote = useRef<HTMLParagraphElement>(null);
-  const wash = useRef<HTMLDivElement>(null);
-  const flash = useRef<HTMLDivElement>(null);
   const swipe = useRef<HTMLDivElement>(null);
   const clock = useRef<number | null>(null);
   const finishing = useRef(false);
@@ -129,9 +131,9 @@ export default function ModuleOpening() {
   }, [mode]);
 
   /**
-   * Akhiri pembuka. "end": garis waktu sudah menutup layar dengan warna latar
-   * daftar modul; "skip": transisi singkat yang sama (menghangat lalu warna
-   * latar) dimainkan dulu; "static": versi diam langsung memudar.
+   * Akhiri pembuka. "end": kamera sudah melewati grafik, tinggal langit;
+   * "skip": partikel dan teks memudar singkat di atas langit yang sama;
+   * "static": versi diam memudar. Daftar modul mulai masuk saat memudar.
    */
   const finish = useCallback((how: "end" | "skip" | "static" = "skip") => {
     if (finishing.current) return;
@@ -143,34 +145,13 @@ export default function ModuleOpening() {
     }
     const el = root.current;
     const done = () => {
+      skyDrive.streak = 0;
       endOpening();
       setMode("none");
     };
     if (!el) return done();
-    const reveal = () => {
-      revealModules();
-      gsap.to(el, { opacity: 0, duration: REVEAL, ease: "power1.out", onComplete: done });
-    };
-    if (how === "skip" && wash.current && flash.current) {
-      // Kemajuan 0,5 → 1 pada adegan maju: warna latar menutup, kilau hangat naik lalu hilang.
-      const w = wash.current;
-      const fl = flash.current;
-      const from = Number(w.style.opacity) || 0;
-      const p = { x: 0.5 };
-      gsap.to(p, {
-        x: 1,
-        duration: SKIP_WASH,
-        ease: "none",
-        onUpdate: () => {
-          const k = (p.x - 0.5) / 0.5;
-          setOpacity(w, from + (1 - from) * k * k * (3 - 2 * k));
-          setOpacity(fl, Math.max(Number(fl.style.opacity) * (1 - k), flashOf(p.x)));
-        },
-        onComplete: reveal,
-      });
-      return;
-    }
-    reveal();
+    revealModules();
+    gsap.to(el, { opacity: 0, duration: how === "end" ? REVEAL : SKIP_FADE, ease: "power1.out", onComplete: done });
   }, []);
   const skip = useCallback(() => finish("skip"), [finish]);
   const continueStatic = useCallback(() => finish("static"), [finish]);
@@ -237,11 +218,12 @@ export default function ModuleOpening() {
       setOpacity(chart.current, f.chart);
       setOpacity(calloutHead.current, f.calloutTitle);
       setOpacity(calloutNote.current, f.calloutNote);
-      // Saat Lewati sedang bertransisi, lapisan penutup dikendalikan transisi itu.
+      // Bila dilewati di tengah maju, renggangan bintang berhenti di tempatnya
+      // dan goresannya surut halus ke titik (daftar modul memakai langit diam).
       if (!finishing.current) {
-        setOpacity(wash.current, f.wash);
-        setOpacity(flash.current, f.flash);
-      }
+        skyDrive.spread = f.skySpread;
+        skyDrive.streak = f.skyStreak;
+      } else skyDrive.streak *= 0.85;
       if (f.done) finish("end");
     };
     raf = requestAnimationFrame(tick);
@@ -294,10 +276,7 @@ export default function ModuleOpening() {
               0
             </span>
           </div>
-          <p ref={caption} className="modul-opening-caption pointer-events-none absolute bottom-[11%] left-[6.2%] text-[2.2vw] leading-none" />
-          {/* Penutup: kilau putih hangat sesaat, lalu warna latar daftar modul yang sama persis. */}
-          <div ref={flash} className="modul-opening-flash pointer-events-none absolute inset-0 opacity-0" />
-          <div ref={wash} className="section-backdrop pointer-events-none absolute inset-0 opacity-0" />
+          <p ref={caption} className="modul-opening-caption pointer-events-none absolute bottom-[11%] left-[6.2%] text-[2.4vw] leading-none" />
         </div>
       )}
       {mode === "play" && (

@@ -11,7 +11,11 @@ import { afterOpening } from "@/components/modul/opening/openingDom";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-/** Satu kartu modul: terbuka bila sudah tersedia, terkunci bila belum. */
+/**
+ * Satu kartu modul: terbuka bila sudah tersedia, terkunci bila belum. Kartu
+ * berupa kaca gelap tipis di atas langit berbintang (latar /modul), garis
+ * tepi tipis; arahkan atau fokus papan ketik menerangkan tepi dan isinya.
+ */
 function ModuleCard({ m }: { m: NumberedModule }) {
   const content = (
     <>
@@ -37,12 +41,12 @@ function ModuleCard({ m }: { m: NumberedModule }) {
       {m.available && m.href ? (
         <Link
           href={m.href}
-          className="group block h-full rounded-lg border border-white/30 bg-white/[0.06] p-5 transition-colors duration-300 hover:border-white/60 hover:bg-white/[0.12]"
+          className="group block h-full rounded-lg border border-white/20 bg-white/[0.04] p-5 transition-colors duration-300 hover:border-white/55 hover:bg-white/[0.08] focus-visible:border-white/55 focus-visible:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0a35e]"
         >
           {content}
         </Link>
       ) : (
-        <div className="h-full rounded-lg border border-white/15 p-5" aria-disabled="true">
+        <div className="h-full rounded-lg border border-white/10 bg-white/[0.02] p-5" aria-disabled="true">
           {content}
         </div>
       )}

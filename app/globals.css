@@ -858,8 +858,9 @@ html.intro-playing {
    ------------------------------------------------------------------------- */
 .modul-opening {
   display: none;
-  /* Hitam pekat di seluruh adegan, tanpa gradasi dan vinyet. */
-  background: #000;
+  /* Tembus pandang: latarnya langit berbintang halaman /modul (.star-sky),
+     yang juga menjadi latar daftar modul sesudah pembuka. */
+  background: transparent;
 }
 html.modul-opening-play .modul-opening,
 html.modul-opening-static .modul-opening,
@@ -870,6 +871,11 @@ html.modul-opening-play,
 html.modul-opening-static,
 html.modul-opening-reveal {
   overflow: hidden;
+}
+/* Navigasi menunggu selama pembuka tayang (lapisan pembuka tembus pandang). */
+html.modul-opening-play .site-nav,
+html.modul-opening-static .site-nav {
+  visibility: hidden;
 }
 /* Daftar modul menunggu di balik pembuka; animasi masuknya dimulai sesudahnya. */
 html.modul-opening-play #modul,
@@ -923,14 +929,30 @@ html.modul-opening-static #modul {
   width: 14vw;
   background: linear-gradient(90deg, transparent, rgb(242 239 233 / 0.05) 70%, rgb(240 163 94 / 0.14));
 }
-/* Kilau putih hangat sesaat di akhir maju menembus grafik (warna polos, tanpa kabur). */
-.modul-opening-flash {
-  background: #fbf1e4;
+/* Langit berbintang halaman /modul (components/modul/sky). Hitam, bintang
+   halus (kanvas), dan pendar cakrawala hijau hutan-amber yang nyaris tak
+   terlihat. Bintang penuh selama pembuka, lalu meredup pelan di daftar modul
+   (0,55 = SKY_LIST_DIM di lib/sky/stars.ts) supaya teks tetap menjadi fokus. */
+.star-sky {
+  background: #000;
 }
-/* Kalimat besar: huruf web (Inter) tebal sedang, putih hangat. */
+.star-sky-canvas {
+  opacity: 0.55;
+  transition: opacity 1.4s ease;
+}
+html.modul-opening-play .star-sky-canvas,
+html.modul-opening-static .star-sky-canvas {
+  opacity: 1;
+}
+.star-sky-horizon {
+  background: linear-gradient(to top, rgb(46 72 44 / 0.11), rgb(240 163 94 / 0.025) 45%, transparent);
+}
+/* Kalimat besar: huruf tampilan Beranda (Marcellus 400, jarak huruf sama
+   dengan .type-display), huruf biasa (bukan kapital semua), putih hangat. */
 .modul-opening-caption {
-  font-weight: 500;
-  letter-spacing: -0.01em;
+  font-family: var(--font-marcellus), "Marcellus", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.005em;
   white-space: pre;
   color: #f2efe9;
 }

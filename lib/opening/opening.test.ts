@@ -11,10 +11,9 @@ import {
   SWIPE_RAMP,
   SWIPE_SPEED,
   TOTAL_DURATION,
-  WASH_TO,
   WORD_DIM,
   counterValue,
-  flashOf,
+  skyOf,
   formatId,
   frameAt,
   sceneAt,
@@ -113,36 +112,40 @@ describe("garis waktu pembuka", () => {
     expect(last.calloutNote).toBe(1);
   });
 
-  it("penutup: kamera maju menembus grafik lalu warna latar daftar modul, tanpa jeda atau kedipan", () => {
+  it("penutup: kamera maju menembus grafik sampai tinggal langit, tanpa jeda atau lompatan", () => {
     const s5 = SCENE_STARTS[5];
     // Bentuk tetap grafik; yang bergerak kamera.
     expect(frameAt(s5 + 0.5).from).toBe(3);
     expect(frameAt(s5 + 0.5).to).toBe(3);
-    // Sebelum adegan maju: diam, tanpa lapisan penutup.
+    // Sebelum adegan maju: kamera dan bintang diam.
     expect(frameAt(s5 - 0.01).zoom).toBe(0);
-    expect(frameAt(s5 - 0.01).wash).toBe(0);
+    expect(frameAt(s5 - 0.01).skySpread).toBe(0);
+    expect(frameAt(s5 - 0.01).skyStreak).toBe(0);
     // Kamera mulai pelan (tanpa lompatan), lalu melaju; monoton naik sampai 1.
     expect(frameAt(s5 + 0.05).zoom).toBeLessThan(0.001);
     let prevZoom = 0;
-    let prevWash = 0;
+    let prevSpread = 0;
     for (let t = s5; t <= TOTAL_DURATION; t += 0.02) {
       const f = frameAt(t);
       expect(f.zoom).toBeGreaterThanOrEqual(prevZoom);
-      expect(f.wash).toBeGreaterThanOrEqual(prevWash);
+      expect(f.skySpread).toBeGreaterThanOrEqual(prevSpread);
       prevZoom = f.zoom;
-      prevWash = f.wash;
-      // Titik-titik tetap terlihat terang sampai lapisan penutup (tidak ada momen hitam kosong).
+      prevSpread = f.skySpread;
+      // Titik-titik tetap terang sampai akhir (tidak ada momen kosong).
       expect(f.fade).toBe(1);
     }
     // Bingkai grafik memudar di awal maju, sebelum titik melesat jauh.
     expect(frameAt(s5 + 0.35).chart).toBe(0);
-    // Kilau hangat naik lalu hilang tepat saat warna latar menutup penuh.
-    expect(Math.max(...Array.from({ length: 50 }, (_, i) => flashOf(i / 49)))).toBeGreaterThan(0.5);
-    expect(flashOf(WASH_TO)).toBe(0);
-    const end = frameAt(TOTAL_DURATION - 1e-6);
-    expect(end.wash).toBeGreaterThan(0.999);
-    expect(end.flash).toBeLessThan(0.001);
-    expect(frameAt(TOTAL_DURATION).done).toBe(true);
+    // Bintang memanjang di tengah maju, lalu kembali menjadi titik; renggangan
+    // berhenti halus (kecepatan nol) di keadaan akhir yang dipakai daftar modul.
+    expect(skyOf(0.5).streak).toBeCloseTo(1, 6);
+    expect(skyOf(1).streak).toBeCloseTo(0, 9);
+    expect(skyOf(1).spread).toBe(1);
+    expect(skyOf(1).spread - skyOf(0.99).spread).toBeLessThan(0.001);
+    const end = frameAt(TOTAL_DURATION);
+    expect(end.skySpread).toBe(1);
+    expect(end.skyStreak).toBeCloseTo(0, 9);
+    expect(end.done).toBe(true);
   });
 });
 

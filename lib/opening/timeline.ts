@@ -14,8 +14,9 @@
 //   8,9–9,5   hub terlempar menjadi kubah goresan panjang;
 //   9,5–12,7  kubah jatuh dan mengendap menjadi grafik titik, lalu keterangan;
 //  12,7–14,0  kamera maju menembus titik-titik grafik (titik melesat melewati
-//             kamera sebagai goresan), layar menghangat ke warna latar daftar
-//             modul, lalu daftar modul tampil.
+//             kamera sebagai goresan; bintang merenggang dan sedikit
+//             memanjang), lalu tinggal langit berbintang yang sama dengan latar
+//             daftar modul, dan daftar modul tampil.
 
 /** Lama tiap adegan (detik); jumlahnya 14 detik. */
 export const SCENE_DURATIONS = [3.4, 2.6, 2.9, 0.6, 3.2, 1.3] as const;
@@ -99,13 +100,10 @@ export const CAPTION_DELAY = [0.6, 0.2, 0.4, 0, 0.3, 0] as const;
 export const ZOOM_DEPTH = 3;
 /** Kamera berakhir sejauh ini di belakang bidang grafik (satuan dunia). */
 export const ZOOM_PAST = 0.6;
-/** Lapisan warna latar daftar modul mulai menutup dan selesai menutup (kemajuan adegan 0–1). */
-export const WASH_FROM = 0.5;
-export const WASH_TO = 1;
-/** Lama transisi singkat saat Lewati ditekan (detik): menghangat lalu warna latar daftar modul. */
-export const SKIP_WASH = 0.45;
-/** Lama lapisan pembuka memudar setelah warna latar menutup penuh (detik). */
+/** Lama lapisan pembuka memudar di atas langit yang sama, di akhir tayangan (detik). */
 export const REVEAL = 0.35;
+/** Lama lapisan pembuka memudar saat Lewati ditekan (detik). */
+export const SKIP_FADE = 0.45;
 /** Kalimat mulai memudar sekian detik sebelum adegan berakhir. */
 const CAPTION_EXIT = 0.6;
 
@@ -153,10 +151,10 @@ export type OpeningFrame = {
   calloutNote: number;
   /** Kamera maju menembus grafik (adegan 5): 0 diam, 1 sudah melewati bidang grafik; mulai pelan lalu melaju. */
   zoom: number;
-  /** Lapisan warna latar daftar modul, 0–1 (menutup di akhir maju). */
-  wash: number;
-  /** Kilau putih hangat sesaat sebelum warna latar daftar modul, 0–1. */
-  flash: number;
+  /** Bintang merenggang dari tengah selama maju (paralaks), 0–1; tetap 1 sesudahnya. */
+  skySpread: number;
+  /** Bintang memanjang searah gerak kamera, 0–1; kembali 0 di akhir maju. */
+  skyStreak: number;
   /** Kecerahan keseluruhan, 0–1 (masuk dari gelap). */
   fade: number;
   /** Bagian penghitung yang sudah tercapai, 0–1. */
@@ -186,9 +184,14 @@ export function zoomEase(x: number): number {
   return k * k * k;
 }
 
-/** Kilau hangat: naik saat warna latar mulai menutup, hilang tepat saat warna latar penuh. */
-export function flashOf(x: number): number {
-  return 0.85 * smooth(WASH_FROM - 0.05, 0.8, x) * (1 - smooth(0.82, WASH_TO, x));
+/**
+ * Bintang selama maju (x = kemajuan adegan 0–1). Renggangan naik halus dan
+ * berhenti dengan kecepatan nol, jadi daftar modul melanjutkan langit yang
+ * diam di keadaan akhirnya; goresan naik lalu kembali nol di akhir maju.
+ */
+export function skyOf(x: number): { spread: number; streak: number } {
+  const k = clamp01(x);
+  return { spread: smooth(0, 1, k), streak: Math.pow(Math.sin(Math.PI * k), 2) };
 }
 
 /** Semua nilai gambar pada waktu t (detik). */
@@ -218,8 +221,7 @@ export function frameAt(t: number): OpeningFrame {
   const calloutTitle = chartOn ? (scene === 4 ? smooth(0.95, 1.25, sceneT) : 1) * away : 0;
   const calloutNote = chartOn ? (scene === 4 ? smooth(1.25, 1.55, sceneT) : 1) * away : 0;
   const zoom = scene === 5 ? zoomEase(zx) : 0;
-  const wash = scene === 5 ? smooth(WASH_FROM, WASH_TO, zx) : 0;
-  const flash = scene === 5 ? flashOf(zx) : 0;
+  const sky = skyOf(tt >= TOTAL_DURATION ? 1 : zx);
 
   const fade = smooth(0, 0.6, tt);
   // Naik mulus sepanjang tayangan, melambat menjelang angka akhir.
@@ -242,8 +244,8 @@ export function frameAt(t: number): OpeningFrame {
     calloutTitle,
     calloutNote,
     zoom,
-    wash,
-    flash,
+    skySpread: sky.spread,
+    skyStreak: sky.streak,
     fade,
     count,
     done: tt >= TOTAL_DURATION,

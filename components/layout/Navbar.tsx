@@ -54,7 +54,7 @@ export default function Navbar() {
     <nav
       ref={rootRef}
       aria-label="Navigasi utama"
-      className="font-marcellus fixed left-2 top-2 z-[110] w-[196px] md:left-1/2 md:top-4 md:w-[300px] md:-translate-x-1/2"
+      className="site-nav font-marcellus fixed left-2 top-2 z-[110] w-[196px] md:left-1/2 md:top-4 md:w-[300px] md:-translate-x-1/2"
     >
       {/* Kartu utama */}
       <div className={`${CARD} relative flex h-11 items-center justify-between px-3 md:h-[50px]`}>

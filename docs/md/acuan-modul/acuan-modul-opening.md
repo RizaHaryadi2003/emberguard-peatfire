@@ -1,6 +1,6 @@
 # Acuan Animasi Pembuka Menu Modul
 
-Status: **dibangun 3 Desember 2026, direvisi 4 Desember 2026**, menunggu verifikasi satu angka (bagian 1).
+Status: **dibangun 3 Desember 2026, direvisi 4 Desember 2026 (dua kali)**, menunggu verifikasi satu angka (bagian 1).
 Kode: `components/modul/opening/`, logika: `lib/opening/` (diuji
 `lib/opening/opening.test.ts`), teks: `config/modul-opening.ts`.
 
@@ -14,8 +14,8 @@ video "Drone Emprit showreel" (Ismail Fahmi, prompt-motion.com/ismailfahmi-55726
 diakses 3 Desember 2026 lewat Playwright; dilihat bingkai demi bingkai, tidak
 diunduh). Tidak ada ide rupa tambahan; semua ide peta (siluet Kalbar, peta
 Pontianak, nama kecamatan/sungai) dibuang. Yang berbeda dari acuan hanya atas
-keputusan pengguna: latar hitam, palet warna web, huruf Inter (bobot 500 untuk
-kalimat), penghitung, isi teks, dan penutup (revisi 4 Desember 2026: adegan
+keputusan pengguna: latar hitam berbintang halus, palet warna web, huruf
+kalimat Marcellus 400 (huruf tampilan Beranda), penghitung, isi teks, dan penutup (revisi 4 Desember 2026: adegan
 huruf EDUKASI dan label sumber dihapus; penutup diganti kamera maju menembus
 grafik menuju daftar modul).
 Perbandingan berdampingan per adegan: `docs/screenshots/modul-opening-banding-1..6.png`.
@@ -27,7 +27,20 @@ Perbandingan berdampingan per adegan: `docs/screenshots/modul-opening-banding-1.
 | 3 (6,0–8,9) | Hub-hub berpendar dengan garis tipis, tanpa teks | "Apinya di bawah tanah. Asapnya sampai ke rumahmu." |
 | 4 (8,9–9,5) | Kubah goresan panjang yang jatuh ke garis dasar grafik | — |
 | 5 (9,5–12,7) | Titik mengendap ke seluruh grafik sekaligus, lalu keterangan muncul | "Saat kemarau panjang, air gambut turun. Apinya menyusul." |
-| 6 (12,7–14,0) | Kamera maju menembus titik grafik; titik melesat melewati kamera sebagai goresan; layar menghangat lalu berwarna sama dengan latar daftar modul; daftar modul masuk di balik lapisan yang memudar 0,35 detik | — |
+| 6 (12,7–14,0) | Kamera maju menembus titik grafik; titik melesat melewati kamera sebagai goresan; bintang merenggang (paralaks per lapisan) dan sedikit memanjang; tinggal langit yang sama dengan latar daftar modul; daftar modul masuk di balik lapisan yang memudar 0,35 detik | — |
+
+### Latar langit (revisi kedua 4 Desember 2026)
+
+Latar pembuka dan halaman `/modul` adalah satu lapisan yang sama
+(`components/modul/sky`, logika `lib/sky/stars.ts`, diuji `lib/sky/stars.test.ts`):
+hitam, 600 bintang (layar sempit 250) dalam tiga lapisan kedalaman, 0,5–1,5 px,
+putih hangat sampai sedikit amber, kejelasan 0,15–0,6, geser sangat pelan dan
+kedip samar (−20% paling banyak; tanpa kedip di layar sempit dan saat gerak
+dikurangi), serta pendar cakrawala hijau hutan-amber yang nyaris tak terlihat
+di tepi bawah. Bintang adalah hiasan latar, bukan data. Bingkai pertama
+digambar skrip sebaris sebelum halaman tampil; daftar modul memakai langit
+yang sama, lebih redup (0,55), paling banyak 30 gambar per detik, dan berhenti
+digambar selama pengguna menggulir. Halaman lain tidak berubah.
 
 ## 1. Luas lahan terbakar Kalimantan Barat, Januari–Juni 2026
 
@@ -94,7 +107,7 @@ sekitarnya; maknanya dibawa kalimat adegan. Ukuran klaster ilustratif.
 - `prefers-reduced-motion`: versi diam (grafik diam, angka lahan terbakar,
   kalimat grafik, lalu tombol "Lanjut ke daftar modul"), tanpa gerak kamera.
 - Tombol "Lewati" selalu terlihat, menerima fokus, dan Esc juga melewati;
-  transisinya sama pendeknya dengan penutup (0,45 detik menghangat ke warna
-  latar daftar modul, lalu 0,35 detik memudar).
+  partikel dan teks memudar 0,45 detik di atas langit yang sama, daftar modul
+  masuk bersamaan.
 - Jumlah garis 30.000; turun ke 70% atau 45% bila laptop terukur di bawah
   50 atau 38 gambar per detik (`particleBudget`).

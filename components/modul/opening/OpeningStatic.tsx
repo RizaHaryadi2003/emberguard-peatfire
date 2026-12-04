@@ -28,7 +28,7 @@ export default function OpeningStatic({ onContinue }: { onContinue: () => void }
           <span className="mt-1.5 block text-[30px] font-semibold leading-none tabular-nums">{formatId(OPENING_COUNTER.value, OPENING_COUNTER.decimals)}</span>
         </div>
       </div>
-      <p className="modul-opening-caption absolute bottom-[11%] left-[6.2%] text-[2.2vw] leading-none">{CHART_LINE}</p>
+      <p className="modul-opening-caption absolute bottom-[11%] left-[6.2%] text-[2.4vw] leading-none">{CHART_LINE}</p>
       <p className="sr-only">
         {OPENING_SCENES.map((s) => s.line).filter(Boolean).join(" ")} {OPENING_COUNTER.label}: {formatId(OPENING_COUNTER.value, OPENING_COUNTER.decimals)}.
       </p>
