@@ -8,84 +8,97 @@
  *  kebakaran hutan dan lahan gambut.
  *
  *  Modul yang belum dibuat ditulis dengan `href: null`; kartunya tampil
- *  sebagai "Segera hadir". Menambah modul cukup menambah satu baris di bagian
- *  yang sesuai; nomornya dihitung otomatis dari urutannya.
+ *  sebagai "Segera hadir". Menambah modul: satu baris di PART_SLOTS pada
+ *  bagian yang sesuai, lalu judul dan keterangannya di kamus tiap bahasa
+ *  (config/i18n/<bahasa>/modules.ts). Nomornya dihitung otomatis.
  * ============================================================================
  */
 
-export type ModuleEntry = {
-  /** Alamat halaman modul; `null` bila belum tersedia. */
+import { modules as ID_MODULES, type ModuleKey, type ModulesDict, type PartKey } from "@/config/i18n/id/modules";
+
+/** Satu modul dalam daftar. Teksnya (judul, keterangan) di kamus, dikunci `key`. */
+type ModuleSlot = {
+  key: ModuleKey;
+  /** Alamat halaman modul (tanpa awalan bahasa); `null` bila belum tersedia. */
   href: string | null;
-  title: string;
-  caption: string;
 };
 
+type PartSlot = {
+  /** Penanda bagian, dipakai sebagai jangkar alamat (#gambut, #kering, ...) dan kunci kamus. */
+  id: PartKey;
+  modules: readonly ModuleSlot[];
+};
+
+/** Susunan bagian dan modul. Teksnya ada di config/i18n/<bahasa>/modules.ts. */
+const PART_SLOTS: readonly PartSlot[] = [
+  {
+    id: "gambut",
+    modules: [
+      { key: "sekitarmu", href: "/modul/sekitarmu" },
+      { key: "anatomi", href: "/modul/anatomi" },
+      { key: "hutan-rawa", href: "/modul/hutan-rawa" },
+    ],
+  },
+  {
+    id: "kering",
+    modules: [
+      { key: "kanal", href: "/modul/kanal" },
+      { key: "musim-api", href: "/modul/musim-api" },
+    ],
+  },
+  {
+    id: "api",
+    modules: [
+      { key: "forensik-api", href: "/modul/forensik-api" },
+      { key: "bara", href: "/modul/bara" },
+    ],
+  },
+  {
+    id: "dampak",
+    modules: [
+      { key: "karbon", href: "/modul/karbon" },
+      { key: "kabut-asap", href: "/modul/kabut-asap" },
+      { key: "suksesi-gagal", href: "/modul/suksesi-gagal" },
+    ],
+  },
+  {
+    id: "mencegah",
+    modules: [
+      { key: "membasahi-kembali", href: null },
+      { key: "tanpa-api", href: null },
+      { key: "tanah-berasap", href: null },
+    ],
+  },
+];
+
+export type ModuleEntry = ModuleSlot & { title: string; caption: string };
+
 export type ModulePart = {
-  /** Penanda bagian, dipakai sebagai jangkar alamat (#gambut, #kering, ...). */
-  id: string;
+  id: PartKey;
   title: string;
   /** Satu kalimat: pertanyaan yang dijawab bagian ini. */
   lead: string;
   modules: readonly ModuleEntry[];
 };
 
-/** Pengantar halaman daftar modul. */
-export const MODULE_LIST_INTRO = {
-  eyebrow: "Modul",
-  title: "Belajar dari tanahnya",
-  lead: "Dari tanah gambut di sekitar kita, bagaimana ia mengering dan terbakar, apa yang ditanggung, sampai yang bisa kita lakukan. Pilih modul mana pun, atau ikuti urutannya dari awal.",
-};
+/** Pengantar halaman daftar modul (Bahasa Indonesia; per bahasa: kamus modules.intro). */
+export const MODULE_LIST_INTRO = ID_MODULES.intro;
 
-export const MODULE_PARTS: readonly ModulePart[] = [
-  {
-    id: "gambut",
-    title: "Gambut",
-    lead: "Tanah apa yang kita pijak, dan mengapa ia menyimpan begitu banyak air.",
-    modules: [
-      { href: "/modul/sekitarmu", title: "Gambut di Sekitarmu", caption: "Ternyata kotamu berdiri di atasnya" },
-      { href: "/modul/anatomi", title: "Anatomi Gambut", caption: "Kupas lapisannya satu per satu" },
-      { href: "/modul/hutan-rawa", title: "Hutan Rawa Gambut", caption: "Hutan yang berubah mengikuti gambutnya" },
-    ],
-  },
-  {
-    id: "kering",
-    title: "Kering",
-    lead: "Bagaimana tanah yang basah berubah menjadi bahan bakar.",
-    modules: [
-      { href: "/modul/kanal", title: "Kanal & Pengeringan", caption: "Saat air dialirkan keluar" },
-      { href: "/modul/musim-api", title: "Musim Api", caption: "Kemarau panjang dan El Niño" },
-    ],
-  },
-  {
-    id: "api",
-    title: "Api",
-    lead: "Dari mana api datang, dan mengapa ia sulit dipadamkan.",
-    modules: [
-      { href: "/modul/forensik-api", title: "Forensik Api", caption: "Merekonstruksi titik sulut kebakaran gambut" },
-      { href: "/modul/bara", title: "Bara di Bawah Tanah", caption: "Api yang merambat tanpa terlihat" },
-    ],
-  },
-  {
-    id: "dampak",
-    title: "Dampak",
-    lead: "Apa yang ditanggung udara, tubuh kita, dan hutan setelah gambut terbakar.",
-    modules: [
-      { href: "/modul/karbon", title: "Gudang Karbon", caption: "Apa yang lepas saat gambut terbakar" },
-      { href: "/modul/kabut-asap", title: "Kabut Asap", caption: "Dari lahan yang terbakar ke napas kita" },
-      { href: "/modul/suksesi-gagal", title: "Suksesi Gagal", caption: "Hutan yang tidak tumbuh kembali sesudah api" },
-    ],
-  },
-  {
-    id: "mencegah",
-    title: "Mencegah",
-    lead: "Yang bisa dilakukan sebelum api menyala, dan saat tanah mulai berasap.",
-    modules: [
-      { href: null, title: "Membasahi Kembali", caption: "Sekat kanal dan sumur bor" },
-      { href: null, title: "Tanpa Api", caption: "Membersihkan lahan tanpa membakar" },
-      { href: null, title: "Saat Tanah Berasap", caption: "Apa yang kamu lakukan, dan yang jangan" },
-    ],
-  },
-];
+/** Bagian dan modul dengan teks satu bahasa. */
+function partsIn(d: ModulesDict): readonly ModulePart[] {
+  return PART_SLOTS.map((part) => ({
+    id: part.id,
+    ...d.parts[part.id],
+    modules: part.modules.map((m) => ({ ...m, ...d.items[m.key] })),
+  }));
+}
+
+/**
+ * Bagian dan modul dengan teks Bahasa Indonesia (bahasa sumber). Dipakai
+ * bagian yang belum diterjemahkan (Kuis, gambar pratinjau modul); tampilan
+ * per bahasa memakai localizeModule / localizePart di bawah.
+ */
+export const MODULE_PARTS: readonly ModulePart[] = partsIn(ID_MODULES);
 
 export type NumberedModule = ModuleEntry & {
   /** Nomor modul dua digit, dihitung dari urutannya di seluruh bagian. */
@@ -93,6 +106,7 @@ export type NumberedModule = ModuleEntry & {
   available: boolean;
   /** Nomor bagian dua digit. */
   partNumber: string;
+  partId: PartKey;
   partTitle: string;
 };
 
@@ -102,6 +116,7 @@ export const MODULES: readonly NumberedModule[] = MODULE_PARTS.flatMap((part, p)
     ...m,
     available: m.href !== null,
     partNumber: String(p + 1).padStart(2, "0"),
+    partId: part.id,
     partTitle: part.title,
   })),
 ).map((m, i) => ({ ...m, number: String(i + 1).padStart(2, "0") }));
@@ -127,3 +142,13 @@ export function nextModule(href: string): NumberedModule | null {
 
 /** Tujuan panah pada tahap terakhir: pembaca kembali memilih sendiri modulnya. */
 export const BACK_TO_LIST_HREF = "/modul";
+
+/** Modul yang sama dengan judul, keterangan, dan nama bagian dalam bahasa kamus `d`. */
+export function localizeModule(m: NumberedModule, d: ModulesDict): NumberedModule {
+  return { ...m, ...d.items[m.key], partTitle: d.parts[m.partId].title };
+}
+
+/** Bagian yang sama dengan teks dalam bahasa kamus `d`. */
+export function localizePart(part: ModulePart, d: ModulesDict): ModulePart {
+  return { ...part, ...d.parts[part.id], modules: part.modules.map((m) => ({ ...m, ...d.items[m.key] })) };
+}

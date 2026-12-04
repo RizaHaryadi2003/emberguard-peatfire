@@ -79,3 +79,13 @@ export function localizePath(href: string, lang: Lang): string {
   if (lang === DEFAULT_LANG) return path + rest;
   return (path === "/" ? `/${lang}` : `/${lang}${path}`) + rest;
 }
+
+/**
+ * Bahasa aktif = bahasa di ALAMAT yang sedang tampil. Parameter [lang] milik
+ * Next (fallback) hanya dipakai bila alamat belum ada; sesudah bahasa diganti
+ * di tempat, pohon rute Next masih membawa nilai lama, jadi parameter itu tidak
+ * boleh menang atas alamat (bug Kembali/Maju: alamat /en/kuis, isi Indonesia).
+ */
+export function activeLang(pathname: string | null | undefined, fallback: Lang): Lang {
+  return pathname ? splitPath(pathname).lang : fallback;
+}

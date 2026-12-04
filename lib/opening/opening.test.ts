@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { seeded } from "@/lib/random";
-import { OPENING_COUNTER, OPENING_FACTS, OPENING_SCENES } from "@/config/modul-opening";
+import { OPENING_COUNTER, OPENING_FACTS } from "@/config/modul-opening";
+import { DICTS } from "@/config/i18n";
+import { LANGS } from "@/lib/i18n/locales";
 import { HIGH_DANGER_CM, MAX_DEPTH_CM, MONTH_START_DAY, simulateYear } from "@/lib/model/fireSeason";
 import {
   COUNT_END,
@@ -19,6 +21,7 @@ import {
   sceneAt,
   transitionProgress,
   wordOpacity,
+  wordPace,
 } from "./timeline";
 import {
   OPENING_GATE_SCRIPT,
@@ -49,26 +52,36 @@ const SHAPES = buildOpeningShapes(N, seeded(7));
 
 describe("garis waktu pembuka", () => {
   it("enam adegan (lima adegan + maju menembus grafik), total 13–14 detik, sesuai naskah", () => {
-    expect(SCENE_DURATIONS.length).toBe(OPENING_SCENES.length);
+    for (const l of LANGS) expect(SCENE_DURATIONS.length).toBe(DICTS[l].opening.scenes.length);
     expect(TOTAL_DURATION).toBeGreaterThanOrEqual(13);
     expect(TOTAL_DURATION).toBeLessThanOrEqual(14);
     for (let i = 0; i < SCENE_STARTS.length; i++) expect(sceneAt(SCENE_STARTS[i] + 0.01)).toBe(i);
     expect(frameAt(TOTAL_DURATION).done).toBe(true);
   });
 
-  it("kalimat: kata redup dulu, menyala dari kiri, lalu memudar dari kiri", () => {
+  it.each(LANGS)("kalimat (%s): kata redup dulu, menyala dari kiri, lalu memudar dari kiri", (lang) => {
     for (const k of [0, 1, 2, 4]) {
       const d = SCENE_DURATIONS[k];
-      const n = OPENING_SCENES[k].line.split(" ").length;
-      expect(wordOpacity(k, 0, 0)).toBe(0);
+      const line = DICTS[lang].opening.scenes[k];
+      const n = line.split(" ").length;
+      // Terjemahan yang lebih panjang menyala lebih cepat (wordPace).
+      const pace = wordPace(DICTS.id.opening.scenes[k], line);
+      expect(wordOpacity(k, 0, 0, pace)).toBe(0);
       // Saat mulai menyala: kata pertama lebih terang, kata terakhir masih redup.
       const early = [0.75, 0.35, 0.55, 0, 0.45][k];
-      expect(wordOpacity(k, early, 0)).toBeGreaterThan(wordOpacity(k, early, n - 1));
-      expect(wordOpacity(k, early, n - 1)).toBeCloseTo(WORD_DIM, 2);
-      expect(wordOpacity(k, d - 0.7, n - 1)).toBe(1);
-      expect(wordOpacity(k, d - 0.45, 0)).toBeLessThan(wordOpacity(k, d - 0.45, n - 1));
-      expect(wordOpacity(k, d - 0.001, n - 1)).toBe(0);
+      expect(wordOpacity(k, early, 0, pace)).toBeGreaterThan(wordOpacity(k, early, n - 1, pace));
+      expect(wordOpacity(k, early, n - 1, pace)).toBeCloseTo(WORD_DIM, 2);
+      // Kata terakhir sudah menyala penuh sebelum kalimat mulai memudar.
+      expect(wordOpacity(k, d - 0.7, n - 1, pace)).toBe(1);
+      expect(wordOpacity(k, d - 0.45, 0, pace)).toBeLessThan(wordOpacity(k, d - 0.45, n - 1, pace));
+      expect(wordOpacity(k, d - 0.001, n - 1, pace)).toBe(0);
     }
+  });
+
+  it("laju kata: hanya dipercepat bila terjemahan lebih panjang", () => {
+    expect(wordPace("satu dua tiga", "one two")).toBe(1);
+    expect(wordPace("satu dua", "one two three four")).toBe(2);
+    expect(wordPace("", "")).toBe(1);
   });
 
   it("sapuan: 0 sebelum garis lewat, naik monoton, 1 setelah rampa", () => {
@@ -153,6 +166,13 @@ describe("angka di layar", () => {
   it("format Indonesia", () => {
     expect(formatId(38310.86, 2)).toBe("38.310,86");
     expect(formatId(2311.8, 1)).toBe("2.311,8");
+  });
+
+  it("penghitung mengikuti bahasa: 38.310,86 (id) dan 38,310.86 (en)", () => {
+    expect(counterValue(OPENING_COUNTER.value, 2, 1, "id")).toBe("38.310,86");
+    expect(counterValue(OPENING_COUNTER.value, 2, 1, "en")).toBe("38,310.86");
+    // Desimal tetap dua angka selama naik (tidak melompat lebar).
+    expect(counterValue(100, 2, 0.5, "en")).toBe("50.00");
   });
 
   it("penghitung naik mulus dan tepat 38.310,86 saat kamera mulai maju", () => {

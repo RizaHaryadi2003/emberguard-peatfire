@@ -6,7 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import Link from "@/components/i18n/LocaleLink";
 import { ArrowUpRight, Lock } from "lucide-react";
-import { MODULE_LIST_INTRO, MODULE_PARTS, MODULES, type NumberedModule } from "@/config/modules-content";
+import { MODULE_PARTS, MODULES, localizeModule, localizePart, type NumberedModule } from "@/config/modules-content";
 import { afterOpening } from "@/components/modul/opening/openingDom";
 import { useDict } from "@/components/i18n/LocaleProvider";
 
@@ -68,6 +68,7 @@ function ModuleCard({ m }: { m: NumberedModule }) {
  */
 export default function ModuleList() {
   const rootRef = useRef<HTMLDivElement>(null);
+  const d = useDict().modules;
 
   // Judul dan kartu muncul bertahap saat masuk layar, per bagian.
   useGSAP(
@@ -98,23 +99,24 @@ export default function ModuleList() {
         <div className="grid gap-8 md:grid-cols-[1fr_minmax(0,380px)] md:items-end">
           <div>
             <p className="intro-anim type-eyebrow text-white/80">
-              {MODULE_LIST_INTRO.eyebrow} · {MODULES.length} modul dalam {MODULE_PARTS.length} bagian
+              {d.intro.eyebrow} · {d.intro.count(MODULES.length, MODULE_PARTS.length)}
             </p>
             <h1 className="intro-anim type-display mt-4 text-[#f1f1f1]">
-              {MODULE_LIST_INTRO.title}
+              {d.intro.title}
             </h1>
           </div>
-          <p className="intro-anim type-lead font-marcellus text-white/90">{MODULE_LIST_INTRO.lead}</p>
+          <p className="intro-anim type-lead font-marcellus text-white/90">{d.intro.lead}</p>
         </div>
 
-        {MODULE_PARTS.map((part, p) => {
-          const modules = MODULES.filter((m) => m.partNumber === String(p + 1).padStart(2, "0"));
+        {MODULE_PARTS.map((sourcePart, p) => {
+          const part = localizePart(sourcePart, d);
+          const modules = MODULES.filter((m) => m.partNumber === String(p + 1).padStart(2, "0")).map((m) => localizeModule(m, d));
           return (
             <section key={part.id} id={part.id} className="part-block mt-20 scroll-mt-28 border-t border-white/25 pt-10">
               <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,380px)] md:items-end">
                 <div>
                   <p className="part-anim type-eyebrow text-white/75">
-                    Bagian {p + 1}
+                    {d.intro.partLabel(p + 1)}
                   </p>
                   <h2 className="part-anim type-title mt-2 text-[#f1f1f1]">
                     {part.title}

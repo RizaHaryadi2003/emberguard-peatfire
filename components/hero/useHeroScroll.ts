@@ -55,6 +55,8 @@ type Refs = {
   spread: RefObject<number>;
   /** false sampai salinan logo (portal ke body) terpasang. */
   ready: boolean;
+  /** Bahasa aktif: berganti → teks baru dipecah ulang dan urutan dibangun ulang. */
+  lang: string;
 };
 
 /**
@@ -77,7 +79,7 @@ type Refs = {
  * tidak pada lapisan layar penuh, agar ringan di laptop menengah. Bila
  * pengguna meminta gerak dikurangi, baris hanya memudar.
  */
-export function useHeroScroll({ pin, hero, blocks, wheel, spread, ready }: Refs) {
+export function useHeroScroll({ pin, hero, blocks, wheel, spread, ready, lang }: Refs) {
   useEffect(() => {
     let ctx: gsap.Context | null = null;
     let lastWidth = window.innerWidth;
@@ -174,7 +176,7 @@ export function useHeroScroll({ pin, hero, blocks, wheel, spread, ready }: Refs)
       window.removeEventListener("resize", onResize);
       ctx?.revert();
     };
-  }, [pin, hero, blocks, wheel, spread, ready]);
+  }, [pin, hero, blocks, wheel, spread, ready, lang]);
 }
 
 /** Lama turunnya logo dan lama menggambar lingkaran (satuan waktu linimasa). */

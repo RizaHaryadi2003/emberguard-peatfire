@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import * as THREE from "three";
 import { BRAND_NAME } from "@/config/hero-content";
+import { useDict } from "@/components/i18n/LocaleProvider";
 import { clamp, rotation, wingAngle } from "@/lib/bird3d";
 import {
   DOT_CENTER_EM,
@@ -57,6 +58,7 @@ const LETTER_FADE = 0.3;
  * jadi beranda tidak sempat berkedip muncul lebih dulu.
  */
 export default function IntroSplash() {
+  const t = useDict().home.intro;
   const [done, setDone] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -521,7 +523,7 @@ export default function IntroSplash() {
       ref={rootRef}
       className="intro-splash fixed inset-0 z-[200] overflow-hidden bg-[#fafafa]"
       role="img"
-      aria-label={`${BRAND_NAME}: nama situs diketik, lalu sebuah titik memantul dan berubah menjadi rangkong badak yang terbang mengitarinya`}
+      aria-label={t.label(BRAND_NAME)}
     >
       <div ref={stageRef} className="absolute inset-0 flex items-center justify-center">
         <div
@@ -574,7 +576,7 @@ export default function IntroSplash() {
         onClick={() => exitRef.current()}
         className="font-cormorant absolute bottom-5 right-5 cursor-pointer text-[16px] text-[#0a0a0a]/45 transition-colors hover:text-[#0a0a0a]"
       >
-        Lewati
+        {t.skip}
       </button>
     </div>
   );

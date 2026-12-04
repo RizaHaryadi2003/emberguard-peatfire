@@ -1,9 +1,10 @@
 "use client";
 
-import { createContext, startTransition, addTransitionType, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, startTransition, addTransitionType, useCallback, useContext, useEffect, useMemo } from "react";
+import { usePathname } from "next/navigation";
 import { dictFor, type Dict } from "@/config/i18n";
 import { formatterFor, type Formatter } from "@/lib/i18n/format";
-import { LANG_COOKIE, LANG_COOKIE_MAX_AGE, LOCALES, localizePath, splitPath, type Lang } from "@/lib/i18n/locales";
+import { LANG_COOKIE, LANG_COOKIE_MAX_AGE, LOCALES, activeLang, localizePath, splitPath, type Lang } from "@/lib/i18n/locales";
 import { pageTitle } from "@/config/i18n/pages";
 
 type LocaleState = {
@@ -30,55 +31,45 @@ function saveChoice(lang: Lang) {
 /**
  * Penyedia bahasa untuk seluruh situs (dipasang di app/[lang]/layout.tsx).
  *
- * Bahasa awal datang dari alamat (/en/... = English) lewat tata letak akar,
- * jadi HTML statis tiap bahasa sudah benar sejak server. Mengganti bahasa
- * tidak berpindah halaman: kamus berganti di dalam transisi React (isi
- * berpindah halus lewat View Transitions, kelas "lang-swap"), alamat diganti
- * dengan history.replaceState, dan <html lang dir> serta judul tab ikut
- * diperbarui. Langit, navigasi, dan keadaan halaman (kemajuan Kuis atau
- * Simulasi) tetap utuh.
+ * Bahasa SELALU dibaca dari alamat (usePathname): "/en/..." = English, tanpa
+ * awalan = Indonesia. Server (halaman statis /en) dan peramban membaca alamat
+ * yang sama, jadi tidak ada hydration mismatch. Parameter [lang] dari Next
+ * tidak dipakai di klien, karena sesudah bahasa diganti di tempat pohon rute
+ * Next masih membawa nilai lama: tombol Kembali/Maju ke entri itu dulu
+ * menampilkan bahasa yang salah.
+ *
+ * Mengganti bahasa tidak berpindah halaman: alamat diganti dengan
+ * history.replaceState (Next menyelaraskan usePathname), sehingga kamus
+ * berganti di dalam transisi React. Langit, navigasi, dan keadaan halaman
+ * (kemajuan Kuis, Simulasi, babak modul) tetap utuh. <html lang dir>, judul
+ * tab, dan cookie pilihan ikut diperbarui.
  */
 export function LocaleProvider({ initial, children }: { initial: Lang; children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(initial);
-  // Alamat berpindah ke bahasa lain lewat navigasi biasa: ikuti alamatnya.
-  const [seen, setSeen] = useState(initial);
-  if (initial !== seen) {
-    setSeen(initial);
-    setLangState(initial);
-  }
-
-  // Tombol Kembali/Maju peramban bisa membawa alamat bahasa lain (hasil
-  // replaceState sebelumnya): bahasa mengikuti alamat.
-  useEffect(() => {
-    const onPop = () => setLangState(splitPath(location.pathname).lang);
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
+  const pathname = usePathname();
+  const lang = activeLang(pathname, initial);
 
   // Atribut bahasa dan arah pada <html> mengikuti bahasa aktif (server sudah
-  // menulis nilai yang benar; ini untuk penggantian di tempat).
+  // menulis nilai yang benar; ini untuk penggantian di tempat dan Kembali/Maju).
   useEffect(() => {
     const html = document.documentElement;
     html.lang = LOCALES[lang].htmlLang;
     html.dir = LOCALES[lang].dir;
+    const title = pageTitle(splitPath(location.pathname).path, lang);
+    if (title && document.title !== title) document.title = title;
   }, [lang]);
 
-  const setLang = useCallback(
-    (next: Lang) => {
-      saveChoice(next);
-      if (next === lang) return;
-      const here = location.pathname + location.search + location.hash;
-      const { path } = splitPath(location.pathname);
+  const setLang = useCallback((next: Lang) => {
+    saveChoice(next);
+    if (next === splitPath(location.pathname).lang) return;
+    const here = location.pathname + location.search + location.hash;
+    startTransition(() => {
+      addTransitionType("lang");
+      // Keadaan `null` disengaja: Next mengabaikan replaceState yang membawa
+      // penanda keadaannya sendiri, sedangkan dengan `null` ia menyalin pohon
+      // rute ke entri ini dan menyelaraskan usePathname (Kembali/Maju tetap jalan).
       window.history.replaceState(null, "", localizePath(here, next));
-      const title = pageTitle(path, next);
-      if (title) document.title = title;
-      startTransition(() => {
-        addTransitionType("lang");
-        setLangState(next);
-      });
-    },
-    [lang],
-  );
+    });
+  }, []);
 
   const value = useMemo<LocaleState>(
     () => ({ lang, dict: dictFor(lang), f: formatterFor(lang), setLang, localize: (href) => localizePath(href, lang) }),

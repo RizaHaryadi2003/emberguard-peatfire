@@ -6,7 +6,7 @@ import { ArrowRight, Check, Lock, MousePointerClick, RotateCcw } from "lucide-re
 import ModuleHook from "@/components/modul/shared/ModuleHook";
 import StepAdvance from "@/components/modul/shared/StepAdvance";
 import PartCheck from "@/components/kuis/PartCheck";
-import { BACK_TO_LIST_HREF, moduleAt, nextAvailableModule } from "@/config/modules-content";
+import { BACK_TO_LIST_HREF, localizeModule, moduleAt, nextAvailableModule } from "@/config/modules-content";
 import { useDict } from "@/components/i18n/LocaleProvider";
 import { CHECK_TEXT } from "@/config/kuis";
 import { partCheckFor } from "@/lib/quiz";
@@ -87,8 +87,10 @@ export default function ActModuleShell({
   aside,
   guide,
 }: Props) {
-  const meta = moduleAt(href);
-  const next = nextAvailableModule(href);
+  const modulesDict = useDict().modules;
+  const meta = localizeModule(moduleAt(href), modulesDict);
+  const source = nextAvailableModule(href);
+  const next = source && localizeModule(source, modulesDict);
   const t = useDict().common.moduleShell;
   const [hookOpen, setHookOpen] = useState(true);
   const [checkOpen, setCheckOpen] = useState(false);

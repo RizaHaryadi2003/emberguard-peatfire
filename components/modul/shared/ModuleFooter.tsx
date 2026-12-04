@@ -2,13 +2,15 @@
 
 import Link from "@/components/i18n/LocaleLink";
 import { ArrowLeft, ArrowRight, Lock } from "lucide-react";
-import { nextModule } from "@/config/modules-content";
+import { localizeModule, nextModule } from "@/config/modules-content";
 import { useDict } from "@/components/i18n/LocaleProvider";
 
 /** Navigasi di akhir halaman modul: kembali ke daftar & modul berikutnya. */
 export default function ModuleFooter({ href }: { href: string }) {
-  const t = useDict().common.moduleShell;
-  const next = nextModule(href);
+  const dict = useDict();
+  const t = dict.common.moduleShell;
+  const source = nextModule(href);
+  const next = source && localizeModule(source, dict.modules);
 
   return (
     <footer className="bg-black px-5 py-14 text-white sm:px-10">

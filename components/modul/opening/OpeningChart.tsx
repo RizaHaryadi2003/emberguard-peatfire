@@ -1,9 +1,10 @@
 "use client";
 
 import { useId, type RefObject } from "react";
-import { MONTH_LONG, OPENING_CHART } from "@/config/modul-opening";
+import { OPENING_TICKS } from "@/config/modul-opening";
+import { useDict, useFormat } from "@/components/i18n/LocaleProvider";
 import { LAYOUT, PALETTE, chartPoint, screenOf, type ChartInfo } from "@/lib/opening/shapes";
-import { BURN_CM, HIGH_DANGER_CM, MONTH_DAYS, MONTH_SHORT, MONTH_START_DAY, dateOfDay } from "@/lib/model/fireSeason";
+import { BURN_CM, HIGH_DANGER_CM, MONTH_DAYS, MONTH_START_DAY, dateOfDay } from "@/lib/model/fireSeason";
 
 // Bingkai grafik musim api pembuka menu Modul: sumbu, kisi, legenda, kurva
 // tahun normal, sumber, dan keterangan 40 cm. Dipakai di atas titik-titik
@@ -34,6 +35,8 @@ export function ChartFrame({ aspect, info }: { aspect: number; info: ChartInfo }
   const [bx1] = screenOf(C.x1, C.base, aspect);
   const [, ty] = screenOf(0, C.base + C.height, aspect);
   const swatch = [PALETTE.safe, PALETTE.danger, PALETTE.burn];
+  const chart = useDict().opening.chart;
+  const f = useFormat();
   // Kurva tahun normal (harian, dihaluskan): satu titik tiap 2 hari.
   const normal = Array.from({ length: Math.ceil(days / 2) }, (_, i) => {
     const d = Math.min(days - 1, i * 2);
@@ -44,7 +47,7 @@ export function ChartFrame({ aspect, info }: { aspect: number; info: ChartInfo }
   return (
     <>
       <svg className="absolute inset-0 size-full" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-        {OPENING_CHART.ticks.slice(1).map((cm) => {
+        {OPENING_TICKS.slice(1).map((cm) => {
           const [, y] = at(0, cm);
           return <line key={cm} {...L(bx0, y, bx1, y)} stroke="rgb(242 239 233 / 0.07)" strokeWidth={1} vectorEffect="non-scaling-stroke" />;
         })}
@@ -57,7 +60,7 @@ export function ChartFrame({ aspect, info }: { aspect: number; info: ChartInfo }
       </svg>
       {/* Legenda di kiri atas, rata kiri dengan kolom angka cm. */}
       <div className="absolute flex -translate-y-full items-center gap-7 pb-[46px] text-[15px] text-[#f2efe9]/85" style={{ left, top: pct(ty) }}>
-        {OPENING_CHART.legend.map((l, i) => (
+        {chart.legend.map((l, i) => (
           <span key={l} className="flex items-center gap-2">
             <span className="size-[9px] rounded-full" style={{ background: rgb(swatch[i]) }} />
             {l}
@@ -65,14 +68,14 @@ export function ChartFrame({ aspect, info }: { aspect: number; info: ChartInfo }
         ))}
         <span className="flex items-center gap-2 text-[#f2efe9]/65">
           <span className="w-6 border-t border-dashed border-[#f2efe9]/65" />
-          {OPENING_CHART.normalLabel}
+          {chart.normalLabel}
         </span>
       </div>
       {/* Label sumbu tegak: mendatar di atas kolom angka cm. */}
       <span className="absolute -translate-y-full whitespace-nowrap pb-3 text-[14px] text-[#f2efe9]/55" style={{ left, top: pct(ty) }}>
-        {OPENING_CHART.axisY}
+        {chart.axisY}
       </span>
-      {OPENING_CHART.ticks.map((cm) => {
+      {OPENING_TICKS.map((cm) => {
         const [, y] = at(0, cm);
         return (
           <span key={cm} className="absolute -translate-x-full -translate-y-1/2 pr-2.5 text-[14px] tabular-nums text-[#f2efe9]/55" style={{ left: pct(bx0), top: pct(y) }}>
@@ -80,17 +83,18 @@ export function ChartFrame({ aspect, info }: { aspect: number; info: ChartInfo }
           </span>
         );
       })}
-      {/* Sumbu waktu: Jan–Des di tengah tiap bulan. */}
-      {MONTH_SHORT.map((m, i) => {
-        const [x] = at(MONTH_START_DAY[i] + MONTH_DAYS[i] / 2, 0);
+      {/* Sumbu waktu: nama bulan singkat sesuai bahasa (Intl), di tengah tiap bulan. */}
+      {MONTH_DAYS.map((days, i) => {
+        const [x] = at(MONTH_START_DAY[i] + days / 2, 0);
+        const m = f.month(i + 1, "short");
         return (
-          <span key={m} className="absolute -translate-x-1/2 pt-3 text-[15px] text-[#f2efe9]/60" style={{ left: pct(x), top: pct(by) }}>
+          <span key={i} className="absolute -translate-x-1/2 pt-3 text-[15px] text-[#f2efe9]/60" style={{ left: pct(x), top: pct(by) }}>
             {m}
           </span>
         );
       })}
       <span className="absolute -translate-x-full whitespace-nowrap pt-[40px] text-[14px] text-[#f2efe9]/50" style={{ left: pct(bx1), top: pct(by) }}>
-        {OPENING_CHART.source}
+        {chart.source}
       </span>
     </>
   );
@@ -114,6 +118,8 @@ export function ChartCallout({
   // Panjang garis penunjuk ±0,8 satuan dunia (±110 px di laptop).
   const [, topY] = screenOf(0, info.cross[1] + 0.8, aspect);
   const { month, date } = dateOfDay(info.crossDay);
+  const chart = useDict().opening.chart;
+  const f = useFormat();
   return (
     <div ref={head} className={`absolute inset-0 ${className}`}>
       <span className="absolute w-0 border-l border-dotted border-[#f2efe9]/70" style={{ left: pct(cx), top: pct(topY), height: pct(cy - topY) }} />
@@ -121,9 +127,9 @@ export function ChartCallout({
       <span className="absolute size-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#f2efe9]" style={{ left: pct(cx), top: pct(topY) }} />
       {/* Teks di kiri garis: kanan garis terisi lonjakan September–Oktober. */}
       <div className="absolute -translate-x-full -translate-y-1/2 pr-4 text-right" style={{ left: pct(cx), top: pct(topY) }}>
-        <p className="whitespace-nowrap text-[19px] font-semibold leading-tight text-[#f2efe9]">{OPENING_CHART.calloutTitle(`${date} ${MONTH_LONG[month]}`)}</p>
+        <p className="whitespace-nowrap text-[19px] font-semibold leading-tight text-[#f2efe9]">{chart.calloutTitle(f.date({ year: 2026, month: month + 1, day: date }, "day-month"))}</p>
         <p ref={note} className={`mt-1.5 whitespace-nowrap text-[15px] text-[#f0a35e] ${note ? "opacity-0" : ""}`}>
-          {OPENING_CHART.calloutNote}
+          {chart.calloutNote}
         </p>
       </div>
     </div>

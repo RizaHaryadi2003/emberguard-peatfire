@@ -2,24 +2,23 @@
 // metadata server (generateMetadata di tiap page.tsx) dan untuk judul tab saat
 // bahasa diganti di tempat (LocaleProvider).
 //
-// Catatan tahap: judul modul masih dibaca dari config/modules-content.ts
-// (Bahasa Indonesia) sampai daftar modul diterjemahkan (Tahap 1).
 
-import { moduleAt } from "@/config/modules-content";
+import { localizeModule, moduleAt } from "@/config/modules-content";
 import type { Metadata } from "next";
 import { DEFAULT_LANG, LANGS, LOCALES, isLang, localizePath, type Lang } from "@/lib/i18n/locales";
 import { dictFor } from ".";
 
 /** Judul tab untuk jalur tanpa awalan bahasa ("/", "/modul", "/modul/kanal", ...). */
 export function pageTitle(path: string, lang: Lang): string | null {
-  const c = dictFor(lang).common.meta;
+  const d = dictFor(lang);
+  const c = d.common.meta;
   if (path === "/") return c.siteTitle;
   if (path === "/modul") return c.titleSuffix(c.pages.modules);
   if (path === "/kuis") return c.titleSuffix(c.pages.quiz);
   if (path === "/simulasi") return c.simulationTitle(c.pages.simulation);
   if (path.startsWith("/modul/")) {
     try {
-      return c.titleSuffix(moduleAt(path).title);
+      return c.titleSuffix(localizeModule(moduleAt(path), d.modules).title);
     } catch {
       return null;
     }

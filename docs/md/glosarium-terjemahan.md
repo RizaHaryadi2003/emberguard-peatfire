@@ -4,8 +4,9 @@ Acuan istilah untuk semua teks Emberguard versi English. Dibuat sebelum teks
 panjang diterjemahkan supaya istilah yang sama selalu diterjemahkan sama di
 semua modul, Simulasi, dan Kuis.
 
-Status: **menunggu persetujuan**. Tanda ⚠ = istilah yang punya lebih dari satu
-padanan wajar; pilihan saya tertulis, alternatifnya di kolom catatan.
+Status: **disetujui 4 Desember 2026**. Tanda ⚠ = istilah yang punya lebih dari
+satu padanan wajar; keputusan pengguna tertulis, alternatif yang ditolak tidak
+dipakai.
 
 ## Prinsip
 
@@ -75,7 +76,7 @@ padanan wajar; pilihan saya tertulis, alternatifnya di kolom catatan.
 | kabut asap | haze | Modul 08 | ⚠ "smoke haze" di kemunculan pertama, lalu "haze" |
 | asap | smoke | | |
 | PM2.5 | PM2.5 | | tetap; jelaskan "tiny particles" sekali |
-| ISPU | ISPU (Indonesia's air quality index) | | ⚠ jangan diganti "AQI" karena skalanya berbeda |
+| ISPU | ISPU | indeks kualitas udara Indonesia | ✔ diputuskan: tetap ISPU. Dijelaskan sekali di kemunculan pertama: "Air Pollution Standard Index (ISPU)". Tidak diganti "AQI" karena skalanya berbeda |
 | saluran napas, ISPA | airways, acute respiratory infections | | |
 | masker | mask | | |
 
@@ -85,8 +86,9 @@ padanan wajar; pilihan saya tertulis, alternatifnya di kolom catatan.
 |---|---|---|---|
 | Beranda | Home | navigasi | |
 | Modul | Module(s) | navigasi, penanda | "Modul 04" → "Module 04" |
-| Babak | Part | bagian dalam satu modul | ⚠ alternatif "Act" (istilah teater) atau "Step"; "Part" paling jelas. "Babak berikutnya" → "Next part" |
-| Tahap | Stage | Modul Anatomi, Simulasi | dibedakan dari "Part" |
+| Babak | Act | bagian dalam satu modul | ✔ diputuskan. "Babak berikutnya" → "Next act"; "Babak 2: …" → "Act 2: …" |
+| Bagian | Part | kelompok modul di daftar modul (Gambut, Kering, Api, …) | ✔ diputuskan. "13 modul dalam 5 bagian" → "13 modules in 5 parts" |
+| Tahap | Stage | Modul Anatomi, Simulasi | dibedakan dari "Act" dan "Part" |
 | Arahan | Step / hint | tuntunan berjenjang di modul | "Arahan 2 dari 3" → "Step 2 of 3" |
 | Tugasmu | Your task | kotak tugas | |
 | Berhasil · perhatikan | Done · now look closely | sesudah tugas selesai | |
@@ -105,14 +107,14 @@ padanan wajar; pilihan saya tertulis, alternatifnya di kolom catatan.
 
 | No | Indonesia | English | Catatan |
 |---|---|---|---|
-| 01 | Gambut di Sekitarmu | The Peat Beneath Your City | ⚠ alternatif "Peat Around You"; isi modulnya tentang kota Pontianak |
+| 01 | Gambut di Sekitarmu | Peat Around You | ✔ diputuskan |
 | 02 | Anatomi Gambut | Anatomy of Peat | |
 | 03 | Hutan Rawa Gambut | The Peat Swamp Forest | |
 | 04 | Kanal & Pengeringan | Canals & Drainage | |
 | 05 | Musim Api | Fire Season | |
 | 06 | Forensik Api | Fire Forensics | |
-| 07 | Bara di Bawah Tanah | Fire Beneath the Ground | ⚠ alternatif "Smoldering Underground" |
-| 08 | Gudang Karbon | The Carbon Vault | ⚠ alternatif "Carbon Store" (lebih datar) |
+| 07 | Bara di Bawah Tanah | Smoldering Underground | ✔ diputuskan |
+| 08 | Gudang Karbon | Carbon Store | ✔ diputuskan |
 | 09 | Kabut Asap | The Haze | |
 | 10 | Suksesi Gagal | Failed Succession | |
 | 11 | Membasahi Kembali | Rewetting the Peat | belum dibangun |
@@ -130,9 +132,9 @@ nomor tidak berubah antarbahasa.
 | Kalimantan Barat | West Kalimantan | |
 | Kalimantan | Kalimantan (Indonesian Borneo) | penjelasan sekali |
 | Pontianak, Kubu Raya, Siantan | tetap | |
-| Kota Pontianak | Pontianak (city) / the city of Pontianak | |
-| kecamatan | district | ⚠ "subdistrict" juga lazim; "district" lebih mudah bagi remaja |
-| kabupaten | regency | ⚠ istilah resmi; tambahkan "(county)" sekali bila perlu |
+| kota | city | ✔ diputuskan. "Kota Pontianak" → "the city of Pontianak" / "Pontianak" |
+| kecamatan | sub-district | ✔ diputuskan |
+| kabupaten | regency | ✔ diputuskan |
 | desa | village | |
 | Sungai Kapuas / Sungai Landak | Kapuas River / Landak River | |
 | BMKG, KLHK, BRGM, Manggala Agni | tetap + penjelasan sekali | BMKG = weather agency; Manggala Agni = Indonesia's forest-fire brigade |
@@ -143,6 +145,13 @@ nomor tidak berubah antarbahasa.
 | ladang | field / farm plot | |
 | rangkong badak | rhinoceros hornbill | pembuka beranda |
 | "dkk." | "et al." | |
+
+## Riwayat keputusan
+
+- 4 Desember 2026, pengguna: Babak = Act, Bagian = Part; Modul 01 = Peat
+  Around You; Modul 07 = Smoldering Underground; Modul 08 = Carbon Store;
+  kecamatan = sub-district, kabupaten = regency, kota = city; ISPU tetap ISPU
+  dan dijelaskan sekali sebagai Air Pollution Standard Index (ISPU).
 
 ## Satuan dan format (dikerjakan Intl, lib/i18n/format.ts)
 

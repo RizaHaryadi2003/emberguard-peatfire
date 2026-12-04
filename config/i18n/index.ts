@@ -12,15 +12,24 @@
 
 import type { Lang } from "@/lib/i18n/locales";
 import { common as enCommon } from "./en/common";
+import { home as enHome } from "./en/home";
+import { modules as enModules } from "./en/modules";
+import { opening as enOpening } from "./en/opening";
 import { common as idCommon, type CommonDict } from "./id/common";
+import { home as idHome, type HomeDict } from "./id/home";
+import { modules as idModules, type ModulesDict } from "./id/modules";
+import { opening as idOpening, type OpeningDict } from "./id/opening";
 
 export type Dict = {
   common: CommonDict;
+  home: HomeDict;
+  modules: ModulesDict;
+  opening: OpeningDict;
 };
 
 export const DICTS: Record<Lang, Dict> = {
-  id: { common: idCommon },
-  en: { common: enCommon },
+  id: { common: idCommon, home: idHome, modules: idModules, opening: idOpening },
+  en: { common: enCommon, home: enHome, modules: enModules, opening: enOpening },
 };
 
 /** Kamus satu bahasa. */

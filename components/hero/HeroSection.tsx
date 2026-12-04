@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { createPortal } from "react-dom";
 import Link from "@/components/i18n/LocaleLink";
 import { HERO_POSTER, HERO_VIDEOS } from "@/config/assets";
-import { EYEBROW, FACTOR_WHEEL, HEADING, HERO_ACTIONS, SCROLL_STORY } from "@/config/hero-content";
+import { FACTOR_FOCUS, HERO_HREFS } from "@/config/hero-content";
+import { useDict, useLang } from "@/components/i18n/LocaleProvider";
 import EyebrowRotator from "./EyebrowRotator";
 import RingLogo from "@/components/layout/RingLogo";
 import FactorWheel from "./FactorWheel";
@@ -33,10 +34,12 @@ const VIDEO_REVEAL_MS = 2100;
  * Saat digulir, hero ditahan di layar (useHeroScroll): judul pergi, lalu
  * kalimat pembuka, kutipan, dan satu paragraf bergantian muncul di tengah
  * garis lingkaran, disusul roda faktor yang diperbesar ke satu faktor.
- * Teksnya diatur di config/hero-content.ts (SCROLL_STORY, FACTOR_WHEEL).
+ * Teksnya ada di kamus per bahasa (config/i18n/<bahasa>/home.ts).
  */
 export default function HeroSection() {
   const hasVideo = HERO_VIDEOS.length > 0;
+  const lang = useLang();
+  const t = useDict().home;
   const [videoShown, setVideoShown] = useState(false);
   const pinRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
@@ -64,7 +67,7 @@ export default function HeroSection() {
       root: wheelRef,
       ring: ringRef,
       markers: markersRef,
-      focusIndex: Math.max(0, FACTOR_WHEEL.factors.indexOf(FACTOR_WHEEL.focus)),
+      focusIndex: FACTOR_FOCUS,
       ghost: ghostRef,
       waves: wavesRef,
       lines: linesRef,
@@ -73,7 +76,9 @@ export default function HeroSection() {
     }),
     [],
   );
-  useHeroScroll({ pin: pinRef, hero: heroRef, blocks: blocksRef, wheel, spread: spreadRef, ready: mounted });
+  // Bahasa ikut sebagai pemicu: teks yang dipecah per baris (SplitText) dibuat
+  // ulang (key={lang}) dan urutan gulirnya dibangun ulang sebelum digambar.
+  useHeroScroll({ pin: pinRef, hero: heroRef, blocks: blocksRef, wheel, spread: spreadRef, ready: mounted, lang });
 
   // Selama video menutupi layar, langit tidak perlu digambar (bingkai terakhirnya tetap).
   useEffect(() => {
@@ -123,15 +128,15 @@ export default function HeroSection() {
           className="absolute inset-0 z-50 flex flex-col items-center justify-center px-5 pb-[4vh] text-center"
         >
           <div className="hero-anim hero-fade" style={{ animationDelay: "0.2s" }}>
-            <EyebrowRotator prefix={EYEBROW.prefix} words={EYEBROW.words} />
+            <EyebrowRotator prefix={t.eyebrow.prefix} words={t.eyebrow.words} />
           </div>
 
           <h1
             className="hero-anim hero-reveal type-display mt-5 text-[#f1f1f1]"
             style={{ animationDelay: "0.3s" }}
           >
-            <span className="block">{HEADING.line1}</span>
-            <span className="block">{HEADING.line2}</span>
+            <span className="block">{t.heading.line1}</span>
+            <span className="block">{t.heading.line2}</span>
           </h1>
 
           <div
@@ -139,44 +144,44 @@ export default function HeroSection() {
             style={{ animationDelay: "0.5s" }}
           >
             <Link
-              href={HERO_ACTIONS.primary.href}
+              href={HERO_HREFS.primary}
               className="btn-cream sm:w-[164px]"
             >
-              {HERO_ACTIONS.primary.label}
+              {t.actions.primary}
             </Link>
             <Link
-              href={HERO_ACTIONS.secondary.href}
+              href={HERO_HREFS.secondary}
               className="btn-line sm:w-[164px]"
             >
-              {HERO_ACTIONS.secondary.label}
+              {t.actions.secondary}
             </Link>
           </div>
         </div>
 
         {/* Urutan teks gulir: tersembunyi sampai digerakkan useHeroScroll. */}
         <div
-          aria-label="Pengantar"
+          aria-label={t.story.label}
           className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center px-5 text-center text-[#f1f1f1] [perspective:900px]"
         >
           <div ref={(el) => { blocksRef.current[0] = el; }} className="story-block absolute">
             <h2 data-split className="story-opening font-marcellus">
-              {SCROLL_STORY.opening}
+              {t.story.opening}
             </h2>
           </div>
           <figure ref={(el) => { blocksRef.current[1] = el; }} className="story-block absolute">
             <blockquote data-split className="story-quote font-marcellus">
-              “{SCROLL_STORY.quote.text}”
+              “{t.story.quote.text}”
             </blockquote>
             <figcaption className="story-author font-marcellus">
-              {SCROLL_STORY.quote.author}
+              {t.story.quote.author}
             </figcaption>
           </figure>
           <div ref={(el) => { blocksRef.current[2] = el; }} className="story-block absolute">
-            <p data-split className="story-paragraph font-marcellus">
-              {SCROLL_STORY.paragraph}
+            <p key={lang} data-split className="story-paragraph font-marcellus">
+              {t.story.paragraph}
             </p>
           </div>
-          {SCROLL_STORY.bridge.map((line, i) => (
+          {t.story.bridge.map((line, i) => (
             <div
               key={line}
               ref={(el) => { blocksRef.current[3 + i] = el; }}
@@ -190,7 +195,7 @@ export default function HeroSection() {
           ))}
 
           <FactorWheel
-            factors={FACTOR_WHEEL.factors}
+            factors={t.factors}
             rootRef={wheelRef}
             ringRef={ringRef}
             markerRefs={markersRef}
@@ -213,7 +218,7 @@ export default function HeroSection() {
         <div aria-hidden className="factor-cover pointer-events-none absolute left-1/2 top-1/2 z-[45]" ref={coverRef} />
         <div className="pointer-events-none absolute inset-0 z-[46] flex items-center justify-center">
           <h2 ref={coverTitleRef} className="factor-cover-title font-marcellus">
-            {FACTOR_WHEEL.focus}
+            {t.factors[FACTOR_FOCUS]}
           </h2>
         </div>
       </section>

@@ -53,9 +53,9 @@ export const common: CommonDict = {
   moduleShell: {
     kicker: (number, title) => `Module ${number} · ${title}`,
     nextModule: "Next module",
-    nextAct: "Next part",
-    actsLabel: "Module parts",
-    actLabel: (number, title) => `Part ${number}: ${title}`,
+    nextAct: "Next act",
+    actsLabel: "Module acts",
+    actLabel: (number, title) => `Act ${number}: ${title}`,
     continueTo: (title) => `Continue to ${title}`,
     guideProgress: (index, total) => `Step ${f.number(index)} of ${f.number(total)}`,
     restart: "Start over",

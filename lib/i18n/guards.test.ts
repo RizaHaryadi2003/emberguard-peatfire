@@ -82,7 +82,7 @@ describe("tautan internal tidak melompat bahasa", () => {
 // Bila angkanya turun, turunkan BASELINE ke angka baru (uji gagal dengan
 // pesan yang menyebutkan angkanya). Bila naik, pindahkan teks baru ke kamus.
 // Sasaran akhir Tahap 3: 0.
-const BASELINE = 173;
+const BASELINE = 177;
 
 function stripComments(s: string): string {
   return s
@@ -123,6 +123,12 @@ export function hardcodedTexts(): string[] {
     const add = (t: string) => hits.push(`${rel}: ${t.trim().slice(0, 60)}`);
     if (file.endsWith(".tsx")) {
       for (const m of s.matchAll(/>([^<>{}]*[A-Za-zÀ-ÿ]{2}[^<>{}]*)</g)) if (looksLikeText(m[1])) add(m[1]);
+      // Teks yang menempel pada ungkapan JSX, mis. "Bagian {n}" atau "{n} modul".
+      for (const m of s.matchAll(/(?<=[>}])([^<>{}\n]*[A-Za-zÀ-ÿ]{3}[^<>{}\n]*)(?=\{)|(?<=\})([^<>{}\n]*[A-Za-zÀ-ÿ]{3}[^<>{}\n]*)(?=<)/g)) {
+        const t = m[1] ?? m[2];
+        // Kata kunci JS (else, catch) dan atribut boolean JSX (castShadow) bukan teks.
+        if (looksLikeText(t) && /^\s*[A-Za-zÀ-ÿ·–—]/.test(t) && !/^\s*(else|catch|finally|try|return|do)\b|[a-z][A-Z]/.test(t)) add(t);
+      }
       for (const m of s.matchAll(/\s(aria-label|title|alt|placeholder|label)="([^"]*[A-Za-z]{2}[^"]*)"/g)) add(m[2]);
     }
     for (const m of s.matchAll(/(className\s*=\s*)?["`]([^"`\n${}]{3,})["`]/g)) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { SITE_SOUND } from "@/config/assets";
 import { useDict } from "@/components/i18n/LocaleProvider";
 import { siteSoundPreference } from "@/lib/sound/preference";
@@ -25,6 +25,15 @@ function HeadphoneIcon({ on }: { on: boolean }) {
 }
 
 /**
+ * Satu elemen audio untuk seluruh kunjungan. Disimpan di tingkat modul karena
+ * navigasi bisa dipasang ulang (berpindah halaman pertama sesudah ganti bahasa,
+ * lihat StarSky): suara tidak boleh terputus. Saat tombol dilepas, jeda
+ * ditunda satu giliran dan dibatalkan bila tombol baru langsung terpasang.
+ */
+let sharedAudio: HTMLAudioElement | null = null;
+let pendingPause: ReturnType<typeof setTimeout> | undefined;
+
+/**
  * Tombol "Suara" di navigasi. Memutar suara latar dari `SITE_SOUND` secara
  * berulang. Pilihannya diingat selama sesi; suara berhenti saat tab
  * disembunyikan. Bila berkas suara belum diisi, tombol hanya berganti ikon.
@@ -35,15 +44,14 @@ export default function SiteSoundButton() {
     siteSoundPreference.getSnapshot,
     siteSoundPreference.getServerSnapshot,
   );
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-
   useEffect(() => {
+    clearTimeout(pendingPause);
     if (!SITE_SOUND) return;
     if (!on) {
-      audioRef.current?.pause();
+      sharedAudio?.pause();
       return;
     }
-    const audio = (audioRef.current ??= Object.assign(new Audio(SITE_SOUND), { loop: true, volume: VOLUME }));
+    const audio = (sharedAudio ??= Object.assign(new Audio(SITE_SOUND), { loop: true, volume: VOLUME }));
     const apply = () => {
       // Peramban bisa menolak memutar sebelum ada ketukan; cukup diam.
       if (document.hidden) audio.pause();
@@ -56,8 +64,7 @@ export default function SiteSoundButton() {
 
   useEffect(
     () => () => {
-      audioRef.current?.pause();
-      audioRef.current = null;
+      pendingPause = setTimeout(() => sharedAudio?.pause(), 0);
     },
     [],
   );

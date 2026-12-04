@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import gsap from "gsap";
-import { OPENING_COUNTER, OPENING_SCENES, OPENING_UI } from "@/config/modul-opening";
+import { OPENING_COUNTER } from "@/config/modul-opening";
+import { DICTS } from "@/config/i18n";
+import { useDict, useLang } from "@/components/i18n/LocaleProvider";
 import {
   OPENING_PLAY_CLASS,
   OPENING_STATIC_CLASS,
@@ -13,7 +15,7 @@ import {
   type OpeningMode,
 } from "@/lib/opening/gate";
 import { CLUSTERS, screenOf, type ChartInfo, type OpeningShapes } from "@/lib/opening/shapes";
-import { REVEAL, SKIP_FADE, counterValue, frameAt, wordOpacity } from "@/lib/opening/timeline";
+import { REVEAL, SKIP_FADE, counterValue, frameAt, wordOpacity, wordPace } from "@/lib/opening/timeline";
 import { skyDrive } from "@/lib/sky/drive";
 import { endOpening, revealModules } from "./openingDom";
 import { ChartCallout, ChartFrame, pct, rgb } from "./OpeningChart";
@@ -93,6 +95,14 @@ export default function ModuleOpening() {
   const swipe = useRef<HTMLDivElement>(null);
   const clock = useRef<number | null>(null);
   const finishing = useRef(false);
+  const lang = useLang();
+  const t = useDict().opening;
+  // Dibaca putaran gambar tiap bingkai: bahasa yang berganti di tengah animasi
+  // langsung dipakai pada adegan berikutnya, tanpa memasang ulang putaran.
+  const langRef = useRef(lang);
+  useLayoutEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
 
   // Tentukan mode sebelum digambar. Saat halaman dimuat langsung, skrip
   // <head> sudah memutuskan; saat berpindah dari halaman lain di dalam situs,
@@ -200,6 +210,7 @@ export default function ModuleOpening() {
     let raf = 0;
     let shownScene = -1;
     let words: HTMLSpanElement[] = [];
+    let pace = 1;
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const start = clock.current;
@@ -208,7 +219,8 @@ export default function ModuleOpening() {
       const f = frameAt(t);
       if (f.scene !== shownScene && caption.current) {
         shownScene = f.scene;
-        const line = OPENING_SCENES[f.scene].line;
+        const line = DICTS[langRef.current].opening.scenes[f.scene];
+        pace = wordPace(DICTS.id.opening.scenes[f.scene], line);
         words = line
           ? line.split(" ").map((w, i, all) => {
               const el = document.createElement("span");
@@ -219,10 +231,10 @@ export default function ModuleOpening() {
           : [];
         caption.current.replaceChildren(...words);
       }
-      words.forEach((el, i) => setOpacity(el, wordOpacity(f.scene, f.sceneT, i)));
+      words.forEach((el, i) => setOpacity(el, wordOpacity(f.scene, f.sceneT, i, pace)));
 
       setOpacity(counter.current, f.fade);
-      if (counterNum.current) counterNum.current.textContent = counterValue(OPENING_COUNTER.value, OPENING_COUNTER.decimals, f.count);
+      if (counterNum.current) counterNum.current.textContent = counterValue(OPENING_COUNTER.value, OPENING_COUNTER.decimals, f.count, langRef.current);
       setOpacity(corners.current, f.fade);
 
       // Garis sapuan tepat di letak yang dipakai peneduh untuk mengganti warna.
@@ -267,7 +279,7 @@ export default function ModuleOpening() {
       className="modul-opening fixed inset-0 z-[120] overflow-hidden"
       role="dialog"
       aria-modal="true"
-      aria-label={OPENING_UI.dialogLabel}
+      aria-label={t.ui.dialogLabel}
       tabIndex={-1}
     >
       {mode === "play" && (
@@ -290,7 +302,7 @@ export default function ModuleOpening() {
             </div>
           )}
           <div ref={counter} className="pointer-events-none absolute right-14 top-12 text-right opacity-0">
-            <span className="block text-[10.5px] font-medium uppercase tracking-[0.14em] text-[#f2efe9]/55">{OPENING_COUNTER.label}</span>
+            <span className="block text-[10.5px] font-medium uppercase tracking-[0.14em] text-[#f2efe9]/55">{t.counterLabel}</span>
             <span ref={counterNum} className="mt-1.5 block text-[30px] font-semibold leading-none tabular-nums text-[#f2efe9]">
               0
             </span>
@@ -301,10 +313,7 @@ export default function ModuleOpening() {
       {mode === "play" && (
         // Pembaca layar mendapat seluruh naskah sekaligus, dan cara melewatinya.
         <p className="sr-only">
-          {OPENING_SCENES.map((s) => s.line)
-            .filter(Boolean)
-            .join(" ")}{" "}
-          {OPENING_UI.skipHint}
+          {t.scenes.filter(Boolean).join(" ")} {t.ui.skipHint}
         </p>
       )}
       {mode === "static" && <OpeningStatic onContinue={continueStatic} />}

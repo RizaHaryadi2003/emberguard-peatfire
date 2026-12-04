@@ -13,8 +13,11 @@ const CARD = "rounded-lg border border-[#474747]/35 bg-[#f2efe9] text-[#474747] 
  * bahasa dalam bahasanya sendiri ("Indonesia", "English"), tanpa bendera.
  * Bahasa baru muncul otomatis dari lib/i18n/locales.ts.
  *
- * Papan ketik: Enter/Spasi membuka, Tab berpindah pilihan, Esc menutup dan
- * mengembalikan fokus ke tombol. Tiap pilihan diberi atribut lang bahasanya,
+ * Papan ketik: Enter/Spasi membuka dan memindahkan fokus ke bahasa aktif;
+ * panah atas/bawah (juga Home/End) berpindah pilihan; Enter memilih; Esc
+ * menutup dan mengembalikan fokus ke tombol. Panah dipakai karena Safari, dengan
+ * pengaturan bawaannya, tidak memindahkan fokus Tab ke tombol. Fokus yang
+ * keluar dari kartu menutupnya. Tiap pilihan diberi atribut lang bahasanya,
  * jadi pembaca layar melafalkannya dengan benar; sesudah memilih, atribut
  * lang pada <html> ikut berganti (LocaleProvider).
  */
@@ -25,6 +28,30 @@ export default function LanguageButton() {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const options = () => [...(listRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
+
+  // Saat dibuka, fokus pindah ke bahasa yang sedang aktif.
+  useEffect(() => {
+    if (!open) return;
+    const list = options();
+    (list[LANGS.indexOf(lang)] ?? list[0])?.focus();
+    // Hanya saat dibuka; bahasa yang berganti menutup kartu lebih dulu.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const onListKey = (e: React.KeyboardEvent) => {
+    const list = options();
+    const at = list.indexOf(document.activeElement as HTMLButtonElement);
+    const go = (i: number) => {
+      e.preventDefault();
+      list[(i + list.length) % list.length]?.focus();
+    };
+    if (e.key === "ArrowDown") go(at + 1);
+    else if (e.key === "ArrowUp") go(at - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(list.length - 1);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -45,7 +72,13 @@ export default function LanguageButton() {
   }, [open]);
 
   return (
-    <div ref={rootRef} className="relative flex items-center">
+    <div
+      ref={rootRef}
+      className="relative flex items-center"
+      onBlur={(e) => {
+        if (open && !rootRef.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
       <button
         ref={buttonRef}
         type="button"
@@ -62,7 +95,10 @@ export default function LanguageButton() {
         hidden={!open}
         className={`${CARD} absolute right-0 top-[calc(100%+14px)] z-10 w-[150px] overflow-hidden md:top-[calc(100%+17px)]`}
       >
-        <ul aria-label={t.listLabel}>
+        {/* mousedown dicegah supaya klik pada pilihan tidak memindahkan fokus
+            (Safari tidak memfokuskan tombol yang diklik): tanpa ini onBlur di
+            atas menutup kartu sebelum klik selesai. */}
+        <ul ref={listRef} aria-label={t.listLabel} onKeyDown={onListKey} onMouseDown={(e) => e.preventDefault()}>
           {LANGS.map((l) => (
             <li key={l} className="border-b border-[#474747]/20 last:border-b-0">
               <button

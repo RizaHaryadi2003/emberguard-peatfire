@@ -68,6 +68,12 @@ describe("tanggal dan bulan (UTC, sama di server dan peramban)", () => {
     expect(en.date({ year: 2026, month: 8, day: 27 })).toBe("August 27, 2026");
   });
 
+  it("nama bulan singkat untuk sumbu grafik: sama dengan singkatan lama (Mei, Agu, Okt, Des)", () => {
+    const months = (f: typeof id) => Array.from({ length: 12 }, (_, i) => f.month(i + 1, "short")).join(" ");
+    expect(months(id)).toBe("Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des");
+    expect(months(en)).toBe("Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec");
+  });
+
   it("nama bulan", () => {
     expect(id.month(10)).toBe("Oktober");
     expect(en.month(10)).toBe("October");

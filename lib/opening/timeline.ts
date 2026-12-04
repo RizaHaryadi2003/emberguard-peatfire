@@ -18,6 +18,9 @@
 //             memanjang), lalu tinggal langit berbintang yang sama dengan latar
 //             daftar modul, dan daftar modul tampil.
 
+import { formatterFor } from "@/lib/i18n/format";
+import type { Lang } from "@/lib/i18n/locales";
+
 /** Lama tiap adegan (detik); jumlahnya 14 detik. */
 export const SCENE_DURATIONS = [3.4, 2.6, 2.9, 0.6, 3.2, 1.3] as const;
 
@@ -112,12 +115,14 @@ const CAPTION_EXIT = 0.6;
  * menyala satu per satu dari kiri; saat keluar, kata memudar dari kiri ke
  * kanan sampai hilang.
  */
-export function wordOpacity(scene: number, sceneT: number, index: number): number {
+export function wordOpacity(scene: number, sceneT: number, index: number, pace = 1): number {
+  // pace > 1: kalimat terjemahan lebih banyak katanya, jadi tiap kata menyala
+  // lebih cepat supaya seluruh kalimat tetap selesai dalam durasi adegan.
   const dur = SCENE_DURATIONS[scene];
   const t0 = CAPTION_DELAY[scene];
   const base = WORD_DIM * smooth(t0 - 0.2, t0, sceneT);
-  const lit = clamp01((sceneT - t0 - index / WORD_IN_RATE) / WORD_SOFT);
-  const gone = clamp01((sceneT - (dur - CAPTION_EXIT) - index / WORD_OUT_RATE) / WORD_SOFT);
+  const lit = clamp01((sceneT - t0 - index / (WORD_IN_RATE * pace)) / WORD_SOFT);
+  const gone = clamp01((sceneT - (dur - CAPTION_EXIT) - index / (WORD_OUT_RATE * pace)) / WORD_SOFT);
   return (base + (1 - base) * lit) * (1 - gone);
 }
 
@@ -264,9 +269,15 @@ export function formatId(value: number, decimals: number): string {
   return (value < 0 ? "−" : "") + grouped + (frac ? "," + frac : "");
 }
 
-/** Nilai penghitung yang tampil (dibulatkan ke banyak desimalnya). */
-export function counterValue(target: number, decimals: number, progress: number): string {
+/** Nilai penghitung yang tampil (dibulatkan ke banyak desimalnya), diformat sesuai bahasa. */
+export function counterValue(target: number, decimals: number, progress: number, lang: Lang = "id"): string {
   const p = clamp01(progress);
   const scale = Math.pow(10, decimals);
-  return formatId(Math.round(target * p * scale) / scale, decimals);
+  return formatterFor(lang).number(Math.round(target * p * scale) / scale, { decimals, fixed: true });
+}
+
+/** Laju kata kalimat terjemahan terhadap kalimat sumber: banyak kata terjemahan ÷ sumber, paling kecil 1. */
+export function wordPace(source: string, translated: string): number {
+  const count = (s: string) => (s ? s.split(" ").length : 0);
+  return Math.max(1, count(translated) / Math.max(1, count(source)));
 }

@@ -30,6 +30,13 @@ import { SKY_COUNT, SKY_HALO, SKY_HALO_GAIN, SKY_LIST_FPS, SKY_SEED, SKY_WIDE_MI
 // sehingga saat terlihat lagi bintang melanjutkan dari posisi yang sama. Kecerahan
 // (penuh selama pembuka, lebih redup di daftar) diatur CSS dari kelas pembuka
 // pada <html> (app/globals.css, .star-sky-*).
+//
+// Dipasang ulang tanpa terlihat: berpindah halaman pertama kali sesudah bahasa
+// diganti di tempat membuat Next memasang ulang tata letak akar (nilai [lang]
+// berubah). Kanvas dan jam langit disimpan di tingkat modul (`kept`), jadi
+// pemasangan baru memindahkan KANVAS YANG SAMA (gambarnya utuh) ke wadah baru
+// sebelum peramban menggambar, lalu melanjutkan jam dari detik yang sama.
+// Tidak ada bingkai kosong dan bintang tidak melompat.
 
 /** Gambar ditunda selama sekian milidetik sejak gulir terakhir. */
 const SCROLL_PAUSE_MS = 180;
@@ -39,6 +46,9 @@ const MAX_STEP_MS = 100;
 
 /** Subhalaman modul (/modul/<nama>) menutupi langit dengan latarnya sendiri. */
 const coversSky = (pathname: string) => /^\/modul\/[^/]+/.test(splitPath(pathname).path);
+
+/** Kanvas dan jam langit yang bertahan melewati pemasangan ulang (lihat di atas). */
+const kept: { canvas: HTMLCanvasElement | null; clock: number } = { canvas: null, clock: 0 };
 
 /** Bingkai awal SVG (server dan klien menghasilkan markup yang sama). */
 function StarFrame() {
@@ -76,9 +86,12 @@ function StarFrame() {
 }
 
 export default function StarSky() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Wadah kanvas. Kanvasnya sendiri dibuat dan dipindahkan di luar React
+  // (`kept.canvas`), supaya gambar di dalamnya bertahan saat dipasang ulang.
+  const holderRef = useRef<HTMLDivElement>(null);
   // Setelah kanvas menggambar bingkai pertamanya, SVG awal dilepas dari DOM.
-  const [live, setLive] = useState(false);
+  // Pemasangan ulang langsung memakai kanvas yang sudah tergambar.
+  const [live, setLive] = useState(() => kept.canvas !== null);
   // Dibaca putaran gambar tiap bingkai, tanpa memasang ulang efeknya.
   const pathname = usePathname();
   const pathRef = useRef(pathname);
@@ -87,19 +100,25 @@ export default function StarSky() {
   }, [pathname]);
 
   useLayoutEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    const holder = holderRef.current;
+    if (!holder) return;
+    const reused = kept.canvas !== null;
+    const canvas = (kept.canvas ??= Object.assign(document.createElement("canvas"), { className: "absolute inset-0 size-full" }));
+    holder.append(canvas);
     const html = document.documentElement.classList;
     const narrow = () => innerWidth < SKY_WIDE_MIN || matchMedia("(pointer: coarse)").matches;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const opening = () => html.contains(OPENING_PLAY_CLASS) || html.contains(OPENING_STATIC_CLASS);
-    // Jam langit (detik) mulai dari 0 saat dipasang: bingkai pertama sama dengan
-    // SVG awal. Jam hanya maju selama langit terlihat dan tab aktif.
-    let clock = 0;
+    // Jam langit (detik) mulai dari 0 saat pertama dipasang: bingkai pertama sama
+    // dengan SVG awal. Jam hanya maju selama langit terlihat dan tab aktif, dan
+    // berlanjut dari kept.clock saat dipasang ulang.
+    let clock = kept.clock;
     let prev = performance.now();
     const hidden = () => skyDrive.covered || coversSky(pathRef.current);
-    skyDrive.spread = 0;
-    skyDrive.streak = 0;
+    if (!reused) {
+      skyDrive.spread = 0;
+      skyDrive.streak = 0;
+    }
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const draw = () => {
@@ -125,7 +144,8 @@ export default function StarSky() {
       canvas.height = Math.round(innerHeight * dpr);
       draw();
     };
-    resize();
+    // Kanvas lama yang ukurannya masih cocok tidak disentuh: gambarnya tetap.
+    if (!reused || canvas.width !== Math.round(innerWidth * dpr) || canvas.height !== Math.round(innerHeight * dpr)) resize();
     // SVG awal dilepas tepat setelah kanvas tergambar, sebelum peramban menggambar.
     setLive(true);
     window.addEventListener("resize", resize);
@@ -143,6 +163,7 @@ export default function StarSky() {
       prev = now;
       if (document.hidden || hidden()) return;
       clock += step;
+      kept.clock = clock;
       if (!opening()) {
         if (now - lastScroll < SCROLL_PAUSE_MS) return;
         if (now - last < 1000 / SKY_LIST_FPS - 1) return;
@@ -175,7 +196,7 @@ export default function StarSky() {
       </div>
       <div className="star-sky-stars absolute inset-0">
         {!live && <StarFrame />}
-        <canvas ref={canvasRef} className="absolute inset-0 size-full" />
+        <div ref={holderRef} className="absolute inset-0" />
       </div>
     </div>
   );
