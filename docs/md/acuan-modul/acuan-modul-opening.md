@@ -37,9 +37,10 @@ Latar pembuka dan halaman `/modul` adalah satu lapisan yang sama
 lapisan kedalaman, 0,5–1,5 px, kejelasan 0,25–0,85, putih hangat sampai sedikit
 amber; ±2,5% bintang terang ±2 px berhalo lembut. Geser sangat pelan dan kedip
 samar (−20% paling banyak; tanpa kedip di layar sempit dan saat gerak
-dikurangi). Kabut hijau hutan (#1f4d2e–#2f6b3f) naik ±25% tinggi layar dari
-tepi bawah (kejelasan ±0,12–0,18) dan dua pendar sangat samar di sudut atas
-(±0,06–0,09), "bernapas" pelan dengan siklus 26 detik. Bintang adalah hiasan
+dikurangi). Kabut hijau hutan (#1f4d2e–#2f6b3f) naik ±38% tinggi layar dari
+tepi bawah selebar layar (kejelasan ±0,24–0,28 di dasar, pudar halus ke atas)
+dan dua pendar hijau lumut samar di sudut atas (±0,10–0,13), "bernapas" pelan
+dengan siklus 26 detik (turun ke 82%). Bintang adalah hiasan
 latar, bukan data.
 
 Tanpa kedipan dan tanpa tag skrip: server merender bingkai awal sebagai SVG

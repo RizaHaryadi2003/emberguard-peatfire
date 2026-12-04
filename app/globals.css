@@ -931,8 +931,8 @@ html.modul-opening-static #modul {
 }
 /* Langit berbintang halaman /modul (components/modul/sky). Hitam, bintang
    halus (SVG awal dari server, lalu kanvas), dan kabut hijau hutan yang tipis:
-   naik ±25% tinggi layar dari tepi bawah, ditambah pendar sangat samar di dua
-   sudut atas, "bernapas" pelan (26 detik). Kesan kabut hutan di bawah langit
+   naik ±38% tinggi layar dari tepi bawah (kejelasan 0,26 di dasar), ditambah
+   pendar hijau lumut samar di dua sudut atas, "bernapas" pelan (26 detik). Kesan kabut hutan di bawah langit
    malam. Bintang dan kabut penuh selama pembuka, lalu sedikit meredup di
    daftar modul (SKY_LIST_DIM di lib/sky/stars.ts) supaya teks tetap fokus. */
 .star-sky {
@@ -940,14 +940,28 @@ html.modul-opening-static #modul {
 }
 .star-sky-fog {
   background:
-    radial-gradient(130% 32% at 50% 100%, rgb(47 107 63 / 0.18), rgb(31 77 46 / 0.12) 45%, rgb(31 77 46 / 0) 100%),
-    radial-gradient(42% 38% at 0% 0%, rgb(31 77 46 / 0.09), rgb(31 77 46 / 0) 100%),
-    radial-gradient(38% 34% at 100% 0%, rgb(47 107 63 / 0.06), rgb(47 107 63 / 0) 100%);
+    /* Tepi bawah: 0,26 di dasar, naik ±38% tinggi layar selebar layar
+       (gradasi tegak), sedikit lebih tebal di tengah (elips). Banyak titik
+       henti supaya pudarnya halus tanpa tepi yang terlihat. */
+    radial-gradient(90% 22% at 50% 100%, rgb(47 107 63 / 0.05), rgb(47 107 63 / 0) 100%),
+    linear-gradient(
+      to top,
+      rgb(47 107 63 / 0.24),
+      rgb(42 96 57 / 0.19) 8%,
+      rgb(36 86 51 / 0.13) 17%,
+      rgb(31 77 46 / 0.075) 26%,
+      rgb(31 77 46 / 0.03) 33%,
+      rgb(31 77 46 / 0.008) 37%,
+      rgb(31 77 46 / 0) 40%
+    ),
+    /* Sudut atas: hijau lumut redup, bukan hijau neon. */
+    radial-gradient(46% 42% at 0% 0%, rgb(62 92 54 / 0.13), rgb(62 92 54 / 0.05) 55%, rgb(62 92 54 / 0) 100%),
+    radial-gradient(42% 38% at 100% 0%, rgb(56 86 50 / 0.1), rgb(56 86 50 / 0.04) 55%, rgb(56 86 50 / 0) 100%);
   animation: skyBreathe 26s ease-in-out infinite alternate;
 }
 @keyframes skyBreathe {
   from { opacity: 1; }
-  to { opacity: 0.72; }
+  to { opacity: 0.82; }
 }
 .star-sky-stars {
   opacity: 0.75;

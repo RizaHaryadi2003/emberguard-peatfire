@@ -142,7 +142,7 @@ export default function StarSky() {
 
   return (
     <div aria-hidden className="star-sky pointer-events-none fixed inset-0 z-0">
-      {/* Kabut hijau hutan: tepi bawah naik ±25% tinggi layar, dan pendar samar di sudut atas. */}
+      {/* Kabut hijau hutan: tepi bawah naik ±38% tinggi layar, dan pendar samar di sudut atas. */}
       <div className="star-sky-fogwrap absolute inset-0">
         <div className="star-sky-fog absolute inset-0" />
       </div>
