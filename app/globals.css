@@ -930,22 +930,62 @@ html.modul-opening-static #modul {
   background: linear-gradient(90deg, transparent, rgb(242 239 233 / 0.05) 70%, rgb(240 163 94 / 0.14));
 }
 /* Langit berbintang halaman /modul (components/modul/sky). Hitam, bintang
-   halus (kanvas), dan pendar cakrawala hijau hutan-amber yang nyaris tak
-   terlihat. Bintang penuh selama pembuka, lalu meredup pelan di daftar modul
-   (0,55 = SKY_LIST_DIM di lib/sky/stars.ts) supaya teks tetap menjadi fokus. */
+   halus (SVG awal dari server, lalu kanvas), dan kabut hijau hutan yang tipis:
+   naik ±25% tinggi layar dari tepi bawah, ditambah pendar sangat samar di dua
+   sudut atas, "bernapas" pelan (26 detik). Kesan kabut hutan di bawah langit
+   malam. Bintang dan kabut penuh selama pembuka, lalu sedikit meredup di
+   daftar modul (SKY_LIST_DIM di lib/sky/stars.ts) supaya teks tetap fokus. */
 .star-sky {
   background: #000;
 }
-.star-sky-canvas {
-  opacity: 0.55;
+.star-sky-fog {
+  background:
+    radial-gradient(130% 32% at 50% 100%, rgb(47 107 63 / 0.18), rgb(31 77 46 / 0.12) 45%, rgb(31 77 46 / 0) 100%),
+    radial-gradient(42% 38% at 0% 0%, rgb(31 77 46 / 0.09), rgb(31 77 46 / 0) 100%),
+    radial-gradient(38% 34% at 100% 0%, rgb(47 107 63 / 0.06), rgb(47 107 63 / 0) 100%);
+  animation: skyBreathe 26s ease-in-out infinite alternate;
+}
+@keyframes skyBreathe {
+  from { opacity: 1; }
+  to { opacity: 0.72; }
+}
+.star-sky-stars {
+  opacity: 0.75;
   transition: opacity 1.4s ease;
 }
-html.modul-opening-play .star-sky-canvas,
-html.modul-opening-static .star-sky-canvas {
+.star-sky-fogwrap {
+  opacity: 0.8;
+  transition: opacity 1.4s ease;
+}
+html.modul-opening-play .star-sky-stars,
+html.modul-opening-static .star-sky-stars,
+html.modul-opening-play .star-sky-fogwrap,
+html.modul-opening-static .star-sky-fogwrap {
   opacity: 1;
 }
-.star-sky-horizon {
-  background: linear-gradient(to top, rgb(46 72 44 / 0.11), rgb(240 163 94 / 0.025) 45%, transparent);
+/* Bingkai awal (SVG dari server): tiap titik = goresan nol-panjang berujung
+   persegi, tebalnya tetap dalam px walau SVG direntangkan ke layar. */
+.star-sky-frame path {
+  fill: none;
+  stroke-linecap: square;
+  vector-effect: non-scaling-stroke;
+}
+/* Bingkai awal: lapisan laptop atau layar sempit (sama dengan pilihan kanvas). */
+.star-sky-frame-narrow {
+  display: none;
+}
+@media (max-width: 1023.98px), (pointer: coarse) {
+  .star-sky-frame-wide {
+    display: none;
+  }
+  .star-sky-frame-narrow {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .star-sky-fog {
+    animation: none;
+  }
 }
 /* Kalimat besar: huruf tampilan Beranda (Marcellus 400, jarak huruf sama
    dengan .type-display), huruf biasa (bukan kapital semua), putih hangat. */

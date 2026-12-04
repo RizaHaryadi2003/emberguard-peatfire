@@ -29,18 +29,27 @@ Perbandingan berdampingan per adegan: `docs/screenshots/modul-opening-banding-1.
 | 5 (9,5–12,7) | Titik mengendap ke seluruh grafik sekaligus, lalu keterangan muncul | "Saat kemarau panjang, air gambut turun. Apinya menyusul." |
 | 6 (12,7–14,0) | Kamera maju menembus titik grafik; titik melesat melewati kamera sebagai goresan; bintang merenggang (paralaks per lapisan) dan sedikit memanjang; tinggal langit yang sama dengan latar daftar modul; daftar modul masuk di balik lapisan yang memudar 0,35 detik | — |
 
-### Latar langit (revisi kedua 4 Desember 2026)
+### Latar langit (revisi kedua dan ketiga 4 Desember 2026)
 
 Latar pembuka dan halaman `/modul` adalah satu lapisan yang sama
-(`components/modul/sky`, logika `lib/sky/stars.ts`, diuji `lib/sky/stars.test.ts`):
-hitam, 600 bintang (layar sempit 250) dalam tiga lapisan kedalaman, 0,5–1,5 px,
-putih hangat sampai sedikit amber, kejelasan 0,15–0,6, geser sangat pelan dan
-kedip samar (−20% paling banyak; tanpa kedip di layar sempit dan saat gerak
-dikurangi), serta pendar cakrawala hijau hutan-amber yang nyaris tak terlihat
-di tepi bawah. Bintang adalah hiasan latar, bukan data. Bingkai pertama
-digambar skrip sebaris sebelum halaman tampil; daftar modul memakai langit
-yang sama, lebih redup (0,55), paling banyak 30 gambar per detik, dan berhenti
-digambar selama pengguna menggulir. Halaman lain tidak berubah.
+(`components/modul/sky/StarSky.tsx`, logika `lib/sky/stars.ts`, diuji
+`lib/sky/stars.test.ts`): hitam, 800 bintang (layar sempit 250) dalam tiga
+lapisan kedalaman, 0,5–1,5 px, kejelasan 0,25–0,85, putih hangat sampai sedikit
+amber; ±2,5% bintang terang ±2 px berhalo lembut. Geser sangat pelan dan kedip
+samar (−20% paling banyak; tanpa kedip di layar sempit dan saat gerak
+dikurangi). Kabut hijau hutan (#1f4d2e–#2f6b3f) naik ±25% tinggi layar dari
+tepi bawah (kejelasan ±0,12–0,18) dan dua pendar sangat samar di sudut atas
+(±0,06–0,09), "bernapas" pelan dengan siklus 26 detik. Bintang adalah hiasan
+latar, bukan data.
+
+Tanpa kedipan dan tanpa tag skrip: server merender bingkai awal sebagai SVG
+(benih acak tetap, jadi markup server sama dengan klien). Kanvas menggambar
+bingkai t = 0 yang sama sebelum peramban menggambar, lalu SVG dilepas dari DOM.
+Cara ini berlaku untuk muat langsung maupun navigasi sisi klien dari Beranda.
+Uji otomatis gagal bila ada `<script>` di komponen selain `app/layout.tsx`.
+Daftar modul memakai langit yang sama, sedikit lebih redup (bintang 0,75, kabut
+0,8), paling banyak 30 gambar per detik, dan berhenti digambar selama pengguna
+menggulir. Halaman lain tidak berubah.
 
 ## 1. Luas lahan terbakar Kalimantan Barat, Januari–Juni 2026
 
