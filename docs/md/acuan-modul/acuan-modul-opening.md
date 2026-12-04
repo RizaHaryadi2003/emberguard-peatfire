@@ -32,7 +32,7 @@ Perbandingan berdampingan per adegan: `docs/screenshots/modul-opening-banding-1.
 ### Latar langit (revisi kedua dan ketiga 4 Desember 2026)
 
 Latar pembuka dan halaman `/modul` adalah satu lapisan yang sama
-(`components/modul/sky/StarSky.tsx`, logika `lib/sky/stars.ts`, diuji
+(`components/layout/StarSky.tsx`, logika `lib/sky/stars.ts`, diuji
 `lib/sky/stars.test.ts`): hitam, 800 bintang (layar sempit 250) dalam tiga
 lapisan kedalaman, 0,5–1,5 px, kejelasan 0,25–0,85, putih hangat sampai sedikit
 amber; ±2,5% bintang terang ±2 px berhalo lembut. Geser sangat pelan dan kedip
@@ -48,6 +48,33 @@ Tanpa kedipan dan tanpa tag skrip: server merender bingkai awal sebagai SVG
 bingkai t = 0 yang sama sebelum peramban menggambar, lalu SVG dilepas dari DOM.
 Cara ini berlaku untuk muat langsung maupun navigasi sisi klien dari Beranda.
 Uji otomatis gagal bila ada `<script>` di komponen selain `app/layout.tsx`.
+
+**Satu langit untuk seluruh situs (revisi keempat, 4 Desember 2026).** Langit
+dipindah ke tata letak akar (`app/layout.tsx`), jadi terpasang sekali dan tidak
+dibuat ulang saat berpindah halaman; Beranda (di luar video), Simulasi, dan Kuis
+kini memakai langit yang sama dengan tingkat redup daftar modul. Hanya pembuka
+Modul yang menerangkan, merenggangkan, dan menggores bintang; perpindahan
+halaman biasa tidak menggerakkan langit. Renggangan sesudah pembuka (2,5–9%
+dari tengah layar) dibiarkan: karena langit tidak pernah dibuat ulang, tidak
+ada lompatan saat berpindah halaman.
+
+Langit berhenti digambar selama tertutup: di subhalaman modul (latar gelapnya
+sendiri) dan selama video Beranda tampil. Kanvas tidak dihapus, jadi bingkai
+terakhir tetap ada, dan jam langit ikut berhenti sehingga bintang melanjutkan
+dari posisi yang sama tanpa lompatan.
+
+Perpindahan isi memakai View Transitions bawaan peramban lewat `<ViewTransition>`
+React (`components/layout/PageTransition.tsx` di tiap `page.tsx`; Next 16.4 tidak
+memerlukan flag eksperimental di `next.config`). Isi lama memudar 0,2 detik
+sambil naik 8 px, isi baru memudar masuk 0,32 detik (tunda 0,1 detik) dari 12 px
+di bawah dalam 0,42 detik; gerak dikurangi = pudar saja. Peramban tanpa View
+Transitions dan tombol Kembali peramban berganti halaman langsung tanpa
+animasi; langit tetap diam. Temuan Safari (WebKit): cuplikan isi lama selalu
+ditumpuk di atas cuplikan lain dan `z-index` grup diabaikan, sehingga navigasi
+tertutup video Beranda yang memudar. Jalan keluarnya, nama transisi navigasi
+berganti per halaman (kelas `site-nav`) agar navigasi lama juga menjadi cuplikan
+lama yang ditampilkan utuh, sedangkan cuplikan barunya disembunyikan. Menu yang
+dipilih ditutup seketika supaya tidak terekam setengah terbuka.
 Daftar modul memakai langit yang sama, sedikit lebih redup (bintang 0,75, kabut
 0,8), paling banyak 30 gambar per detik, dan berhenti digambar selama pengguna
 menggulir. Halaman lain tidak berubah.

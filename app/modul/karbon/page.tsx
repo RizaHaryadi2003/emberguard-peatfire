@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import KarbonModule from "@/components/modul/karbon/KarbonModule";
 import { KARBON_HOOK } from "@/config/modul/karbon";
+import PageTransition from "@/components/layout/PageTransition";
 
 export const metadata: Metadata = {
   title: "Gudang Karbon — Emberguard",
@@ -12,8 +13,10 @@ export const metadata: Metadata = {
 // hitam kosong di bawah bongkahan.
 export default function KarbonPage() {
   return (
-    <main className="h-[100dvh] overflow-hidden bg-black">
-      <KarbonModule />
-    </main>
+    <PageTransition>
+      <main className="h-[100dvh] overflow-hidden bg-black">
+        <KarbonModule />
+      </main>
+    </PageTransition>
   );
 }

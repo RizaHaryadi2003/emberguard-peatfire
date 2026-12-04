@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Inter, Marcellus, Playfair_Display } from "next/font/google";
 import Navbar from "@/components/layout/Navbar";
+import StarSky from "@/components/layout/StarSky";
 import { INTRO_GATE_SCRIPT } from "@/lib/introGate";
 import { OPENING_GATE_SCRIPT } from "@/lib/opening/gate";
 import "./globals.css";
@@ -59,6 +60,10 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: OPENING_GATE_SCRIPT }} />
       </head>
       <body>
+        {/* Langit berbintang: satu untuk seluruh situs. Di tata letak akar supaya
+            tidak dibuat ulang saat berpindah halaman; hanya isi halaman
+            (PageTransition di tiap page.tsx) yang berganti di atasnya. */}
+        <StarSky />
         <Navbar />
         {children}
       </body>

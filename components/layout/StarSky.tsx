@@ -1,14 +1,16 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { OPENING_PLAY_CLASS, OPENING_STATIC_CLASS } from "@/lib/opening/gate";
 import { skyDrive } from "@/lib/sky/drive";
 import { SKY_COUNT, SKY_HALO, SKY_HALO_GAIN, SKY_LIST_FPS, SKY_SEED, SKY_WIDE_MIN, paintSky, skyFrame } from "@/lib/sky/stars";
 
-// Latar halaman daftar modul (dan pembuka di atasnya): hitam, bintang halus,
-// dan kabut hijau hutan yang tipis di tepi bawah serta sudut atas. Dipasang
-// tetap di layar (fixed, z-0, sebelum <main>), jadi tidak digambar ulang saat
-// digulir. Halaman lain tetap memakai SectionBackdrop.
+// Latar SATU untuk seluruh situs: hitam, bintang halus, dan kabut hijau hutan
+// yang tipis di tepi bawah serta sudut atas. Dipasang sekali di tata letak akar
+// (app/layout.tsx), jadi tidak dibuat ulang saat berpindah halaman: yang
+// berganti hanya isi halaman di atasnya. Letaknya tetap di layar (fixed) dan di
+// belakang semua isi (z-index negatif; <body> tembus pandang, lihat globals.css).
 //
 // Tanpa kedipan, tanpa tag skrip:
 //   1. Server merender bingkai awal sebagai SVG (lapisan laptop, 800 bintang;
@@ -20,12 +22,22 @@ import { SKY_COUNT, SKY_HALO, SKY_HALO_GAIN, SKY_LIST_FPS, SKY_SEED, SKY_WIDE_MI
 //
 // Beban dijaga rendah: selama pembuka satu gambar per bingkai; di daftar modul
 // paling banyak 30 gambar per detik dan BERHENTI selama pengguna menggulir;
-// berhenti saat tab tersembunyi; gerak dikurangi = gambar diam. Kecerahan
+// berhenti saat tab tersembunyi; gerak dikurangi = gambar diam. Langit juga
+// berhenti digambar selama tertutup isi yang buram: di subhalaman modul (latar
+// gelapnya sendiri) dan selama video Beranda tampil (skyDrive.covered). Kanvas
+// tidak dihapus, jadi bingkai terakhir tetap ada; jam langit juga ikut berhenti,
+// sehingga saat terlihat lagi bintang melanjutkan dari posisi yang sama. Kecerahan
 // (penuh selama pembuka, lebih redup di daftar) diatur CSS dari kelas pembuka
 // pada <html> (app/globals.css, .star-sky-*).
 
 /** Gambar ditunda selama sekian milidetik sejak gulir terakhir. */
 const SCROLL_PAUSE_MS = 180;
+
+/** Langkah jam langit terpanjang per bingkai (ms): jeda panjang tidak membuat bintang melompat. */
+const MAX_STEP_MS = 100;
+
+/** Subhalaman modul (/modul/<nama>) menutupi langit dengan latarnya sendiri. */
+const coversSky = (path: string) => /^\/modul\/[^/]+/.test(path);
 
 /** Bingkai awal SVG (server dan klien menghasilkan markup yang sama). */
 function StarFrame() {
@@ -66,6 +78,12 @@ export default function StarSky() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Setelah kanvas menggambar bingkai pertamanya, SVG awal dilepas dari DOM.
   const [live, setLive] = useState(false);
+  // Dibaca putaran gambar tiap bingkai, tanpa memasang ulang efeknya.
+  const pathname = usePathname();
+  const pathRef = useRef(pathname);
+  useLayoutEffect(() => {
+    pathRef.current = pathname;
+  }, [pathname]);
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
@@ -74,16 +92,19 @@ export default function StarSky() {
     const narrow = () => innerWidth < SKY_WIDE_MIN || matchMedia("(pointer: coarse)").matches;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const opening = () => html.contains(OPENING_PLAY_CLASS) || html.contains(OPENING_STATIC_CLASS);
-    // Waktu langit dihitung sejak dipasang: bingkai pertama (t = 0) sama dengan SVG awal.
-    const origin = performance.now();
+    // Jam langit (detik) mulai dari 0 saat dipasang: bingkai pertama sama dengan
+    // SVG awal. Jam hanya maju selama langit terlihat dan tab aktif.
+    let clock = 0;
+    let prev = performance.now();
+    const hidden = () => skyDrive.covered || coversSky(pathRef.current);
     skyDrive.spread = 0;
     skyDrive.streak = 0;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    const draw = (now: number) => {
+    const draw = () => {
       const n = narrow();
       paintSky(canvas, {
-        t: (now - origin) / 1000,
+        t: clock / 1000,
         spread: skyDrive.spread,
         streak: skyDrive.streak,
         count: n ? SKY_COUNT.narrow : SKY_COUNT.wide,
@@ -94,12 +115,14 @@ export default function StarSky() {
         dpr,
       });
     };
-    let last = origin;
+    let last = prev;
+    // Mengubah ukuran kanvas menghapus isinya, jadi langsung digambar ulang
+    // (juga saat tertutup) supaya bingkai terakhir tetap ada.
     const resize = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(innerWidth * dpr);
       canvas.height = Math.round(innerHeight * dpr);
-      draw(last);
+      draw();
     };
     resize();
     // SVG awal dilepas tepat setelah kanvas tergambar, sebelum peramban menggambar.
@@ -115,13 +138,16 @@ export default function StarSky() {
     let raf = 0;
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      if (document.hidden) return;
+      const step = Math.min(now - prev, MAX_STEP_MS);
+      prev = now;
+      if (document.hidden || hidden()) return;
+      clock += step;
       if (!opening()) {
         if (now - lastScroll < SCROLL_PAUSE_MS) return;
         if (now - last < 1000 / SKY_LIST_FPS - 1) return;
       }
       last = now;
-      draw(now);
+      draw();
     };
     if (!still) raf = requestAnimationFrame(loop);
 
@@ -141,7 +167,7 @@ export default function StarSky() {
   }, []);
 
   return (
-    <div aria-hidden className="star-sky pointer-events-none fixed inset-0 z-0">
+    <div aria-hidden className="star-sky pointer-events-none fixed inset-0">
       {/* Kabut hijau hutan: tepi bawah naik ±38% tinggi layar, dan pendar samar di sudut atas. */}
       <div className="star-sky-fogwrap absolute inset-0">
         <div className="star-sky-fog absolute inset-0" />

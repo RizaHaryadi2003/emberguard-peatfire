@@ -26,6 +26,9 @@ const CARD = "rounded-lg border border-[#474747]/35 bg-[#f2efe9] text-[#474747]"
 export default function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // Ditutup karena memilih halaman: menu hilang seketika (tanpa animasi tutup),
+  // supaya cuplikan perpindahan halaman tidak merekam menu yang setengah terbuka.
+  const [instant, setInstant] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
 
   // Tutup menu saat pindah halaman.
@@ -51,9 +54,15 @@ export default function Navbar() {
   }, [open]);
 
   return (
+    // Navigasi tidak ikut beranimasi saat pindah halaman (globals.css, kelas
+    // site-nav). Namanya berganti tiap halaman supaya navigasi lama menjadi
+    // cuplikan "lama" sendiri: Safari menumpuk cuplikan lama di atas semua yang
+    // baru dan mengabaikan z-index, jadi hanya cuplikan lama yang bisa berada di
+    // atas isi halaman yang sedang memudar keluar.
     <nav
       ref={rootRef}
       aria-label="Navigasi utama"
+      style={{ viewTransitionName: `site-nav${pathname.replace(/[^a-z0-9]+/gi, "-")}`, viewTransitionClass: "site-nav" }}
       className="site-nav font-marcellus fixed left-2 top-2 z-[110] w-[196px] md:left-1/2 md:top-4 md:w-[300px] md:-translate-x-1/2"
     >
       {/* Kartu utama */}
@@ -71,7 +80,10 @@ export default function Navbar() {
 
         <button
           type="button"
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => {
+            setInstant(false);
+            setOpen((v) => !v);
+          }}
           aria-expanded={open}
           aria-controls="menu-utama"
           className="type-label flex cursor-pointer items-center gap-2 transition-opacity hover:opacity-70"
@@ -89,7 +101,7 @@ export default function Navbar() {
       </div>
 
       {/* Kartu daftar menu: tinggi membuka mulus, lalu butir muncul bergiliran (lihat .nav-menu di globals.css) */}
-      <div id="menu-utama" inert={!open} data-open={open} className="nav-menu mt-1.5 w-[calc(100vw-1rem)] max-w-[300px] md:w-full">
+      <div id="menu-utama" inert={!open} data-open={open} data-instant={instant} className="nav-menu mt-1.5 w-[calc(100vw-1rem)] max-w-[300px] md:w-full">
         <div className="min-h-0 overflow-hidden">
           <ol className={CARD}>
             {NAV_LINKS.map((link, i) => {
@@ -102,7 +114,10 @@ export default function Navbar() {
                 >
                   <Link
                     href={link.href}
-                    onClick={() => setOpen(false)}
+                    onClick={() => {
+                      setInstant(true);
+                      setOpen(false);
+                    }}
                     aria-current={active ? "page" : undefined}
                     className="flex items-baseline gap-3.5 px-3.5 py-2.5 transition-colors hover:bg-[#474747]/[0.06]"
                   >

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import KanalModule from "@/components/modul/kanal/KanalModule";
 import { KANAL_HOOK } from "@/config/modul/kanal";
+import PageTransition from "@/components/layout/PageTransition";
 
 export const metadata: Metadata = {
   title: "Kanal & Pengeringan — Emberguard",
@@ -12,8 +13,10 @@ export const metadata: Metadata = {
 // kosong di bawah penampang.
 export default function KanalPage() {
   return (
-    <main className="h-[100dvh] overflow-hidden bg-black">
-      <KanalModule />
-    </main>
+    <PageTransition>
+      <main className="h-[100dvh] overflow-hidden bg-black">
+        <KanalModule />
+      </main>
+    </PageTransition>
   );
 }

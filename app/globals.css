@@ -123,10 +123,6 @@ html.intro-entering #beranda {
   background: rgb(255 255 255 / 0.08);
 }
 
-/* Latar halaman section: sama dengan beranda (abu-abu bergradasi). */
-.section-backdrop {
-  background: linear-gradient(to bottom, #6c6b67, #b3b2ac);
-}
 
 /* ---------- Animasi menu navigasi ---------- */
 /* Kartu daftar membuka dengan tinggi 0 → penuh (grid 0fr → 1fr), lalu tiap
@@ -165,6 +161,12 @@ html.intro-entering #beranda {
     transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) calc(0.12s + var(--i) * 0.06s),
     filter 0.5s ease calc(0.12s + var(--i) * 0.06s);
 }
+/* Ditutup karena memilih halaman: langsung hilang, supaya cuplikan perpindahan
+   halaman (View Transitions) tidak merekam menu yang sedang menutup. */
+.nav-menu[data-instant="true"],
+.nav-menu[data-instant="true"] .nav-menu-item {
+  transition: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .nav-menu,
   .nav-menu-item {
@@ -173,9 +175,90 @@ html.intro-entering #beranda {
   }
 }
 
-html,
-body {
+/* Hitam di <html> (kanvas peramban). <body> sengaja tembus pandang: langit
+   berbintang (.star-sky) berada di z-index negatif, jadi latar <body> yang
+   buram akan menutupinya. */
+html {
   background: #000;
+}
+body {
+  background: transparent;
+}
+
+/* ---------- Perpindahan halaman (View Transitions, lihat PageTransition) ----------
+   Hanya isi halaman yang bergerak: isi lama memudar sambil naik sedikit, isi
+   baru memudar masuk dari sedikit di bawah. Langit (bagian dari "root") dan
+   navigasi (site-nav) tidak ikut beranimasi. Peramban tanpa View Transitions
+   (atau Safari lama) langsung berganti halaman tanpa animasi; langit tetap. */
+::view-transition {
+  /* Klik selama animasi tetap sampai ke halaman yang hidup. */
+  pointer-events: none;
+}
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+/* Navigasi: cuplikan lama tetap tampil utuh di atas isi, cuplikan baru (sama
+   persis) disembunyikan; sesudah transisi navigasi yang hidup tampil lagi.
+   Lihat Navbar.tsx untuk alasan nama yang berganti per halaman. */
+::view-transition-group(.site-nav) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(.site-nav) {
+  animation: none;
+}
+::view-transition-new(.site-nav) {
+  display: none;
+}
+::view-transition-group(.page) {
+  /* Bentuk dan letak isi tidak dianimasikan (bukan morf), hanya pudar dan geser. */
+  animation: none;
+}
+::view-transition-old(.page) {
+  animation:
+    200ms cubic-bezier(0.4, 0, 1, 1) both page-fade reverse,
+    200ms cubic-bezier(0.4, 0, 1, 1) both page-rise-out;
+}
+::view-transition-new(.page) {
+  animation:
+    320ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both page-fade,
+    420ms cubic-bezier(0.22, 1, 0.36, 1) both page-rise-in;
+}
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes page-rise-in {
+  from {
+    translate: 0 12px;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes page-rise-out {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Tanpa geser: cukup pudar singkat. */
+  ::view-transition-old(.page) {
+    animation: 150ms ease-out both page-fade reverse;
+  }
+  ::view-transition-new(.page) {
+    animation: 200ms ease-out both page-fade;
+  }
 }
 
 /* ---------- Pengatur muka air (Modul Anatomi Gambut) ---------- */
@@ -858,8 +941,8 @@ html.intro-playing {
    ------------------------------------------------------------------------- */
 .modul-opening {
   display: none;
-  /* Tembus pandang: latarnya langit berbintang halaman /modul (.star-sky),
-     yang juga menjadi latar daftar modul sesudah pembuka. */
+  /* Tembus pandang: latarnya langit berbintang situs (.star-sky), yang juga
+     menjadi latar daftar modul sesudah pembuka. */
   background: transparent;
 }
 html.modul-opening-play .modul-opening,
@@ -929,13 +1012,15 @@ html.modul-opening-static #modul {
   width: 14vw;
   background: linear-gradient(90deg, transparent, rgb(242 239 233 / 0.05) 70%, rgb(240 163 94 / 0.14));
 }
-/* Langit berbintang halaman /modul (components/modul/sky). Hitam, bintang
+/* Langit berbintang SELURUH SITUS (components/layout/StarSky, dipasang sekali
+   di app/layout.tsx; z-index negatif di belakang semua isi). Hitam, bintang
    halus (SVG awal dari server, lalu kanvas), dan kabut hijau hutan yang tipis:
    naik ±38% tinggi layar dari tepi bawah (kejelasan 0,26 di dasar), ditambah
    pendar hijau lumut samar di dua sudut atas, "bernapas" pelan (26 detik). Kesan kabut hutan di bawah langit
-   malam. Bintang dan kabut penuh selama pembuka, lalu sedikit meredup di
-   daftar modul (SKY_LIST_DIM di lib/sky/stars.ts) supaya teks tetap fokus. */
+   malam. Bintang dan kabut penuh selama pembuka menu Modul, dan sedikit
+   redup di semua halaman lain (tingkat daftar modul) supaya teks tetap fokus. */
 .star-sky {
+  z-index: -1;
   background: #000;
 }
 .star-sky-fog {

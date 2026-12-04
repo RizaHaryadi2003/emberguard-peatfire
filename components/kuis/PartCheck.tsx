@@ -55,7 +55,7 @@ export default function PartCheck({
     >
       <div className="mx-auto flex w-full max-w-6xl flex-col px-5 pb-8 pt-6 sm:px-10 lg:pt-10">
         <div className="flex items-center justify-between gap-4">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/45">{CHECK_TEXT.eyebrow(partTitle)}</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/55">{CHECK_TEXT.eyebrow(partTitle)}</p>
           <button type="button" onClick={onClose} className="btn-mono" aria-label={CHECK_TEXT.close}>
             <X size={14} /> {CHECK_TEXT.close}
           </button>

@@ -126,7 +126,7 @@ export function QuizQuestion({
     <div key={item.id} className="stage-in mt-6 grid gap-6 lg:mt-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start lg:gap-10">
       {/* Kiri: soal dan pilihan. */}
       <section className="flex flex-col">
-        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/45">
+        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/55">
           {QUIZ_TEXT.question(number, total)} · {partTitle(item.part)}
         </p>
         <h2 className="mt-3 text-[17px] font-medium leading-snug text-white sm:text-xl lg:text-[21px]">{item.stem}</h2>
@@ -143,7 +143,7 @@ export function QuizQuestion({
                 tone = "text-white";
               } else if (isPick) {
                 border = WRONG;
-              } else tone = "text-white/35";
+              } else tone = "text-white/55";
             }
             return (
               <li key={i}>
@@ -179,11 +179,11 @@ export function QuizQuestion({
       {/* Kanan: pembahasan. */}
       <aside
         ref={asideRef}
-        className={`scroll-mt-20 flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-5 lg:min-h-[25rem] lg:p-6 ${answered ? "flex" : "hidden lg:flex"}`}
+        className={`scroll-mt-20 flex-col rounded-2xl border border-white/[0.13] bg-white/[0.03] p-5 lg:min-h-[25rem] lg:p-6 ${answered ? "flex" : "hidden lg:flex"}`}
         aria-live="polite"
       >
         {!answered ? (
-          <p className="m-auto max-w-xs text-center text-sm leading-relaxed text-white/40">{QUIZ_TEXT.pick}</p>
+          <p className="m-auto max-w-xs text-center text-sm leading-relaxed text-white/55">{QUIZ_TEXT.pick}</p>
         ) : (
           <div className="stage-in flex flex-1 flex-col">
             <p className="flex items-center gap-2 text-sm font-semibold" style={{ color: right ? "#fff" : WRONG }}>
@@ -194,7 +194,7 @@ export function QuizQuestion({
 
             {!right && pick !== null && item.options[pick].note && (
               <div className="mt-4 border-l-2 pl-3" style={{ borderColor: WRONG }}>
-                <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/45">
+                <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/55">
                   {QUIZ_TEXT.yourPick} · {OPTION_LETTERS[pick]}
                 </p>
                 <p className="mt-1 text-[13px] leading-relaxed text-white/80">{item.options[pick].note}</p>

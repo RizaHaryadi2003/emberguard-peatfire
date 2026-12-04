@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { HERO_POSTER, HERO_VIDEOS } from "@/config/assets";
@@ -11,6 +11,7 @@ import FactorWheel from "./FactorWheel";
 import HeroLines from "./HeroLines";
 import HeroVideo from "./HeroVideo";
 import { useHeroScroll } from "./useHeroScroll";
+import { skyDrive } from "@/lib/sky/drive";
 
 const noopSubscribe = () => () => {};
 
@@ -19,11 +20,15 @@ const VIDEO_REVEAL_MS = 2100;
 
 /**
  * Hero layar penuh beranda.
- * Urutan lapisan (z-index): latar gradasi → video (0) → peredup (10) →
- * garis lingkaran (20) → label, judul, dan tombol (50). Navigasi ada di atas semuanya.
+ * Urutan lapisan (z-index): langit berbintang situs (di belakang halaman) →
+ * video (0) → peredup (10) → garis lingkaran (20) → label, judul, dan tombol (50).
+ * Navigasi ada di atas semuanya.
  *
- * Tanpa video, hero memakai latar abu-abu bergradasi dan garis gelap.
- * Begitu video tampil, garis berubah putih dan peredup menjaga teks tetap terbaca.
+ * Hero tembus pandang: sebelum video tampil (dan tanpa video) latarnya langit
+ * berbintang. Garis lingkaran selalu terang, di langit maupun di atas video.
+ * Begitu video tampil, peredup menjaga teks tetap terbaca dan langit berhenti
+ * digambar karena tertutup (skyDrive.covered); saat keluar dari Beranda, video
+ * memudar bersama isi halaman dan memperlihatkan langit di bawahnya.
  *
  * Saat digulir, hero ditahan di layar (useHeroScroll): judul pergi, lalu
  * kalimat pembuka, kutipan, dan satu paragraf bergantian muncul di tengah
@@ -70,12 +75,20 @@ export default function HeroSection() {
   );
   useHeroScroll({ pin: pinRef, hero: heroRef, blocks: blocksRef, wheel, spread: spreadRef, ready: mounted });
 
+  // Selama video menutupi layar, langit tidak perlu digambar (bingkai terakhirnya tetap).
+  useEffect(() => {
+    skyDrive.covered = videoShown;
+    return () => {
+      skyDrive.covered = false;
+    };
+  }, [videoShown]);
+
   return (
     // Pembungkus yang ditahan; transform pembuka (#beranda) tetap di section.
     <div ref={pinRef}>
       <section
         id="beranda"
-        className="section-backdrop relative h-[100dvh] w-full overflow-clip"
+        className="relative h-[100dvh] w-full overflow-clip"
       >
         {hasVideo && (
           <>
@@ -101,7 +114,7 @@ export default function HeroSection() {
 
         {/* Garis lingkaran kiri-kanan; memudar saat lingkaran faktor dimulai. */}
         <div ref={linesRef} className="pointer-events-none absolute inset-0 z-20">
-          <HeroLines light={videoShown} spread={spreadRef} />
+          <HeroLines light spread={spreadRef} />
         </div>
 
         {/* Label, judul, dan tombol di tengah layar */}

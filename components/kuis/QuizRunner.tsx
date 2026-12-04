@@ -2,7 +2,6 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
-import SectionBackdrop from "@/components/layout/SectionBackdrop";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { QUIZ_TEXT, type QuizItem } from "@/config/kuis";
 import { moduleAt } from "@/config/modules-content";
@@ -36,7 +35,6 @@ export default function QuizRunner({ items }: { items: readonly QuizItem[] }) {
 
   return (
     <main className="relative isolate min-h-[100dvh] px-5 pb-8 pt-20 text-white sm:px-10 lg:pt-24">
-      <SectionBackdrop />
       <div className="mx-auto flex w-full max-w-6xl flex-col">
         <QuizProgress
           items={items}
@@ -64,7 +62,6 @@ export default function QuizRunner({ items }: { items: readonly QuizItem[] }) {
 function Intro({ count, onStart }: { count: number; onStart: () => void }) {
   return (
     <main className="relative isolate flex min-h-[100dvh] items-center px-5 text-white sm:px-10">
-      <SectionBackdrop />
       <div className="mx-auto w-full max-w-3xl">
         <p className="hero-anim hero-fade type-eyebrow text-white/80" style={{ animationDelay: "0.1s" }}>
           {QUIZ_TEXT.eyebrow} · {QUIZ_TEXT.meta.replace("10", String(count))}
@@ -100,7 +97,6 @@ function Result({ items, picks, onRestart }: { items: readonly QuizItem[]; picks
 
   return (
     <main className="relative isolate min-h-[100dvh] px-5 pb-8 pt-20 text-white sm:px-10 lg:pt-24">
-      <SectionBackdrop />
       <div className="stage-in mx-auto grid w-full max-w-6xl gap-10 lg:mt-[8vh] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
         <section>
           <p className="type-eyebrow text-white/80">{QUIZ_TEXT.resultEyebrow}</p>

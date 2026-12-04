@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import BaraModule from "@/components/modul/bara/BaraModule";
 import { BARA_HOOK } from "@/config/modul/bara";
+import PageTransition from "@/components/layout/PageTransition";
 
 export const metadata: Metadata = {
   title: "Bara di Bawah Tanah — Emberguard",
@@ -19,8 +20,10 @@ export const metadata: Metadata = {
 // "Modul berikutnya" di babak terakhir.
 export default function BaraPage() {
   return (
-    <main className="h-[100dvh] overflow-hidden bg-black">
-      <BaraModule />
-    </main>
+    <PageTransition>
+      <main className="h-[100dvh] overflow-hidden bg-black">
+        <BaraModule />
+      </main>
+    </PageTransition>
   );
 }

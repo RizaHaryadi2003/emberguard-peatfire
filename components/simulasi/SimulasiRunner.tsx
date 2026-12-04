@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FastForward, RotateCcw, X } from "lucide-react";
-import SectionBackdrop from "@/components/layout/SectionBackdrop";
 import type { SiteKind } from "@/components/simulasi/SeasonMap";
 import MapSlot, { MapHost } from "@/components/simulasi/SimulasiMap";
 import CrossSection from "@/components/simulasi/CrossSection";
@@ -142,7 +141,6 @@ export default function SimulasiRunner() {
 function Frame({ panel, map, below }: { panel: React.ReactNode; map: React.ReactNode; below?: React.ReactNode }) {
   return (
     <main className="relative isolate min-h-[100dvh] px-4 pb-8 pt-20 text-white sm:px-8 lg:h-[100dvh] lg:overflow-hidden lg:pb-5 lg:pt-[84px]">
-      <SectionBackdrop />
       <div className="mx-auto grid h-full w-full max-w-[1400px] gap-5 lg:grid-cols-[340px_1fr] lg:gap-8">
         <div className="order-2 flex min-h-0 flex-col justify-center lg:order-1">{panel}</div>
         <div className="order-1 flex min-h-0 flex-col items-center justify-center lg:order-2">
@@ -193,7 +191,8 @@ function Legend({ fern = false, className = "" }: { fern?: boolean; className?: 
     <ul className={`flex flex-wrap gap-x-4 gap-y-1.5 text-[11.5px] text-white/80 ${className}`}>
       {items.map(([c, label]) => (
         <li key={label} className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-[3px]" style={{ background: c }} />
+          {/* Tepi tipis: kotak gelap (bekas terbakar) tetap terlihat di langit hitam. */}
+          <span className="h-3 w-3 rounded-[3px] ring-1 ring-white/25" style={{ background: c }} />
           {label}
         </li>
       ))}
@@ -255,7 +254,6 @@ function windLabel(cond: Conditions): string | null {
 function Intro({ onStart }: { onStart: () => void }) {
   return (
     <main className="relative isolate flex min-h-[100dvh] items-center px-5 text-white sm:px-10">
-      <SectionBackdrop />
       <div className="mx-auto w-full max-w-3xl">
         <p className="hero-anim hero-fade type-eyebrow text-white/80" style={{ animationDelay: "0.1s" }}>
           {T.eyebrow}
@@ -323,7 +321,6 @@ function ConditionsPick({ initial, onDone }: { initial: Conditions; onDone: (c: 
   const C = T.conditions;
   return (
     <main className="relative isolate flex min-h-[100dvh] items-center px-5 pb-10 pt-20 text-white sm:px-10">
-      <SectionBackdrop />
       <div className="stage-in mx-auto w-full max-w-4xl">
         <p className="type-eyebrow text-white/80">{T.eyebrow}</p>
         <h1 className="type-title mt-3 text-[#f1f1f1]">{C.title}</h1>
@@ -383,7 +380,7 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
       <p className="type-lead mt-4 hidden text-white/90 sm:block">{T.prepare.lead}</p>
       <p className="type-lead mt-4 text-white/90 sm:hidden">{T.prepare.leadShort}</p>
 
-      <div className="mt-4 rounded-2xl border border-white/12 bg-black/15 p-4">
+      <div className="mt-4 rounded-2xl border border-white/[0.13] bg-white/[0.04] p-4">
         <p className="text-[13.5px] font-medium leading-snug text-white">{T.prepare.task}</p>
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
           <span className="text-[13px] tabular-nums text-white/90">{T.prepare.remaining(left, BUDGET)}</span>
@@ -535,7 +532,7 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
   const ispu = sim.cityIspu;
   const ispuCat = ispuCategory(ispu);
 
-  const stat = "rounded-xl border border-white/12 bg-black/15 px-3 py-2";
+  const stat = "rounded-xl border border-white/[0.13] bg-white/[0.04] px-3 py-2";
   const panel = (
     <div className="flex flex-col">
       <PanelHead step={2} months={T.season.months} title={T.season.phase} cond={cond} />
@@ -559,7 +556,7 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
         </div>
       </div>
 
-      <div className="mt-3 rounded-2xl border border-white/12 bg-black/15 p-4">
+      <div className="mt-3 rounded-2xl border border-white/[0.13] bg-white/[0.04] p-4">
         <p className="text-[11px] uppercase tracking-wide text-white/55">{T.board.feedTitle}</p>
         <ul className="mt-2 flex min-h-[5.4em] flex-col justify-end gap-1.5 text-[12.5px] leading-snug text-white/70" aria-live="polite">
           {feed.map((l, i) => (
@@ -571,7 +568,7 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
       </div>
 
       {pending ? (
-        <div ref={cardRef} className="stage-in mt-3 scroll-mb-6 rounded-2xl border border-[#ff8a3d]/70 bg-black/20 p-4">
+        <div ref={cardRef} className="stage-in mt-3 scroll-mb-6 rounded-2xl border border-[#ff8a3d]/70 bg-white/[0.04] p-4">
           {context && <p className="mb-2 text-[12.5px] leading-snug text-white/80">{context}</p>}
           <p className="text-[16px] font-medium leading-snug text-white">{T.decision.title(placeOf(pending))}</p>
           <p className="mt-0.5 text-[12.5px] text-white/70">{T.decision.question}</p>
@@ -596,7 +593,7 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
           </ul>
         </div>
       ) : outcome ? (
-        <div className="stage-in mt-3 rounded-2xl border border-white/20 bg-black/20 p-4 text-[14px] leading-snug text-white">{outcome}</div>
+        <div className="stage-in mt-3 rounded-2xl border border-white/20 bg-white/[0.04] p-4 text-[14px] leading-snug text-white">{outcome}</div>
       ) : (
         <div className="mt-3 flex items-center gap-3">
           <button type="button" onClick={() => setFast((f) => !f)} aria-pressed={fast} className="btn-mono">
@@ -673,7 +670,7 @@ function IspuChart({ series }: { series: readonly number[] }) {
     [61, "Okt"],
   ];
   return (
-    <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+    <div className="mt-6 rounded-2xl border border-white/[0.13] bg-white/[0.03] p-4">
       <p className="text-sm font-medium text-white">{T.result.chart}</p>
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" role="img" aria-label={T.result.chart}>
         {series.map((v, i) => (
@@ -699,7 +696,7 @@ function diffList(c: Comparison): string {
 
 function Stat({ value, unit, label }: { value: string; unit: string; label: string }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+    <div className="rounded-2xl border border-white/[0.13] bg-white/[0.03] p-4">
       <p className="text-[26px] font-medium leading-none tabular-nums text-white">
         {value} <span className="text-sm font-normal text-white/70">{unit}</span>
       </p>
@@ -717,7 +714,6 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
 
   return (
     <main className="relative isolate min-h-[100dvh] px-5 pb-10 pt-20 text-white sm:px-10 lg:pt-24">
-      <SectionBackdrop />
       <div className="mx-auto grid w-full max-w-6xl items-start gap-8 lg:grid-cols-[1fr_minmax(300px,420px)] lg:gap-12">
       <div className="stage-kids flex flex-col">
         <p className="type-eyebrow text-white/75">{T.eyebrow}</p>
@@ -739,7 +735,7 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
         </div>
 
         {prev && cmp && (
-          <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <div className="mt-6 rounded-2xl border border-white/[0.13] bg-white/[0.03] p-5">
             <p className="text-sm font-medium text-white">{T.result.compare.title}</p>
             <div className="mt-3 grid grid-cols-2 gap-3 text-[13px] text-white/80">
               <p>

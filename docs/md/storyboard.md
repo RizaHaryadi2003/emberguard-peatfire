@@ -73,6 +73,17 @@ sebab-akibat di lapangan: gambut alami basah → dikeringkan kanal dan kemarau
 → disulut → membara → karbon dan asap lepas → dicegah. Simulasi diletakkan
 sesudah semua modul karena ia **menguji**, bukan mengajar.
 
+**Latar situs (4 Desember 2026).** Seluruh situs memakai satu langit malam
+yang sama: hitam, bintang halus, dan kabut hijau hutan di tepi bawah yang
+"bernapas" pelan (rinciannya di `acuan-modul/acuan-modul-opening.md`, bagian
+Latar langit). Langit dipasang sekali dan tidak ikut berpindah: saat pembaca
+berganti halaman, hanya isinya yang memudar keluar sambil naik sedikit lalu
+masuk dari sedikit di bawah (±0,4 detik); navigasi tetap diam. Hero Beranda
+memutar video hutan di atas langit; sebelum video tampil dan saat pembaca
+meninggalkan Beranda, langit terlihat di baliknya. Subhalaman modul menutupi
+langit dengan latar gelapnya sendiri. Gradasi abu-abu lama (Simulasi, Kuis,
+Beranda di luar video) tidak dipakai lagi.
+
 ---
 
 ## 2. Aturan merancang babak

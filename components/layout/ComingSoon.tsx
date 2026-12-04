@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import SectionBackdrop from "./SectionBackdrop";
 
 type Props = { eyebrow: string; title: string; description: string };
 
@@ -8,7 +7,6 @@ type Props = { eyebrow: string; title: string; description: string };
 export default function ComingSoon({ eyebrow, title, description }: Props) {
   return (
     <main className="relative isolate flex min-h-[100dvh] items-center px-5 text-white sm:px-10">
-      <SectionBackdrop />
       <div className="mx-auto w-full max-w-3xl">
         <p className="hero-anim hero-fade type-eyebrow text-white/80" style={{ animationDelay: "0.1s" }}>
           {eyebrow} · Segera hadir

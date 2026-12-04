@@ -12,7 +12,7 @@ import { SIM_TEXT } from "@/config/simulasi";
 const SeasonDiorama = dynamic(() => import("@/components/simulasi/diorama/SeasonDiorama"), {
   ssr: false,
   loading: () => (
-    <div className="grid aspect-square w-full place-items-center rounded-[12px] bg-black/15 text-sm text-white/60">{SIM_TEXT.board.loading3d}</div>
+    <div className="grid aspect-square w-full place-items-center rounded-[12px] border border-white/[0.13] bg-white/[0.04] text-sm text-white/60">{SIM_TEXT.board.loading3d}</div>
   ),
 });
 
