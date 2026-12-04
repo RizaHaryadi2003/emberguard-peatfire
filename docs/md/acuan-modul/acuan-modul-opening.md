@@ -143,8 +143,11 @@ sekitarnya; maknanya dibawa kalimat adegan. Ukuran klaster ilustratif.
   tablet: langsung daftar modul.
 - `prefers-reduced-motion`: versi diam (grafik diam, angka lahan terbakar,
   kalimat grafik, lalu tombol "Lanjut ke daftar modul"), tanpa gerak kamera.
-- Tombol "Lewati" selalu terlihat, menerima fokus, dan Esc juga melewati;
-  partikel dan teks memudar 0,45 detik di atas langit yang sama, daftar modul
-  masuk bersamaan.
+- Tanpa tombol "Lewati" (revisi 4 Desember 2026, agar layar bersih): klik,
+  sentuhan, atau tombol papan ketik apa pun melewati pembuka (tombol pengubah
+  yang ditekan sendirian tidak dihitung). Pembaca layar mendapat kalimat
+  petunjuk tersembunyi. Partikel dan teks memudar 0,45 detik di atas langit
+  yang sama, daftar modul masuk bersamaan. Versi diam tetap memakai tombol
+  "Lanjut ke daftar modul" (Esc juga melanjutkan).
 - Jumlah garis 30.000; turun ke 70% atau 45% bila laptop terukur di bawah
   50 atau 38 gambar per detik (`particleBudget`).

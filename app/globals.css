@@ -944,6 +944,9 @@ html.intro-playing {
   /* Tembus pandang: latarnya langit berbintang situs (.star-sky), yang juga
      menjadi latar daftar modul sesudah pembuka. */
   background: transparent;
+  /* Lapisan menerima fokus hanya agar papan ketik tertuju ke sini (klik atau
+     tombol apa pun melewati pembuka); tanpa garis fokus yang terlihat. */
+  outline: none;
 }
 html.modul-opening-play .modul-opening,
 html.modul-opening-static .modul-opening,

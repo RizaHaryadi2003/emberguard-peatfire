@@ -82,7 +82,6 @@ export default function ModuleOpening() {
   const [chartInfo, setChartInfo] = useState<ChartInfo | null>(null);
   const [aspect, setAspect] = useState(16 / 10);
   const root = useRef<HTMLDivElement>(null);
-  const skipBtn = useRef<HTMLButtonElement>(null);
   const caption = useRef<HTMLParagraphElement>(null);
   const counter = useRef<HTMLDivElement>(null);
   const counterNum = useRef<HTMLSpanElement>(null);
@@ -153,18 +152,37 @@ export default function ModuleOpening() {
     revealModules();
     gsap.to(el, { opacity: 0, duration: how === "end" ? REVEAL : SKIP_FADE, ease: "power1.out", onComplete: done });
   }, []);
-  const skip = useCallback(() => finish("skip"), [finish]);
   const continueStatic = useCallback(() => finish("static"), [finish]);
 
-  // Tombol Lewati menerima fokus; Esc juga melewati.
+  // Tanpa tombol Lewati, supaya layar bersih: selama pembuka diputar, klik,
+  // sentuhan, atau tombol papan ketik apa pun langsung melewatinya. Tombol
+  // pengubah yang ditekan sendirian (Shift, Ctrl, Alt, Cmd) dan tekanan
+  // berulang tidak dihitung. Versi diam tetap memakai tombol "Lanjut"-nya
+  // sendiri; di sana hanya Esc yang ikut melanjutkan.
   useEffect(() => {
     if (mode === "none") return;
-    skipBtn.current?.focus({ preventScroll: true });
+    // Fokus ke lapisan pembuka supaya papan ketik langsung tertuju ke sini.
+    if (mode === "play") root.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") finish(mode === "static" ? "static" : "skip");
+      if (e.repeat || ["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+      if (mode === "static") {
+        if (e.key === "Escape") finish("static");
+        return;
+      }
+      e.preventDefault();
+      finish("skip");
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (mode !== "play" || e.button !== 0) return;
+      e.preventDefault();
+      finish("skip");
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onPointer);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPointer);
+    };
   }, [mode, finish]);
 
   // Bila partikel gagal dimuat (WebGL mati, dsb.), jangan tahan pengguna.
@@ -250,6 +268,7 @@ export default function ModuleOpening() {
       role="dialog"
       aria-modal="true"
       aria-label={OPENING_UI.dialogLabel}
+      tabIndex={-1}
     >
       {mode === "play" && (
         <div className="absolute inset-0 z-[1]" aria-hidden="true">
@@ -280,19 +299,15 @@ export default function ModuleOpening() {
         </div>
       )}
       {mode === "play" && (
-        // Pembaca layar mendapat seluruh naskah sekaligus.
+        // Pembaca layar mendapat seluruh naskah sekaligus, dan cara melewatinya.
         <p className="sr-only">
           {OPENING_SCENES.map((s) => s.line)
             .filter(Boolean)
-            .join(" ")}
+            .join(" ")}{" "}
+          {OPENING_UI.skipHint}
         </p>
       )}
       {mode === "static" && <OpeningStatic onContinue={continueStatic} />}
-      {mode !== "static" && (
-        <button ref={skipBtn} type="button" onClick={skip} className="modul-opening-skip !absolute bottom-12 right-14 z-[2]" aria-label={OPENING_UI.skipLabel}>
-          {OPENING_UI.skip}
-        </button>
-      )}
     </div>
   );
 }

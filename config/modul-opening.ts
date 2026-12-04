@@ -68,8 +68,8 @@ export const OPENING_CHART = {
 } as const;
 
 export const OPENING_UI = {
-  skip: "Lewati",
-  skipLabel: "Lewati animasi pembuka dan buka daftar modul",
+  /** Tanpa tombol Lewati: klik atau tombol apa pun melewati pembuka. Hanya untuk pembaca layar. */
+  skipHint: "Klik atau tekan tombol apa saja untuk melewati animasi dan membuka daftar modul.",
   dialogLabel: "Animasi pembuka menu Modul",
   /** Versi diam untuk pengguna yang meminta gerak dikurangi: grafik diam lalu tombol ini. */
   staticContinue: "Lanjut ke daftar modul",

@@ -102,7 +102,7 @@ export const ZOOM_DEPTH = 3;
 export const ZOOM_PAST = 0.6;
 /** Lama lapisan pembuka memudar di atas langit yang sama, di akhir tayangan (detik). */
 export const REVEAL = 0.35;
-/** Lama lapisan pembuka memudar saat Lewati ditekan (detik). */
+/** Lama lapisan pembuka memudar saat dilewati dengan klik atau tombol (detik). */
 export const SKIP_FADE = 0.45;
 /** Kalimat mulai memudar sekian detik sebelum adegan berakhir. */
 const CAPTION_EXIT = 0.6;
