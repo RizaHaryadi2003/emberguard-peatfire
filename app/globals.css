@@ -862,11 +862,13 @@ html.intro-playing {
   background: #000;
 }
 html.modul-opening-play .modul-opening,
-html.modul-opening-static .modul-opening {
+html.modul-opening-static .modul-opening,
+html.modul-opening-reveal .modul-opening {
   display: block;
 }
 html.modul-opening-play,
-html.modul-opening-static {
+html.modul-opening-static,
+html.modul-opening-reveal {
   overflow: hidden;
 }
 /* Daftar modul menunggu di balik pembuka; animasi masuknya dimulai sesudahnya. */
@@ -904,14 +906,14 @@ html.modul-opening-static #modul {
   border-style: solid;
   border-width: 0;
 }
-/* Garis cahaya sapuan (seperti video acuan): garis tegak terang, pendar
-   sian-hijau memudar ke kiri. Di kirinya goresan sudah berwarna. */
+/* Garis cahaya sapuan (seperti video acuan): garis tegak putih hangat,
+   pendar amber memudar ke kiri. Di kirinya goresan sudah berwarna. */
 .modul-opening-swipe {
   width: 2px;
-  background: #f2fbff;
+  background: #fff8ee;
   box-shadow:
-    0 0 6px 1px rgb(143 216 255 / 0.9),
-    0 0 20px 4px rgb(143 216 255 / 0.35);
+    0 0 6px 1px rgb(240 163 94 / 0.85),
+    0 0 20px 4px rgb(240 163 94 / 0.3);
   will-change: transform, opacity;
 }
 .modul-opening-swipe::before {
@@ -919,37 +921,11 @@ html.modul-opening-static #modul {
   position: absolute;
   inset: 0 2px 0 auto;
   width: 14vw;
-  background: linear-gradient(90deg, transparent, rgb(143 216 255 / 0.06) 70%, rgb(143 216 255 / 0.16));
+  background: linear-gradient(90deg, transparent, rgb(242 239 233 / 0.05) 70%, rgb(240 163 94 / 0.14));
 }
-/* Label sumber kecil dan samar, diawali lingkaran kecil (seperti video acuan). */
-.modul-opening-tag {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: rgb(242 239 233 / 0.6);
-  white-space: nowrap;
-  transform: translate(-50%, -50%);
-}
-.modul-opening-tag::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  border: 1px solid rgb(242 239 233 / 0.55);
-}
-/* Huruf penutup padat: putih hangat, disapu bara oranye dari kiri ke kanan. */
-.modul-opening-word {
-  background-image: linear-gradient(90deg, #f2efe9 0%, #f2efe9 38%, #e8702a 50%, #f2efe9 62%, #f2efe9 100%);
-  background-size: 300% 100%;
-  background-position: 100% 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.modul-opening-word > span {
-  font-family: inherit;
+/* Kilau putih hangat sesaat di akhir maju menembus grafik (warna polos, tanpa kabur). */
+.modul-opening-flash {
+  background: #fbf1e4;
 }
 /* Kalimat besar: huruf web (Inter) tebal sedang, putih hangat. */
 .modul-opening-caption {

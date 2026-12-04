@@ -1,11 +1,10 @@
 // Bentuk-bentuk yang dibentuk partikel pembuka menu Modul. Murni: masukannya
-// seri muka air dari model Modul Musim Api (lib/model/fireSeason.ts) dan
-// topeng huruf yang sudah digambar komponen; keluarannya larik angka siap
-// dipakai sebagai atribut peneduh.
+// seri muka air dari model Modul Musim Api (lib/model/fireSeason.ts);
+// keluarannya larik angka siap dipakai sebagai atribut peneduh.
 //
 // Urutan bentuk mengikuti video acuan (lihat lib/opening/timeline.ts):
 // 0 = pita 3D, 1 = jaringan hub, 2 = kubah letupan, 3 = grafik titik musim
-// api, 4 = huruf EDUKASI bercincin.
+// api (kamera lalu maju menembus titik-titiknya).
 //
 // Ruang dunia: satuan bebas, x ke kanan, y ke atas, kamera perspektif diam di
 // z = 10,4 melihat ke titik asal (tinggi bidang pandang ±6,4 satuan).
@@ -13,12 +12,6 @@
 import { BURN_CM, HIGH_DANGER_CM, MAX_DEPTH_CM, simulateYear } from "@/lib/model/fireSeason";
 
 export type Pt = [number, number];
-
-/** Topeng huruf: 1 bila piksel termasuk huruf. */
-export type TextMask = { width: number; height: number; data: ArrayLike<number> };
-
-/** Letak kata penutup di dunia: titik tengah dan lebar kata. */
-export type WordLayout = { cx: number; cy: number; width: number };
 
 /** Pembangkit acak 0–1 (lihat lib/random.ts). */
 export type Rand = () => number;
@@ -40,22 +33,6 @@ export function worldOf(sx: number, sy: number, aspect: number): Pt {
   return [(sx - 0.5) * VIEW_HEIGHT * aspect, (0.5 - sy) * VIEW_HEIGHT];
 }
 
-/** Titik acak pada piksel huruf, dinormalkan ke −0,5…0,5 (lebar) dengan y ke atas. */
-export function sampleMask(mask: TextMask, n: number, rand: Rand): Pt[] {
-  const { width: w, height: h, data } = mask;
-  const filled: number[] = [];
-  for (let i = 0; i < w * h; i++) if (data[i]) filled.push(i);
-  if (!filled.length) return [];
-  const out: Pt[] = [];
-  for (let k = 0; k < n; k++) {
-    const i = filled[Math.floor(rand() * filled.length)];
-    const px = (i % w) + rand();
-    const py = Math.floor(i / w) + rand();
-    out.push([px / w - 0.5, (0.5 - py / h) * (h / w)]);
-  }
-  return out;
-}
-
 // --- Palet (warna web: app/globals.css dan modul Musim Api) ------------------
 
 const hex = (h: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
@@ -69,8 +46,6 @@ export const PALETTE = {
   amber: hex("#f0a35e"),
   /** Emas pucat. */
   gold: hex("#ffd27a"),
-  /** Biru pucat. */
-  pale: hex("#8fd8ff"),
   /** Abu asap. */
   smoke: hex("#b3b2ac"),
   /** Golongan grafik, sama dengan modul Musim Api (STAGE_COLOR). */
@@ -109,16 +84,17 @@ export const LAYOUT = {
   ribbon: { cx: 0.35, cy: 0.75, half: 2.35 },
   /** Kubah letupan: pusat dasar (di garis dasar grafik) dan setengah sumbunya. */
   dome: { cx: 0.2, cy: -1.55, rx: 3.8, ry: 3.1, rz: 1.8 },
-  /** Grafik: tepi kiri-kanan, garis dasar, dan tinggi 100 cm. */
-  chart: { x0: -4.0, x1: 4.35, base: -1.55, height: 3.3 },
-  ring: { cx: 0, cy: 0.55, rx: 4.6, ry: 2.0 },
+  /**
+   * Grafik: tepi kiri-kanan, garis dasar, dan tinggi 100 cm. Sumbu kanan
+   * sedikit lebih jauh dari tengah daripada sumbu kiri, karena di kiri sumbu
+   * masih ada kolom angka cm: dengan begitu jarak tepi layar ke angka cm sama
+   * dengan jarak ujung sumbu ke tepi kanan.
+   */
+  chart: { x0: -4.0, x1: 4.28, base: -1.55, height: 3.3 },
 } as const;
 
-/** Bagian partikel cincin pada bentuk penutup; sisanya (sampai VISIBLE_SHARE[4]) membentuk huruf. */
-export const RING_SHARE = 0.03;
-
 /** Bagian partikel yang terlihat pada tiap bentuk (sisanya padam, ikut berpindah saja). */
-export const VISIBLE_SHARE = [0.095, 0.26, 0.11, 0.55, 0.55] as const;
+export const VISIBLE_SHARE = [0.095, 0.26, 0.11, 0.55] as const;
 
 /** Bagian goresan pita yang berwarna setelah sapuan (seperti video acuan, ±60%). */
 export const COLORED_SHARE = 0.6;
@@ -127,36 +103,65 @@ export const ACCENT_SHARE = 0.04;
 
 // --- Grafik -----------------------------------------------------------------
 
-/** Lebar jendela penghalus (hari ke tiap sisi): rata-rata bergerak 15 hari. */
-export const SMOOTH_DAYS = 7;
+/**
+ * Lebar penghalus tampilan (simpangan baku kernel Gauss, hari). Hanya
+ * tampilan: angka model tidak diubah. Kernel simetris, jadi bagian kurva yang
+ * naik lurus (Agustus–September) tidak bergeser dan tanggal 40 cm tetap; puncak
+ * yang tertahan di batas model (100 cm) menjadi membulat.
+ */
+export const SMOOTH_SIGMA = 9;
 
-/** Rata-rata bergerak terpusat (di tepi tahun jendela dipotong). */
-export function smoothSeries(series: ArrayLike<number>, half: number): Float32Array {
+/**
+ * Penghalus Gauss terpusat (±3 simpangan baku). Di tepi tahun bobot yang
+ * keluar tahun dibuang lalu sisanya dinormalkan. Hasilnya rata-rata berbobot,
+ * jadi tidak pernah melampaui nilai terbesar data (kurva tidak lewat 100 cm).
+ */
+export function smoothSeries(series: ArrayLike<number>, sigma: number): Float32Array {
   const out = new Float32Array(series.length);
+  const reach = Math.ceil(sigma * 3);
+  const weight = Array.from({ length: reach * 2 + 1 }, (_, i) => Math.exp(-((i - reach) ** 2) / (2 * sigma * sigma)));
   for (let d = 0; d < series.length; d++) {
     let a = 0;
-    let n = 0;
-    for (let k = -half; k <= half; k++) {
+    let w = 0;
+    for (let k = -reach; k <= reach; k++) {
       const j = d + k;
       if (j >= 0 && j < series.length) {
-        a += series[j];
-        n++;
+        a += series[j] * weight[k + reach];
+        w += weight[k + reach];
       }
     }
-    out[d] = a / n;
+    out[d] = a / w;
   }
   return out;
 }
 
+/** Hari pecahan saat seri pertama kali melewati `level` (sisipan linear antarhari); −1 bila tidak pernah. */
+export function crossingDay(series: ArrayLike<number>, level: number): number {
+  for (let d = 1; d < series.length; d++) {
+    if (series[d] > level && series[d - 1] <= level) return d - 1 + (level - series[d - 1]) / (series[d] - series[d - 1]);
+  }
+  return -1;
+}
+
+/** Nilai seri pada hari pecahan (sisipan linear). */
+export function seriesAt(series: ArrayLike<number>, day: number): number {
+  const d0 = Math.max(0, Math.min(series.length - 1, Math.floor(day)));
+  const d1 = Math.min(series.length - 1, d0 + 1);
+  return series[d0] + (series[d1] - series[d0]) * Math.max(0, Math.min(1, day - d0));
+}
+
 export type ChartInfo = {
-  /** Kedalaman muka air harian (cm) yang sudah dihaluskan: tahun El Niño dan tahun normal. */
+  /** Kedalaman muka air harian (cm) yang sudah dihaluskan untuk tampilan: tahun El Niño dan tahun normal. */
   series: Float32Array;
   normal: Float32Array;
   /** Kedalaman setinggi puncak sumbu (cm): batas model. */
   topDepth: number;
-  /** Hari pertama kurva melewati ambang bahaya (40 cm), dan letaknya di dunia. */
+  /** Hari pertama data MENTAH melewati ambang bahaya (40 cm): sumber tanggal di keterangan. */
   crossDay: number;
+  /** Letak penanda di dunia: hari pecahan data mentah melewati 40 cm, tepat di atas kurva tampilan. */
   cross: Pt;
+  /** Titik tuju kamera saat maju menembus grafik: di tengah titik-titik terpadat. */
+  zoom: Pt;
 };
 
 /** Letak dunia dari (hari, kedalaman) pada grafik. */
@@ -165,17 +170,31 @@ export function chartPoint(day: number, depthCm: number, days: number, topDepth:
   return [C.x0 + ((day + 0.5) / days) * (C.x1 - C.x0), C.base + (depthCm / topDepth) * C.height];
 }
 
-/** Seri grafik (harian, dihaluskan) dan titik keterangannya: hari pertama melewati 40 cm. */
+/**
+ * Seri grafik (harian, dihaluskan untuk tampilan) dan penanda keterangannya.
+ * Tanggal penanda diambil dari data mentah model (hari pertama di atas 40 cm);
+ * titiknya diletakkan pada kurva tampilan di hari itu.
+ */
 export function chartSeries(): ChartInfo {
-  const series = smoothSeries(simulateYear("elnino"), SMOOTH_DAYS);
-  const normal = smoothSeries(simulateYear("normal"), SMOOTH_DAYS);
+  const raw = simulateYear("elnino");
+  const series = smoothSeries(raw, SMOOTH_SIGMA);
+  const normal = smoothSeries(simulateYear("normal"), SMOOTH_SIGMA);
   const topDepth = MAX_DEPTH_CM;
-  const crossDay = Math.max(1, series.findIndex((d) => d > HIGH_DANGER_CM));
-  // Titik tepat di kurva saat melewati 40 cm (sisipan linear antarhari).
-  const a = series[crossDay - 1];
-  const b = series[crossDay];
-  const frac = (HIGH_DANGER_CM - a) / (b - a);
-  return { series, normal, topDepth, crossDay, cross: chartPoint(crossDay - 1 + frac, HIGH_DANGER_CM, series.length, topDepth) };
+  const crossDay = Math.max(1, raw.findIndex((d) => d > HIGH_DANGER_CM));
+  const rawCross = crossingDay(raw, HIGH_DANGER_CM);
+  const at = rawCross < 0 ? crossDay : rawCross;
+  let peak = 0;
+  series.forEach((d, i) => {
+    if (d > series[peak]) peak = i;
+  });
+  return {
+    series,
+    normal,
+    topDepth,
+    crossDay,
+    cross: chartPoint(at, seriesAt(series, at), series.length, topDepth),
+    zoom: chartPoint(peak - 12, series[peak] * 0.55, series.length, topDepth),
+  };
 }
 
 /** Golongan warna grafik menurut kedalaman (cm): 0 aman, 1 rawan, 2 terbakar. */
@@ -189,14 +208,13 @@ export type OpeningShapes = {
   count: number;
   /** Pita 3D dalam koordinat parameter: u (−1…1 sepanjang), θ (−1…1 keliling penampang), r (jari-jari relatif). */
   ribbon: Float32Array;
-  /** Jaringan, kubah letupan, grafik, dan penutup (huruf atau cincin), xyz. */
+  /** Jaringan, kubah letupan, dan grafik, xyz. */
   net: Float32Array;
   dome: Float32Array;
   chart: Float32Array;
-  finale: Float32Array;
   /** Bilangan acak per partikel: x = tunda, y = peringkat terlihat, z dan w = lain-lain. */
   seed: Float32Array;
-  /** x = tinggi relatif titik grafik di kolomnya (0 dasar, 1 kurva), y = nomor klaster, z = 1 bila partikel huruf. */
+  /** x = tinggi relatif titik grafik di kolomnya (0 dasar, 1 kurva), y = nomor klaster. */
   flag: Float32Array;
   /** Garis jaringan: pasangan titik (xyz) dan warnanya (rgb). */
   netLines: Float32Array;
@@ -212,7 +230,7 @@ function clusterPoint(c: (typeof CLUSTERS)[number], rand: Rand): [number, number
 }
 
 /** Bangun semua bentuk untuk `n` partikel. */
-export function buildOpeningShapes(n: number, rand: Rand, mask: TextMask, word: WordLayout): OpeningShapes {
+export function buildOpeningShapes(n: number, rand: Rand): OpeningShapes {
   // --- Grafik: hari dipilih sebanding luas di bawah kurva.
   const chartInfo = chartSeries();
   const { series, topDepth } = chartInfo;
@@ -222,15 +240,12 @@ export function buildOpeningShapes(n: number, rand: Rand, mask: TextMask, word: 
   colH.reduce((a, h, i) => ((cum[i] = a + h), a + h), 0);
   const total = cum[cum.length - 1];
 
-  const wordPts = sampleMask(mask, n, rand);
-
   const ribbon = new Float32Array(n * 3);
   const net = new Float32Array(n * 3);
   const dome = new Float32Array(n * 3);
   const chart = new Float32Array(n * 3);
-  const finale = new Float32Array(n * 3);
   const seed = new Float32Array(n * 4);
-  const flag = new Float32Array(n * 3);
+  const flag = new Float32Array(n * 2);
   const clusterNodes: [number, number, number][][] = CLUSTERS.map(() => []);
   const weightSum = CLUSTERS.reduce((a, c) => a + c.weight, 0);
 
@@ -245,7 +260,7 @@ export function buildOpeningShapes(n: number, rand: Rand, mask: TextMask, word: 
     while (k < CLUSTERS.length - 1 && pick > CLUSTERS[k].weight) pick -= CLUSTERS[k++].weight;
     const np = clusterPoint(CLUSTERS[k], rand);
     net.set(np, i * 3);
-    flag[i * 3 + 1] = k;
+    flag[i * 2 + 1] = k;
 
     // Kubah letupan: setengah elipsoid di atas garis dasar grafik, rapat di kulitnya.
     const D = LAYOUT.dome;
@@ -267,23 +282,11 @@ export function buildOpeningShapes(n: number, rand: Rand, mask: TextMask, word: 
     const gx = C.x0 + ((lo + rand()) / series.length) * (C.x1 - C.x0);
     const gy = C.base + colH[lo] * C.height * rel;
     chart.set([gx, gy, (rand() - 0.5) * 0.06], i * 3);
-    flag[i * 3] = rel;
+    flag[i * 2] = rel;
 
     const s = [rand(), rand(), rand(), rand()];
     seed.set(s, i * 4);
     if (s[1] < VISIBLE_SHARE[1]) clusterNodes[k].push(np);
-
-    // Penutup: sedikit partikel menjadi cincin, sisanya membentuk huruf.
-    if (s[1] < RING_SHARE) {
-      const a = rand() * Math.PI * 2;
-      const R = LAYOUT.ring;
-      const spread = 1 + (rand() - 0.5) * 0.28;
-      finale.set([R.cx + Math.cos(a) * R.rx * spread, R.cy + Math.sin(a) * R.ry * spread, (rand() - 0.5) * 0.6], i * 3);
-    } else {
-      const [wx, wy] = wordPts[i] ?? [0, 0];
-      finale.set([word.cx + wx * word.width, word.cy + wy * word.width, (rand() - 0.5) * 0.06], i * 3);
-      flag[i * 3 + 2] = 1;
-    }
   }
 
   // --- Garis jaringan: pusat ke pusat, pusat ke simpul klaster lain, dan jari-jari di dalam klaster.
@@ -313,7 +316,6 @@ export function buildOpeningShapes(n: number, rand: Rand, mask: TextMask, word: 
     net,
     dome,
     chart,
-    finale,
     seed,
     flag,
     netLines: new Float32Array(lines),

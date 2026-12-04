@@ -11,15 +11,11 @@ import {
   COLORED_SHARE,
   LAYOUT,
   PALETTE,
-  VIEW_HEIGHT,
   VISIBLE_SHARE,
   buildOpeningShapes,
-  worldOf,
   type OpeningShapes,
-  type TextMask,
-  type WordLayout,
 } from "@/lib/opening/shapes";
-import { SWIPE_MAX_DELAY, SWIPE_RAMP, SWIPE_SPEED, frameAt, type OpeningFrame } from "@/lib/opening/timeline";
+import { SWIPE_MAX_DELAY, SWIPE_RAMP, SWIPE_SPEED, ZOOM_DEPTH, ZOOM_PAST, frameAt, type OpeningFrame } from "@/lib/opening/timeline";
 import { BURN_CM, HIGH_DANGER_CM } from "@/lib/model/fireSeason";
 import { particleBudget } from "@/lib/opening/gate";
 
@@ -34,6 +30,10 @@ import { particleBudget } from "@/lib/opening/gate";
 // partikel melesat (perpindahan bentuk), goresan memanjang searah geraknya
 // sehingga tampak seperti letupan garis cahaya. Pendar dibuat di peneduh,
 // bukan efek kabur layar penuh, supaya ringan di laptop kelas menengah.
+//
+// Penutup: kamera maju menembus titik-titik grafik. Gerak kamera dihitung di
+// peneduh juga (dunia digeser ke arah kamera), jadi goresan melesat memakai
+// rumus gerak yang sama dengan letupan.
 
 export const PARTICLE_COUNT = 30000;
 
@@ -47,9 +47,8 @@ const vertexShader = /* glsl */ `
   attribute vec3 aNet;
   attribute vec3 aDome;
   attribute vec3 aChart;
-  attribute vec3 aFinale;
   attribute vec4 aSeed;
-  attribute vec3 aFlag;
+  attribute vec2 aFlag;
 
   uniform int uFrom;
   uniform int uTo;
@@ -63,10 +62,8 @@ const vertexShader = /* glsl */ `
   uniform float uForm;
   // Garis sapuan pewarna (lebar layar).
   uniform float uFront;
-  uniform vec4 uRing;
-  // Sapuan bara pada huruf penutup (dunia) dan kemunculan huruf padat.
-  uniform float uSweep;
-  uniform float uSolid;
+  // Kamera maju menembus grafik: x = kemajuan sekarang, y = kemajuan sebelumnya, zw = titik tuju (dunia).
+  uniform vec4 uZoom;
   // x = dasar, y = tinggi, z = kedalaman setinggi grafik (cm).
   uniform vec3 uChart;
   uniform vec3 uNetColor[5];
@@ -85,7 +82,6 @@ const vertexShader = /* glsl */ `
   const vec3 EMBER = ${glslVec3(PALETTE.ember)};
   const vec3 AMBER = ${glslVec3(PALETTE.amber)};
   const vec3 GOLD = ${glslVec3(PALETTE.gold)};
-  const vec3 PALE = ${glslVec3(PALETTE.pale)};
   const vec3 SAFE = ${glslVec3(PALETTE.safe)};
   const vec3 DANGER = ${glslVec3(PALETTE.danger)};
   const vec3 BURN = ${glslVec3(PALETTE.burn)};
@@ -146,8 +142,7 @@ const vertexShader = /* glsl */ `
     if (i == 0) return ${VISIBLE_SHARE[0].toFixed(3)};
     if (i == 1) return ${VISIBLE_SHARE[1].toFixed(3)};
     if (i == 2) return ${VISIBLE_SHARE[2].toFixed(3)};
-    if (i == 3) return ${VISIBLE_SHARE[3].toFixed(3)};
-    return ${VISIBLE_SHARE[4].toFixed(3)};
+    return ${VISIBLE_SHARE[3].toFixed(3)};
   }
 
   // Panjang goresan diam per bentuk.
@@ -156,28 +151,23 @@ const vertexShader = /* glsl */ `
     if (i == 1) return 0.06 + 0.07 * aSeed.w;
     if (i == 2) return 0.3;
     // Grafik: titik halus, bukan goresan.
-    if (i == 3) return 0.008;
-    return aFlag.z > 0.5 ? 0.02 : 0.06;
+    return 0.008;
   }
   // Tebal relatif per bentuk (titik grafik lebih halus).
   float widthOf(int i) {
     if (i == 0) return 1.7;
     if (i == 2) return 1.35;
     if (i == 3) return 0.8;
-    if (i == 4 && aFlag.z > 0.5) return 0.8;
     return 1.0;
   }
   // Kecerahan dasar per bentuk.
   float gainOf(int i) {
     // Grafik: paling terang di sepanjang kurva, memudar ke bawah.
     if (i == 3) return 0.3 + 0.95 * aFlag.x;
-    // Huruf dari partikel meredup saat huruf padat muncul.
-    if (i == 4 && aFlag.z > 0.5) return 0.9 * (1.0 - 0.88 * uSolid);
     return 1.0;
   }
   float flowOf(int i) {
     if (i == 0) return 0.12;
-    if (i == 4) return aFlag.z > 0.5 ? 0.01 : 0.14;
     if (i == 3) return 0.0;
     return 0.04;
   }
@@ -198,14 +188,7 @@ const vertexShader = /* glsl */ `
       dir = normalize(aDome - vec3(${LAYOUT.dome.cx.toFixed(3)}, ${LAYOUT.dome.cy.toFixed(3)}, 0.0) + 1e-4);
       return aDome;
     }
-    if (i == 3) return aChart;
-    // Huruf diam; cincin beredar pelan di sepanjang elips.
-    if (aFlag.z > 0.5) return aFinale;
-    vec2 q = (aFinale.xy - uRing.xy) / uRing.zw;
-    float r = t * 0.12;
-    q = mat2(cos(r), sin(r), -sin(r), cos(r)) * q;
-    dir = normalize(vec3(vec2(-q.y, q.x) * uRing.zw, 0.0) + 1e-4);
-    return vec3(uRing.xy + q * uRing.zw, aFinale.z);
+    return aChart;
   }
 
   // Pita sebelum sapuan: putih hangat dengan sedikit aksen bara.
@@ -213,14 +196,14 @@ const vertexShader = /* glsl */ `
     if (aSeed.z > ${(1 - ACCENT_SHARE).toFixed(3)}) return mix(EMBER, AMBER, aSeed.w);
     return mix(WARM, vec3(1.0), 0.35 * aSeed.w);
   }
-  // Pita sesudah sapuan: ±${Math.round(COLORED_SHARE * 100)}% goresan berwarna palet web.
+  // Pita sesudah sapuan: ±${Math.round(COLORED_SHARE * 100)}% goresan berwarna
+  // palet hangat web (amber, emas, bara); sisanya tetap putih hangat.
   vec3 ribbonColored() {
     float s = aSeed.w;
     if (s > ${COLORED_SHARE.toFixed(3)}) return ribbonWhite();
     float q = s / ${COLORED_SHARE.toFixed(3)};
-    if (q < 0.27) return PALE;
-    if (q < 0.52) return AMBER;
-    if (q < 0.76) return GOLD;
+    if (q < 0.36) return AMBER;
+    if (q < 0.7) return GOLD;
     return EMBER;
   }
 
@@ -245,14 +228,9 @@ const vertexShader = /* glsl */ `
       return mix(WARM, c, 0.75);
     }
     if (i == 2) return ribbonColored();
-    if (i == 3) {
-      // Batas warna tegas di garis ambang 40 dan 60 cm.
-      float cm = (aChart.y - uChart.x) / uChart.y * uChart.z;
-      return cm < ${HIGH_DANGER_CM.toFixed(1)} ? SAFE : (cm < ${BURN_CM.toFixed(1)} ? DANGER : BURN);
-    }
-    // Huruf: putih hangat, disapu bara oranye dari kiri ke kanan.
-    if (aFlag.z > 0.5) return mix(WARM, EMBER, 0.9 * exp(-pow((aFinale.x - uSweep) / 0.75, 2.0)));
-    return aSeed.w < 0.3 ? AMBER : WARM;
+    // Grafik: batas warna tegas di garis ambang 40 dan 60 cm.
+    float cm = (aChart.y - uChart.x) / uChart.y * uChart.z;
+    return cm < ${HIGH_DANGER_CM.toFixed(1)} ? SAFE : (cm < ${BURN_CM.toFixed(1)} ? DANGER : BURN);
   }
 
   vec3 positionAt(vec3 a, vec2 rot, out vec3 dir, out float k) {
@@ -289,31 +267,57 @@ const vertexShader = /* glsl */ `
     return p;
   }
 
+  // Kamera maju ke titik tuju sejauh z (0–1): dunia digeser ke arah kamera.
+  // Titik grafik sekaligus merenggang ke depan-belakang supaya melewati kamera
+  // bergantian, bukan serentak sebagai satu bidang.
+  const float CAM_Z = ${CAMERA.z.toFixed(3)};
+  vec3 dolly(vec3 p, float z) {
+    if (z <= 0.0) return p;
+    p.z += (aSeed.x - 0.5) * ${ZOOM_DEPTH.toFixed(3)} * smoothstep(0.0, 0.25, z);
+    p.xy -= uZoom.zw * z;
+    p.z += (CAM_Z + ${ZOOM_PAST.toFixed(3)}) * z;
+    return p;
+  }
+
   void main() {
     vec3 dirW;
     float k;
-    vec3 head = positionAt(uA, uRot, dirW, k);
+    vec3 head = dolly(positionAt(uA, uRot, dirW, k), uZoom.x);
     vec3 dirP;
     float kp;
-    vec3 prev = positionAt(uAp, uRotP, dirP, kp);
+    vec3 prev = dolly(positionAt(uAp, uRotP, dirP, kp), uZoom.y);
     vec4 mvHead = modelViewMatrix * vec4(head, 1.0);
     vec4 mvPrev = modelViewMatrix * vec4(prev, 1.0);
 
+    // Titik yang sudah lewat (di belakang kamera) tidak digambar.
+    float zooming = step(1e-4, uZoom.x);
+    if (zooming > 0.5 && mvHead.z > -0.25) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      vAlpha = 0.0;
+      return;
+    }
+
     // Goresan = gerak (saat melesat) + goresan diam searah arus. Saat bentuk
     // hanya berputar, gerak tidak memanjangkan goresan (supaya tetap tegas).
-    float moving = uFrom == uTo ? 0.0 : 1.0;
-    vec2 motion = (mvHead.xy - mvPrev.xy) * 2.2 * moving;
+    // Saat kamera maju, letak sebelumnya disetarakan ke kedalaman sekarang
+    // supaya goresan mengikuti arah gerak di layar (memancar dari tengah).
+    float moving = uFrom == uTo ? zooming : 1.0;
+    vec2 prevXY = mix(mvPrev.xy, mvPrev.xy * (mvHead.z / min(mvPrev.z, -1e-3)), zooming);
+    vec2 motion = (mvHead.xy - prevXY) * 2.2 * moving;
     float dash = mix(dashOf(uFrom), dashOf(uTo), k) * (0.65 + aSeed.w * 0.7);
     vec2 idle = (modelViewMatrix * vec4(dirW, 0.0)).xy * dash;
     float ml = length(motion);
     vec2 dir = ml > length(idle) ? motion : idle;
     float len = max(length(dir), 1e-4);
-    dir *= min(1.0, 1.3 / len);
-    vMotion = smoothstep(0.08, 0.4, ml);
+    // Panjang goresan dibatasi; saat maju batasnya ±⅕ tinggi layar di kedalaman titik.
+    dir *= min(1.0, mix(1.3, 0.12 * (-mvHead.z), zooming) / len);
+    vMotion = smoothstep(0.08, 0.4, ml / mix(1.0, max(0.1, -mvHead.z / CAM_Z), zooming));
     vec2 side = normalize(vec2(-dir.y, dir.x));
     float along = position.x + 0.5;
-    // Lebar ×3 untuk pendar di sekeliling inti garis.
-    float w = uWidth * 3.0 * mix(widthOf(uFrom), widthOf(uTo), k) * (0.85 + aSeed.z * 0.3) * (-mvHead.z) * uPixel;
+    // Lebar ×3 untuk pendar di sekeliling inti garis. Saat maju, titik yang
+    // mendekat tampak membesar (sampai ±4×).
+    float near = 1.0 + zooming * clamp(1.6 / (-mvHead.z) - 0.15, 0.0, 3.0);
+    float w = uWidth * 3.0 * mix(widthOf(uFrom), widthOf(uTo), k) * (0.85 + aSeed.z * 0.3) * near * (-mvHead.z) * uPixel;
     // Titik grafik: panjang minimum supaya tetap bulat, bukan garis.
     if (length(dir) < w * 0.34) dir = normalize(dir + vec2(1e-4, 0.0)) * w * 0.34;
     vec4 mv = mvHead;
@@ -352,13 +356,7 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-/** Letak sapuan bara pada huruf penutup (dunia), dari kemajuan 0–1. */
-function sweepX(word: WordLayout, k: number) {
-  if (k <= 0) return -100;
-  return word.cx - word.width * 0.62 + k * word.width * 1.24;
-}
-
-function setFrameUniforms(u: Record<string, THREE.IUniform>, f: OpeningFrame, p: OpeningFrame, t: number, word: WordLayout) {
+function setFrameUniforms(u: Record<string, THREE.IUniform>, f: OpeningFrame, p: OpeningFrame, t: number) {
   u.uFrom.value = f.from;
   u.uTo.value = f.to;
   (u.uA.value as THREE.Vector3).set(f.morph, f.burst, t);
@@ -370,19 +368,18 @@ function setFrameUniforms(u: Record<string, THREE.IUniform>, f: OpeningFrame, p:
   (u.uRotP.value as THREE.Vector2).set(p.yaw, p.roll);
   u.uForm.value = f.form;
   u.uFront.value = f.front;
-  u.uSweep.value = sweepX(word, f.sweep);
-  u.uSolid.value = f.solid;
+  const z = u.uZoom.value as THREE.Vector4;
+  z.x = f.zoom;
+  z.y = p.zoom;
   u.uFade.value = f.fade;
 }
 
 function Scene({
   shapes,
-  word,
   clock,
   onFps,
 }: {
   shapes: OpeningShapes;
-  word: WordLayout;
   clock: MutableRefObject<number | null>;
   onFps: (fps: number) => void;
 }) {
@@ -397,9 +394,8 @@ function Scene({
     add("aNet", shapes.net, 3);
     add("aDome", shapes.dome, 3);
     add("aChart", shapes.chart, 3);
-    add("aFinale", shapes.finale, 3);
     add("aSeed", shapes.seed, 4);
-    add("aFlag", shapes.flag, 3);
+    add("aFlag", shapes.flag, 2);
     g.instanceCount = shapes.count;
     // Ledakan melempar garis jauh: jangan dipotong batas jala.
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
@@ -407,8 +403,8 @@ function Scene({
   }, [shapes]);
 
   const material = useMemo(() => {
-    const R = LAYOUT.ring;
     const C = LAYOUT.chart;
+    const [zx, zy] = shapes.chartInfo.zoom;
     return new THREE.ShaderMaterial({
       vertexShader,
       fragmentShader,
@@ -425,9 +421,7 @@ function Scene({
         uRotP: { value: new THREE.Vector2() },
         uForm: { value: 0 },
         uFront: { value: -1 },
-        uRing: { value: new THREE.Vector4(R.cx, R.cy, R.rx, R.ry) },
-        uSweep: { value: -100 },
-        uSolid: { value: 0 },
+        uZoom: { value: new THREE.Vector4(0, 0, zx, zy) },
         uChart: { value: new THREE.Vector3(C.base, C.height, shapes.chartInfo.topDepth) },
         uNetColor: { value: CLUSTERS.map((c) => new THREE.Vector3(...c.color)) },
         uNetCenter: { value: CLUSTERS.map((c) => new THREE.Vector2(c.x, c.y)) },
@@ -478,7 +472,7 @@ function Scene({
     const f = frameAt(t);
     const p = frameAt(Math.max(0, t - TRAIL_DT));
     const u = m.material.uniforms;
-    setFrameUniforms(u, f, p, t, word);
+    setFrameUniforms(u, f, p, t);
     // Lebar garis dalam piksel layar: satuan dunia per piksel pada jarak 1.
     u.uPixel.value = (2 * Math.tan(((camera as THREE.PerspectiveCamera).fov * Math.PI) / 360)) / size.height;
     if (lines.current) lines.current.material.opacity = f.net * 0.16 * f.fade;
@@ -505,91 +499,28 @@ function Scene({
   );
 }
 
-/** Gambar kata ke kanvas tersembunyi dengan huruf yang sama, lalu ambil pikselnya sebagai topeng (dipotong rapat). */
-function wordMask(text: string, font: string, letterSpacing: string): TextMask {
-  const W = 2000;
-  const H = 360;
-  const c = document.createElement("canvas");
-  c.width = W;
-  c.height = H;
-  const g = c.getContext("2d", { willReadFrequently: true })!;
-  g.font = font;
-  // Jarak huruf sama dengan huruf padat HTML (bila peramban mendukung).
-  (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = letterSpacing;
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillStyle = "#fff";
-  g.fillText(text, W / 2, H / 2);
-  const img = g.getImageData(0, 0, W, H).data;
-  let x0 = W;
-  let x1 = 0;
-  let y0 = H;
-  let y1 = 0;
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++)
-      if (img[(y * W + x) * 4 + 3] > 128) {
-        x0 = Math.min(x0, x);
-        x1 = Math.max(x1, x);
-        y0 = Math.min(y0, y);
-        y1 = Math.max(y1, y);
-      }
-  const w = Math.max(1, x1 - x0 + 1);
-  const h = Math.max(1, y1 - y0 + 1);
-  const data = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) data[y * w + x] = img[((y + y0) * W + (x + x0)) * 4 + 3] > 128 ? 1 : 0;
-  return { width: w, height: h, data };
-}
-
-/** Ukuran kanvas topeng (px): huruf digambar sebesar ini lalu diskalakan ke huruf HTML. */
-export const MASK_FONT_PX = 260;
-
-/**
- * Kata penutup yang dibentuk partikel, diukur dari huruf padat HTML:
- * huruf kanvas (pada MASK_FONT_PX), jarak huruf, ukuran huruf HTML, dan titik
- * tengah tinta huruf HTML di layar (0–1).
- */
-export type OpeningWord = { text: string; font: string; letterSpacing: string; fontPx: number; center: [number, number] };
-
-/** Bentuk partikel dibangun sekali, setelah huruf siap (kata digambar dengan huruf web yang sama). */
-function useShapes(getWord: () => OpeningWord | null, onReady: (shapes: OpeningShapes) => void) {
-  const [built, setBuilt] = useState<{ shapes: OpeningShapes; word: WordLayout } | null>(null);
+/** Bentuk partikel dibangun sekali setelah kanvas terpasang. */
+function useShapes(onReady: (shapes: OpeningShapes) => void) {
+  const [shapes, setShapes] = useState<OpeningShapes | null>(null);
   useEffect(() => {
-    let alive = true;
-    const build = () => {
-      if (!alive) return;
-      const w = getWord();
-      if (!w) return;
-      const mask = wordMask(w.text, w.font, w.letterSpacing);
-      const aspect = innerWidth / innerHeight;
-      const [cx, cy] = worldOf(w.center[0], w.center[1], aspect);
-      // Lebar tinta huruf HTML = lebar topeng × (ukuran HTML / ukuran kanvas).
-      const width = ((mask.width * w.fontPx) / MASK_FONT_PX / innerHeight) * VIEW_HEIGHT;
-      const word = { cx, cy, width };
-      const shapes = buildOpeningShapes(PARTICLE_COUNT, seeded(20261203), mask, word);
-      setBuilt({ shapes, word });
-      onReady(shapes);
-    };
-    document.fonts.ready.then(build, build);
-    return () => {
-      alive = false;
-    };
-  }, [getWord, onReady]);
-  return built;
+    const built = buildOpeningShapes(PARTICLE_COUNT, seeded(20261203));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- dibangun sekali di peramban (tidak di server).
+    setShapes(built);
+    onReady(built);
+  }, [onReady]);
+  return shapes;
 }
 
 export default function OpeningParticles({
   clock,
-  getWord,
   onReady,
   onFps,
 }: {
   clock: MutableRefObject<number | null>;
-  getWord: () => OpeningWord | null;
   onReady: (shapes: OpeningShapes) => void;
   onFps: (fps: number) => void;
 }) {
-  const built = useShapes(getWord, onReady);
+  const shapes = useShapes(onReady);
   return (
     <Canvas
       className="!absolute inset-0"
@@ -597,7 +528,7 @@ export default function OpeningParticles({
       gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
       camera={{ fov: CAMERA.fov, near: 0.1, far: 60, position: [0, 0, CAMERA.z] }}
     >
-      {built && <Scene shapes={built.shapes} word={built.word} clock={clock} onFps={onFps} />}
+      {shapes && <Scene shapes={shapes} clock={clock} onFps={onFps} />}
     </Canvas>
   );
 }

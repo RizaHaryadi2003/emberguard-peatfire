@@ -1,31 +1,38 @@
 "use client";
 
-import { OPENING_COUNTER, OPENING_SCENES, OPENING_TITLE, OPENING_UI } from "@/config/modul-opening";
+import { useMemo, useState } from "react";
+import { OPENING_COUNTER, OPENING_SCENES, OPENING_UI } from "@/config/modul-opening";
+import { chartSeries } from "@/lib/opening/shapes";
 import { formatId } from "@/lib/opening/timeline";
+import { ChartArea, ChartCallout, ChartFrame } from "./OpeningChart";
 
 // Versi diam pembuka menu Modul, untuk pengguna yang meminta gerak dikurangi:
-// seluruh kalimat naskah dan huruf penutup sekaligus, tanpa animasi apa pun.
+// grafik musim api diam (letak dan teks sama dengan versi bergerak), angka
+// lahan terbakar, kalimat grafik, lalu tombol Lanjut. Tanpa gerak kamera.
+
+/** Kalimat adegan grafik (adegan 5). */
+const CHART_LINE = OPENING_SCENES[4].line;
 
 export default function OpeningStatic({ onContinue }: { onContinue: () => void }) {
-  const lines = OPENING_SCENES.filter((s) => s.line);
+  const info = useMemo(() => chartSeries(), []);
+  // Komponen ini hanya dimuat di peramban (ssr: false), jadi ukuran jendela sudah ada.
+  const [aspect] = useState(() => innerWidth / innerHeight);
   return (
-    <div className="relative z-[1] mx-auto flex h-full w-full max-w-3xl flex-col justify-center px-10 text-[#f2efe9]">
-      <p className="type-eyebrow text-[#f2efe9]/60">{OPENING_UI.staticTitle}</p>
-      <ol className="mt-6 space-y-5">
-        {lines.map((s, i) => (
-          <li key={s.line} className="text-[clamp(20px,2vw,28px)] font-medium leading-snug">
-            {s.line}
-            {i === 0 && (
-              <span className="mt-1 block text-[13px] tracking-wide text-[#f2efe9]/55">
-                {OPENING_COUNTER.label}: {formatId(OPENING_COUNTER.value, OPENING_COUNTER.decimals)}
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
-      <p className="mt-10 text-[clamp(48px,5.5vw,84px)] font-bold leading-none tracking-[0.06em]">{OPENING_TITLE.title}</p>
-      <p className="mt-3 text-[15px] text-[#f2efe9]/75">{OPENING_TITLE.line}</p>
-      <button type="button" onClick={onContinue} className="modul-opening-skip mt-8 self-start">
+    <div className="absolute inset-0 z-[1] text-[#f2efe9]">
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        <ChartArea aspect={aspect} info={info} />
+        <ChartFrame aspect={aspect} info={info} />
+        <ChartCallout aspect={aspect} info={info} className="" />
+        <div className="absolute right-14 top-12 text-right">
+          <span className="block text-[10.5px] font-medium uppercase tracking-[0.14em] text-[#f2efe9]/55">{OPENING_COUNTER.label}</span>
+          <span className="mt-1.5 block text-[30px] font-semibold leading-none tabular-nums">{formatId(OPENING_COUNTER.value, OPENING_COUNTER.decimals)}</span>
+        </div>
+      </div>
+      <p className="modul-opening-caption absolute bottom-[11%] left-[6.2%] text-[2.2vw] leading-none">{CHART_LINE}</p>
+      <p className="sr-only">
+        {OPENING_SCENES.map((s) => s.line).filter(Boolean).join(" ")} {OPENING_COUNTER.label}: {formatId(OPENING_COUNTER.value, OPENING_COUNTER.decimals)}.
+      </p>
+      <button type="button" onClick={onContinue} className="modul-opening-skip !absolute bottom-12 right-14">
         {OPENING_UI.staticContinue}
       </button>
     </div>

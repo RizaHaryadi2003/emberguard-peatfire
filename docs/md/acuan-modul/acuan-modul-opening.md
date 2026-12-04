@@ -1,10 +1,10 @@
 # Acuan Animasi Pembuka Menu Modul
 
-Status: **dibangun 3 Desember 2026**, menunggu verifikasi satu angka (bagian 1).
+Status: **dibangun 3 Desember 2026, direvisi 4 Desember 2026**, menunggu verifikasi satu angka (bagian 1).
 Kode: `components/modul/opening/`, logika: `lib/opening/` (diuji
 `lib/opening/opening.test.ts`), teks: `config/modul-opening.ts`.
 
-Animasi ±15 detik yang tampil sekali per sesi saat pembaca membuka `/modul`,
+Animasi 14 detik yang tampil sekali per sesi saat pembaca membuka `/modul`,
 sebelum daftar modul. Layar tidak menampilkan kutipan; sumbernya dicatat di sini.
 
 ### Acuan rupa
@@ -15,23 +15,25 @@ diakses 3 Desember 2026 lewat Playwright; dilihat bingkai demi bingkai, tidak
 diunduh). Tidak ada ide rupa tambahan; semua ide peta (siluet Kalbar, peta
 Pontianak, nama kecamatan/sungai) dibuang. Yang berbeda dari acuan hanya atas
 keputusan pengguna: latar hitam, palet warna web, huruf Inter (bobot 500 untuk
-kalimat, 800 untuk huruf penutup), penghitung tetap sampai akhir, dan isi teks.
+kalimat), penghitung, isi teks, dan penutup (revisi 4 Desember 2026: adegan
+huruf EDUKASI dan label sumber dihapus; penutup diganti kamera maju menembus
+grafik menuju daftar modul).
 Perbandingan berdampingan per adegan: `docs/screenshots/modul-opening-banding-1..6.png`.
 
 | Adegan (detik) | Bentuk partikel | Kalimat |
 |---|---|---|
 | 1 (0–3,4) | Pita partikel 3D gemuk, goresan tegas terpisah, putih hangat dengan sedikit bara | "Hampir setiap tahun, Kalimantan Barat terbakar." |
-| 2 (3,4–6,0) | Pita yang sama, miring; garis cahaya menyapu ke kanan dan hanya MENGGANTI WARNA (±60% goresan menjadi biru pucat, amber, emas pucat, bara; kanan garis tetap putih). Label sumber samar muncul berurutan: Laporan warga, BPBD, SiPongi, Satelit, Patroli | "Setiap titik api tercatat." |
+| 2 (3,4–6,0) | Pita yang sama, miring; garis cahaya putih hangat berpendar amber menyapu ke kanan dan hanya MENGGANTI WARNA (±60% goresan menjadi amber, emas pucat, bara; kanan garis tetap putih). Tanpa label | "Setiap titik api tercatat." |
 | 3 (6,0–8,9) | Hub-hub berpendar dengan garis tipis, tanpa teks | "Apinya di bawah tanah. Asapnya sampai ke rumahmu." |
 | 4 (8,9–9,5) | Kubah goresan panjang yang jatuh ke garis dasar grafik | — |
-| 5 (9,5–12,0) | Titik mengendap ke seluruh grafik sekaligus, lalu keterangan muncul | "Saat kemarau panjang, air gambut turun. Apinya menyusul." |
-| 6 (12,0–15,2) | Huruf EDUKASI dari partikel bercincin, lalu huruf padat dengan sapuan bara; memudar ke hitam | "Kebakaran ini bisa dicegah. Mulai dari tahu." (kecil, di bawah huruf) |
+| 5 (9,5–12,7) | Titik mengendap ke seluruh grafik sekaligus, lalu keterangan muncul | "Saat kemarau panjang, air gambut turun. Apinya menyusul." |
+| 6 (12,7–14,0) | Kamera maju menembus titik grafik; titik melesat melewati kamera sebagai goresan; layar menghangat lalu berwarna sama dengan latar daftar modul; daftar modul masuk di balik lapisan yang memudar 0,35 detik | — |
 
 ## 1. Luas lahan terbakar Kalimantan Barat, Januari–Juni 2026
 
 | Hal | Isi |
 |---|---|
-| Angka di layar | **38.310,86 ha** (penghitung kanan atas, naik mulus sepanjang tayangan; label "Lahan terbakar Jan–Jun 2026 (ha)") |
+| Angka di layar | **38.310,86 ha** (penghitung kanan atas, naik mulus dan tepat mencapai angka ini saat kamera mulai maju (12,7 detik); label "Lahan terbakar Jan–Jun 2026 (ha)") |
 | Sumber yang disebut pengguna | SiPongi (Sistem Pemantauan Karhutla, Kementerian Kehutanan), rekapitulasi luas kebakaran per provinsi |
 | Periode | Januari–Juni 2026 |
 | Status | **BELUM DIVERIFIKASI.** Pada 3 Desember 2026 alamat lama `sipongi.menlhk.go.id` tidak ditemukan di DNS (`ERR_NAME_NOT_RESOLVED`), begitu pula `sipongi.kemenhut.go.id` dan `sipongi.kemenlh.go.id`; pencarian tidak menunjukkan alamat baru. Pengguna akan mengirim tangkapan layar halaman SiPongi |
@@ -40,19 +42,28 @@ Perbandingan berdampingan per adegan: `docs/screenshots/modul-opening-banding-1.
 ## 2. Bentuk partikel
 
 Pita 3D, hub, dan kubah letupan tidak mewakili data atau wilayah apa pun;
-bentuknya disalin dari video acuan. Label sumber di adegan 2 (Satelit,
-SiPongi, BPBD, Laporan warga, Patroli) adalah jalur pencatatan titik api yang
-umum; label itu tidak memuat angka. Angka 2.311,8 ha gambut Pontianak tidak
+bentuknya disalin dari video acuan. Label sumber di adegan 2 dihapus atas
+permintaan pengguna (4 Desember 2026). Angka 2.311,8 ha gambut Pontianak tidak
 lagi tampil di pembuka (tetap dipakai Modul 01, `acuan-modul-sekitarmu.md`).
 
 ## 3. Grafik titik (adegan 5)
 
 Tinggi grafik = kedalaman muka air gambut **harian tahun El Niño** dari model
 Modul Musim Api (`simulateYear("elnino")` di `lib/model/fireSeason.ts`; asal
-tiap parameter di `acuan-modul-musim-api.md`), dihaluskan dengan rata-rata
-bergerak 15 hari (`smoothSeries`). Penghalusan tidak menggeser tanggal: kurva
-tetap melewati 40 cm pada **1 September** (hari ke-243) dan 60 cm pada
-17 September. Warna titik mengikuti ambang Taufik dkk. (2022) yang juga dipakai
+tiap parameter di `acuan-modul-musim-api.md`), dihaluskan **hanya untuk
+tampilan** dengan kernel Gauss simetris (simpangan baku 9 hari, `smoothSeries`).
+Angka model tidak diubah. Tanggal keterangan diambil dari **data mentah**: hari
+pertama di atas 40 cm adalah hari ke-243 (**1 September**). Kurva tampilan
+melewati 40 cm pada hari ke-242,50, sama dengan data mentah (242,50), jadi
+penanda tepat di atas kurva (diuji: selisih ≤ 2 hari). Puncak data tertahan di
+batas model 100 cm (`MAX_DEPTH_CM`) selama ±2 minggu; setelah dihaluskan puncak
+membulat di ±96 cm dan tidak pernah melewati 100 cm (rata-rata berbobot).
+
+Kemiringan "gunung" ke kanan berasal dari data, bukan kamera atau peneduh
+(diperiksa 4 Desember 2026): bidang grafik tidak memakai putaran pita, kamera
+diam, dan dorongan letupan bernilai nol setelah titik mengendap. Kurva El Niño
+naik pelan 53 hari (1 September → puncak ±23 Oktober) lalu turun lebih cepat
+34 hari, dan puncaknya di ±81% lebar sumbu. Warna titik mengikuti ambang Taufik dkk. (2022) yang juga dipakai
 modul itu, dengan batas tegas: < 40 cm Aman, 40–60 cm Rawan, > 60 cm Terbakar.
 Keterangan: "1 September · muka air melewati 40 cm" dengan baris "Kemarau
 panjang, gambut mulai rawan terbakar"; puncak 100 cm (batas model,
@@ -74,14 +85,16 @@ sekitarnya; maknanya dibawa kalimat adegan. Ukuran klaster ilustratif.
 | 3 | "Apinya di bawah tanah. Asapnya sampai ke rumahmu." | Pembakaran membara di bawah permukaan gambut (`acuan-modul-bara.md`); asap sampai ke kota (`acuan-modul-kabut-asap.md`) |
 | 2 | "Setiap titik api tercatat." | Titik api dipantau satelit dan dilaporkan lewat SiPongi, BPBD, patroli, dan warga |
 | 5 | "Saat kemarau panjang, air gambut turun. Apinya menyusul." | Grafik bagian 3 |
-| 6 | "Kebakaran ini bisa dicegah. Mulai dari tahu." | Ajakan; tidak memuat klaim angka |
 
 ## 6. Ketentuan tayang
 
 - Sekali per sesi (`sessionStorage`, kunci `emberguard-pembuka-modul`).
 - Laptop (lebar ≥ 1024 px, bukan layar sentuh): animasi penuh. Ponsel dan
   tablet: langsung daftar modul.
-- `prefers-reduced-motion`: versi diam (seluruh kalimat dan judul).
-- Tombol "Lewati" selalu terlihat, menerima fokus, dan Esc juga melewati.
+- `prefers-reduced-motion`: versi diam (grafik diam, angka lahan terbakar,
+  kalimat grafik, lalu tombol "Lanjut ke daftar modul"), tanpa gerak kamera.
+- Tombol "Lewati" selalu terlihat, menerima fokus, dan Esc juga melewati;
+  transisinya sama pendeknya dengan penutup (0,45 detik menghangat ke warna
+  latar daftar modul, lalu 0,35 detik memudar).
 - Jumlah garis 30.000; turun ke 70% atau 45% bila laptop terukur di bawah
   50 atau 38 gambar per detik (`particleBudget`).

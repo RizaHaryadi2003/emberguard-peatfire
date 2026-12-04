@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { seeded } from "@/lib/random";
 import { OPENING_COUNTER, OPENING_FACTS, OPENING_SCENES } from "@/config/modul-opening";
-import { HIGH_DANGER_CM, MONTH_START_DAY } from "@/lib/model/fireSeason";
+import { HIGH_DANGER_CM, MAX_DEPTH_CM, MONTH_START_DAY, simulateYear } from "@/lib/model/fireSeason";
 import {
   COUNT_END,
   SCENE_DURATIONS,
@@ -11,11 +11,12 @@ import {
   SWIPE_RAMP,
   SWIPE_SPEED,
   TOTAL_DURATION,
+  WASH_TO,
   WORD_DIM,
   counterValue,
+  flashOf,
   formatId,
   frameAt,
-  labelOpacity,
   sceneAt,
   transitionProgress,
   wordOpacity,
@@ -33,32 +34,25 @@ import {
 import {
   CLUSTERS,
   LAYOUT,
-  RING_SHARE,
-  SMOOTH_DAYS,
+  SMOOTH_SIGMA,
   buildOpeningShapes,
   chartBand,
-  sampleMask,
+  chartPoint,
+  crossingDay,
   screenOf,
+  seriesAt,
   smoothSeries,
   worldOf,
-  type TextMask,
 } from "./shapes";
 
-// Topeng huruf tiruan: dua balok di kanvas 20 × 10.
-const MASK: TextMask = {
-  width: 20,
-  height: 10,
-  data: Array.from({ length: 200 }, (_, i) => (i % 20 < 4 || (i % 20 >= 14 && i % 20 < 18) ? 1 : 0)),
-};
-const WORD = { cx: 0, cy: 0.75, width: 5 };
 const N = 3000;
-const SHAPES = buildOpeningShapes(N, seeded(7), MASK, WORD);
+const SHAPES = buildOpeningShapes(N, seeded(7));
 
 describe("garis waktu pembuka", () => {
-  it("enam adegan, total ±15 detik, sesuai naskah", () => {
+  it("enam adegan (lima adegan + maju menembus grafik), total 13–14 detik, sesuai naskah", () => {
     expect(SCENE_DURATIONS.length).toBe(OPENING_SCENES.length);
-    expect(TOTAL_DURATION).toBeGreaterThanOrEqual(14.5);
-    expect(TOTAL_DURATION).toBeLessThanOrEqual(15.5);
+    expect(TOTAL_DURATION).toBeGreaterThanOrEqual(13);
+    expect(TOTAL_DURATION).toBeLessThanOrEqual(14);
     for (let i = 0; i < SCENE_STARTS.length; i++) expect(sceneAt(SCENE_STARTS[i] + 0.01)).toBe(i);
     expect(frameAt(TOTAL_DURATION).done).toBe(true);
   });
@@ -105,22 +99,50 @@ describe("garis waktu pembuka", () => {
     expect(frameAt(SCENE_STARTS[1] + 0.5).to).toBe(0);
   });
 
-  it("jaringan, grafik, dan penutup tampil di adegannya", () => {
+  it("jaringan dan grafik tampil di adegannya", () => {
     expect(frameAt(SCENE_STARTS[2] + 2).net).toBeGreaterThan(0.95);
     expect(frameAt(SCENE_STARTS[4] + 2).chart).toBeGreaterThan(0.95);
     expect(frameAt(SCENE_STARTS[3] + 0.4).chart).toBe(0);
-    expect(frameAt(SCENE_STARTS[5] + 2).closing).toBe(1);
     // Keterangan grafik: judul dulu, baris keterangan menyusul, setelah titik mengendap.
     const c = frameAt(SCENE_STARTS[4] + 1.1);
     expect(c.calloutTitle).toBeGreaterThan(c.calloutNote);
     expect(frameAt(SCENE_STARTS[4] + 0.6).calloutTitle).toBe(0);
-    // Huruf padat muncul setelah huruf dari partikel terbentuk.
-    expect(frameAt(SCENE_STARTS[5] + 0.5).solid).toBe(0);
-    expect(frameAt(SCENE_STARTS[5] + 2).solid).toBe(1);
-    // Label sumber muncul berurutan, lalu hilang sebelum hub.
-    expect(labelOpacity(0.6, 0)).toBeGreaterThan(labelOpacity(0.6, 2));
-    expect(labelOpacity(SCENE_DURATIONS[1] - 0.05, 0)).toBe(0);
-    expect(frameAt(TOTAL_DURATION - 0.01).fade).toBeLessThan(0.05);
+    // Grafik dan keterangan utuh sampai kamera mulai maju (tidak memudar lebih dulu).
+    const last = frameAt(SCENE_STARTS[5] - 0.01);
+    expect(last.chart).toBe(1);
+    expect(last.calloutNote).toBe(1);
+  });
+
+  it("penutup: kamera maju menembus grafik lalu warna latar daftar modul, tanpa jeda atau kedipan", () => {
+    const s5 = SCENE_STARTS[5];
+    // Bentuk tetap grafik; yang bergerak kamera.
+    expect(frameAt(s5 + 0.5).from).toBe(3);
+    expect(frameAt(s5 + 0.5).to).toBe(3);
+    // Sebelum adegan maju: diam, tanpa lapisan penutup.
+    expect(frameAt(s5 - 0.01).zoom).toBe(0);
+    expect(frameAt(s5 - 0.01).wash).toBe(0);
+    // Kamera mulai pelan (tanpa lompatan), lalu melaju; monoton naik sampai 1.
+    expect(frameAt(s5 + 0.05).zoom).toBeLessThan(0.001);
+    let prevZoom = 0;
+    let prevWash = 0;
+    for (let t = s5; t <= TOTAL_DURATION; t += 0.02) {
+      const f = frameAt(t);
+      expect(f.zoom).toBeGreaterThanOrEqual(prevZoom);
+      expect(f.wash).toBeGreaterThanOrEqual(prevWash);
+      prevZoom = f.zoom;
+      prevWash = f.wash;
+      // Titik-titik tetap terlihat terang sampai lapisan penutup (tidak ada momen hitam kosong).
+      expect(f.fade).toBe(1);
+    }
+    // Bingkai grafik memudar di awal maju, sebelum titik melesat jauh.
+    expect(frameAt(s5 + 0.35).chart).toBe(0);
+    // Kilau hangat naik lalu hilang tepat saat warna latar menutup penuh.
+    expect(Math.max(...Array.from({ length: 50 }, (_, i) => flashOf(i / 49)))).toBeGreaterThan(0.5);
+    expect(flashOf(WASH_TO)).toBe(0);
+    const end = frameAt(TOTAL_DURATION - 1e-6);
+    expect(end.wash).toBeGreaterThan(0.999);
+    expect(end.flash).toBeLessThan(0.001);
+    expect(frameAt(TOTAL_DURATION).done).toBe(true);
   });
 });
 
@@ -130,10 +152,12 @@ describe("angka di layar", () => {
     expect(formatId(2311.8, 1)).toBe("2.311,8");
   });
 
-  it("penghitung naik mulus sepanjang tayangan dan berakhir di angka naskah", () => {
+  it("penghitung naik mulus dan tepat 38.310,86 saat kamera mulai maju", () => {
     expect(counterValue(OPENING_COUNTER.value, 2, 1)).toBe("38.310,86");
+    expect(COUNT_END).toBe(SCENE_STARTS[5]);
     expect(frameAt(COUNT_END).count).toBe(1);
-    expect(frameAt(SCENE_STARTS[5]).count).toBeLessThan(1);
+    expect(counterValue(OPENING_COUNTER.value, 2, frameAt(SCENE_STARTS[5]).count)).toBe("38.310,86");
+    expect(frameAt(COUNT_END - 0.5).count).toBeLessThan(1);
     let prev = -1;
     for (let t = 0; t <= TOTAL_DURATION; t += 0.1) {
       const c = frameAt(t).count;
@@ -220,24 +244,54 @@ describe("bentuk partikel", () => {
       expect(x).toBeLessThanOrEqual(C.x1);
       expect(y).toBeGreaterThanOrEqual(C.base - 1e-6);
       expect(y).toBeLessThanOrEqual(top + 1e-6);
-      if (SHAPES.flag[i * 3] > 0.5) nearCurve++;
+      if (SHAPES.flag[i * 2] > 0.5) nearCurve++;
     }
     // Lebih dari separuh titik berada di separuh atas kolomnya (dekat kurva).
     expect(nearCurve / N).toBeGreaterThan(0.6);
     for (let i = 0; i < N; i++) expect(SHAPES.dome[i * 3 + 1]).toBeGreaterThanOrEqual(LAYOUT.dome.cy - 1e-6);
   });
 
-  it("penghalus: rata-rata bergerak menjaga nilai tetap dan tidak menggeser tanggal 40 cm", () => {
-    expect(Array.from(smoothSeries([5, 5, 5, 5], 2))).toEqual([5, 5, 5, 5]);
-    expect(Array.from(smoothSeries([0, 0, 3, 0, 0], 1))).toEqual([0, 1, 1, 1, 0]);
-    expect(SMOOTH_DAYS).toBeGreaterThan(0);
+  it("penghalus Gauss: simetris, menjaga nilai tetap, tidak melampaui data", () => {
+    for (const v of smoothSeries([5, 5, 5, 5, 5], 2)) expect(v).toBeCloseTo(5, 6);
+    // Denyut di tengah tersebar simetris ke kiri dan kanan.
+    const pulse = smoothSeries([0, 0, 0, 9, 0, 0, 0], 1);
+    expect(pulse[2]).toBeCloseTo(pulse[4], 6);
+    expect(pulse[1]).toBeCloseTo(pulse[5], 6);
+    expect(pulse[3]).toBeLessThan(9);
+    // Garis lurus tidak bergeser (bagian dalam, jauh dari tepi tahun).
+    const ramp = smoothSeries(Array.from({ length: 120 }, (_, i) => i), 6);
+    for (let i = 20; i < 100; i++) expect(ramp[i]).toBeCloseTo(i, 4);
+    expect(SMOOTH_SIGMA).toBeGreaterThan(0);
   });
 
-  it("grafik: keterangan di hari pertama muka air melewati 40 cm (1 September, tahun El Niño)", () => {
-    const { series, crossDay } = SHAPES.chartInfo;
-    expect(series[crossDay]).toBeGreaterThan(HIGH_DANGER_CM);
-    expect(series[crossDay - 1]).toBeLessThanOrEqual(HIGH_DANGER_CM);
+  it("grafik: puncak membulat tetapi tidak pernah tampil melewati batas model 100 cm", () => {
+    const { series, topDepth } = SHAPES.chartInfo;
+    expect(topDepth).toBe(MAX_DEPTH_CM);
+    expect(Math.max(...simulateYear("elnino"))).toBe(MAX_DEPTH_CM);
+    expect(Math.max(...series)).toBeLessThanOrEqual(MAX_DEPTH_CM);
+    // Membulat: tidak ada dataran rata di batas 100 cm lagi.
+    expect(Math.max(...series)).toBeLessThan(MAX_DEPTH_CM - 1);
+  });
+
+  it("grafik: tanggal dari data mentah (1 September), penanda tepat di kurva tampilan", () => {
+    const raw = simulateYear("elnino");
+    const { series, crossDay, cross } = SHAPES.chartInfo;
+    // Tanggal: hari pertama data mentah di atas 40 cm.
+    expect(raw[crossDay]).toBeGreaterThan(HIGH_DANGER_CM);
+    expect(raw[crossDay - 1]).toBeLessThanOrEqual(HIGH_DANGER_CM);
+    expect(crossDay).toBe(243);
     expect(crossDay).toBe(MONTH_START_DAY[8]);
+    // Kurva tampilan melewati 40 cm dalam ±1–2 hari dari data mentah.
+    expect(Math.abs(crossingDay(series, HIGH_DANGER_CM) - crossingDay(raw, HIGH_DANGER_CM))).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(crossingDay(series, HIGH_DANGER_CM) - crossDay)).toBeLessThanOrEqual(2);
+    // Penanda berada di atas kurva tampilan pada hari data mentah melewati 40 cm.
+    const at = crossingDay(raw, HIGH_DANGER_CM);
+    const [px, py] = chartPoint(at, seriesAt(series, at), series.length, SHAPES.chartInfo.topDepth);
+    expect(cross[0]).toBeCloseTo(px, 9);
+    expect(cross[1]).toBeCloseTo(py, 9);
+    // …dan tingginya ±40 cm (selisih kurang dari 1 cm).
+    const [, y40] = chartPoint(0, HIGH_DANGER_CM, series.length, SHAPES.chartInfo.topDepth);
+    expect(Math.abs(cross[1] - y40)).toBeLessThan(LAYOUT.chart.height / 100);
     // Tahun normal tidak pernah melewati 40 cm.
     expect(Math.max(...SHAPES.chartInfo.normal)).toBeLessThan(HIGH_DANGER_CM);
     expect(chartBand(30)).toBe(0);
@@ -245,32 +299,17 @@ describe("bentuk partikel", () => {
     expect(chartBand(70)).toBe(2);
   });
 
-  it("topeng huruf dan kata penutup", () => {
-    for (const [x, y] of sampleMask(MASK, 300, seeded(3))) {
-      const px = Math.floor((x + 0.5) * MASK.width);
-      const py = Math.floor((0.5 - y / (MASK.height / MASK.width)) * MASK.height);
-      expect(MASK.data[py * MASK.width + px]).toBe(1);
-    }
-    let words = 0;
-    for (let i = 0; i < N; i++) {
-      if (!SHAPES.flag[i * 3 + 2]) continue;
-      words++;
-      expect(Math.abs(SHAPES.finale[i * 3] - WORD.cx)).toBeLessThanOrEqual(WORD.width / 2 + 1e-6);
-    }
-    expect(words / N).toBeGreaterThan(1 - RING_SHARE - 0.02);
-  });
-
   it("titik jaringan di klasternya; letak layar bolak-balik; dapat diulang", () => {
     for (let i = 0; i < N; i++) {
-      const c = CLUSTERS[SHAPES.flag[i * 3 + 1]];
+      const c = CLUSTERS[SHAPES.flag[i * 2 + 1]];
       expect(Math.hypot(SHAPES.net[i * 3] - c.x, SHAPES.net[i * 3 + 1] - c.y)).toBeLessThanOrEqual(c.r + 1e-6);
     }
     const [x, y] = screenOf(1, 1, 1.6);
     const [wx, wy] = worldOf(x, y, 1.6);
     expect(wx).toBeCloseTo(1, 9);
     expect(wy).toBeCloseTo(1, 9);
-    const a = buildOpeningShapes(150, seeded(7), MASK, WORD);
-    const b = buildOpeningShapes(150, seeded(7), MASK, WORD);
+    const a = buildOpeningShapes(150, seeded(7));
+    const b = buildOpeningShapes(150, seeded(7));
     expect(Array.from(a.chart)).toEqual(Array.from(b.chart));
     expect(Array.from(a.ribbon)).toEqual(Array.from(b.ribbon));
   });

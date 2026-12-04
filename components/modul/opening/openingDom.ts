@@ -1,7 +1,7 @@
 // Penghubung pembuka menu Modul dengan halaman (bagian yang menyentuh DOM;
 // keputusan murninya di lib/opening/gate.ts).
 
-import { OPENING_DONE, OPENING_PLAY_CLASS, OPENING_STATIC_CLASS } from "@/lib/opening/gate";
+import { OPENING_DONE, OPENING_PLAY_CLASS, OPENING_REVEAL_CLASS, OPENING_STATIC_CLASS } from "@/lib/opening/gate";
 
 /** Apakah pembuka (bergerak atau diam) sedang menutupi daftar modul? */
 export function openingActive(): boolean {
@@ -21,9 +21,23 @@ export function afterOpening(fn: () => void): () => void {
   return () => window.removeEventListener(OPENING_DONE, handler);
 }
 
-/** Lepas kelas pembuka dan beri tahu halaman bahwa daftar modul boleh tampil. */
-export function endOpening(): void {
+/**
+ * Daftar modul mulai tampil di balik pembuka yang sedang memudar: kelas
+ * putar/diam diganti kelas "membuka" (lapisan pembuka tetap terlihat, daftar
+ * modul tidak lagi disembunyikan), lalu halaman diberi tahu supaya animasi
+ * masuk kartu berjalan bersamaan. Dengan begitu tidak ada jeda layar kosong.
+ */
+export function revealModules(): void {
   const c = document.documentElement.classList;
+  c.add(OPENING_REVEAL_CLASS);
   c.remove(OPENING_PLAY_CLASS, OPENING_STATIC_CLASS);
   window.dispatchEvent(new Event(OPENING_DONE));
+}
+
+/** Lepas semua kelas pembuka setelah lapisannya selesai memudar. */
+export function endOpening(): void {
+  const c = document.documentElement.classList;
+  const wasActive = openingActive();
+  c.remove(OPENING_PLAY_CLASS, OPENING_STATIC_CLASS, OPENING_REVEAL_CLASS);
+  if (wasActive) window.dispatchEvent(new Event(OPENING_DONE));
 }

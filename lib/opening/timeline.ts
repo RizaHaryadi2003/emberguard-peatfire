@@ -4,19 +4,21 @@
 // yang sama, jadi keduanya selalu serempak.
 //
 // Bentuk partikel (lib/opening/shapes.ts): 0 = pita 3D, 1 = jaringan hub,
-// 2 = kubah letupan, 3 = grafik titik, 4 = huruf EDUKASI bercincin.
+// 2 = kubah letupan, 3 = grafik titik.
 //
 // Urutan dan irama disalin dari video acuan (diputar bingkai demi bingkai):
-//   0,0–3,4  pita 3D muncul dari gelap, melintir dan berubah wujud;
-//   3,4–6,0  pita miring; garis cahaya menyapu ke kanan dan MEWARNAI goresan
-//            (bentuk tidak berubah); label sumber samar muncul satu per satu;
-//   6,0–8,9  goresan memanjang, berpusar, lalu pecah menjadi hub-hub;
-//   8,9–9,5  hub terlempar menjadi kubah goresan panjang;
-//   9,5–12,0 kubah jatuh dan mengendap menjadi grafik titik, lalu keterangan;
-//  12,0–15,2 goresan mengumpul menjadi huruf, huruf menjadi padat, memudar.
+//   0,0–3,4   pita 3D muncul dari gelap, melintir dan berubah wujud;
+//   3,4–6,0   pita miring; garis cahaya menyapu ke kanan dan MEWARNAI goresan
+//             (bentuk tidak berubah);
+//   6,0–8,9   goresan memanjang, berpusar, lalu pecah menjadi hub-hub;
+//   8,9–9,5   hub terlempar menjadi kubah goresan panjang;
+//   9,5–12,7  kubah jatuh dan mengendap menjadi grafik titik, lalu keterangan;
+//  12,7–14,0  kamera maju menembus titik-titik grafik (titik melesat melewati
+//             kamera sebagai goresan), layar menghangat ke warna latar daftar
+//             modul, lalu daftar modul tampil.
 
-/** Lama tiap adegan (detik); jumlahnya ±15 detik. */
-export const SCENE_DURATIONS = [3.4, 2.6, 2.9, 0.6, 2.5, 3.2] as const;
+/** Lama tiap adegan (detik); jumlahnya 14 detik. */
+export const SCENE_DURATIONS = [3.4, 2.6, 2.9, 0.6, 3.2, 1.3] as const;
 
 /** Bentuk asal dan tujuan tiap adegan. */
 export const SCENE_SHAPES: readonly (readonly [number, number])[] = [
@@ -25,14 +27,15 @@ export const SCENE_SHAPES: readonly (readonly [number, number])[] = [
   [0, 1],
   [1, 2],
   [2, 3],
-  [3, 4],
+  // Maju menembus grafik: bentuknya tetap, kamera yang bergerak.
+  [3, 3],
 ];
 
 /** Lama perpindahan bentuk di awal tiap adegan (detik). */
-export const MORPH_DURATIONS = [1, 1, 1.3, 0.6, 1.15, 1.1] as const;
+export const MORPH_DURATIONS = [1, 1, 1.3, 0.6, 1.15, 1] as const;
 
 /** Kekuatan "ledakan" goresan saat berpindah bentuk (0 = mengalir saja). */
-export const BURST = [0, 0, 0.6, 0.45, 0.25, 0.5] as const;
+export const BURST = [0, 0, 0.6, 0.45, 0.25, 0] as const;
 
 export const TOTAL_DURATION = SCENE_DURATIONS.reduce((a, b) => a + b, 0);
 
@@ -89,6 +92,20 @@ const WORD_SOFT = 0.16;
 export const WORD_DIM = 0.16;
 /** Tunda munculnya kalimat sejak adegan mulai. */
 export const CAPTION_DELAY = [0.6, 0.2, 0.4, 0, 0.3, 0] as const;
+
+// --- Maju menembus grafik (adegan 5) ----------------------------------------
+
+/** Titik-titik grafik merenggang ke depan-belakang sejauh ini (satuan dunia) supaya melewati kamera bergantian. */
+export const ZOOM_DEPTH = 3;
+/** Kamera berakhir sejauh ini di belakang bidang grafik (satuan dunia). */
+export const ZOOM_PAST = 0.6;
+/** Lapisan warna latar daftar modul mulai menutup dan selesai menutup (kemajuan adegan 0–1). */
+export const WASH_FROM = 0.5;
+export const WASH_TO = 1;
+/** Lama transisi singkat saat Lewati ditekan (detik): menghangat lalu warna latar daftar modul. */
+export const SKIP_WASH = 0.45;
+/** Lama lapisan pembuka memudar setelah warna latar menutup penuh (detik). */
+export const REVEAL = 0.35;
 /** Kalimat mulai memudar sekian detik sebelum adegan berakhir. */
 const CAPTION_EXIT = 0.6;
 
@@ -109,7 +126,7 @@ export function wordOpacity(scene: number, sceneT: number, index: number): numbe
 // --- Bingkai ----------------------------------------------------------------
 
 export type OpeningFrame = {
-  /** Adegan 0–5. */
+  /** Adegan 0–5 (5 = maju menembus grafik). */
   scene: number;
   /** Detik sejak adegan ini mulai. */
   sceneT: number;
@@ -127,8 +144,6 @@ export type OpeningFrame = {
   roll: number;
   /** Kemajuan perubahan wujud pita: V/hati → kacang/daun → lengan memanjang. */
   form: number;
-  /** Label sumber di sekeliling pita (adegan 1), 0–1 per waktu adegan. */
-  labels: number;
   /** Garis dan simpul hub (adegan 2), 0–1. */
   net: number;
   /** Sumbu dan legenda grafik (adegan 4), 0–1. */
@@ -136,13 +151,13 @@ export type OpeningFrame = {
   /** Keterangan grafik: judul lalu baris keterangan (adegan 4), 0–1. */
   calloutTitle: number;
   calloutNote: number;
-  /** Huruf padat menggantikan huruf dari partikel (adegan 5), 0–1. */
-  solid: number;
-  /** Kalimat kecil di bawah huruf penutup, 0–1. */
-  closing: number;
-  /** Sapuan bara di huruf penutup, 0–1 dari kiri ke kanan. */
-  sweep: number;
-  /** Kecerahan keseluruhan, 0–1 (masuk dari gelap, keluar ke hitam). */
+  /** Kamera maju menembus grafik (adegan 5): 0 diam, 1 sudah melewati bidang grafik; mulai pelan lalu melaju. */
+  zoom: number;
+  /** Lapisan warna latar daftar modul, 0–1 (menutup di akhir maju). */
+  wash: number;
+  /** Kilau putih hangat sesaat sebelum warna latar daftar modul, 0–1. */
+  flash: number;
+  /** Kecerahan keseluruhan, 0–1 (masuk dari gelap). */
   fade: number;
   /** Bagian penghitung yang sudah tercapai, 0–1. */
   count: number;
@@ -162,10 +177,19 @@ export function sceneAt(t: number): number {
   return 0;
 }
 
-/** Layar memudar ke hitam selama sekian detik terakhir. */
-export const FADE_OUT = 0.7;
-/** Penghitung mencapai angkanya tepat saat layar mulai memudar ke hitam. */
-export const COUNT_END = TOTAL_DURATION - FADE_OUT;
+/** Penghitung mencapai angkanya tepat saat kamera mulai maju menembus grafik. */
+export const COUNT_END = SCENE_STARTS[5];
+
+/** Kamera maju dari kemajuan adegan 0–1: mulai dari diam (kecepatan 0), lalu melaju. */
+export function zoomEase(x: number): number {
+  const k = clamp01(x);
+  return k * k * k;
+}
+
+/** Kilau hangat: naik saat warna latar mulai menutup, hilang tepat saat warna latar penuh. */
+export function flashOf(x: number): number {
+  return 0.85 * smooth(WASH_FROM - 0.05, 0.8, x) * (1 - smooth(0.82, WASH_TO, x));
+}
 
 /** Semua nilai gambar pada waktu t (detik). */
 export function frameAt(t: number): OpeningFrame {
@@ -184,16 +208,20 @@ export function frameAt(t: number): OpeningFrame {
   const form = clamp01(tt / SCENE_STARTS[2]);
 
   const outro = (a: number, b: number) => 1 - smooth(dur - a, dur - b, sceneT);
-  const labels = scene === 1 ? sceneT : -1;
   const net = scene === 2 ? smooth(1.0, 1.7, sceneT) * outro(0.35, 0.05) : 0;
-  const chart = scene === 4 ? smooth(0.15, 0.6, sceneT) * outro(0.4, 0.05) : 0;
-  const calloutTitle = scene === 4 ? smooth(0.95, 1.25, sceneT) * outro(0.4, 0.05) : 0;
-  const calloutNote = scene === 4 ? smooth(1.25, 1.55, sceneT) * outro(0.4, 0.05) : 0;
-  const solid = scene === 5 ? smooth(1.15, 1.6, sceneT) : 0;
-  const closing = scene === 5 ? smooth(1.55, 2.0, sceneT) : 0;
-  const sweep = scene === 5 ? clamp01((sceneT - 1.3) / 1.2) : 0;
+  // Sumbu dan keterangan grafik bertahan sampai kamera mulai maju, lalu
+  // memudar cepat di awal maju (tumpang-tindih, tanpa jeda kosong).
+  const zx = scene === 5 ? sceneT / dur : 0;
+  const away = scene === 5 ? 1 - smooth(0, 0.3, sceneT) : 1;
+  const chartOn = scene === 4 || scene === 5;
+  const chart = chartOn ? (scene === 4 ? smooth(0.15, 0.6, sceneT) : 1) * away : 0;
+  const calloutTitle = chartOn ? (scene === 4 ? smooth(0.95, 1.25, sceneT) : 1) * away : 0;
+  const calloutNote = chartOn ? (scene === 4 ? smooth(1.25, 1.55, sceneT) : 1) * away : 0;
+  const zoom = scene === 5 ? zoomEase(zx) : 0;
+  const wash = scene === 5 ? smooth(WASH_FROM, WASH_TO, zx) : 0;
+  const flash = scene === 5 ? flashOf(zx) : 0;
 
-  const fade = smooth(0, 0.6, tt) * (1 - smooth(TOTAL_DURATION - FADE_OUT, TOTAL_DURATION, tt));
+  const fade = smooth(0, 0.6, tt);
   // Naik mulus sepanjang tayangan, melambat menjelang angka akhir.
   const x = clamp01((tt - 0.3) / (COUNT_END - 0.3));
   const count = 1 - Math.pow(1 - x, 2.2);
@@ -209,25 +237,17 @@ export function frameAt(t: number): OpeningFrame {
     yaw,
     roll,
     form,
-    labels,
     net,
     chart,
     calloutTitle,
     calloutNote,
-    solid,
-    closing,
-    sweep,
+    zoom,
+    wash,
+    flash,
     fade,
     count,
     done: tt >= TOTAL_DURATION,
   };
-}
-
-/** Kejelasan label sumber ke-`index` (adegan 1): muncul berurutan, memudar bersama di akhir adegan. */
-export function labelOpacity(sceneT: number, index: number): number {
-  if (sceneT < 0) return 0;
-  const dur = SCENE_DURATIONS[1];
-  return smooth(0.25 + index * 0.22, 0.6 + index * 0.22, sceneT) * (1 - smooth(dur - 0.45, dur - 0.1, sceneT));
 }
 
 /**

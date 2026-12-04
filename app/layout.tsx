@@ -9,7 +9,7 @@ import "./globals.css";
 // Inter: teks isi & antarmuka. Playfair Display italic: aksen judul & nama merek.
 const inter = Inter({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
+  weight: ["300", "400", "500", "600", "700"],
   variable: "--font-inter",
 });
 

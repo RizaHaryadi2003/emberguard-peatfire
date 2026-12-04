@@ -5,7 +5,8 @@
 //
 // Kelas pada <html>:
 //   - `modul-opening-play`   : animasi diputar, daftar modul menunggu;
-//   - `modul-opening-static` : versi diam (pengguna meminta gerak dikurangi).
+//   - `modul-opening-static` : versi diam (pengguna meminta gerak dikurangi);
+//   - `modul-opening-reveal` : pembuka sedang memudar, daftar modul tampil di baliknya.
 // Tanpa kelas: langsung daftar modul (sudah dilihat dalam sesi ini, bukan
 // halaman /modul, atau ponsel/tablet).
 
@@ -17,6 +18,8 @@ export const OPENING_DONE = "emberguard:pembuka-modul-selesai";
 
 export const OPENING_PLAY_CLASS = "modul-opening-play";
 export const OPENING_STATIC_CLASS = "modul-opening-static";
+/** Kelas saat pembuka memudar dan daftar modul sudah mulai tampil di baliknya. */
+export const OPENING_REVEAL_CLASS = "modul-opening-reveal";
 
 /** Lebar jendela terkecil (px CSS) yang memutar pembuka; laptop adalah sasaran utama. */
 export const OPENING_MIN_WIDTH = 1024;
