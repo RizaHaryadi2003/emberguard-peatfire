@@ -16,6 +16,8 @@ export const common = {
     siteTitle: "Emberguard — Media Edukasi Pencegahan Karhutla",
     /** Penanda kecil di gambar pratinjau tautan (Open Graph). */
     ogKicker: "Media edukasi pencegahan karhutla",
+    /** Baris bawah gambar pratinjau tautan. */
+    ogFooter: "Animasi interaktif tentang gambut dan kebakarannya · Kalimantan Barat",
     siteDescription:
       "Media edukasi interaktif tentang pencegahan kebakaran hutan dan lahan di Kalimantan Barat, Indonesia.",
     /** Akhiran judul tab tiap halaman, mis. "Modul — Emberguard". */

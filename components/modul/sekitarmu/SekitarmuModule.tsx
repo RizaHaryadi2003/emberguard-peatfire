@@ -1,20 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ActModuleShell from "@/components/modul/shared/ActModuleShell";
 import ModuleAudio from "@/components/modul/shared/ModuleAudio";
 import { sekitarmuMix } from "@/lib/sound/soundscapes";
 import GuideLayer from "@/components/modul/shared/GuideLayer";
-import { guideLevel, guideTarget } from "@/lib/guide";
+import { guideLevel, guideTarget, withGuideText } from "@/lib/guide";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { SEKITARMU_DICT } from "@/config/i18n/modul/sekitarmu";
+import type { SekitarmuDict } from "@/config/i18n/id/modul/sekitarmu";
 import {
   BORE_SITES,
   DISTRICT_PEAT,
   FIRE_SITES,
-  SEKITARMU_ACTS,
-  SEKITARMU_HOOK,
-  SEKITARMU_TEXT,
   ZOOM_LEVELS,
-  SEKITARMU_GUIDE,
+  SEKITARMU_GUIDE_RULES,
 } from "@/config/modul/sekitarmu";
 import mapData from "@/data/sekitarmu-map.json";
 import SekitarmuMap from "./SekitarmuMap";
@@ -41,7 +41,8 @@ type Bore = (typeof BORE_SITES)[number];
  * berjalan, dan setiap 1,7 m ditandai satu garis: pembaca menghitung sendiri
  * berapa orang dewasa yang muat ditumpuk di dalam gambut itu.
  */
-function BoreCore({ bore, reducedMotion }: { bore: Bore; reducedMotion: boolean }) {
+function BoreCore({ bore, reducedMotion, t }: { bore: Bore; reducedMotion: boolean; t: SekitarmuDict }) {
+  const info = t.bores[bore.id];
   const [drilled, setDrilled] = useState(0);
 
   useEffect(() => {
@@ -84,21 +85,21 @@ function BoreCore({ bore, reducedMotion }: { bore: Bore; reducedMotion: boolean 
         )}
       </div>
       <div className="min-w-0">
-        <p className="text-[11px] uppercase tracking-[0.16em] text-white/45">{bore.title}</p>
+        <p className="text-[11px] uppercase tracking-[0.16em] text-white/45">{info.title}</p>
         <p className="mt-1 font-playfair text-2xl italic leading-none text-[#f0a35e]" aria-live="polite">
-          {done ? bore.display : `${depth.toFixed(1).replace(".", ",")} m`}
+          {done ? info.display : t.text.drillDepth(depth)}
         </p>
         {done ? (
           <>
-            <p className="sekitarmu-rise mt-1 text-[12px] font-medium text-white">{SEKITARMU_TEXT.personStack(Math.round(bore.maxM / PERSON_M))}</p>
-            <p className="sekitarmu-rise mt-1 text-[12px] leading-snug text-white/80">{bore.reading}</p>
+            <p className="sekitarmu-rise mt-1 text-[12px] font-medium text-white">{t.text.personStack(Math.round(bore.maxM / PERSON_M))}</p>
+            <p className="sekitarmu-rise mt-1 text-[12px] leading-snug text-white/80">{info.reading}</p>
             <p className="mt-1 text-[10px] text-white/45">
-              {bore.method}
+              {info.method}
             </p>
-            <p className="mt-1 text-[10px] text-white/40">Kolom 0–15 m · garis putih: {SEKITARMU_TEXT.personNote}</p>
+            <p className="mt-1 text-[10px] text-white/40">{t.text.columnNote(t.text.personNote)}</p>
           </>
         ) : (
-          <p className="mt-1.5 text-[12px] text-white/60">{SEKITARMU_TEXT.drilling}</p>
+          <p className="mt-1.5 text-[12px] text-white/60">{t.text.drilling}</p>
         )}
       </div>
     </div>
@@ -115,6 +116,7 @@ function BoreCore({ bore, reducedMotion }: { bore: Bore; reducedMotion: boolean 
  * angka ada di docs/md/acuan-modul/acuan-modul-sekitarmu.md.
  */
 export default function SekitarmuModule() {
+  const t = useModuleDict(SEKITARMU_DICT);
   const [act, setAct] = useState(0);
   const [zoom, setZoom] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -163,11 +165,12 @@ export default function SekitarmuModule() {
     FIRE_SITES.every((f) => firesOpened.has(f.id)),
   ];
 
+  const level = t.zoomLevels[ZOOM_LEVELS[Math.min(2, Math.round(zoom))].id];
   const progress = [
-    `Tingkat ${ZOOM_LEVELS[Math.min(2, Math.round(zoom))].label}`,
-    selected.size === 0 ? "Belum ada kecamatan yang dipilih" : `${selected.size} kecamatan dipilih`,
-    `${boresOpened.size} dari ${BORE_SITES.length} titik bor dibuka`,
-    `${firesOpened.size} dari ${FIRE_SITES.length} titik api dibuka`,
+    t.text.progress.zoom(level.label),
+    selected.size === 0 ? t.text.progress.noneSelected : t.text.progress.selected(selected.size),
+    t.text.progress.bores(boresOpened.size, BORE_SITES.length),
+    t.text.progress.fires(firesOpened.size, FIRE_SITES.length),
   ][act];
 
   // Tuntunan: arahan aktif dibaca dari keadaan modul.
@@ -180,7 +183,8 @@ export default function SekitarmuModule() {
     bores: BORE_SITES.filter((b) => boresOpened.has(b.id)).map((b) => b.id),
     fires: FIRE_SITES.filter((f) => firesOpened.has(f.id)).map((f) => f.id),
   };
-  const guideSteps = SEKITARMU_GUIDE[act];
+  const guideScript = useMemo(() => withGuideText(SEKITARMU_GUIDE_RULES, t.guide), [t]);
+  const guideSteps = guideScript[act];
   const guideAt = guideLevel(guideSteps, guideState, acked[act]);
   const guideStep = guideSteps[guideAt];
 
@@ -218,26 +222,25 @@ export default function SekitarmuModule() {
     setFiresOpened((prev) => new Set(prev).add(id));
   };
 
-  const level = ZOOM_LEVELS[Math.min(2, Math.round(zoom))];
   const bore = BORE_SITES.find((b) => b.id === activeBore);
   const fire = FIRE_SITES.find((f) => f.id === activeFire);
-  const fireBore = fire ? BORE_SITES.find((b) => b.id === fire.id) : undefined;
+  const fireBore = fire ? t.bores[fire.id] : undefined;
   const fireTitle = fireBore?.title ?? null;
 
   const borePanel = bore ? (
     <div data-guide="siteInfo">
-      <BoreCore key={bore.id} bore={bore} reducedMotion={reducedMotion} />
+      <BoreCore key={bore.id} bore={bore} reducedMotion={reducedMotion} t={t} />
     </div>
   ) : (
-    <p className="text-[12px] leading-snug text-white/75">Tekan salah satu titik bor di peta.</p>
+    <p className="text-[12px] leading-snug text-white/75">{t.text.pickBore}</p>
   );
   const firePanel = fire ? (
     <div data-guide="siteInfo">
       <p className="text-[11px] uppercase tracking-[0.16em] text-white/45">{fireTitle}</p>
-      {fireBore && <p className="mt-1 text-[12px] font-medium text-[#f0a35e]">{SEKITARMU_TEXT.firePeat(fireBore.display)}</p>}
+      {fireBore && <p className="mt-1 text-[12px] font-medium text-[#f0a35e]">{t.text.firePeat(fireBore.display)}</p>}
       {/* Kejadian muncul berurutan menurut waktu: terbakar, lalu terbakar lagi. */}
       <ul key={fire.id} className="mt-2 space-y-2">
-        {fire.events.map((e, i) => (
+        {t.fires[fire.id].map((e, i) => (
           <li key={e.when} className="sekitarmu-rise" style={{ animationDelay: `${0.15 + i * 0.35}s` }}>
             <p className="text-[12px] font-medium text-[#ff9a5c]">{e.when}</p>
             <p className="text-[12px] leading-snug text-white/80">{e.text}</p>
@@ -246,7 +249,7 @@ export default function SekitarmuModule() {
       </ul>
     </div>
   ) : (
-    <p className="text-[12px] leading-snug text-white/75">Tekan salah satu titik api di peta.</p>
+    <p className="text-[12px] leading-snug text-white/75">{t.text.pickFire}</p>
   );
 
   return (
@@ -255,8 +258,8 @@ export default function SekitarmuModule() {
       <ModuleAudio getMix={() => sekitarmuMix(act)} />
     <ActModuleShell
       href="/modul/sekitarmu"
-      hook={SEKITARMU_HOOK}
-      acts={SEKITARMU_ACTS}
+      hook={t.hook}
+      acts={t.acts}
       act={act}
       onAct={setAct}
       actDone={actDone}
@@ -277,7 +280,7 @@ export default function SekitarmuModule() {
         act === 1 &&
         revealDone && (
           <p className="sekitarmu-rise mt-2 border-t border-white/10 pt-2 text-[12px] font-medium leading-snug text-[#f0a35e]">
-            {SEKITARMU_TEXT.checked(rightGuesses, allDistricts.length)}
+            {t.text.checked(rightGuesses, allDistricts.length)}
           </p>
         )
       }
@@ -316,7 +319,7 @@ export default function SekitarmuModule() {
         <div className={`-mx-2 rounded-2xl px-2 py-1.5 ${guide(0)}`}>
           <div className="flex items-baseline justify-between gap-3">
             <label htmlFor="sekitarmu-zoom" className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">
-              {SEKITARMU_TEXT.zoomLabel}
+              {t.text.zoomLabel}
             </label>
             <span className="text-right">
               <span className="block text-[11px] text-white/60">{level.label}</span>
@@ -338,13 +341,13 @@ export default function SekitarmuModule() {
             step={0.01}
             value={zoom}
             onChange={(e) => setZoom(Number(e.target.value))}
-            aria-valuetext={`${level.label}, gambut ${level.value}`}
+            aria-valuetext={t.text.zoomValueText(level.label, level.value)}
             className="water-slider relative z-10 w-full"
           />
           </div>
           <div className="mt-1 flex justify-between text-[10px] text-white/45">
             {ZOOM_LEVELS.map((l) => (
-              <span key={l.id}>{l.label}</span>
+              <span key={l.id}>{t.zoomLevels[l.id].label}</span>
             ))}
           </div>
         </div>
@@ -353,7 +356,7 @@ export default function SekitarmuModule() {
       {act === 1 && (
         <div>
           <p className="text-[12px] leading-snug text-white/75">
-            {revealed ? SEKITARMU_TEXT.hatchNote : "Tekan kecamatan di peta untuk memilihnya. Tekan sekali lagi untuk membatalkan."}
+            {revealed ? t.text.hatchNote : t.text.selectPrompt}
           </p>
           {!revealed && (
             <button
@@ -363,7 +366,7 @@ export default function SekitarmuModule() {
               disabled={selected.size === 0}
               className={`mt-3 inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-medium text-black transition-colors hover:bg-white/85 disabled:cursor-not-allowed disabled:opacity-40 ${guide(1)}`}
             >
-              {SEKITARMU_TEXT.check}
+              {t.text.check}
             </button>
           )}
         </div>
@@ -374,13 +377,13 @@ export default function SekitarmuModule() {
       {act === 2 && (
         <>
           <div className="lg:hidden">{borePanel}</div>
-          <p className="hidden text-[12px] leading-snug text-white/75 lg:block">Tekan titik bor di peta. Rinciannya muncul di kanan.</p>
+          <p className="hidden text-[12px] leading-snug text-white/75 lg:block">{t.text.boreAside}</p>
         </>
       )}
       {act === 3 && (
         <>
           <div className="lg:hidden">{firePanel}</div>
-          <p className="hidden text-[12px] leading-snug text-white/75 lg:block">Tekan titik api di peta. Kejadiannya muncul di kanan.</p>
+          <p className="hidden text-[12px] leading-snug text-white/75 lg:block">{t.text.fireAside}</p>
         </>
       )}
         </>

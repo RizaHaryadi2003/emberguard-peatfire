@@ -17,5 +17,5 @@ export function generateImageMetadata({ params }: { params: { lang: string } }) 
 export default async function Image({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
   const d = dictFor(isLang(lang) ? lang : DEFAULT_LANG);
-  return previewImage({ kicker: d.common.meta.ogKicker, setup: d.home.heading.line1, question: d.home.heading.line2 });
+  return previewImage({ kicker: d.common.meta.ogKicker, setup: d.home.heading.line1, question: d.home.heading.line2, lang: isLang(lang) ? lang : DEFAULT_LANG });
 }

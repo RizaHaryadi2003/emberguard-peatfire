@@ -1,16 +1,21 @@
 "use client";
 
 import { X } from "lucide-react";
-import { formatMeters, type PeatLayer } from "@/lib/model/peat";
+import type { PeatLayer } from "@/lib/model/peat";
+import { useFormat } from "@/components/i18n/LocaleProvider";
+import type { AnatomiDict } from "@/config/i18n/id/modul/anatomi";
 
-type Props = { layer: PeatLayer; onClose: () => void };
+type Props = { layer: PeatLayer; t: AnatomiDict; onClose: () => void };
 
 /** Kartu rincian lapisan yang sedang dipilih pada tahap "Lapis demi lapis". */
-export default function LayerDetail({ layer, onClose }: Props) {
+export default function LayerDetail({ layer, t, onClose }: Props) {
+  const f = useFormat();
+  const info = t.layers[layer.id];
+  const m = (v: number) => f.number(v, { decimals: 1 });
   const rows = [
-    ["Kadar serat", layer.details.fiber],
-    ["Warna", layer.details.color],
-    ["Kematangan", layer.details.maturity],
+    [t.text.detail.fiber, info.details.fiber],
+    [t.text.detail.color, info.details.color],
+    [t.text.detail.maturity, info.details.maturity],
   ] as const;
 
   return (
@@ -25,15 +30,15 @@ export default function LayerDetail({ layer, onClose }: Props) {
           />
           <div>
             <p className="text-[10px] tabular-nums tracking-wider text-white/45">
-              Kedalaman {formatMeters(layer.top)}–{formatMeters(layer.bottom)} m
+              {t.text.detail.depth(`${m(layer.top)}–${m(layer.bottom)}`)}
             </p>
-            <p className="font-playfair text-2xl italic leading-tight text-white">{layer.name}</p>
+            <p className="font-playfair text-2xl italic leading-tight text-white">{info.name}</p>
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Tutup rincian lapisan"
+          aria-label={t.text.detail.close}
           className="cursor-pointer rounded-full p-1.5 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
         >
           <X size={16} />
@@ -49,7 +54,7 @@ export default function LayerDetail({ layer, onClose }: Props) {
         ))}
       </dl>
 
-      <p className="mt-3 text-xs leading-relaxed text-white/70">{layer.details.note}</p>
+      <p className="mt-3 text-xs leading-relaxed text-white/70">{info.details.note}</p>
     </div>
   );
 }

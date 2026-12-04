@@ -18,7 +18,7 @@ export const home: HomeDict = {
     quote: { text: "We have art in order not to die of the truth.", author: "Friedrich Nietzsche" },
     paragraph:
       "Forest and land fires never have just one cause. A fire may start from a single spark, but it grows because of many things at once: land that has been drained, dry seasons that drag on, weak rules, and knowledge that hasn't reached people yet. To prevent them, we need to see the whole picture.",
-    bridge: ["Why do these fires keep happening?", "There are many factors,", "namely…"],
+    bridge: ["Why do these fires keep happening?", "It's never just one thing.", "Here's what's behind them:"],
   },
-  factors: ["Economy", "Politics", "Education", "Law", "Climate", "Canals & Drainage", "Burning Culture", "Land Disputes"],
+  factors: ["Economy", "Politics", "Education", "Law", "Climate", "Canals & Drainage", "Burning Practices", "Land Disputes"],
 };

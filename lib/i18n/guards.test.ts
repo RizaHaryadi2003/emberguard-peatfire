@@ -8,6 +8,12 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DICTS } from "@/config/i18n";
+import { SEKITARMU_DICT } from "@/config/i18n/modul/sekitarmu";
+import { ANATOMI_DICT } from "@/config/i18n/modul/anatomi";
+import { HUTAN_DICT } from "@/config/i18n/modul/hutan-rawa";
+import { SEKITARMU_GUIDE_RULES } from "@/config/modul/sekitarmu";
+import { ANATOMI_GUIDE_RULES } from "@/config/modul/anatomi";
+import { HUTAN_GUIDE_RULES } from "@/config/modul/hutan-rawa";
 import { LANGS } from "./locales";
 
 const ROOT = join(__dirname, "..", "..");
@@ -43,6 +49,29 @@ describe("kamus per bahasa", () => {
       expect(empty, `kamus ${lang}`).toBeNull();
     }
   });
+});
+
+// Kamus per modul (config/i18n/modul/<nama>.ts) tidak masuk DICTS, jadi
+// diperiksa tersendiri: bentuk sama, tanpa teks kosong, dan jumlah teks
+// tuntunan sama dengan jumlah aturannya (config/modul/<nama>.ts).
+const MODULE_DICTS = [
+  { name: "sekitarmu", pair: SEKITARMU_DICT, rules: SEKITARMU_GUIDE_RULES },
+  { name: "anatomi", pair: ANATOMI_DICT, rules: ANATOMI_GUIDE_RULES },
+  { name: "hutan-rawa", pair: HUTAN_DICT, rules: HUTAN_GUIDE_RULES },
+] as const;
+
+describe("kamus per modul", () => {
+  for (const { name, pair, rules } of MODULE_DICTS) {
+    it(`${name}: semua bahasa sebentuk dengan bahasa Indonesia, tanpa teks kosong`, () => {
+      for (const lang of LANGS) {
+        expect(shape(pair[lang]), `${name} ${lang}`).toEqual(shape(pair.id));
+        expect(JSON.stringify(pair[lang]).match(/:""/g), `${name} ${lang}`).toBeNull();
+      }
+    });
+    it(`${name}: teks tuntunan tiap bahasa sebanyak aturannya`, () => {
+      for (const lang of LANGS) expect(pair[lang].guide.map((g) => g.length), `${name} ${lang}`).toEqual(rules.map((r) => r.length));
+    });
+  }
 });
 
 describe("tautan internal tidak melompat bahasa", () => {
@@ -82,7 +111,7 @@ describe("tautan internal tidak melompat bahasa", () => {
 // Bila angkanya turun, turunkan BASELINE ke angka baru (uji gagal dengan
 // pesan yang menyebutkan angkanya). Bila naik, pindahkan teks baru ke kamus.
 // Sasaran akhir Tahap 3: 0.
-const BASELINE = 177;
+const BASELINE = 126;
 
 function stripComments(s: string): string {
   return s

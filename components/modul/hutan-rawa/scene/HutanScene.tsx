@@ -15,7 +15,8 @@ import Backdrop from "@/components/modul/shared/scene/Backdrop";
 import { QUALITY_PROFILE, type AtmosphereState, type Quality } from "@/components/modul/shared/scene/dioramaConstants";
 import { collectVariants } from "@/components/modul/shared/scene/plantVariants";
 import { createNoiseTexture } from "@/components/modul/shared/scene/noiseTexture";
-import { FOREST_ZONES, HUTAN_TEXT, type ForestZone } from "@/config/modul/hutan-rawa";
+import { FOREST_ZONES, type ForestZone } from "@/config/modul/hutan-rawa";
+import type { HutanRawaDict } from "@/config/i18n/id/modul/hutan-rawa";
 import {
   DEPTH,
   FLOOD_KM,
@@ -113,6 +114,11 @@ export type HutanSceneProps = {
   onZone?: (id: ForestZone["id"]) => void;
   quality: Quality;
   onOverload: () => void;
+  /**
+   * Kamus modul untuk bahasa aktif. Diteruskan lewat props, bukan konteks,
+   * karena keterangan <Html> di dalam kanvas dipasang di akar React terpisah.
+   */
+  t: HutanRawaDict;
 };
 
 /**
@@ -145,7 +151,7 @@ export default function HutanScene(props: HutanSceneProps) {
             gl.toneMapping = THREE.ACESFilmicToneMapping;
             gl.toneMappingExposure = 0.95;
           }}
-          fallback={<p className="p-6 text-sm text-white/70">Peramban Anda tidak mendukung WebGL, jadi diorama hutan tidak dapat ditampilkan.</p>}
+          fallback={<p className="p-6 text-sm text-white/70">{props.t.text.noWebgl}</p>}
         >
           <CameraRig anchorRef={anchorRef} />
           <PerformanceGuard maxDpr={maxDpr} onOverload={props.onOverload} />
@@ -304,7 +310,7 @@ function floodShape(): THREE.Shape {
   return s;
 }
 
-function Dome({ walkerKm, flood, rain, waterAct, openedZones, activeZone, onZone, quality }: HutanSceneProps) {
+function Dome({ walkerKm, flood, rain, waterAct, openedZones, activeZone, onZone, quality, t }: HutanSceneProps) {
   const profile = QUALITY_PROFILE[quality];
   const invalidate = useThree((s) => s.invalidate);
   const [fibC, fibN, hemC, hemN, sapC, sapN, topC, topN, minC, minN] = useLoader(THREE.TextureLoader, [
@@ -532,7 +538,7 @@ function Dome({ walkerKm, flood, rain, waterAct, openedZones, activeZone, onZone
       {/* Pejalan dan pengukur tebal gambut (babak 01). */}
       {walkerKm !== null && <Walker km={walkerKm} />}
 
-      <SceneLabels walkerKm={walkerKm} flood={flood} rain={rain} openedZones={openedZones} activeZone={activeZone} onZone={onZone} />
+      <SceneLabels walkerKm={walkerKm} flood={flood} rain={rain} openedZones={openedZones} activeZone={activeZone} onZone={onZone} t={t} />
     </group>
   );
 }
@@ -651,7 +657,8 @@ function SceneLabels({
   openedZones,
   activeZone,
   onZone,
-}: Pick<HutanSceneProps, "walkerKm" | "flood" | "rain" | "openedZones" | "activeZone" | "onZone">) {
+  t,
+}: Pick<HutanSceneProps, "walkerKm" | "flood" | "rain" | "openedZones" | "activeZone" | "onZone" | "t">) {
   const tag = "pointer-events-none whitespace-nowrap rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] text-white";
   const peat = walkerKm === null ? 0 : peatThicknessM(walkerKm);
   return (
@@ -659,11 +666,11 @@ function SceneLabels({
       {walkerKm !== null && (
         <>
           <Html position={[xOfKm(walkerKm), peat + PERSON_M + 1.2, DEPTH / 2]} center zIndexRange={[10, 0]}>
-            <span className="pointer-events-none rounded-full bg-[#f0a35e] px-2 py-0.5 text-[11px] font-bold text-[#1a120b]">{HUTAN_TEXT.you}</span>
+            <span className="pointer-events-none rounded-full bg-[#f0a35e] px-2 py-0.5 text-[11px] font-bold text-[#1a120b]">{t.text.you}</span>
           </Html>
           <Html position={[xOfKm(walkerKm) + 2.5, peat / 2 - 1.5, DEPTH / 2]} zIndexRange={[10, 0]} style={{ transform: "translateY(-50%)" }}>
             <span className="pointer-events-none whitespace-nowrap rounded-md bg-black/65 px-1.5 py-0.5 text-[12px] font-semibold text-[#ffd7b0]">
-              {HUTAN_TEXT.gauge(Math.max(1, Math.round(peat)))}
+              {t.text.gauge(Math.max(1, Math.round(peat)))}
             </span>
           </Html>
         </>
@@ -672,8 +679,8 @@ function SceneLabels({
       {flood && (
         <Html position={[xOfKm(FLOOD_KM), FLOOD_LEVEL_M + 3, DEPTH / 2]} zIndexRange={[10, 0]}>
           <span className={`${tag} sekitarmu-rise block`} style={{ animationDelay: "2.4s" }}>
-            <span className="block text-[#cfe9f7]">{HUTAN_TEXT.floodLimit}</span>
-            <span className="block text-[10px] text-[#d8b07a]">{HUTAN_TEXT.floodCarry}</span>
+            <span className="block text-[#cfe9f7]">{t.text.floodLimit}</span>
+            <span className="block text-[10px] text-[#d8b07a]">{t.text.floodCarry}</span>
           </span>
         </Html>
       )}
@@ -681,7 +688,7 @@ function SceneLabels({
       {rain && (
         <Html position={[xOfKm(9), peatThicknessM(9) / 2, DEPTH / 2]} center zIndexRange={[10, 0]}>
           <span className={`${tag} sekitarmu-rise block text-[#cfe9f7]`} style={{ animationDelay: "1s" }}>
-            {HUTAN_TEXT.rainSoak}
+            {t.text.rainSoak}
           </span>
         </Html>
       )}
@@ -689,11 +696,11 @@ function SceneLabels({
       {/* Disembunyikan saat pejalan lewat, supaya tidak menindih pengukurnya. */}
       {(walkerKm === null || Math.abs(walkerKm - 12.2) > 2.2) && (
         <Html position={[xOfKm(12.2), 6, DEPTH / 2]} center zIndexRange={[10, 0]}>
-          <span className="pointer-events-none hidden text-[11px] font-medium text-[#e0bb90] [text-shadow:0_1px_3px_rgba(0,0,0,0.9)] sm:inline">gambut</span>
+          <span className="pointer-events-none hidden text-[11px] font-medium text-[#e0bb90] [text-shadow:0_1px_3px_rgba(0,0,0,0.9)] sm:inline">{t.text.peatLabel}</span>
         </Html>
       )}
       <Html position={[xOfKm(6.5), -MINERAL_M / 2, DEPTH / 2]} center zIndexRange={[10, 0]}>
-        <span className="pointer-events-none hidden whitespace-nowrap text-[11px] text-white/70 sm:inline [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">tanah mineral</span>
+        <span className="pointer-events-none hidden whitespace-nowrap text-[11px] text-white/70 sm:inline [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">{t.text.mineralLabel}</span>
       </Html>
 
       {/* Nama jenis hutan di bawah diorama; di babak 03 menjadi tombol. */}
@@ -706,7 +713,7 @@ function SceneLabels({
           // Chip terpilih berlatar putih (`is-on`), jadi tulisannya ikut gelap.
           <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium leading-none ${active && openedZones ? "text-[#0a0a0a]" : "text-white"}`}>
             {opened && <span className="text-[10px]">✓</span>}
-            {z.short}
+            {t.zones[z.id].short}
           </span>
         );
         return (

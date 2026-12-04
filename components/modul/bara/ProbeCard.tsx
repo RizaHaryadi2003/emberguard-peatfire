@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { CELL_STATE_TEXT } from "@/config/modul/bara";
 import { formatMeters, PEAT_LAYERS, type PeatLayerId } from "@/lib/model/peat";
+import { ANATOMI_DICT } from "@/config/i18n/modul/anatomi";
 import type { CellState } from "@/lib/model/smolder";
 
 export type ProbeResult = {
@@ -48,7 +49,8 @@ export default function ProbeCard({ probe, onClose }: { probe: ProbeResult; onCl
         </div>
         <div>
           <dt className="text-[10px] uppercase tracking-[0.12em] text-white/40">Lapisan</dt>
-          <dd className="mt-0.5 text-xs text-white/90">{layer?.name ?? "—"}</dd>
+          <dd className="mt-0.5 text-xs text-white/90">{/* Nama lapisan dari kamus Anatomi; modul Bara masih berbahasa Indonesia sampai diterjemahkan. */}
+            {layer ? ANATOMI_DICT.id.layers[layer.id].name : "—"}</dd>
         </div>
       </dl>
 

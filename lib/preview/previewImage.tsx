@@ -4,7 +4,9 @@
 // mendukung sebagian CSS, jadi tata letaknya memakai flexbox dan gaya sebaris.
 
 import { ImageResponse } from "next/og";
-import { moduleAt } from "@/config/modules-content";
+import { localizeModule, moduleAt } from "@/config/modules-content";
+import { dictFor } from "@/config/i18n";
+import type { Lang } from "@/lib/i18n/locales";
 import { PREVIEW_FONTS } from "./fonts";
 
 const PREVIEW_SIZE = { width: 1200, height: 630 };
@@ -19,10 +21,12 @@ type Preview = {
   setup: string;
   /** Pertanyaan pembuka, ditulis besar dengan warna aksen. */
   question: string;
+  /** Bahasa gambar: menentukan baris bawahnya. */
+  lang: Lang;
 };
 
 /** Gambar pratinjau dengan pengantar dan pertanyaan pembuka. */
-export function previewImage({ kicker, setup, question }: Preview): ImageResponse {
+export function previewImage({ kicker, setup, question, lang }: Preview): ImageResponse {
   return new ImageResponse(
     (
       <div
@@ -46,7 +50,7 @@ export function previewImage({ kicker, setup, question }: Preview): ImageRespons
           <div style={{ ...DISPLAY, marginTop: 18, fontSize: 92, lineHeight: 1.02, color: "#f0a060" }}>{question}</div>
         </div>
         <div style={{ display: "flex", fontSize: 24, color: "rgba(255,255,255,0.6)" }}>
-          Animasi interaktif tentang gambut dan kebakarannya · Kalimantan Barat
+          {dictFor(lang).common.meta.ogFooter}
         </div>
       </div>
     ),
@@ -55,7 +59,8 @@ export function previewImage({ kicker, setup, question }: Preview): ImageRespons
 }
 
 /** Gambar pratinjau sebuah modul, dari nama dan pertanyaan pembukanya. */
-export function modulePreview(href: string, hook: { setup: string; question: string }): ImageResponse {
-  const m = moduleAt(href);
-  return previewImage({ kicker: `Modul ${m.number} · ${m.title}`, setup: hook.setup, question: hook.question });
+export function modulePreview(href: string, hook: { setup: string; question: string }, lang: Lang): ImageResponse {
+  const d = dictFor(lang);
+  const m = localizeModule(moduleAt(href), d.modules);
+  return previewImage({ kicker: d.common.moduleShell.kicker(m.number, m.title), setup: hook.setup, question: hook.question, lang });
 }

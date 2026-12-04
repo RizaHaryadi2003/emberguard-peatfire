@@ -3,21 +3,15 @@
 
 export type PeatLayerId = "fibrik" | "hemik" | "saprik" | "mineral";
 
+/**
+ * Satu lapisan profil. Nama dan cirinya (teks layar) ada di kamus Modul
+ * Anatomi (config/i18n/<bahasa>/modul/anatomi.ts, kunci `layers`).
+ */
 export type PeatLayer = {
   id: PeatLayerId;
-  name: string;
   /** Kedalaman batas atas & bawah lapisan, dalam meter dari permukaan. */
   top: number;
   bottom: number;
-  summary: string;
-  /** Rincian untuk kartu detail saat lapisan dipilih. */
-  details: {
-    /** Kadar serat tumbuhan (klasifikasi USDA Soil Taxonomy, setelah digosok). */
-    fiber: string;
-    color: string;
-    maturity: string;
-    note: string;
-  };
   /** Apakah lapisan ini dapat terbakar (bahan organik). */
   combustible: boolean;
 };
@@ -38,58 +32,26 @@ export type PeatLayer = {
 export const PEAT_LAYERS: readonly PeatLayer[] = [
   {
     id: "fibrik",
-    name: "Gambut Fibrik",
     top: 0,
     bottom: 0.6,
-    summary: "Gambut mentah. Serat akar, ranting, dan daun masih utuh dan mudah dikenali.",
-    details: {
-      fiber: "Lebih dari 3/4 volume",
-      color: "Coklat muda kemerahan",
-      maturity: "Mentah (terurai sedikit)",
-      note: "Paling berpori sehingga menyerap banyak air, tetapi juga paling cepat kering dan terbakar saat muka air turun.",
-    },
     combustible: true,
   },
   {
     id: "hemik",
-    name: "Gambut Hemik",
     top: 0.6,
     bottom: 1.6,
-    summary: "Setengah matang. Sebagian serat sudah terurai menjadi massa coklat gelap.",
-    details: {
-      fiber: "Antara 1/6 dan 3/4 volume",
-      color: "Coklat tua",
-      maturity: "Setengah matang",
-      note: "Peralihan antara fibrik dan saprik. Sisa tumbuhan masih terlihat sebagian di antara bahan yang sudah halus.",
-    },
     combustible: true,
   },
   {
     id: "saprik",
-    name: "Gambut Saprik",
     top: 1.6,
     bottom: 2.8,
-    summary: "Gambut matang. Serat hampir hilang, teksturnya halus dan berwarna hitam kecoklatan.",
-    details: {
-      fiber: "Kurang dari 1/6 volume",
-      color: "Hitam kecoklatan",
-      maturity: "Matang (terurai lanjut)",
-      note: "Paling padat di antara ketiganya. Bila terbakar, bara dapat bertahan lama di lapisan dalam ini.",
-    },
     combustible: true,
   },
   {
     id: "mineral",
-    name: "Tanah Mineral",
     top: 2.8,
     bottom: 3.4,
-    summary: "Lapisan dasar berupa lempung atau pasir. Tidak mengandung bahan organik sehingga tidak terbakar.",
-    details: {
-      fiber: "Tidak ada (bukan gambut)",
-      color: "Abu-abu hingga keputihan",
-      maturity: "Tidak berlaku",
-      note: "Dasar tempat gambut menumpuk. Di Kalimantan dapat berupa lempung atau pasir kuarsa.",
-    },
     combustible: false,
   },
 ];

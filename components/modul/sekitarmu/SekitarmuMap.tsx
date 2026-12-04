@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, Check, Flame, X } from "lucide-react";
 import mapData from "@/data/sekitarmu-map.json";
-import { BORE_SITES, DISTRICT_PEAT, FIRE_SITES, ORGANIC_DISTRICTS, SEKITARMU_TEXT } from "@/config/modul/sekitarmu";
+import { DISTRICT_PEAT, FIRE_SITES, ORGANIC_DISTRICTS } from "@/config/modul/sekitarmu";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { SEKITARMU_DICT } from "@/config/i18n/modul/sekitarmu";
 
 // Peta Modul 01: dari Indonesia sampai jalan-jalan di Pontianak Tenggara.
 //
@@ -157,6 +159,7 @@ export default function SekitarmuMap({
 }: Props) {
   const target = useMemo<Box>(() => (act === 0 ? zoomBox(zoom) : act === 1 ? VIEWS.pontianak : SITE_VIEW), [act, zoom]);
   const box = useAnimatedBox(target, reducedMotion);
+  const t = useModuleDict(SEKITARMU_DICT);
 
   // Ukuran wadah, untuk meletakkan label DOM dengan proyeksi yang sama
   // dengan `preserveAspectRatio="xMidYMid meet"`.
@@ -246,7 +249,7 @@ export default function SekitarmuMap({
         preserveAspectRatio="xMidYMid meet"
         className="absolute inset-0 h-full w-full overflow-visible"
         role="img"
-        aria-label="Peta Indonesia sampai Kota Pontianak"
+        aria-label={t.text.mapLabel}
       >
         <defs>
           <clipPath id="sekitarmu-land">
@@ -366,7 +369,7 @@ export default function SekitarmuMap({
                 {shown && act === 1 && (
                   <span
                     className={`sekitarmu-reveal inline-flex h-3.5 w-3.5 items-center justify-center rounded-full ${right ? "bg-[#7bc47f] text-black" : "bg-[#e06a5a] text-white"}`}
-                    aria-label={right ? SEKITARMU_TEXT.guessRight : SEKITARMU_TEXT.guessWrong}
+                    aria-label={right ? t.text.guessRight : t.text.guessWrong}
                   >
                     {right ? <Check size={9} strokeWidth={3} /> : <X size={9} strokeWidth={3} />}
                   </span>
@@ -378,10 +381,10 @@ export default function SekitarmuMap({
                 // diberi baris kedua, supaya labelnya tidak bertumpuk.
                 <span className={`sekitarmu-reveal font-medium ${peat ? "block text-[#f0a35e]" : "hidden text-white/50 sm:block"}`}>
                   {peat
-                    ? SEKITARMU_TEXT.peat(peat.percent)
+                    ? t.text.peat(peat.percent)
                     : ORGANIC_DISTRICTS.has(d.name)
-                      ? SEKITARMU_TEXT.organic
-                      : SEKITARMU_TEXT.notPeat}
+                      ? t.text.organic
+                      : t.text.notPeat}
                 </span>
               )}
             </span>
@@ -391,7 +394,7 @@ export default function SekitarmuMap({
       {/* Titik bor (babak 03) dan titik api (babak 04). */}
       {act >= 2 &&
         mapData.sites.map((s) => {
-          const bore = BORE_SITES.find((b) => b.id === s.id)!;
+          const bore = t.bores[s.id as keyof typeof t.bores];
           const fire = FIRE_SITES.find((f) => f.id === s.id);
           if (act === 3 && !fire) return null;
           // Urutan menyala di babak 04, supaya kedua titik tidak menyala serentak.
@@ -406,7 +409,7 @@ export default function SekitarmuMap({
               onClick={() => (act === 2 ? onBore(s.id) : onFire(s.id))}
               className="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer"
               style={toScreen(s.x, s.y)}
-              aria-label={act === 2 ? `Titik bor ${bore.title}` : `Titik api ${bore.title}`}
+              aria-label={act === 2 ? t.text.boreSiteLabel(bore.title) : t.text.fireSiteLabel(bore.title)}
             >
               {/* Riak dari titik yang baru ditekan; `key` memutarnya ulang. */}
               {active && (
@@ -441,8 +444,8 @@ export default function SekitarmuMap({
         })}
 
       <p className="pointer-events-none absolute right-0 top-0 max-w-full rounded-sm bg-black/45 px-1.5 py-0.5 text-right text-[9px] leading-tight text-white/60">
-        <span className="hidden sm:inline">{SEKITARMU_TEXT.attribution}</span>
-        <span className="sm:hidden">{SEKITARMU_TEXT.attributionShort}</span>
+        <span className="hidden sm:inline">{t.text.attribution}</span>
+        <span className="sm:hidden">{t.text.attributionShort}</span>
       </p>
     </div>
   );

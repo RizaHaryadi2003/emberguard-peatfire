@@ -80,6 +80,26 @@ dipakai.
 | saluran napas, ISPA | airways, acute respiratory infections | | |
 | masker | mask | | |
 
+### Ditambahkan di Tahap 2a (Bagian 1: Gambut)
+
+| Indonesia | English | Konteks | Catatan |
+|---|---|---|---|
+| bor gambut | peat auger | Modul 01, alat ukur tebal gambut | ⚠ alternatif awam "peat drill" |
+| geolistrik | electrical resistivity | Modul 01, metode ukur | |
+| verifikasi lapangan | field verification | Modul 01 | |
+| kebakaran berulang | repeat fires | Modul 01 | |
+| kematangan (gambut) | decomposition | label kartu lapisan Modul 02 | "Kadar serat" → "Fiber content" |
+| umur timbunan | deposit age | Modul 02 | |
+| ombrogen | ombrogenous | Modul 03 | istilah teknis dipertahankan, artinya dijelaskan di sebelahnya |
+| hutan rawa campuran / hutan tiang rendah / hutan tinggi pedalaman | mixed swamp forest / low pole forest / tall interior forest | Modul 03 | istilah baku Page dkk. (1999) |
+| terancam punah | threatened | Modul 03 | bukan "endangered", karena itu kategori IUCN tersendiri |
+| kritis / genting / rentan (IUCN) | critically endangered / endangered / vulnerable | Modul 03 | kategori resmi IUCN |
+| satwa endemik Kalimantan | animals found only in Borneo | Modul 03 | Kalimantan = Pulau Borneo di konteks ini |
+| Langkah (penggeser) | Walk | Modul 03 | |
+| Perbesar (penggeser) | Zoom | Modul 01 | |
+| Periksa | Check | tombol | |
+| bara merambat | keeps smoldering / smoldering spreads | Modul 02 | mengikuti baris "bara" di atas |
+
 ## Kerangka situs dan modul
 
 | Indonesia | English | Konteks | Catatan |
@@ -147,6 +167,11 @@ nomor tidak berubah antarbahasa.
 | "dkk." | "et al." | |
 
 ## Riwayat keputusan
+
+- 4 Desember 2026, pengguna (kalimat ⚠ Tahap 1): judul Beranda tetap "Before
+  the Embers Become a Disaster"; kalimat jembatan ditulis ulang tanpa
+  "namely"; faktor "Budaya Membakar" diganti "Praktik Membakar" / "Burning
+  Practices"; legenda grafik pembuka Safe, At risk, Burning.
 
 - 4 Desember 2026, pengguna: Babak = Act, Bagian = Part; Modul 01 = Peat
   Around You; Modul 07 = Smoldering Underground; Modul 08 = Carbon Store;

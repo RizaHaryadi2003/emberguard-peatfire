@@ -5,6 +5,8 @@ import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { getFireDanger, getPeatThickness, PEAT_LAYERS, PEAT_THICKNESS, type PeatLayerId } from "@/lib/model/peat";
 import PeatBlock from "./PeatBlock";
+import { ANATOMI_DICT } from "@/config/i18n/modul/anatomi";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
 import Vegetation from "./Vegetation";
 import Embers from "./Embers";
 import SkyLighting from "@/components/modul/shared/scene/SkyLighting";
@@ -167,6 +169,7 @@ type Props = {
 
 /** Kanvas 3D Modul Anatomi. Berhenti merender saat tidak terlihat di layar. */
 export default function PeatScene({ stateRef, active, quality, onHoverLayer, onSelectLayer, onReady, onOverload }: Props) {
+  const t = useModuleDict(ANATOMI_DICT);
   const profile = QUALITY_PROFILE[quality];
   const maxDpr = profile.maxDpr;
   return (
@@ -182,7 +185,7 @@ export default function PeatScene({ stateRef, active, quality, onHoverLayer, onS
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = DIORAMA_EXPOSURE;
       }}
-      fallback={<p className="p-6 text-sm text-white/70">Peramban Anda tidak mendukung WebGL, jadi model 3D gambut tidak dapat ditampilkan.</p>}
+      fallback={<p className="p-6 text-sm text-white/70">{t.text.noWebgl}</p>}
     >
       <SkyLighting stateRef={stateRef} quality={quality} />
       {/* Cahaya pantul lembut dari langit & air agar sisi teduh tidak hitam pekat */}

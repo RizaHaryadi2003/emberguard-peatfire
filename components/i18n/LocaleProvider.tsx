@@ -92,5 +92,13 @@ export const useDict = () => useLocale().dict;
 export const useFormat = () => useLocale().f;
 /** Pengganti bahasa (tombol bahasa). */
 export const useSetLang = () => useLocale().setLang;
+/**
+ * Kamus satu modul untuk bahasa aktif. Kamus modul tidak masuk DICTS supaya
+ * teks semua modul tidak ikut dimuat di setiap halaman; tiap modul mengimpor
+ * pasangannya sendiri (config/i18n/modul/<nama>.ts).
+ */
+export function useModuleDict<T>(pair: Readonly<Record<Lang, T>>): T {
+  return pair[useLocale().lang];
+}
 /** Pembuat alamat internal berawalan bahasa aktif. */
 export const useLocalize = () => useLocale().localize;

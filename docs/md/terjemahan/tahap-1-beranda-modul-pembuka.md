@@ -16,6 +16,7 @@ Kalimat pembuka dan kutipan Beranda memang berbahasa Inggris di kedua versi
 | Emberguard | Emberguard |
 | Emberguard — Media Edukasi Pencegahan Karhutla | Emberguard — Learning to Prevent Peatland Fires |
 | Media edukasi pencegahan karhutla | Learning to prevent peatland fires |
+| Animasi interaktif tentang gambut dan kebakarannya · Kalimantan Barat | Interactive animations about peat and peat fires · West Kalimantan |
 | Media edukasi interaktif tentang pencegahan kebakaran hutan dan lahan di Kalimantan Barat, Indonesia. | Interactive lessons on preventing forest and land fires in West Kalimantan, Indonesia. |
 | Modul — Emberguard | Modul — Emberguard |
 | Modul | Modules |
@@ -67,7 +68,7 @@ Kalimat pembuka dan kutipan Beranda memang berbahasa Inggris di kedua versi
 | memahami | understand |
 | mencegah | prevent |
 | bertindak | act ⚠ "bertindak" → "act"; sama dengan istilah Babak = Act, tetapi konteksnya jelas berbeda (kata kerja). |
-| Sebelum bara | Before the embers ⚠ "embers" dipakai sebagai kiasan judul (bara kecil yang bisa membesar), bukan istilah teknis "smoldering"; dipertahankan karena judul harus pendek dan bergaung. |
+| Sebelum bara | Before the embers (✔ Diputuskan pengguna: dipertahankan ("Before the Embers Become a Disaster").) |
 | menjadi bencana | become a disaster |
 | Mulai Modul | Start the Modules |
 | Coba Simulasi | Try the Simulation |
@@ -77,15 +78,15 @@ Kalimat pembuka dan kutipan Beranda memang berbahasa Inggris di kedua versi
 | Friedrich Nietzsche | Friedrich Nietzsche |
 | Kebakaran hutan dan lahan tidak pernah punya satu penyebab. Api memang berawal dari satu percikan, tetapi ia tumbuh karena banyak hal sekaligus: lahan yang dikeringkan, kemarau yang memanjang, aturan yang lemah, dan pengetahuan yang belum sampai. Untuk mencegahnya, kita perlu melihat semuanya. | Forest and land fires never have just one cause. A fire may start from a single spark, but it grows because of many things at once: land that has been drained, dry seasons that drag on, weak rules, and knowledge that hasn't reached people yet. To prevent them, we need to see the whole picture. ⚠ Paragraf DRAF (sumbernya pun sementara). "knowledge that hasn't reached people yet" adalah tafsiran "pengetahuan yang belum sampai". |
 | Kenapa karhutla terus terjadi? | Why do these fires keep happening? |
-| Faktornya banyak, | There are many factors, |
-| yaitu… | namely… ⚠ "namely…" kaku untuk remaja; alternatif "like these…" atau "such as…". Perlu dipilih bersama ritme gulir. |
+| Faktornya banyak, | It's never just one thing. |
+| yaitu… | Here's what's behind them: (✔ Diputuskan pengguna: ditulis ulang tanpa "namely", kalimat pendek dengan titik dua.) |
 | Ekonomi | Economy |
 | Politik | Politics |
 | Edukasi | Education |
 | Hukum | Law |
 | Iklim | Climate |
 | Kanal & Drainase | Canals & Drainage |
-| Budaya Membakar | Burning Culture ⚠ "Burning Culture" bisa terbaca menghakimi; alternatif "Burning Traditions" atau "Fire-Clearing Habits". |
+| Praktik Membakar | Burning Practices (✔ Diputuskan pengguna: "Burning Practices"; sumber Indonesia ikut diganti "Praktik Membakar" agar tidak menyalahkan masyarakat.) |
 | Sengketa Lahan | Land Disputes |
 
 ## Daftar modul
@@ -145,7 +146,7 @@ Kalimat pembuka dan kutipan Beranda memang berbahasa Inggris di kedua versi
 | Saat kemarau panjang, air gambut turun. Apinya menyusul. | In a long drought, peat water sinks. Fire follows. ⚠ "kemarau panjang" diterjemahkan "long drought" supaya kalimat tidak lebih dari 9 kata; makna sama. |
 | Aman | Safe |
 | Rawan | At risk |
-| Terbakar | Burning ⚠ "Terbakar" di legenda = zona kering yang sudah terbakar dalam model; "Burning" dipilih, alternatif "Burned". |
+| Terbakar | Burning (✔ Diputuskan pengguna: Safe, At risk, Burning.) |
 | Tahun normal | Normal year |
 | cm di bawah permukaan | cm below the surface |
 | {tanggal} · muka air melewati 40 cm | {tanggal} · water table passes 40 cm |

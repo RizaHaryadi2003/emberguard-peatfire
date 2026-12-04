@@ -1,3 +1,4 @@
+import { ANATOMI_DICT } from "@/config/i18n/modul/anatomi";
 import { describe, expect, it } from "vitest";
 import {
   formatMeters,
@@ -28,13 +29,12 @@ describe("PEAT_LAYERS", () => {
     expect(PROFILE_DEPTH).toBe(3.4);
   });
 
-  it("setiap lapisan memiliki rincian lengkap untuk kartu detail", () => {
-    for (const l of PEAT_LAYERS) {
-      expect(l.details.fiber).not.toBe("");
-      expect(l.details.color).not.toBe("");
-      expect(l.details.maturity).not.toBe("");
-      expect(l.details.note).not.toBe("");
-    }
+  it("setiap lapisan memiliki nama dan rincian lengkap di kamus semua bahasa", () => {
+    for (const d of Object.values(ANATOMI_DICT))
+      for (const l of PEAT_LAYERS) {
+        const t = d.layers[l.id];
+        for (const v of [t.name, t.summary, t.details.fiber, t.details.color, t.details.maturity, t.details.note]) expect(v).not.toBe("");
+      }
   });
 
   it("hanya tanah mineral yang tidak mudah terbakar", () => {

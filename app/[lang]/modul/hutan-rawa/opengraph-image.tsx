@@ -1,16 +1,19 @@
-import { HUTAN_HOOK } from "@/config/modul/hutan-rawa";
+import { HUTAN_DICT } from "@/config/i18n/modul/hutan-rawa";
+import { DEFAULT_LANG, isLang } from "@/lib/i18n/locales";
 import { modulePreview } from "@/lib/preview/previewImage";
 
 // Gambar pratinjau tautan modul ini, dibuat sekali per bahasa saat build
 // (generateImageMetadata membuatnya statis untuk tiap /[lang]).
-// Catatan tahap: teksnya diterjemahkan bersama modulnya (Tahap 2).
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export function generateImageMetadata() {
-  return [{ id: "og", alt: `${HUTAN_HOOK.setup} ${HUTAN_HOOK.question}`, size, contentType }];
+export function generateImageMetadata({ params }: { params: { lang: string } }) {
+  const hook = HUTAN_DICT[isLang(params.lang) ? params.lang : DEFAULT_LANG].hook;
+  return [{ id: "og", alt: `${hook.setup} ${hook.question}`, size, contentType }];
 }
 
-export default function Image() {
-  return modulePreview("/modul/hutan-rawa", HUTAN_HOOK);
+export default async function Image({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang: raw } = await params;
+  const lang = isLang(raw) ? raw : DEFAULT_LANG;
+  return modulePreview("/modul/hutan-rawa", HUTAN_DICT[lang].hook, lang);
 }

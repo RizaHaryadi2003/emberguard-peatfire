@@ -34,8 +34,10 @@ export const home = {
    * Roda faktor karhutla, dimulai dari atas searah jarum jam (DRAF, delapan
    * faktor). Urutan sama di semua bahasa; yang diperbesar di akhir ditentukan
    * FACTOR_FOCUS di config/hero-content.ts.
+   * "Praktik Membakar" (dulu "Budaya Membakar"): yang disorot cara membuka
+   * lahan, bukan budaya masyarakat, supaya tidak menyalahkan warga.
    */
-  factors: ["Ekonomi", "Politik", "Edukasi", "Hukum", "Iklim", "Kanal & Drainase", "Budaya Membakar", "Sengketa Lahan"],
+  factors: ["Ekonomi", "Politik", "Edukasi", "Hukum", "Iklim", "Kanal & Drainase", "Praktik Membakar", "Sengketa Lahan"],
 };
 
 export type HomeDict = typeof home;

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { narrationClip, narrationKeys } from "./narration";
-import { ANATOMI_GUIDE } from "@/config/modul/anatomi";
+import { ANATOMI_GUIDE_RULES as ANATOMI_GUIDE } from "@/config/modul/anatomi";
 import { ANATOMI_NARRATION, ANATOMI_NARRATION_READY } from "@/config/narasi/anatomi";
 
 describe("pemilihan klip narator", () => {

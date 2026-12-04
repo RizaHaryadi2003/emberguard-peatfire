@@ -1,16 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { MousePointer2, RotateCcw, Rotate3d } from "lucide-react";
-import { ANATOMI_GUIDE, ANATOMI_HOOK, ANATOMI_STEPS } from "@/config/modul/anatomi";
+import { ANATOMI_GUIDE_RULES, ANATOMI_STEP_COUNT } from "@/config/modul/anatomi";
+import { ANATOMI_DICT } from "@/config/i18n/modul/anatomi";
+import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import GuideLayer from "@/components/modul/shared/GuideLayer";
-import { guideLevel, guideTarget } from "@/lib/guide";
-import { moduleAt } from "@/config/modules-content";
-import { formatYears, getFireDanger, PEAT_LAYERS, PEAT_MAX_YEARS, type PeatLayerId } from "@/lib/model/peat";
+import { guideLevel, guideTarget, withGuideText } from "@/lib/guide";
+import { localizeModule, moduleAt } from "@/config/modules-content";
+import { getFireDanger, PEAT_LAYERS, PEAT_MAX_YEARS, type PeatLayerId } from "@/lib/model/peat";
 import ModuleAudio from "@/components/modul/shared/ModuleAudio";
 import { peatForestMix } from "@/lib/sound/soundscapes";
 import { narrationClip } from "@/lib/narration";
@@ -30,7 +32,7 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 // Kanvas 3D dimuat terpisah (tanpa SSR) agar tidak membebani halaman awal.
 const PeatScene = dynamic(() => import("./scene/PeatScene"), { ssr: false });
 
-const STEP_COUNT = ANATOMI_STEPS.length;
+const STEP_COUNT = ANATOMI_STEP_COUNT;
 
 /** Muka air tanah (cm) yang ditampilkan otomatis pada tahap non-interaktif. */
 const STEP_WATER_CM = [15, 15, 4];
@@ -63,12 +65,9 @@ const MODULE = moduleAt("/modul/anatomi");
  * berikutnya terbuka. Tahap "Menyimpan air" tidak menuntut apa pun, jadi
  * arahannya kosong dan panahnya langsung dapat diklik.
  */
-const STEP_HINT = [
-  `Seret pengatur umur sampai ${formatYears(PEAT_MAX_YEARS)} tahun untuk melanjutkan.`,
-  "Klik salah satu lapisan untuk melihatnya lebih dekat.",
-  "",
-  "",
-];
+function stepHints(t: (typeof ANATOMI_DICT)["id"]): readonly string[] {
+  return [t.text.stepHints.growth(PEAT_MAX_YEARS), t.text.stepHints.layers, "", ""];
+}
 
 /** Tahap yang tidak menuntut tindakan apa pun; panahnya terbuka begitu tiba. */
 const STEP_FREE = [false, false, true, true];
@@ -80,6 +79,12 @@ const STEP_FREE = [false, false, true, true];
  * belakangnya berubah (kamera, lapisan terurai, muka air, bara).
  */
 export default function AnatomiModule() {
+  const t = useModuleDict(ANATOMI_DICT);
+  const common = useDict();
+  const hints = useMemo(() => stepHints(t), [t]);
+  const guideScript = useMemo(() => withGuideText(ANATOMI_GUIDE_RULES, t.guide), [t]);
+  const named = localizeModule(MODULE, common.modules);
+  const kicker = common.common.moduleShell.kicker(named.number, named.title);
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -376,7 +381,7 @@ export default function AnatomiModule() {
       className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-black/30 px-3 py-1.5 text-[11px] text-white/70 backdrop-blur-md transition-colors hover:text-white"
     >
       <RotateCcw size={14} />
-      Coba lagi dari awal
+      {t.text.restart}
     </button>
   );
 
@@ -404,7 +409,7 @@ export default function AnatomiModule() {
     window.scrollTo({ top: y, behavior: reducedMotion ? "auto" : "smooth" });
   }, [step, reducedMotion]);
 
-  const current = ANATOMI_STEPS[step];
+  const current = t.steps[step];
   const hoveredLayer = PEAT_LAYERS.find((l) => l.id === hovered);
   const focusedLayer = step === EXPLODE_STEP ? PEAT_LAYERS.find((l) => l.id === focused) : undefined;
   const selectLayer = useCallback(
@@ -418,7 +423,7 @@ export default function AnatomiModule() {
 
   // Tuntunan: arahan aktif dibaca dari keadaan modul.
   const guideState = { unlocked, focused: focused !== null, waterPastLimit: waterTouched && userWaterCm > 40 };
-  const guideSteps = ANATOMI_GUIDE[step];
+  const guideSteps = guideScript[step];
   const guideAt = guideLevel(guideSteps, guideState, acked[step]);
   const guideStep = guideSteps[guideAt];
 
@@ -461,11 +466,11 @@ export default function AnatomiModule() {
 
         <ModuleHook
           open={hookOpen}
-          kicker={`Modul ${MODULE.number} · ${MODULE.title}`}
-          setup={ANATOMI_HOOK.setup}
-          question={ANATOMI_HOOK.question}
-          cta={ANATOMI_HOOK.cta}
-          scrollHint={ANATOMI_HOOK.scrollHint}
+          kicker={kicker}
+          setup={t.hook.setup}
+          question={t.hook.question}
+          cta={t.hook.cta}
+          scrollHint={t.hook.scrollHint}
           onStart={() => setHookOpen(false)}
         />
 
@@ -476,7 +481,7 @@ export default function AnatomiModule() {
           }`}
           aria-hidden={ready}
         >
-          <p className="animate-pulse text-xs uppercase tracking-[0.25em] text-white/40">Menggali lapisan gambut…</p>
+          <p className="animate-pulse text-xs uppercase tracking-[0.25em] text-white/40">{t.text.loading}</p>
         </div>
 
         {/* Gradasi agar teks tetap terbaca di atas model */}
@@ -492,7 +497,7 @@ export default function AnatomiModule() {
           }`}
         >
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/50">
-            Modul {MODULE.number} · {MODULE.title}
+            {kicker}
           </p>
           <div ref={textRef} key={step} aria-live="polite">
             <h3
@@ -517,20 +522,20 @@ export default function AnatomiModule() {
           {/* Rincian lapisan terpilih (tahap "Lapis demi lapis") */}
           {focusedLayer && (
             <div key={focusedLayer.id} data-guide="layerDetail" className="hero-anim hero-fade mt-6">
-              <LayerDetail layer={focusedLayer} onClose={() => setFocused(null)} />
+              <LayerDetail layer={focusedLayer} t={t} onClose={() => setFocused(null)} />
             </div>
           )}
         </div>
 
         {/* Navigasi tahap (kiri bawah) */}
         <nav
-          aria-label="Tahap modul"
+          aria-label={t.text.stepNav}
           inert={hookOpen}
           className={`absolute bottom-8 left-5 hidden gap-2 transition-opacity duration-700 sm:left-10 md:left-14 md:flex ${
             hookOpen ? "opacity-0" : "opacity-100"
           }`}
         >
-          {ANATOMI_STEPS.map((s, i) => {
+          {t.steps.map((s, i) => {
             const shut = i > unlocked;
             return (
               <button
@@ -539,7 +544,7 @@ export default function AnatomiModule() {
                 onClick={() => goToStep(i)}
                 disabled={shut}
                 aria-current={i === step ? "step" : undefined}
-                title={shut ? STEP_HINT[step] : s.title}
+                title={shut ? hints[step] : s.title}
                 className={`group flex flex-col items-start gap-2 text-left ${shut ? "cursor-not-allowed" : "cursor-pointer"}`}
               >
                 <span
@@ -574,8 +579,8 @@ export default function AnatomiModule() {
         {/* Info lapisan yang disentuh (layar kecil, tanpa penggaris) */}
         {hoveredLayer && (
           <div className="pointer-events-none absolute left-5 right-5 top-[58%] rounded-2xl border border-white/10 bg-black/60 p-4 backdrop-blur-md lg:hidden">
-            <p className="text-sm font-medium text-white">{hoveredLayer.name}</p>
-            <p className="mt-1 text-xs leading-relaxed text-white/70">{hoveredLayer.summary}</p>
+            <p className="text-sm font-medium text-white">{t.layers[hoveredLayer.id].name}</p>
+            <p className="mt-1 text-xs leading-relaxed text-white/70">{t.layers[hoveredLayer.id].summary}</p>
           </div>
         )}
 
@@ -591,9 +596,9 @@ export default function AnatomiModule() {
               gugus kanan bawah bersama tombol suara. */}
           <div data-guide="next" className="absolute bottom-full right-0 mb-3 md:hidden">
             <StepAdvance
-              nextTitle={ANATOMI_STEPS[1].title}
-              label="Tahap berikutnya"
-              hint={STEP_HINT[0]}
+              nextTitle={t.steps[1].title}
+              label={t.text.nextStep}
+              hint={hints[0]}
               locked={locked}
               urgent={urgent}
               onAdvance={advance}
@@ -644,10 +649,10 @@ export default function AnatomiModule() {
             }`}
           >
             <span className="inline-flex items-center gap-1.5">
-              <Rotate3d size={14} /> Seret untuk memutar
+              <Rotate3d size={14} /> {t.text.dragRotate}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <MousePointer2 size={14} /> Arahkan ke lapisan
+              <MousePointer2 size={14} /> {t.text.pointLayer}
             </span>
           </div>
 
@@ -656,9 +661,9 @@ export default function AnatomiModule() {
               pengatur, jadi di sini ia disembunyikan. */}
           {!lastStep ? (
             <StepAdvance
-              nextTitle={ANATOMI_STEPS[step + 1].title}
-              label="Tahap berikutnya"
-              hint={STEP_HINT[step]}
+              nextTitle={t.steps[step + 1].title}
+              label={t.text.nextStep}
+              hint={hints[step]}
               locked={locked}
               urgent={urgent}
               onAdvance={advance}

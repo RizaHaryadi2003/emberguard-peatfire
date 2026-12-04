@@ -1,9 +1,9 @@
 "use client";
 
 import { Hourglass, Layers, Sprout } from "lucide-react";
-import { GROWTH_STATUS_TEXT } from "@/config/modul/anatomi";
+import { ANATOMI_DICT } from "@/config/i18n/modul/anatomi";
+import { useFormat, useModuleDict } from "@/components/i18n/LocaleProvider";
 import {
-  formatYears,
   getDeepestLayer,
   getGrowthStatus,
   getPeatThickness,
@@ -39,7 +39,11 @@ const STEP_YEARS = 10;
 export default function GrowthControl({ years, onChange, onInteract }: Props) {
   const thickness = getPeatThickness(years);
   const status = getGrowthStatus(thickness);
-  const text = GROWTH_STATUS_TEXT[status];
+  const t = useModuleDict(ANATOMI_DICT);
+  const f = useFormat();
+  const text = t.growth[status];
+  const age = t.text.age;
+  const cm = Math.round(thickness * 100);
   const deepest = getDeepestLayer(thickness);
   const valuePct = (years / PEAT_MAX_YEARS) * 100;
   const limitPct = (PEAT_MIN_YEARS / PEAT_MAX_YEARS) * 100;
@@ -50,10 +54,10 @@ export default function GrowthControl({ years, onChange, onInteract }: Props) {
     <div className="rounded-3xl border border-white/10 bg-black/45 p-5 shadow-2xl shadow-black/60 backdrop-blur-xl sm:p-6 [@media(max-height:800px)]:p-4">
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">Umur timbunan</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">{age.label}</p>
           <p className="mt-1 whitespace-nowrap font-playfair text-4xl italic leading-none text-white tabular-nums sm:text-5xl [@media(max-height:800px)]:text-3xl">
-            {formatYears(years)}
-            <span className="ml-1.5 font-sans text-base not-italic text-white/50">tahun</span>
+            {f.number(Math.round(years))}
+            <span className="ml-1.5 font-sans text-base not-italic text-white/50">{age.unit}</span>
           </p>
         </div>
         <span
@@ -87,30 +91,30 @@ export default function GrowthControl({ years, onChange, onInteract }: Props) {
           onPointerDown={onInteract}
           onKeyDown={onInteract}
           onChange={(e) => onChange(Number(e.target.value))}
-          aria-label="Umur timbunan gambut"
-          aria-valuetext={`${formatYears(years)} tahun, tebal ${Math.round(thickness * 100)} sentimeter, ${text.label}`}
+          aria-label={age.aria}
+          aria-valuetext={age.valueText(Math.round(years), cm, text.label)}
           className="water-slider relative z-10 w-full"
         />
         <div className="relative mt-2 h-4 text-[10px] tabular-nums text-white/40">
           <span className="absolute left-0">0</span>
           <span className="absolute -translate-x-1/2 whitespace-nowrap text-white/70" style={{ left: `${limitPct}%` }}>
-            {PEAT_MIN_THICKNESS_CM} cm
+            {f.unit(PEAT_MIN_THICKNESS_CM, "cm")}
           </span>
-          <span className="absolute right-0">{formatYears(PEAT_MAX_YEARS)} tahun</span>
+          <span className="absolute right-0">{age.max(PEAT_MAX_YEARS)}</span>
         </div>
       </div>
 
       {/* Tebal dan kematangan: dua akibat yang berubah bersama umur. */}
       <div className="mt-4 flex flex-wrap items-baseline gap-4 border-t border-white/10 pt-3 text-xs [@media(max-height:800px)]:mt-3">
         <span className="whitespace-nowrap text-white/45">
-          Tebal{" "}
-          <span className="font-medium tabular-nums text-white/85">{Math.round(thickness * 100)} cm</span>
+          {age.thickness}{" "}
+          <span className="font-medium tabular-nums text-white/85">{f.unit(cm, "cm")}</span>
         </span>
         <span className="whitespace-nowrap text-white/45">
-          Terdalam <span className="font-medium text-white/85">{deepest ? deepest.name : "—"}</span>
+          {age.deepest} <span className="font-medium text-white/85">{deepest ? t.layers[deepest.id].name : "—"}</span>
         </span>
         <span className="ml-auto hidden whitespace-nowrap text-white/35 sm:inline">
-          ± {PEAT_GROWTH_MM_PER_YEAR} mm/tahun
+          {age.rate(PEAT_GROWTH_MM_PER_YEAR)}
         </span>
       </div>
 

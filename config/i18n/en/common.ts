@@ -13,6 +13,7 @@ export const common: CommonDict = {
   meta: {
     siteTitle: "Emberguard — Learning to Prevent Peatland Fires",
     ogKicker: "Learning to prevent peatland fires",
+    ogFooter: "Interactive animations about peat and peat fires · West Kalimantan",
     siteDescription:
       "Interactive lessons on preventing forest and land fires in West Kalimantan, Indonesia.",
     titleSuffix: (title) => `${title} — Emberguard`,

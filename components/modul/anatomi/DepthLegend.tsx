@@ -1,6 +1,8 @@
 "use client";
 
-import { formatMeters, formatWaterDepth, PEAT_LAYERS, PROFILE_DEPTH, type PeatLayerId } from "@/lib/model/peat";
+import { ANATOMI_DICT } from "@/config/i18n/modul/anatomi";
+import { useFormat, useModuleDict } from "@/components/i18n/LocaleProvider";
+import { formatWaterDepth, PEAT_LAYERS, PROFILE_DEPTH, type PeatLayerId } from "@/lib/model/peat";
 
 type Props = {
   waterCm: number;
@@ -18,6 +20,9 @@ type Props = {
  * menyorot lapisan yang sama pada model 3D, dan sebaliknya.
  */
 export default function DepthLegend({ waterCm, hovered, focused, onHover, onSelect }: Props) {
+  const t = useModuleDict(ANATOMI_DICT);
+  const f = useFormat();
+  const m = (v: number) => f.number(v, { decimals: 1 });
   const waterPct = (waterCm / 100 / PROFILE_DEPTH) * 100;
 
   return (
@@ -46,7 +51,7 @@ export default function DepthLegend({ waterCm, hovered, focused, onHover, onSele
       >
         <span className="h-px w-5 bg-sky-300 shadow-[0_0_8px_rgba(125,211,252,0.9)]" />
         <span className="whitespace-nowrap rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium tracking-wide text-sky-200 ring-1 ring-sky-300/40 backdrop-blur-sm">
-          Muka air {formatWaterDepth(waterCm)}
+          {t.text.water.mark(formatWaterDepth(waterCm))}
         </span>
       </div>
 
@@ -77,15 +82,15 @@ export default function DepthLegend({ waterCm, hovered, focused, onHover, onSele
                 }`}
               >
                 <span className="block text-[10px] tabular-nums tracking-wider text-white/40">
-                  {formatMeters(l.top)}–{formatMeters(l.bottom)} m
+                  {m(l.top)}–{m(l.bottom)} m
                 </span>
-                <span className="block text-sm font-medium text-white">{l.name}</span>
+                <span className="block text-sm font-medium text-white">{t.layers[l.id].name}</span>
                 <span
                   className={`grid text-xs leading-relaxed text-white/65 transition-[grid-template-rows,opacity] duration-300 ${
                     active ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
                   }`}
                 >
-                  <span className="overflow-hidden">{l.summary}</span>
+                  <span className="overflow-hidden">{t.layers[l.id].summary}</span>
                 </span>
               </button>
             </li>

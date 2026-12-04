@@ -1,7 +1,8 @@
 "use client";
 
 import { Droplets, Flame } from "lucide-react";
-import { WATER_STATUS_TEXT } from "@/config/modul/anatomi";
+import { ANATOMI_DICT } from "@/config/i18n/modul/anatomi";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
 import { getWaterStatus, WATER_LIMIT_CM, WATER_MAX_CM, WATER_MIN_CM } from "@/lib/model/peat";
 
 type Props = {
@@ -20,7 +21,9 @@ const STATUS_STYLE = {
 /** Panel pengatur muka air tanah untuk tahap interaktif. */
 export default function WaterControl({ waterCm, onChange, onInteract }: Props) {
   const status = getWaterStatus(waterCm);
-  const text = WATER_STATUS_TEXT[status];
+  const t = useModuleDict(ANATOMI_DICT);
+  const text = t.water[status];
+  const w = t.text.water;
   const limitPct = ((WATER_LIMIT_CM - WATER_MIN_CM) / (WATER_MAX_CM - WATER_MIN_CM)) * 100;
   const valuePct = ((waterCm - WATER_MIN_CM) / (WATER_MAX_CM - WATER_MIN_CM)) * 100;
 
@@ -28,7 +31,7 @@ export default function WaterControl({ waterCm, onChange, onInteract }: Props) {
     <div className="rounded-3xl border border-white/10 bg-black/45 p-5 shadow-2xl shadow-black/60 backdrop-blur-xl sm:p-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">Muka air tanah</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">{w.label}</p>
           <p className="mt-1 font-playfair text-4xl italic leading-none text-white tabular-nums sm:text-5xl">
             {Math.round(waterCm) === 0 ? "" : "−"}
             {Math.round(waterCm)}
@@ -65,14 +68,14 @@ export default function WaterControl({ waterCm, onChange, onInteract }: Props) {
           onPointerDown={onInteract}
           onKeyDown={onInteract}
           onChange={(e) => onChange(Number(e.target.value))}
-          aria-label="Kedalaman muka air tanah"
-          aria-valuetext={`${Math.round(waterCm)} sentimeter di bawah permukaan, ${text.label}`}
+          aria-label={w.aria}
+          aria-valuetext={w.valueText(Math.round(waterCm), text.label)}
           className="water-slider relative z-10 w-full"
         />
         <div className="mt-2 flex justify-between text-[10px] tabular-nums text-white/40">
-          <span>0 cm<span className="hidden sm:inline"> · permukaan</span></span>
+          <span>0 cm<span className="hidden sm:inline"> · {w.surface}</span></span>
           <span className="absolute -translate-x-1/2 text-white/70" style={{ left: `${limitPct}%` }}>
-            batas {WATER_LIMIT_CM} cm
+            {w.limit(WATER_LIMIT_CM)}
           </span>
           <span>{WATER_MAX_CM} cm</span>
         </div>

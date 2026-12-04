@@ -1,8 +1,8 @@
 /**
  * Naskah narator Modul Anatomi Gambut.
  *
- * Fakta dan urutannya mengikuti teks layar (`config/modul/anatomi.ts`:
- * ANATOMI_HOOK, ANATOMI_STEPS, ANATOMI_GUIDE), tetapi ditulis seperti orang
+ * Fakta dan urutannya mengikuti teks layar (kamus
+ * config/i18n/id/modul/anatomi.ts), tetapi ditulis seperti orang
  * BERCERITA kepada pembaca ±17 tahun: ada reaksi ("Eh", "Nah", "Wah"),
  * pertanyaan, dan jeda ("..."), supaya nadanya naik-turun dan tidak terdengar
  * dibacakan. Angka dan satuan dieja ("40 cm" → "empat puluh sentimeter").
