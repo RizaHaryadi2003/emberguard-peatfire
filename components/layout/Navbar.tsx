@@ -59,11 +59,14 @@ export default function Navbar() {
   }, [open]);
 
   return (
-    // Navigasi tidak ikut beranimasi saat pindah halaman (globals.css, kelas
-    // site-nav). Namanya berganti tiap halaman supaya navigasi lama menjadi
-    // cuplikan "lama" sendiri: Safari menumpuk cuplikan lama di atas semua yang
-    // baru dan mengabaikan z-index, jadi hanya cuplikan lama yang bisa berada di
-    // atas isi halaman yang sedang memudar keluar.
+    <>
+    {/* Tombol bahasa di pojok kanan atas, di luar kartu navigasi (LanguageButton). */}
+    <LanguageButton />
+    {/* Navigasi tidak ikut beranimasi saat pindah halaman (globals.css, kelas
+        site-nav). Namanya berganti tiap halaman supaya navigasi lama menjadi
+        cuplikan "lama" sendiri: Safari menumpuk cuplikan lama di atas semua yang
+        baru dan mengabaikan z-index, jadi hanya cuplikan lama yang bisa berada di
+        atas isi halaman yang sedang memudar keluar. */}
     <nav
       ref={rootRef}
       aria-label={t.nav.label}
@@ -84,7 +87,6 @@ export default function Navbar() {
         </Link>
 
         <div className="flex items-center gap-3 md:gap-3.5">
-        <LanguageButton />
         <button
           type="button"
           onClick={() => {
@@ -140,5 +142,6 @@ export default function Navbar() {
         </div>
       </div>
     </nav>
+    </>
   );
 }

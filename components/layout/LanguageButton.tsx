@@ -8,10 +8,17 @@ import { LANGS, LOCALES } from "@/lib/i18n/locales";
 const CARD = "rounded-lg border border-[#474747]/35 bg-[#f2efe9] text-[#474747] shadow-sm";
 
 /**
- * Tombol bahasa di kartu navigasi: kode singkat bahasa aktif ("ID"), bergaya
- * sama dengan Suara dan Menu. Diklik membuka kartu kecil berisi nama tiap
- * bahasa dalam bahasanya sendiri ("Indonesia", "English"), tanpa bendera.
- * Bahasa baru muncul otomatis dari lib/i18n/locales.ts.
+ * Tombol bahasa di pojok kanan atas layar: kode singkat bahasa aktif ("ID").
+ * Warnanya menyesuaikan latar lewat mix-blend-mode difference: putih di atas
+ * latar gelap, gelap di atas latar terang, kebalikan warna di atas latar
+ * berwarna, jadi selalu terbaca tanpa perlu tahu latar tiap halaman.
+ * Diklik membuka kartu kecil berisi nama tiap bahasa dalam bahasanya sendiri
+ * ("Indonesia", "English"), tanpa bendera. Bahasa baru muncul otomatis dari
+ * lib/i18n/locales.ts.
+ *
+ * Tombol dan kartunya dua elemen fixed yang terpisah: elemen fixed membentuk
+ * lapisan sendiri, jadi bila kartu berada di dalam lapisan yang ber-blend,
+ * kartunya ikut terbalik warnanya.
  *
  * Papan ketik: Enter/Spasi membuka dan memindahkan fokus ke bahasa aktif;
  * panah atas/bawah (juga Home/End) berpindah pilihan; Enter memilih; Esc
@@ -27,6 +34,8 @@ export default function LanguageButton() {
   const t = useDict().common.language;
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const inside = (n: Node | null) => !!n && (!!rootRef.current?.contains(n) || !!cardRef.current?.contains(n));
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const options = () => [...(listRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
@@ -61,7 +70,7 @@ export default function LanguageButton() {
       buttonRef.current?.focus();
     };
     const onDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+      if (!inside(e.target as Node)) setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("pointerdown", onDown);
@@ -72,11 +81,12 @@ export default function LanguageButton() {
   }, [open]);
 
   return (
+    <>
     <div
       ref={rootRef}
-      className="relative flex items-center"
+      className="fixed right-2 top-2 z-[110] flex h-11 items-center mix-blend-difference md:right-5 md:top-4 md:h-[50px]"
       onBlur={(e) => {
-        if (open && !rootRef.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
+        if (open && !inside(e.relatedTarget as Node | null)) setOpen(false);
       }}
     >
       <button
@@ -86,14 +96,19 @@ export default function LanguageButton() {
         aria-expanded={open}
         aria-controls="pilihan-bahasa"
         aria-label={t.button(LOCALES[lang].label)}
-        className="type-label cursor-pointer tracking-[0.06em] transition-opacity hover:opacity-70"
+        className="type-label cursor-pointer px-2 py-2 tracking-[0.06em] text-white transition-opacity hover:opacity-70"
       >
         {LOCALES[lang].short}
       </button>
+    </div>
       <div
+        ref={cardRef}
+        onBlur={(e) => {
+          if (open && !inside(e.relatedTarget as Node | null)) setOpen(false);
+        }}
         id="pilihan-bahasa"
         hidden={!open}
-        className={`${CARD} absolute right-0 top-[calc(100%+14px)] z-10 w-[150px] overflow-hidden md:top-[calc(100%+17px)]`}
+        className={`${CARD} font-marcellus fixed right-2 top-[60px] z-[110] w-[150px] overflow-hidden md:right-5 md:top-[72px]`}
       >
         {/* mousedown dicegah supaya klik pada pilihan tidak memindahkan fokus
             (Safari tidak memfokuskan tombol yang diklik): tanpa ini onBlur di
@@ -119,6 +134,6 @@ export default function LanguageButton() {
           ))}
         </ul>
       </div>
-    </div>
+    </>
   );
 }
