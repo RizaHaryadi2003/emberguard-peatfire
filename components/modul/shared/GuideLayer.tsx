@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, Eye, Hand, MousePointerClick } from "lucide-react";
+import { useDict } from "@/components/i18n/LocaleProvider";
 
 /**
  * Lapisan arahan: cincin berdenyut di sekeliling satu bagian layar dan
@@ -59,6 +60,7 @@ function findVisible(target: string): HTMLElement | null {
 }
 
 export default function GuideLayer({ target, text, index, total, onAuto, delayMs = 250 }: Props) {
+  const { guideProgress } = useDict().common.moduleShell;
   const [box, setBox] = useState<Box | null>(null);
   const [shown, setShown] = useState(false);
   const last = useRef("");
@@ -238,7 +240,7 @@ export default function GuideLayer({ target, text, index, total, onAuto, delayMs
             </div>
           </div>
           {/* Kemajuan tuntunan babak ini: satu titik per arahan. */}
-          <div className="mt-2.5 flex items-center gap-1 pl-[38px]" aria-label={`Arahan ${index} dari ${total}`}>
+          <div className="mt-2.5 flex items-center gap-1 pl-[38px]" aria-label={guideProgress(index, total)}>
             {Array.from({ length: total }, (_, i) => (
               <span
                 key={i}

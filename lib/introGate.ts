@@ -13,6 +13,8 @@
 // Selama `intro-playing`, animasi beranda ditahan; saat pembuka selesai,
 // kelas itu dilepas dan peristiwa INTRO_DONE dikirim.
 
+import { LANG_PREFIX_PATTERN } from "@/lib/i18n/locales";
+
 /** Kunci sessionStorage: pembuka sudah ditonton dalam sesi ini. */
 export const INTRO_SEEN_KEY = "emberguard-pembuka";
 
@@ -27,7 +29,7 @@ export const INTRO_MIN_WIDTH = 768;
  * Pemeriksaan ponsel ada di skrip yang sama supaya pembuka tidak sempat
  * berkedip muncul lalu hilang.
  */
-export const INTRO_GATE_SCRIPT = `(function(){var d=document.documentElement;try{if(location.pathname==="/"&&sessionStorage.getItem("${INTRO_SEEN_KEY}")!=="1"&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!matchMedia("(pointer: coarse)").matches&&innerWidth>=${INTRO_MIN_WIDTH}){d.classList.add("intro-playing");return}}catch(e){}d.classList.add("intro-skip")})();`;
+export const INTRO_GATE_SCRIPT = `(function(){var d=document.documentElement;try{if((location.pathname.replace(new RegExp("${LANG_PREFIX_PATTERN}"),"")||"/")==="/"&&sessionStorage.getItem("${INTRO_SEEN_KEY}")!=="1"&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!matchMedia("(pointer: coarse)").matches&&innerWidth>=${INTRO_MIN_WIDTH}){d.classList.add("intro-playing");return}}catch(e){}d.classList.add("intro-skip")})();`;
 
 /** Apakah pembuka sedang ditayangkan (animasi beranda harus menunggu)? */
 export function introPlaying(): boolean {

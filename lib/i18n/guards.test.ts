@@ -1,0 +1,144 @@
+// Penjaga terjemahan: dijalankan bersama uji lain (npm test).
+//   1. Kamus semua bahasa berbentuk sama persis dengan kamus Indonesia.
+//   2. Tidak ada tautan internal yang bisa melompat bahasa tanpa sengaja.
+//   3. "Ratchet" teks tertulis langsung: jumlah teks tampilan yang masih
+//      tertulis di komponen/lib (bukan di kamus) hanya boleh turun.
+
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { describe, expect, it } from "vitest";
+import { DICTS } from "@/config/i18n";
+import { LANGS } from "./locales";
+
+const ROOT = join(__dirname, "..", "..");
+
+function files(dir: string, exts = [".ts", ".tsx"]): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) return files(p, exts);
+    return exts.some((e) => p.endsWith(e)) && !/\.test\.tsx?$/.test(p) ? [p] : [];
+  });
+}
+
+/** Kerangka kamus: kunci bertingkat beserta jenis nilainya (teks, fungsi + jumlah argumen, larik). */
+function shape(value: unknown, path = ""): string[] {
+  if (typeof value === "function") return [`${path}: fungsi(${value.length})`];
+  if (Array.isArray(value)) return [`${path}: larik[${value.length}]`, ...value.flatMap((v, i) => shape(v, `${path}[${i}]`))];
+  if (value && typeof value === "object")
+    return Object.keys(value)
+      .sort()
+      .flatMap((k) => shape((value as Record<string, unknown>)[k], path ? `${path}.${k}` : k));
+  return [`${path}: ${typeof value}`];
+}
+
+describe("kamus per bahasa", () => {
+  it("semua bahasa punya kunci dan jenis nilai yang sama dengan bahasa Indonesia", () => {
+    const source = shape(DICTS.id);
+    for (const lang of LANGS) expect(shape(DICTS[lang]), `kamus ${lang}`).toEqual(source);
+  });
+
+  it("tidak ada teks kosong", () => {
+    for (const lang of LANGS) {
+      const empty = shape(DICTS[lang]).length && JSON.stringify(DICTS[lang]).match(/:""/g);
+      expect(empty, `kamus ${lang}`).toBeNull();
+    }
+  });
+});
+
+describe("tautan internal tidak melompat bahasa", () => {
+  const sources = [...files(join(ROOT, "components")), ...files(join(ROOT, "app"))].map((p) => ({
+    p: relative(ROOT, p),
+    s: readFileSync(p, "utf8"),
+  }));
+
+  it("next/link hanya diimpor oleh pembungkusnya (components/i18n/LocaleLink.tsx)", () => {
+    const offenders = sources
+      .filter(({ p, s }) => p !== join("components", "i18n", "LocaleLink.tsx") && /from ["']next\/link["']/.test(s))
+      .map(({ p }) => p);
+    expect(offenders).toEqual([]);
+  });
+
+  it("tanpa <a href=\"/...\"> mentah dan tanpa router.push/replace yang tidak diberi awalan bahasa", () => {
+    const offenders = sources.flatMap(({ p, s }) => {
+      const bad: string[] = [];
+      if (/<a\b[^>]*\shref=["{`]+\//.test(s)) bad.push(`${p}: <a href="/...">`);
+      for (const m of s.matchAll(/router\.(push|replace|prefetch)\(([^)]*)\)/g))
+        if (!/localize/.test(m[2])) bad.push(`${p}: ${m[0]}`);
+      for (const m of s.matchAll(/location\.(assign|replace)\(([^)]*)\)|location\.href\s*=(?!=)/g))
+        if (!/localize/.test(m[0])) bad.push(`${p}: ${m[0]}`);
+      return bad;
+    });
+    expect(offenders).toEqual([]);
+  });
+});
+
+// --- Ratchet teks tertulis langsung ---------------------------------------
+//
+// Menghitung teks tampilan yang masih tertulis di kode komponen dan lib:
+// teks di antara tag JSX, atribut aria-label/title/alt/placeholder/label
+// berupa teks, dan literal kalimat (dua kata atau lebih) di luar className.
+// Komentar, pesan galat pengembang, dan impor tidak dihitung.
+//
+// Bila angkanya turun, turunkan BASELINE ke angka baru (uji gagal dengan
+// pesan yang menyebutkan angkanya). Bila naik, pindahkan teks baru ke kamus.
+// Sasaran akhir Tahap 3: 0.
+const BASELINE = 173;
+
+function stripComments(s: string): string {
+  return s
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, "")
+    .replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+}
+
+/** Kata Indonesia/Inggris biasa: huruf, boleh diakhiri tanda baca. */
+const WORD = /^[A-Za-zÀ-ÿ][a-zà-ÿ]*[.,:;!?…]*$/;
+const isSentence = (t: string) => {
+  const words = t.trim().split(/\s+/);
+  return words.length >= 2 && words.every((w) => WORD.test(w) || /^[\d.,%–—·()-]+$/.test(w)) && words.some((w) => /[a-z]{3}/.test(w));
+};
+
+/** Literal kalimat yang sebenarnya kode: arahan modul dan posisi ScrollTrigger GSAP ("top 85%"). */
+const NOT_TEXT = /^(use (client|server)|(top|bottom|center|left|right)\b.*)$/;
+
+/** Isi di antara > dan < yang berupa teks, bukan potongan kode (perbandingan, akses properti, operator). */
+function looksLikeText(t: string): boolean {
+  const v = t.trim();
+  if (!/[A-Za-zÀ-ÿ]{2}/.test(v)) return false;
+  if (/[=(){}/*&|;`$]|\w\.\w|^[:,?]|\s\?\s/.test(v)) return false;
+  // Satu kata camelCase (innerWidth) adalah kode.
+  if (!/\s/.test(v) && /[a-z][A-Z]/.test(v)) return false;
+  return true;
+}
+
+export function hardcodedTexts(): string[] {
+  const dirs = [join(ROOT, "components"), join(ROOT, "lib")];
+  const hits: string[] = [];
+  for (const file of dirs.flatMap((d) => files(d))) {
+    const rel = relative(ROOT, file);
+    if (rel.startsWith(join("lib", "i18n"))) continue;
+    const s = stripComments(readFileSync(file, "utf8"))
+      .replace(/^import .*$/gm, "")
+      .replace(/(throw new Error|console\.\w+)\([^)]*\)/g, "");
+    const add = (t: string) => hits.push(`${rel}: ${t.trim().slice(0, 60)}`);
+    if (file.endsWith(".tsx")) {
+      for (const m of s.matchAll(/>([^<>{}]*[A-Za-zÀ-ÿ]{2}[^<>{}]*)</g)) if (looksLikeText(m[1])) add(m[1]);
+      for (const m of s.matchAll(/\s(aria-label|title|alt|placeholder|label)="([^"]*[A-Za-z]{2}[^"]*)"/g)) add(m[2]);
+    }
+    for (const m of s.matchAll(/(className\s*=\s*)?["`]([^"`\n${}]{3,})["`]/g)) {
+      if (m[1] || /\b(className|class|cn)\(/.test(s.slice(Math.max(0, m.index! - 30), m.index))) continue;
+      if (isSentence(m[2]) && !NOT_TEXT.test(m[2])) add(m[2]);
+    }
+  }
+  return [...new Set(hits)];
+}
+
+describe("ratchet teks tertulis langsung (komponen dan lib)", () => {
+  it("jumlahnya tidak bertambah dan BASELINE selalu mengikuti hitungan terbaru", () => {
+    const hits = hardcodedTexts();
+    if (hits.length > BASELINE) {
+      expect.fail(`Teks tertulis langsung bertambah: ${hits.length} > ${BASELINE}. Pindahkan ke kamus (config/i18n).\n` + hits.join("\n"));
+    }
+    expect(hits.length, `Hitungan turun ke ${hits.length}: turunkan BASELINE di lib/i18n/guards.test.ts`).toBe(BASELINE);
+  });
+});

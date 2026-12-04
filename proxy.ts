@@ -1,0 +1,39 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { DEFAULT_LANG, LANG_COOKIE, isLang, localizePath, splitPath } from "@/lib/i18n/locales";
+
+// Penentu bahasa sebelum halaman dirender.
+//
+// Semua halaman ada di app/[lang]/ dan dibuat statis untuk tiap bahasa.
+// Bahasa Indonesia (utama) tinggal di akar alamat: /modul ditulis ulang secara
+// internal ke /id/modul, jadi alamat yang sudah dibagikan tetap bekerja.
+// Bahasa lain berawalan: /en/modul.
+//
+// Pilihan bahasa pengguna disimpan di cookie oleh tombol bahasa. Cookie hanya
+// dipakai untuk alamat TANPA awalan: bila pengguna pernah memilih English,
+// /modul dialihkan ke /en/modul. Bila ia kembali memilih Indonesia, cookie
+// ditimpa "id" sehingga tidak terjebak di /en. Alamat berawalan (/en/...) selalu
+// dihormati apa adanya. Bahasa peramban (Accept-Language) sengaja TIDAK dipakai:
+// mesin pencari dan tautan yang dibagikan harus selalu mendapat isi yang sama.
+export function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const { lang, path } = splitPath(pathname);
+  const prefixed = pathname !== path;
+
+  if (prefixed) {
+    // /id/... adalah alamat internal: arahkan ke bentuk kanonik tanpa awalan.
+    if (lang === DEFAULT_LANG) return NextResponse.redirect(new URL(path + search, request.url), 308);
+    return NextResponse.next();
+  }
+
+  const saved = request.cookies.get(LANG_COOKIE)?.value;
+  if (isLang(saved) && saved !== DEFAULT_LANG) {
+    return NextResponse.redirect(new URL(localizePath(path, saved) + search, request.url), 307);
+  }
+  return NextResponse.rewrite(new URL(`/${DEFAULT_LANG}${path === "/" ? "" : path}${search}`, request.url));
+}
+
+export const config = {
+  // Lewati berkas Next, API, dan semua berkas berekstensi (gambar, video, model,
+  // font, favicon). Gambar Open Graph (…/opengraph-image) tetap lewat proxy.
+  matcher: ["/((?!_next/|api/|.*\\.[a-zA-Z0-9]+$).*)"],
+};

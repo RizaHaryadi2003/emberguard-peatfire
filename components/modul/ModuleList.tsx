@@ -4,10 +4,11 @@ import { useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import Link from "next/link";
+import Link from "@/components/i18n/LocaleLink";
 import { ArrowUpRight, Lock } from "lucide-react";
 import { MODULE_LIST_INTRO, MODULE_PARTS, MODULES, type NumberedModule } from "@/config/modules-content";
 import { afterOpening } from "@/components/modul/opening/openingDom";
+import { useDict } from "@/components/i18n/LocaleProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -17,6 +18,7 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
  * tepi tipis; arahkan atau fokus papan ketik menerangkan tepi dan isinya.
  */
 function ModuleCard({ m }: { m: NumberedModule }) {
+  const { soon } = useDict().common.moduleList;
   const content = (
     <>
       <div className="flex items-center justify-between">
@@ -32,7 +34,7 @@ function ModuleCard({ m }: { m: NumberedModule }) {
       </div>
       <p className={`mt-10 font-marcellus text-[17px] leading-tight ${m.available ? "text-white" : "text-white/55"}`}>{m.title}</p>
       <p className={`mt-1.5 font-marcellus text-[12px] leading-snug ${m.available ? "text-white/80" : "text-white/50"}`}>
-        {m.available ? m.caption : "Segera hadir"}
+        {m.available ? m.caption : soon}
       </p>
     </>
   );

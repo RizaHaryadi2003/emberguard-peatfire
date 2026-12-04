@@ -1,0 +1,166 @@
+# Glosarium Terjemahan Indonesia → Inggris (AS)
+
+Acuan istilah untuk semua teks Emberguard versi English. Dibuat sebelum teks
+panjang diterjemahkan supaya istilah yang sama selalu diterjemahkan sama di
+semua modul, Simulasi, dan Kuis.
+
+Status: **menunggu persetujuan**. Tanda ⚠ = istilah yang punya lebih dari satu
+padanan wajar; pilihan saya tertulis, alternatifnya di kolom catatan.
+
+## Prinsip
+
+1. **Makna, bukan kata per kata.** Kalimat ditulis ulang seperti penulis
+   Amerika menulis bahan belajar untuk remaja ±17 tahun: hangat, langsung,
+   kalimat aktif, "you" untuk pembaca (padanan "kamu").
+2. **Ejaan dan format AS.** color, gray, center; tanggal "September 1, 2026";
+   angka "2,311.8 ha"; satuan metrik tetap (cm, m, ha, km, µg/m³, ton → "metric
+   tons" hanya bila perlu ditegaskan, selain itu "tons").
+3. **Isi ilmiah tidak berubah.** Angka, ambang, tahun, nama sumber, dan nama
+   lembaga tetap. "Taufik dkk. (2022)" → "Taufik et al. (2022)". Nama
+   lembaga Indonesia ditulis aslinya, diikuti penjelasan singkat sekali saja
+   bila pembaca asing perlu tahu (mis. "BMKG, Indonesia's weather agency").
+4. **Istilah lokal dijelaskan sekali.** "karhutla" dan nama tempat tidak
+   dipaksa menjadi kata Inggris; dijelaskan di kemunculan pertama per modul.
+5. **Panjang terjaga.** Teks Inggris biasanya ±10–20% lebih pendek; bila lebih
+   panjang dari aslinya di tombol, label, atau panel tanpa gulir, dipersingkat.
+6. **Satu istilah satu padanan.** Bila suatu istilah perlu diganti, ganti di
+   glosarium ini dulu, lalu di semua kamus.
+
+## Istilah inti gambut dan api
+
+| Indonesia | English | Konteks | Catatan |
+|---|---|---|---|
+| gambut | peat | tanah organik basah | "peatland" untuk bentang lahannya; "peat" untuk bahannya |
+| lahan gambut | peatland | bentang lahan | jamak "peatlands" untuk kawasan |
+| hutan rawa gambut | peat swamp forest | Modul 03 | istilah baku ekologi |
+| kubah gambut | peat dome | Modul 03, kuis | |
+| tanah mineral | mineral soil | lapisan dasar, Modul 02 | |
+| fibrik / hemik / saprik | fibric / hemic / sapric | tingkat kematangan | istilah baku klasifikasi tanah (USDA); "Gambut Fibrik" → "Fibric peat" |
+| mentah / setengah matang / matang (gambut) | raw / partly decomposed / well decomposed | deskripsi lapisan | jangan "uncooked/ripe" |
+| pori | pores | air di dalam gambut | |
+| muka air tanah | water table | inti banyak modul | ⚠ bukan "groundwater level" (lebih panjang, kurang lazim untuk lahan basah) |
+| kedalaman muka air | water table depth | angka "40 cm di bawah permukaan" | "40 cm below the surface" |
+| mengering / kering | dry out / dry | gambut kehilangan air | |
+| kering tak balik | irreversible drying | sifat gambut yang tak bisa basah lagi | sertakan "it can no longer soak water back up" bila perlu |
+| lesak, melesak (subsidensi) | subsidence, subside / sink | permukaan gambut turun | penjelasan "the surface sinks" di kemunculan pertama |
+| kanal | canal | Modul 04: parit galian yang mengeringkan gambut | ⚠ **bukan "channel"**: channel = alur alami / saluran umum |
+| pengeringan (drainase) | drainage | Modul 04 | "Kanal & Pengeringan" → "Canals & Drainage" |
+| sekat kanal | canal block | tindakan Simulasi, modul Membasahi Kembali | ⚠ alternatif "canal dam"; "canal block" adalah istilah lapangan restorasi gambut |
+| sumur bor | bore well | membasahi lahan saat kemarau | ⚠ alternatif "tube well"; "bore well" lebih dikenal |
+| pembasahan (kembali) | rewetting | restorasi | istilah baku |
+| bara | smoldering embers / smolder | Modul 06: api tanpa nyala di dalam gambut | ⚠ **bukan sekadar "embers"** (bara arang api unggun). Untuk gambut: "smoldering peat"; "embers" hanya untuk butir bara yang dijatuhkan |
+| membara | smolder | | "the peat keeps smoldering" |
+| api permukaan / nyala api | surface fire / flames | api yang terlihat di atas tanah | |
+| api bawah tanah | underground fire | Modul 06 | "Bara di Bawah Tanah" → judul, lihat daftar judul |
+| menyala lagi | flare up again / reignite | bara muncul kembali | |
+| padam | go out / be put out | | "fully extinguished" untuk tuntas |
+| penyulut, titik sulut | ignition source, ignition point | Modul 05 | |
+| titik panas | hotspot | data satelit | |
+| pembukaan lahan (dengan api) | land clearing (with fire) | penyebab utama | |
+| membakar (lahan) | burn (land) | | "slash-and-burn" **tidak dipakai** (bernada menuduh, tidak tepat untuk semua kasus) |
+| sisa tebasan | slash / cut brush | tumpukan kayu hasil tebas | |
+| sekat bakar | firebreak | tindakan Simulasi | |
+| pemadaman | firefighting / suppression | | |
+| karhutla (kebakaran hutan dan lahan) | forest and land fires | istilah lokal | ⚠ tulis "forest and land fires (known in Indonesia as *karhutla*)" sekali; selanjutnya "forest and land fires" atau "the fires" |
+| musim api / musim kebakaran | fire season | Modul 05 | |
+| kemarau | dry season | | |
+| El Niño | El Niño | | tetap |
+| penampang | cross-section | tampilan 3D/2D | |
+| petak | plot | petak lahan | |
+| lapisan | layer | | |
+| suksesi (gagal) | (failed) succession | Modul 09 | |
+| karbon, stok karbon | carbon, carbon stock | Modul 07 | |
+| lepas ke udara | released into the air | | |
+| takik (grafik karbon) | dip / notch | lekuk pada kurva stok karbon | ⚠ "dip" lebih alami untuk remaja |
+| kabut asap | haze | Modul 08 | ⚠ "smoke haze" di kemunculan pertama, lalu "haze" |
+| asap | smoke | | |
+| PM2.5 | PM2.5 | | tetap; jelaskan "tiny particles" sekali |
+| ISPU | ISPU (Indonesia's air quality index) | | ⚠ jangan diganti "AQI" karena skalanya berbeda |
+| saluran napas, ISPA | airways, acute respiratory infections | | |
+| masker | mask | | |
+
+## Kerangka situs dan modul
+
+| Indonesia | English | Konteks | Catatan |
+|---|---|---|---|
+| Beranda | Home | navigasi | |
+| Modul | Module(s) | navigasi, penanda | "Modul 04" → "Module 04" |
+| Babak | Part | bagian dalam satu modul | ⚠ alternatif "Act" (istilah teater) atau "Step"; "Part" paling jelas. "Babak berikutnya" → "Next part" |
+| Tahap | Stage | Modul Anatomi, Simulasi | dibedakan dari "Part" |
+| Arahan | Step / hint | tuntunan berjenjang di modul | "Arahan 2 dari 3" → "Step 2 of 3" |
+| Tugasmu | Your task | kotak tugas | |
+| Berhasil · perhatikan | Done · now look closely | sesudah tugas selesai | |
+| Segera hadir | Coming soon | modul yang belum dibuat | |
+| Lanjut ke … | Continue to … | | |
+| Kembali ke daftar modul | Back to the module list | | |
+| Mulai dari awal | Start over | | |
+| Simulasi | Simulation | | |
+| Kuis | Quiz | | |
+| Cek singkat | Quick check | kuis kecil di akhir modul | |
+| Pembahasan | Explanation | sesudah jawaban salah | |
+| Suara / Suara alam / Narator | Sound / Nature sounds / Narrator | tombol | |
+| Buka di laptop … | Open on a laptop … | ajakan di ponsel | |
+
+## Judul modul (usulan, nada ilmiah-investigatif)
+
+| No | Indonesia | English | Catatan |
+|---|---|---|---|
+| 01 | Gambut di Sekitarmu | The Peat Beneath Your City | ⚠ alternatif "Peat Around You"; isi modulnya tentang kota Pontianak |
+| 02 | Anatomi Gambut | Anatomy of Peat | |
+| 03 | Hutan Rawa Gambut | The Peat Swamp Forest | |
+| 04 | Kanal & Pengeringan | Canals & Drainage | |
+| 05 | Musim Api | Fire Season | |
+| 06 | Forensik Api | Fire Forensics | |
+| 07 | Bara di Bawah Tanah | Fire Beneath the Ground | ⚠ alternatif "Smoldering Underground" |
+| 08 | Gudang Karbon | The Carbon Vault | ⚠ alternatif "Carbon Store" (lebih datar) |
+| 09 | Kabut Asap | The Haze | |
+| 10 | Suksesi Gagal | Failed Succession | |
+| 11 | Membasahi Kembali | Rewetting the Peat | belum dibangun |
+| 12 | Tanpa Api | Clearing Without Fire | belum dibangun |
+| 13 | Saat Tanah Berasap | When the Ground Smokes | belum dibangun |
+| — | Satu Musim Kemarau (Simulasi) | One Dry Season | |
+
+Catatan urutan: urutan dan nomor di atas mengikuti config/modules-content.ts;
+nomor tidak berubah antarbahasa.
+
+## Nama tempat, lembaga, dan orang
+
+| Indonesia | English | Catatan |
+|---|---|---|
+| Kalimantan Barat | West Kalimantan | |
+| Kalimantan | Kalimantan (Indonesian Borneo) | penjelasan sekali |
+| Pontianak, Kubu Raya, Siantan | tetap | |
+| Kota Pontianak | Pontianak (city) / the city of Pontianak | |
+| kecamatan | district | ⚠ "subdistrict" juga lazim; "district" lebih mudah bagi remaja |
+| kabupaten | regency | ⚠ istilah resmi; tambahkan "(county)" sekali bila perlu |
+| desa | village | |
+| Sungai Kapuas / Sungai Landak | Kapuas River / Landak River | |
+| BMKG, KLHK, BRGM, Manggala Agni | tetap + penjelasan sekali | BMKG = weather agency; Manggala Agni = Indonesia's forest-fire brigade |
+| Wali Kota | the mayor | |
+| sawit | oil palm | "kebun sawit" → "oil palm plantation" |
+| akasia | acacia | "kebun akasia" → "acacia plantation" |
+| kebun | plantation / garden | ⚠ plantation untuk komoditas, garden/farm untuk kebun warga |
+| ladang | field / farm plot | |
+| rangkong badak | rhinoceros hornbill | pembuka beranda |
+| "dkk." | "et al." | |
+
+## Satuan dan format (dikerjakan Intl, lib/i18n/format.ts)
+
+| Indonesia | English |
+|---|---|
+| 2.311,8 ha | 2,311.8 ha |
+| 1 September 2026 | September 1, 2026 |
+| Hari ke-3 | Day 3 |
+| 5 tahun | 5 years (1 year) |
+| 1.200 orang | 1,200 people (1 person) |
+| 40 cm di bawah permukaan | 40 cm below the surface |
+| ±10× | about 10× |
+| Juni – Juli | June – July |
+
+## Hal yang sengaja tidak diterjemahkan
+
+- Nama situs **Emberguard**.
+- Rumus, simbol, dan satuan (CO₂, PM2.5, µg/m³).
+- Nama sumber dan judul publikasi pada berkas acuan md.
+- Teks narator modul Anatomi (sedang dinonaktifkan): strukturnya dipindah ke
+  kamus, isinya diterjemahkan bila narator dinyalakan lagi.

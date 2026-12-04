@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { SITE_SOUND } from "@/config/assets";
+import { useDict } from "@/components/i18n/LocaleProvider";
 import { siteSoundPreference } from "@/lib/sound/preference";
 
 /** Kekerasan suara latar (0–1); dibuat pelan supaya tidak menutupi narator modul. */
@@ -61,16 +62,17 @@ export default function SiteSoundButton() {
     [],
   );
 
+  const t = useDict().common.sound;
   return (
     <button
       type="button"
       onClick={() => siteSoundPreference.set(!on)}
       aria-pressed={on}
-      aria-label={on ? "Matikan suara" : "Nyalakan suara"}
+      aria-label={on ? t.turnOff : t.turnOn}
       className="flex cursor-pointer items-center gap-2 text-[#474747] transition-opacity hover:opacity-70"
     >
       <HeadphoneIcon on={on} />
-      <span className="type-label hidden md:inline">Suara</span>
+      <span className="type-label hidden md:inline">{t.label}</span>
     </button>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import StepAdvance from "@/components/modul/shared/StepAdvance";
-import { BACK_TO_MODULE_LIST, nextAvailableModule } from "@/config/modules-content";
+import { BACK_TO_LIST_HREF, nextAvailableModule } from "@/config/modules-content";
+import { useDict } from "@/components/i18n/LocaleProvider";
 
 /**
  * Panah lanjut di babak terakhir sebuah modul: menuju modul berikutnya yang
@@ -13,7 +14,8 @@ import { BACK_TO_MODULE_LIST, nextAvailableModule } from "@/config/modules-conte
  * sesudahnya sudah ada.
  */
 export default function NextModuleAdvance({ href, className }: { href: string; className?: string }) {
+  const t = useDict().common.moduleShell;
   const next = nextAvailableModule(href);
-  if (!next?.href) return <StepAdvance {...BACK_TO_MODULE_LIST} className={className} />;
-  return <StepAdvance nextTitle={`Modul ${next.number} · ${next.title}`} label="Modul berikutnya" href={next.href} forward className={className} />;
+  if (!next?.href) return <StepAdvance {...t.backToList} href={BACK_TO_LIST_HREF} className={className} />;
+  return <StepAdvance nextTitle={t.kicker(next.number, next.title)} label={t.nextModule} href={next.href} forward className={className} />;
 }

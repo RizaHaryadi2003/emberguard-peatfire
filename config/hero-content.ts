@@ -8,13 +8,14 @@ export const BRAND_NAME = "Emberguard";
 
 /**
  * Menu navigasi. Setiap butir adalah satu halaman (section) tersendiri;
- * menu aktif ditentukan otomatis dari alamat halaman.
+ * menu aktif ditentukan otomatis dari alamat halaman. Labelnya ada di kamus
+ * (config/i18n/<bahasa>/common.ts, nav.links), alamatnya tanpa awalan bahasa.
  */
 export const NAV_LINKS = [
-  { label: "Beranda", href: "/" },
-  { label: "Modul", href: "/modul" },
-  { label: "Simulasi", href: "/simulasi" },
-  { label: "Kuis", href: "/kuis" },
+  { key: "home", href: "/" },
+  { key: "modules", href: "/modul" },
+  { key: "simulation", href: "/simulasi" },
+  { key: "quiz", href: "/kuis" },
 ] as const;
 
 /** Label kecil di atas judul: awalan tetap, kata terakhir bergantian. */

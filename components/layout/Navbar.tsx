@@ -1,15 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BRAND_NAME, NAV_LINKS } from "@/config/hero-content";
+import Link from "@/components/i18n/LocaleLink";
+import { useDict } from "@/components/i18n/LocaleProvider";
+import { NAV_LINKS } from "@/config/hero-content";
+import { splitPath } from "@/lib/i18n/locales";
+import LanguageButton from "./LanguageButton";
 import RingLogo from "./RingLogo";
 import SiteSoundButton from "./SiteSoundButton";
 
-/** Menu aktif: "/" hanya untuk beranda, halaman lain juga mencakup sub-halamannya. */
+/** Menu aktif: "/" hanya untuk beranda, halaman lain juga mencakup sub-halamannya. Awalan bahasa diabaikan. */
 function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  const path = splitPath(pathname).path;
+  return href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
 }
 
 /** Warna kartu navigasi: krem, teks abu tua, garis tepi tipis. */
@@ -25,6 +29,7 @@ const CARD = "rounded-lg border border-[#474747]/35 bg-[#f2efe9] text-[#474747]"
  */
 export default function Navbar() {
   const pathname = usePathname();
+  const t = useDict().common;
   const [open, setOpen] = useState(false);
   // Ditutup karena memilih halaman: menu hilang seketika (tanpa animasi tutup),
   // supaya cuplikan perpindahan halaman tidak merekam menu yang setengah terbuka.
@@ -61,7 +66,7 @@ export default function Navbar() {
     // atas isi halaman yang sedang memudar keluar.
     <nav
       ref={rootRef}
-      aria-label="Navigasi utama"
+      aria-label={t.nav.label}
       style={{ viewTransitionName: `site-nav${pathname.replace(/[^a-z0-9]+/gi, "-")}`, viewTransitionClass: "site-nav" }}
       className="site-nav font-marcellus fixed left-2 top-2 z-[110] w-[196px] md:left-1/2 md:top-4 md:w-[300px] md:-translate-x-1/2"
     >
@@ -71,13 +76,15 @@ export default function Navbar() {
 
         <Link
           href="/"
-          aria-label={`${BRAND_NAME} — Beranda`}
+          aria-label={t.nav.home(t.brand)}
           className="absolute left-1/2 -translate-x-1/2 transition-transform duration-500 hover:rotate-45"
         >
           {/* data-ring-logo: titik awal lingkaran faktor di beranda (useHeroScroll). */}
           <RingLogo className="h-[30px] w-[30px]" data-ring-logo />
         </Link>
 
+        <div className="flex items-center gap-3 md:gap-3.5">
+        <LanguageButton />
         <button
           type="button"
           onClick={() => {
@@ -88,7 +95,7 @@ export default function Navbar() {
           aria-controls="menu-utama"
           className="type-label flex cursor-pointer items-center gap-2 transition-opacity hover:opacity-70"
         >
-          <span>{open ? "Tutup" : "Menu"}</span>
+          <span>{open ? t.nav.close : t.nav.menu}</span>
           {/* Dua titik: tegak saat tertutup, mendatar saat terbuka */}
           <span
             aria-hidden
@@ -98,6 +105,7 @@ export default function Navbar() {
             <span className="h-1 w-1 rounded-full bg-current" />
           </span>
         </button>
+        </div>
       </div>
 
       {/* Kartu daftar menu: tinggi membuka mulus, lalu butir muncul bergiliran (lihat .nav-menu di globals.css) */}
@@ -122,7 +130,7 @@ export default function Navbar() {
                     className="flex items-baseline gap-3.5 px-3.5 py-2.5 transition-colors hover:bg-[#474747]/[0.06]"
                   >
                     <span className="w-4 text-[10px] text-[#474747]/65">{i + 1}.</span>
-                    <span className="text-[17px] leading-tight">{link.label}</span>
+                    <span className="text-[17px] leading-tight">{t.nav.links[link.key]}</span>
                     {active && <span aria-hidden className="ml-auto h-1 w-1 self-center rounded-full bg-[#474747]" />}
                   </Link>
                 </li>

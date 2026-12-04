@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { splitPath } from "@/lib/i18n/locales";
 import { OPENING_PLAY_CLASS, OPENING_STATIC_CLASS } from "@/lib/opening/gate";
 import { skyDrive } from "@/lib/sky/drive";
 import { SKY_COUNT, SKY_HALO, SKY_HALO_GAIN, SKY_LIST_FPS, SKY_SEED, SKY_WIDE_MIN, paintSky, skyFrame } from "@/lib/sky/stars";
@@ -37,7 +38,7 @@ const SCROLL_PAUSE_MS = 180;
 const MAX_STEP_MS = 100;
 
 /** Subhalaman modul (/modul/<nama>) menutupi langit dengan latarnya sendiri. */
-const coversSky = (path: string) => /^\/modul\/[^/]+/.test(path);
+const coversSky = (pathname: string) => /^\/modul\/[^/]+/.test(splitPath(pathname).path);
 
 /** Bingkai awal SVG (server dan klien menghasilkan markup yang sama). */
 function StarFrame() {

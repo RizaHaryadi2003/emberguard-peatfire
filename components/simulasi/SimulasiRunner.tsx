@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/LocaleLink";
 import { ArrowRight, FastForward, RotateCcw, X } from "lucide-react";
 import type { SiteKind } from "@/components/simulasi/SeasonMap";
 import MapSlot, { MapHost } from "@/components/simulasi/SimulasiMap";

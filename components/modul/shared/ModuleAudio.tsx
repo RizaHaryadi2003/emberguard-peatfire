@@ -4,6 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Mic, MicOff } from "lucide-react";
 import AmbientSoundToggle, { AUDIO_BUTTON, audioButtonState } from "./AmbientSoundToggle";
 import { NARRATION_EVENT, narratorPreference } from "@/lib/sound/preference";
+import { useDict } from "@/components/i18n/LocaleProvider";
 import type { AmbientMix } from "@/lib/sound/soundscapes";
 
 export type Narration = {
@@ -121,18 +122,19 @@ function NarratorToggle({ modul, clip, interrupt }: Narration) {
     }
   }, [clip, interrupt, on]);
 
+  const t = useDict().common.narrator;
   return (
     <button
       type="button"
       onClick={() => narratorPreference.set(!on)}
       aria-pressed={on}
-      aria-label="Narator"
+      aria-label={t.label}
       // Paket gratis ElevenLabs mewajibkan kredit sumber suara.
-      title={`${on ? "Matikan" : "Nyalakan"} narator · suara oleh ElevenLabs`}
+      title={t.toggle(on)}
       className={`${AUDIO_BUTTON} ${audioButtonState(on)}`}
     >
       {on ? <Mic size={16} /> : <MicOff size={16} />}
-      <span className="hidden lg:inline">Narator</span>
+      <span className="hidden lg:inline">{t.label}</span>
     </button>
   );
 }

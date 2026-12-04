@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/LocaleLink";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { QUIZ_TEXT, type QuizItem } from "@/config/kuis";
 import { moduleAt } from "@/config/modules-content";

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { AmbientEngine } from "@/lib/sound/ambientEngine";
+import { useDict } from "@/components/i18n/LocaleProvider";
 import { ambientPreference, NARRATION_EVENT } from "@/lib/sound/preference";
 import type { AmbientMix } from "@/lib/sound/soundscapes";
 
@@ -82,17 +83,18 @@ export default function AmbientSoundToggle({ getMix }: Props) {
     [],
   );
 
+  const t = useDict().common.ambient;
   return (
     <button
       type="button"
       onClick={() => ambientPreference.set(!on)}
       aria-pressed={on}
-      aria-label="Suara alam"
-      title={on ? "Matikan suara alam" : "Nyalakan suara alam"}
+      aria-label={t.label}
+      title={on ? t.turnOff : t.turnOn}
       className={`${AUDIO_BUTTON} ${audioButtonState(on)}`}
     >
       {on ? <Volume2 size={16} /> : <VolumeX size={16} />}
-      <span className="hidden lg:inline">Suara alam</span>
+      <span className="hidden lg:inline">{t.label}</span>
     </button>
   );
 }

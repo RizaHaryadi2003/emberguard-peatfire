@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import Link from "@/components/i18n/LocaleLink";
 import { HERO_POSTER, HERO_VIDEOS } from "@/config/assets";
 import { EYEBROW, FACTOR_WHEEL, HEADING, HERO_ACTIONS, SCROLL_STORY } from "@/config/hero-content";
 import EyebrowRotator from "./EyebrowRotator";

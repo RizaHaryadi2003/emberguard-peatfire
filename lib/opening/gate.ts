@@ -10,6 +10,8 @@
 // Tanpa kelas: langsung daftar modul (sudah dilihat dalam sesi ini, bukan
 // halaman /modul, atau ponsel/tablet).
 
+import { LANG_PREFIX_PATTERN, splitPath } from "@/lib/i18n/locales";
+
 /** Kunci sessionStorage: pembuka menu Modul sudah dilihat dalam sesi ini. */
 export const OPENING_SEEN_KEY = "emberguard-pembuka-modul";
 
@@ -35,7 +37,9 @@ export type OpeningEnv = {
 };
 
 /** Apakah alamat ini halaman daftar modul (bukan modul di dalamnya)? */
-export function isModuleIndex(path: string): boolean {
+export function isModuleIndex(pathname: string): boolean {
+  // Awalan bahasa (/en/modul) diabaikan.
+  const path = splitPath(pathname).path;
   return path === "/modul" || path === "/modul/";
 }
 
@@ -65,7 +69,7 @@ export function writeSeen(storage: Pick<Storage, "setItem"> | null | undefined):
 }
 
 /** Skrip penentu sebelum halaman digambar (isinya sama dengan `openingMode`). */
-export const OPENING_GATE_SCRIPT = `(function(){try{var p=location.pathname;if(p!=="/modul"&&p!=="/modul/")return;if(sessionStorage.getItem("${OPENING_SEEN_KEY}")==="1")return;if(matchMedia("(pointer: coarse)").matches||innerWidth<${OPENING_MIN_WIDTH})return;document.documentElement.classList.add(matchMedia("(prefers-reduced-motion: reduce)").matches?"${OPENING_STATIC_CLASS}":"${OPENING_PLAY_CLASS}")}catch(e){}})();`;
+export const OPENING_GATE_SCRIPT = `(function(){try{var p=location.pathname.replace(new RegExp("${LANG_PREFIX_PATTERN}"),"")||"/";if(p!=="/modul"&&p!=="/modul/")return;if(sessionStorage.getItem("${OPENING_SEEN_KEY}")==="1")return;if(matchMedia("(pointer: coarse)").matches||innerWidth<${OPENING_MIN_WIDTH})return;document.documentElement.classList.add(matchMedia("(prefers-reduced-motion: reduce)").matches?"${OPENING_STATIC_CLASS}":"${OPENING_PLAY_CLASS}")}catch(e){}})();`;
 
 /**
  * Jumlah garis yang digambar menurut kecepatan yang terukur di awal: bila

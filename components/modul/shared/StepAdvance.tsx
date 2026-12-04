@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/LocaleLink";
 import { ArrowLeft, ArrowRight, Lock } from "lucide-react";
+import { useDict } from "@/components/i18n/LocaleProvider";
 
 type Props = {
   /** Tujuan yang menunggu: judul tahap berikutnya, atau daftar modul. */
@@ -48,7 +49,8 @@ export default function StepAdvance({
   forward = false,
   className = "",
 }: Props) {
-  const title = locked ? hint : href ? label : `Lanjut ke ${nextTitle}`;
+  const t = useDict().common.moduleShell;
+  const title = locked ? hint : href ? label : t.continueTo(nextTitle);
   // Tautan tidak mengenal keadaan "mati", jadi panahnya bergeser pada tiap
   // sorotan; tombol hanya bergeser selama ia memang dapat diklik.
   const body = href && !forward ? (

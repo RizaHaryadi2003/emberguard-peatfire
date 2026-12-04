@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/i18n/LocaleLink";
 import { ArrowRight, Check, Lock, MousePointerClick, RotateCcw } from "lucide-react";
 import ModuleHook from "@/components/modul/shared/ModuleHook";
 import StepAdvance from "@/components/modul/shared/StepAdvance";
 import PartCheck from "@/components/kuis/PartCheck";
-import { BACK_TO_MODULE_LIST, moduleAt, nextAvailableModule } from "@/config/modules-content";
+import { BACK_TO_LIST_HREF, moduleAt, nextAvailableModule } from "@/config/modules-content";
+import { useDict } from "@/components/i18n/LocaleProvider";
 import { CHECK_TEXT } from "@/config/kuis";
 import { partCheckFor } from "@/lib/quiz";
 
@@ -88,6 +89,7 @@ export default function ActModuleShell({
 }: Props) {
   const meta = moduleAt(href);
   const next = nextAvailableModule(href);
+  const t = useDict().common.moduleShell;
   const [hookOpen, setHookOpen] = useState(true);
   const [checkOpen, setCheckOpen] = useState(false);
   // Cek singkat bagian, bila modul ini modul terakhir bagian yang sudah lengkap.
@@ -139,12 +141,12 @@ export default function ActModuleShell({
 
   const advance = isLast ? (
     next?.href ? (
-      <StepAdvance nextTitle={`Modul ${next.number} · ${next.title}`} label="Modul berikutnya" href={next.href} forward />
+      <StepAdvance nextTitle={t.kicker(next.number, next.title)} label={t.nextModule} href={next.href} forward />
     ) : (
-      <StepAdvance {...BACK_TO_MODULE_LIST} />
+      <StepAdvance {...t.backToList} href={BACK_TO_LIST_HREF} />
     )
   ) : (
-    <StepAdvance nextTitle={acts[act + 1].title} label="Babak berikutnya" hint={current.hint} locked={!done} onAdvance={() => goToAct(act + 1)} />
+    <StepAdvance nextTitle={acts[act + 1].title} label={t.nextAct} hint={current.hint} locked={!done} onAdvance={() => goToAct(act + 1)} />
   );
 
   return (
@@ -166,7 +168,7 @@ export default function ActModuleShell({
 
       <ModuleHook
         open={hookOpen}
-        kicker={`Modul ${meta.number} · ${meta.title}`}
+        kicker={t.kicker(meta.number, meta.title)}
         setup={hook.setup}
         question={hook.question}
         cta={hook.cta}
@@ -195,9 +197,9 @@ export default function ActModuleShell({
           {/* Kepala: nama modul dan penanda babak (layar lebar). */}
           <div className="flex items-center justify-between gap-3">
             <p className="truncate text-[11px] font-medium uppercase tracking-[0.22em] text-white/50">
-              Modul {meta.number} · {meta.title}
+              {t.kicker(meta.number, meta.title)}
             </p>
-            <ol aria-label="Babak modul" className="hidden shrink-0 items-center gap-1.5 md:flex">
+            <ol aria-label={t.actsLabel} className="hidden shrink-0 items-center gap-1.5 md:flex">
               {acts.map((a, i) => {
                 const locked = i > act && !done;
                 const passed = i < act;
@@ -208,7 +210,7 @@ export default function ActModuleShell({
                       onClick={() => goToAct(i)}
                       disabled={locked}
                       aria-current={i === act ? "step" : undefined}
-                      aria-label={`Babak ${a.number}: ${a.title}`}
+                      aria-label={t.actLabel(a.number, a.title)}
                       title={locked ? current.hint : a.title}
                       className={`grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[10px] font-semibold tabular-nums transition-colors duration-300 ${
                         i === act
@@ -252,7 +254,7 @@ export default function ActModuleShell({
             >
               <p className={`inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-white/50`}>
                 {done ? <Check size={12} /> : <MousePointerClick size={12} />}
-                {done ? "Berhasil · perhatikan" : "Tugasmu"}
+                {done ? t.taskDone : t.task}
               </p>
               <p className="mt-1.5 text-[13px] leading-snug text-white [@media(max-height:820px)]:text-[12.5px]">{done ? current.observe : current.task}</p>
               {!done && <p className="mt-1.5 text-[11px] tabular-nums text-white/55">{progress}</p>}
@@ -283,7 +285,7 @@ export default function ActModuleShell({
                 onClick={onReset}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium text-white/55 transition-colors hover:bg-white/10 hover:text-white"
               >
-                <RotateCcw size={12} /> Mulai dari awal
+                <RotateCcw size={12} /> {t.restart}
               </button>
             </div>
           </div>
@@ -292,7 +294,7 @@ export default function ActModuleShell({
 
       {/* Navigasi babak (bawah), hanya di layar sempit; di layar lebar
           penanda babak ada di kepala panel cerita. */}
-      <nav inert={hookOpen} aria-label="Babak modul" className={`absolute bottom-6 left-5 z-20 flex items-end gap-4 sm:left-10 md:hidden ${panelFade}`}>
+      <nav inert={hookOpen} aria-label={t.actsLabel} className={`absolute bottom-6 left-5 z-20 flex items-end gap-4 sm:left-10 md:hidden ${panelFade}`}>
         <div className="flex gap-2">
           {acts.map((a, i) => {
             const locked = i > act && !done;
@@ -337,12 +339,12 @@ export default function ActModuleShell({
                 <Link
                   href={next.href}
                   data-guide="next"
-                  aria-label="Modul berikutnya"
+                  aria-label={t.nextModule}
                   className={`inline-flex items-center justify-center whitespace-nowrap rounded-full border border-white/25 bg-black/60 text-xs font-medium text-white ${
                     check ? "h-8 w-8" : "px-4 py-2"
                   }`}
                 >
-                  {check ? <ArrowRight size={14} /> : "Modul berikutnya"}
+                  {check ? <ArrowRight size={14} /> : t.nextModule}
                 </Link>
               )}
             </span>
@@ -353,7 +355,7 @@ export default function ActModuleShell({
               data-guide="next"
                 className="mb-1 inline-flex cursor-pointer items-center whitespace-nowrap rounded-full border border-white/25 bg-black/60 px-4 py-2 text-xs font-medium text-white"
             >
-              Babak berikutnya
+              {t.nextAct}
             </button>
           ))}
       </nav>

@@ -126,8 +126,4 @@ export function nextModule(href: string): NumberedModule | null {
 }
 
 /** Tujuan panah pada tahap terakhir: pembaca kembali memilih sendiri modulnya. */
-export const BACK_TO_MODULE_LIST = {
-  nextTitle: "Daftar modul",
-  label: "Kembali ke daftar modul",
-  href: "/modul",
-};
+export const BACK_TO_LIST_HREF = "/modul";

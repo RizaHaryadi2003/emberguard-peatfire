@@ -106,10 +106,10 @@ function tsxFiles(dir: string): string[] {
 }
 
 describe("tanpa <script> di komponen", () => {
-  it("skrip sebaris hanya boleh di <head> app/layout.tsx (komponen klien tidak pernah menjalankannya)", () => {
+  it("skrip sebaris hanya boleh di <head> app/[lang]/layout.tsx (komponen klien tidak pernah menjalankannya)", () => {
     const root = join(__dirname, "..", "..");
     const offenders = [...tsxFiles(join(root, "components")), ...tsxFiles(join(root, "app"))]
-      .filter((p) => !p.endsWith(join("app", "layout.tsx")))
+      .filter((p) => !p.endsWith(join("app", "[lang]", "layout.tsx")))
       .filter((p) => /<script[\s>]|next\/script/.test(readFileSync(p, "utf8")));
     expect(offenders).toEqual([]);
   });
