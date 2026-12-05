@@ -267,6 +267,10 @@ nomor tidak berubah antarbahasa.
   "Unburned"; "sejuta hektare" dijelaskan saat Mega Rice Project pertama
   muncul. Disetujui: "So what's actually burning?", "accumulation", BPBD,
   "Window on Pontianak", kategori ISPU, "The Fire Cycle".
+- 5 Desember 2026, pengguna: teks Indonesia Suksesi Gagal "tak/belum pernah
+  terbakar" diganti "tidak terbakar" (pembuka, tugas babak 01, label);
+  pembuka "Hutan yang tidak terbakar … Bekas terbakar …" / "Unburned forest …
+  Previously burned …".
 - 5 Desember 2026: jam di versi Inggris memakai 12 jam ("8:00 a.m."); versi
   Indonesia tetap 24 jam bertitik ("08.00").
 

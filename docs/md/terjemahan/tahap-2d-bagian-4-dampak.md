@@ -3,7 +3,7 @@
 Dibuat otomatis dari kamus modul (config/i18n/{id,en}/modul/{karbon,kabut-asap,suksesi-gagal}.ts)
 supaya sama persis dengan yang tampil. Istilah mengikuti
 docs/md/glosarium-terjemahan.md. Tanda ✔ = sudah diputuskan atau direvisi
-pengguna (5 Desember 2026); tanda ⚠ = catatan yang tersisa.
+pengguna (5 Desember 2026); tanda ⚠ = catatan yang tersisa (kini tidak ada).
 
 Teks berupa fungsi ditampilkan dengan contoh isian; isian berupa teks ditulis
 dalam {kurung kurawal}. Angka contoh pada beberapa baris (mis. "59 dari 4",
@@ -15,7 +15,7 @@ Istilah proses dijaga: "bara" sebagai kata benda = "smoldering fire", di sini
 hanya muncul sebagai kata kerja ("peat slowly smoldering"); "penimbunan" =
 "accumulation"; "menyaring" = "filter"; "menembus" = "pass through".
 
-Perubahan pada teks Indonesia: tidak ada perubahan kalimat. Angka kini
+Perubahan pada teks Indonesia (disetujui pengguna): "tak/belum pernah terbakar" di Suksesi Gagal menjadi "tidak terbakar" (pembuka, tugas babak 01, label), karena acuan tidak menyatakan lahan belum pernah terbakar. Angka kini
 diformat lewat pemformat bahasa (hasilnya sama), dan tanggal hari sungguhan
 dipindah dari lib/model/haze.ts ke kamus.
 
@@ -250,14 +250,14 @@ dipindah dari lib/model/haze.ts ke kamus.
 
 | Indonesia | Inggris |
 |---|---|
-| Rasau Jaya, Kubu Raya. Hutan yang tak pernah terbakar: 36 jenis tumbuhan. Yang pernah terbakar: 8. | Rasau Jaya, Kubu Raya. Unburned forest: 36 plant species. Burned forest: 8. ⚠ Teks Indonesia di sini ("tak pernah terbakar"), tugas babak 01 ("belum pernah terbakar"), dan label "Belum pernah terbakar" menyatakan lebih dari acuan. Versi Inggris sudah "Unburned"; teks Indonesia belum diubah, menunggu keputusan (usul: "tidak terbakar"). |
+| Rasau Jaya, Kubu Raya. Hutan yang tidak terbakar: 36 jenis tumbuhan. Bekas terbakar: 8. | Rasau Jaya, Kubu Raya. Unburned forest: 36 plant species. Previously burned: 8. ✔ direvisi (pengguna, 5 Desember 2026): teks Indonesia di pembuka, tugas babak 01, dan label "Tidak terbakar" kini sesuai acuan. Pembuka ditulis sejajar ("tidak terbakar" / "bekas terbakar"); versi Inggris "Unburned forest" / "Previously burned". |
 | Ke mana hutannya pergi? | Where did the forest go? |
 | Mulai survei | Start the survey |
 | atau gulir ke bawah | or scroll down |
 | 01 | 01 |
 | Jalur Ukur | The Transect ✔ direvisi: jalur ukur = "transect" di seluruh modul (judul, isi, label, tuntunan). |
 | Peneliti tidak menghitung seluruh hutan. Mereka membuat satu jalur lurus sepanjang 400 meter dan selebar 5 meter, lalu mencatat setiap pohon hidup yang batangnya lebih tebal dari 10 sentimeter. Jalur yang sama bisa dipakai untuk membandingkan hutan yang utuh dengan yang terbakar. | Researchers don't count the whole forest. They lay out one straight transect 400 meters long and 5 meters wide, then record every living tree with a trunk thicker than 10 centimeters. The same transect can then be used to compare intact forest with burned forest. |
-| Berjalan sampai ujung jalur di hutan rawa gambut yang belum pernah terbakar, dan hitung pohonnya. | Walk to the end of the transect in unburned peat swamp forest, and count the trees. |
+| Berjalan sampai ujung jalur di hutan rawa gambut yang tidak terbakar, dan hitung pohonnya. | Walk to the end of the transect in unburned peat swamp forest, and count the trees. |
 | Satu jalur di hutan utuh berisi sekitar 195 pohon besar dari 61 jenis. Di bawahnya tumbuh sekitar 4,48 anakan pohon di setiap meter persegi: calon hutan berikutnya. | One transect of intact forest holds about 195 large trees of 61 species. Beneath them grow about 4.48 tree seedlings in every square meter: the next forest in waiting. |
 | Transek | Transect |
 | jalur ukur lurus berukuran tetap tempat peneliti mencatat semua pohon, supaya hutan yang berbeda bisa dibandingkan dengan adil. | a straight survey line of fixed size where researchers record every tree, so different forests can be compared fairly. |

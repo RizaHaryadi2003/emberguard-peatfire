@@ -46,7 +46,7 @@ export function treesInTransect(fires: Fires): number {
   return Math.round(TREES_PER_HA[fires] * TRANSECT_HA);
 }
 
-/** Bagian pohon yang tersisa dibanding hutan yang tidak pernah terbakar (0–1). */
+/** Bagian pohon yang tersisa dibanding hutan yang tidak terbakar (0–1). */
 export function remainingShare(fires: Fires): number {
   return TREES_PER_HA[fires] / TREES_PER_HA[0];
 }

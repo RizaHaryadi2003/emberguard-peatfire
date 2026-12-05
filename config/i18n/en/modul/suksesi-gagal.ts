@@ -21,7 +21,7 @@ const pct = (v: number) => `${f.number(Math.round(v * 100))}%`;
 
 export const suksesiGagal: SuksesiGagalDict = {
   hook: {
-    setup: `Rasau Jaya, Kubu Raya. Unburned forest: ${RASAU_JAYA.unburned} plant species. Burned forest: ${RASAU_JAYA.burned}.`,
+    setup: `Rasau Jaya, Kubu Raya. Unburned forest: ${RASAU_JAYA.unburned} plant species. Previously burned: ${RASAU_JAYA.burned}.`,
     question: "Where did the forest go?",
     cta: "Start the survey",
     scrollHint: "or scroll down",

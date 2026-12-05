@@ -24,7 +24,7 @@ const pct = (v: number) => `${f.number(Math.round(v * 100))} %`;
 
 export const suksesiGagal = {
   hook: {
-    setup: `Rasau Jaya, Kubu Raya. Hutan yang tak pernah terbakar: ${RASAU_JAYA.unburned} jenis tumbuhan. Yang pernah terbakar: ${RASAU_JAYA.burned}.`,
+    setup: `Rasau Jaya, Kubu Raya. Hutan yang tidak terbakar: ${RASAU_JAYA.unburned} jenis tumbuhan. Bekas terbakar: ${RASAU_JAYA.burned}.`,
     question: "Ke mana hutannya pergi?",
     cta: "Mulai survei",
     scrollHint: "atau gulir ke bawah",
@@ -34,7 +34,7 @@ export const suksesiGagal = {
       number: "01",
       title: "Jalur Ukur",
       body: `Peneliti tidak menghitung seluruh hutan. Mereka membuat satu jalur lurus sepanjang ${TRANSECT.lengthM} meter dan selebar ${TRANSECT.widthM} meter, lalu mencatat setiap pohon hidup yang batangnya lebih tebal dari 10 sentimeter. Jalur yang sama bisa dipakai untuk membandingkan hutan yang utuh dengan yang terbakar.`,
-      task: "Berjalan sampai ujung jalur di hutan rawa gambut yang belum pernah terbakar, dan hitung pohonnya.",
+      task: "Berjalan sampai ujung jalur di hutan rawa gambut yang tidak terbakar, dan hitung pohonnya.",
       observe: `Satu jalur di hutan utuh berisi sekitar ${treesInTransect(0)} pohon besar dari ${SPECIES_UNBURNED} jenis. Di bawahnya tumbuh sekitar ${num(SEEDLINGS_PER_M2.unburned)} anakan pohon di setiap meter persegi: calon hutan berikutnya.`,
       term: { word: "Transek", meaning: "jalur ukur lurus berukuran tetap tempat peneliti mencatat semua pohon, supaya hutan yang berbeda bisa dibandingkan dengan adil." },
       hint: "Seret gambar ke kiri, atau geser Jalan, untuk maju di sepanjang jalur.",
@@ -88,7 +88,7 @@ export const suksesiGagal = {
     wait: "Waktu sesudah api",
     dry: "Kemarau datang",
     burningNow: "Api menjalar…",
-    fireCount: (n: number) => (n === 0 ? "Belum pernah terbakar" : n >= 3 ? "Terbakar lebih dari dua kali" : `Terbakar ${n === 1 ? "sekali" : "dua kali"}`),
+    fireCount: (n: number) => (n === 0 ? "Tidak terbakar" : n >= 3 ? "Terbakar lebih dari dua kali" : `Terbakar ${n === 1 ? "sekali" : "dua kali"}`),
     optionsTried: (n: number, total: number) => `${f.number(n)} dari ${f.number(total)} pilihan dicoba`,
     species: (n: number) => `${f.number(n)} jenis pohon`,
     treesNow: "Pohon hidup di jalur ini",
