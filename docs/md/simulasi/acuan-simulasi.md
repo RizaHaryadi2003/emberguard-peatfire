@@ -365,6 +365,6 @@ terbakar, arah angin, sekat bakar, penampang muka air, dan ISPU kota.
 
 ### Teks layar tambahan
 
-Ada di `config/simulasi.ts` (`conditions`, `actions.firebreak`, `profile`,
+Ada di kamus `config/i18n/{id,en}/simulasi.ts` (dulu `config/simulasi.ts`) (`conditions`, `actions.firebreak`, `profile`,
 `ispu`, `season.firebreakHeld/Crossed`, `result.explain.pakis/canal/wind/
 firebreakHeld/firebreakCrossed`, `result.chart`).

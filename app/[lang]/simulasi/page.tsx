@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { langOf, pageMetadata } from "@/config/i18n/pages";
 import SimulasiRunner from "@/components/simulasi/SimulasiRunner";
-import { SIM_TEXT } from "@/config/simulasi";
+import { SIM_DICT } from "@/config/i18n/simulasi";
 import PageTransition from "@/components/layout/PageTransition";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/simulasi">): Promise<Metadata> {
-  return pageMetadata("/simulasi", await langOf(params), SIM_TEXT.intro.question);
+  const lang = await langOf(params);
+  return pageMetadata("/simulasi", lang, SIM_DICT[lang].intro.question);
 }
 
 // Simulasi "Satu Musim Kemarau": rancangan dan acuannya di

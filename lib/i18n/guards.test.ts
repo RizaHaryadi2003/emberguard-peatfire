@@ -22,6 +22,7 @@ import { FORENSIK_DICT } from "@/config/i18n/modul/forensik-api";
 import { FORENSIK_GUIDE_RULES } from "@/config/modul/forensik-api";
 import { BARA_DICT } from "@/config/i18n/modul/bara";
 import { BARA_GUIDE_RULES } from "@/config/modul/bara";
+import { SIM_DICT } from "@/config/i18n/simulasi";
 import { SUKSESI_DICT } from "@/config/i18n/modul/suksesi-gagal";
 import { SUKSESI_GUIDE_RULES } from "@/config/modul/suksesi-gagal";
 import { KABUT_DICT } from "@/config/i18n/modul/kabut-asap";
@@ -95,6 +96,16 @@ describe("kamus per modul", () => {
   }
 });
 
+// Simulasi tidak punya tuntunan, jadi hanya bentuk dan teks kosongnya yang diperiksa.
+describe("kamus Simulasi", () => {
+  it("semua bahasa sebentuk dengan bahasa Indonesia, tanpa teks kosong", () => {
+    for (const lang of LANGS) {
+      expect(shape(SIM_DICT[lang]), `simulasi ${lang}`).toEqual(shape(SIM_DICT.id));
+      expect(JSON.stringify(SIM_DICT[lang]).match(/:""/g), `simulasi ${lang}`).toBeNull();
+    }
+  });
+});
+
 describe("tautan internal tidak melompat bahasa", () => {
   const sources = [...files(join(ROOT, "components")), ...files(join(ROOT, "app"))].map((p) => ({
     p: relative(ROOT, p),
@@ -132,7 +143,7 @@ describe("tautan internal tidak melompat bahasa", () => {
 // Bila angkanya turun, turunkan BASELINE ke angka baru (uji gagal dengan
 // pesan yang menyebutkan angkanya). Bila naik, pindahkan teks baru ke kamus.
 // Sasaran akhir Tahap 3: 0.
-const BASELINE = 19;
+const BASELINE = 14;
 
 function stripComments(s: string): string {
   return s

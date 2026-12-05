@@ -3,7 +3,8 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import SeasonMap, { type SeasonMapProps } from "@/components/simulasi/SeasonMap";
-import { SIM_TEXT } from "@/config/simulasi";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { SIM_DICT } from "@/config/i18n/simulasi";
 
 /**
  * Diorama 3D hanya diunduh di layar lebar (laptop). Paket three.js dan model
@@ -11,10 +12,16 @@ import { SIM_TEXT } from "@/config/simulasi";
  */
 const SeasonDiorama = dynamic(() => import("@/components/simulasi/diorama/SeasonDiorama"), {
   ssr: false,
-  loading: () => (
-    <div className="grid aspect-square w-full place-items-center rounded-[12px] border border-white/[0.13] bg-white/[0.04] text-sm text-white/60">{SIM_TEXT.board.loading3d}</div>
-  ),
+  loading: () => <DioramaLoading />,
 });
+
+/** Tanda sementara selama model 3D diorama diunduh. */
+function DioramaLoading() {
+  const T = useModuleDict(SIM_DICT);
+  return (
+    <div className="grid aspect-square w-full place-items-center rounded-[12px] border border-white/[0.13] bg-white/[0.04] text-sm text-white/60">{T.board.loading3d}</div>
+  );
+}
 
 /** Ambang yang sama dengan `lg` Tailwind, tempat tata letak dua kolom dimulai. */
 const WIDE = "(min-width: 1024px)";

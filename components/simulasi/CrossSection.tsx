@@ -1,10 +1,10 @@
 "use client";
 
-import { SIM_TEXT } from "@/config/simulasi";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { SIM_DICT } from "@/config/i18n/simulasi";
 import { HIGH_DANGER_CM, MAX_DEPTH_CM } from "@/lib/model/fireSeason";
 import { FIRE_ASH, FIRE_BURNING, FIRE_HIDDEN, FIRE_OUT, burnable, type Land } from "@/lib/model/seasonSim";
 
-const T = SIM_TEXT.profile;
 
 type Props = {
   land: Land;
@@ -20,6 +20,7 @@ type Props = {
  * Kanal menggambar air di dalam gambut, hanya diperkecil.
  */
 export default function CrossSection({ land, depthCm, fire }: Props) {
+  const T = useModuleDict(SIM_DICT).profile;
   const W = 220;
   const H = 120;
   const top = 18;

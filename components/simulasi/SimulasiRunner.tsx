@@ -6,7 +6,9 @@ import { ArrowRight, FastForward, RotateCcw, X } from "lucide-react";
 import type { SiteKind } from "@/components/simulasi/SeasonMap";
 import MapSlot, { MapHost } from "@/components/simulasi/SimulasiMap";
 import CrossSection from "@/components/simulasi/CrossSection";
-import { NEIGHBOR_NAMES, SIM_TEXT, dateText, haText } from "@/config/simulasi";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { SIM_DICT } from "@/config/i18n/simulasi";
+import type { SimulasiDict } from "@/config/i18n/id/simulasi";
 import { dateOfDay } from "@/lib/model/fireSeason";
 import { CATEGORY_COLOR, ispuCategory } from "@/lib/model/haze";
 import {
@@ -39,7 +41,9 @@ type Phase = "intro" | "conditions" | "prepare" | "season" | "result";
 /** Satu percobaan selesai: hasilnya dan keadaan peta di akhir musim. */
 type Run = { result: SeasonResult; depth: Float32Array; fire: Uint8Array };
 
-const T = SIM_TEXT;
+/** Kamus Simulasi bahasa aktif. */
+const useSimText = () => useModuleDict(SIM_DICT);
+type Dict = SimulasiDict;
 
 /** Lama satu hari simulasi di layar (ms). Agustus–Oktober ± 1 menit. */
 const DAY_MS = 600;
@@ -52,44 +56,45 @@ const ACTION_ORDER: readonly Action[] = ["lapor", "padamkan", "siram"];
 
 const SITE_KEY: Record<SiteKind, keyof Plan> = { block: "blocks", well: "wells", neighbor: "neighbors", firebreak: "firebreaks" };
 
-function dayText(day: number): string {
+function dayText(T: Dict, day: number): string {
   const { month, date } = dateOfDay(day);
-  return dateText(month, date);
+  return T.fmt.date(month, date);
 }
 
 /** Kalimat untuk satu kejadian musim, atau null bila tidak perlu ditulis. */
-function eventLine(e: SeasonEvent): string | null {
+function eventLine(T: Dict, e: SeasonEvent): string | null {
+  const names = T.neighborNames;
   switch (e.type) {
     case "threshold":
       return T.season.threshold;
     case "neighborBurn":
-      return T.season.neighborBurn(dayText(e.day), NEIGHBOR_NAMES[e.neighborId]) + (e.ignited ? "" : ` ${T.season.sparkDied}`);
+      return T.season.neighborBurn(dayText(T, e.day), names[e.neighborId]) + (e.ignited ? "" : ` ${T.season.sparkDied}`);
     case "neighborCleared":
-      return T.season.neighborCleared(dayText(e.day), NEIGHBOR_NAMES[e.neighborId]);
+      return T.season.neighborCleared(dayText(T, e.day), names[e.neighborId]);
     case "stub":
-      return T.season.stub(dayText(e.day)) + (e.ignited ? "" : ` ${T.season.sparkDied}`);
+      return T.season.stub(dayText(T, e.day)) + (e.ignited ? "" : ` ${T.season.sparkDied}`);
     case "rekindle":
-      return e.asked ? T.outcome.rekindle(REKINDLE_DAYS, e.distanceM) : T.season.rekindleSilent(dayText(e.day));
+      return e.asked ? T.outcome.rekindle(REKINDLE_DAYS, e.distanceM) : T.season.rekindleSilent(dayText(T, e.day));
     case "baraOut":
       return T.season.baraOut;
     case "help":
-      return `${T.outcome.help(haText(e.burnedHa))}${e.deepCells > 0 ? ` ${T.outcome.helpDeep}` : ""}`;
+      return `${T.outcome.help(T.fmt.ha(e.burnedHa))}${e.deepCells > 0 ? ` ${T.outcome.helpDeep}` : ""}`;
     case "firebreakHeld":
-      return T.season.firebreakHeld(dayText(e.day));
+      return T.season.firebreakHeld(dayText(T, e.day));
     case "firebreakCrossed":
-      return T.season.firebreakCrossed(dayText(e.day));
+      return T.season.firebreakCrossed(dayText(T, e.day));
     default:
       return null;
   }
 }
 
-function placeOf(inc: Incident): string {
-  if (inc.origin === "tetangga") return T.decision.places.tetangga(NEIGHBOR_NAMES[inc.neighborId ?? 0]);
+function placeOf(T: Dict, inc: Incident): string {
+  if (inc.origin === "tetangga") return T.decision.places.tetangga(T.neighborNames[inc.neighborId ?? 0]);
   if (inc.origin === "puntung") return T.decision.places.puntung;
   return T.decision.places.bara;
 }
 
-function outcomeLine(inc: Incident): string {
+function outcomeLine(T: Dict, inc: Incident): string {
   if (inc.action === "lapor") return T.outcome.lapor(REPORT_DELAY_DAYS);
   if (inc.action === "padamkan") return inc.wellHit ? T.outcome.padamkanWell : T.outcome.padamkanNoWell;
   return T.outcome.siram;
@@ -166,7 +171,7 @@ function Board({ children }: { children: React.ReactNode }) {
 }
 
 /** Label tempat di papan. Koordinat dalam petak (lihat lib/model/seasonSim.ts). */
-function placeLabels(cond: Conditions) {
+function placeLabels(T: Dict, cond: Conditions) {
   const P = T.board.places;
   return [
     { text: P.jalan, x: 7, y: 2.2 },
@@ -179,6 +184,7 @@ function placeLabels(cond: Conditions) {
 }
 
 function Legend({ fern = false, className = "" }: { fern?: boolean; className?: string }) {
+  const T = useSimText();
   const items: [string, string][] = [
     ["rgb(118 170 196)", T.legend.safe],
     ["rgb(232 196 96)", T.legend.danger],
@@ -202,6 +208,7 @@ function Legend({ fern = false, className = "" }: { fern?: boolean; className?: 
 
 /** Kepala panel yang sama di tiap tahap. */
 function PanelHead({ step, months, title, cond }: { step: number; months: string; title: string; cond: Conditions }) {
+  const T = useSimText();
   return (
     <div>
       <p className="type-eyebrow text-white/70">
@@ -213,22 +220,25 @@ function PanelHead({ step, months, title, cond }: { step: number; months: string
   );
 }
 
-const SITE_LABELS: Record<SiteKind, string> = {
-  block: T.actions.block.title,
-  well: T.actions.well.title,
-  neighbor: T.actions.neighbor.title,
-  firebreak: T.actions.firebreak.title,
-};
+function siteLabels(T: Dict): Record<SiteKind, string> {
+  return {
+    block: T.actions.block.title,
+    well: T.actions.well.title,
+    neighbor: T.actions.neighbor.title,
+    firebreak: T.actions.firebreak.title,
+  };
+}
 
 /** Penampang petak yang diketuk, dengan tombol tutup. */
 function useProfile(cond: Conditions, depth: Float32Array, fire: Uint8Array | null) {
+  const T = useSimText();
   const [picked, setPicked] = useState<{ x: number; y: number } | null>(null);
   const overlay = picked ? (
     <div className="relative">
       <button
         type="button"
         onClick={() => setPicked(null)}
-        aria-label="Tutup penampang"
+        aria-label={T.profile.close}
         className="absolute right-1.5 top-1.5 z-10 grid h-6 w-6 place-items-center rounded-full text-white/70 hover:text-white"
       >
         <X size={14} />
@@ -243,7 +253,7 @@ function useProfile(cond: Conditions, depth: Float32Array, fire: Uint8Array | nu
   return { picked, setPicked, overlay };
 }
 
-function windLabel(cond: Conditions): string | null {
+function windLabel(T: Dict, cond: Conditions): string | null {
   return cond.wind === "tenang" ? null : T.wind[cond.wind];
 }
 
@@ -252,6 +262,7 @@ function windLabel(cond: Conditions): string | null {
  * ========================================================================== */
 
 function Intro({ onStart }: { onStart: () => void }) {
+  const T = useSimText();
   return (
     <main className="relative isolate flex min-h-[100dvh] items-center px-5 text-white sm:px-10">
       <div className="mx-auto w-full max-w-3xl">
@@ -316,6 +327,7 @@ function OptionGroup<K extends string>({
 }
 
 function ConditionsPick({ initial, onDone }: { initial: Conditions; onDone: (c: Conditions) => void }) {
+  const T = useSimText();
   const [c, setC] = useState<Conditions>(initial);
   const set = <K extends keyof Conditions>(k: K, v: Conditions[K]) => setC((p) => ({ ...p, [k]: v }));
   const C = T.conditions;
@@ -350,6 +362,7 @@ function ConditionsPick({ initial, onDone }: { initial: Conditions; onDone: (c: 
  * ========================================================================== */
 
 function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Plan; setPlan: (p: Plan) => void; onStart: () => void }) {
+  const T = useSimText();
   const [focus, setFocus] = useState<{ kind: SiteKind; id: number } | null>(null);
   const [placed, setPlaced] = useState<string | null>(null);
   const depth = useMemo(() => waterDepthGrid(cond, plan, previewDay(cond.year)), [cond, plan]);
@@ -364,7 +377,7 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
     if (!on && left <= 0) return;
     setPlan({ ...plan, [key]: on ? list.filter((v) => v !== id) : [...list, id] });
     if (on) setPlaced(null);
-    else setPlaced(k === "neighbor" ? T.actions.neighbor.placed(NEIGHBOR_NAMES[id]) : T.actions[k].placed);
+    else setPlaced(k === "neighbor" ? T.actions.neighbor.placed(T.neighborNames[id]) : T.actions[k].placed);
   };
 
   const card = focus ? T.actions[focus.kind] : null;
@@ -437,13 +450,13 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
             full={left <= 0}
             onToggle={toggle}
             onFocusSite={(k, id) => setFocus(k === null ? null : { kind: k, id: id ?? 0 })}
-            labels={SITE_LABELS}
+            labels={siteLabels(T)}
             picked={profile.picked}
             onPick={(x, y) => profile.setPicked({ x, y })}
-            windLabel={windLabel(cond)}
+            windLabel={windLabel(T, cond)}
             cityLabel={T.board.city}
-            neighborNames={NEIGHBOR_NAMES}
-            placeLabels={placeLabels(cond)}
+            neighborNames={T.neighborNames}
+            placeLabels={placeLabels(T, cond)}
           />
         </Board>
       }
@@ -463,6 +476,7 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
  * ========================================================================== */
 
 function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: (run: Run) => void }) {
+  const T = useSimText();
   const simRef = useRef<SeasonSim | null>(null);
   if (!simRef.current) {
     const sim = new SeasonSim(cond, plan);
@@ -490,16 +504,16 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
     if (!running) return;
     const timer = window.setInterval(() => {
       const events = sim.advance();
-      const lines = events.map(eventLine).filter((l): l is string => !!l);
+      const lines = events.map((e) => eventLine(T, e)).filter((l): l is string => !!l);
       const ask = events.find((e) => e.type === "rekindle" && e.asked);
-      if (ask) setContext(eventLine(ask));
+      if (ask) setContext(eventLine(T, ask));
       else if (events.some((e) => e.type === "incident")) setContext(null);
-      if (lines.length) setFeed((f) => [...f, ...lines.filter((l) => !ask || l !== eventLine(ask))].slice(-FEED_LINES));
+      if (lines.length) setFeed((f) => [...f, ...lines.filter((l) => !ask || l !== eventLine(T, ask))].slice(-FEED_LINES));
       setVersion((v) => v + 1);
       if (sim.done) window.setTimeout(() => onDone({ result: sim.result(), depth: sim.depth.slice(), fire: sim.fire.slice() }), 1200);
     }, fast ? DAY_MS / 3 : DAY_MS);
     return () => window.clearInterval(timer);
-  }, [running, fast, sim, onDone]);
+  }, [running, fast, sim, onDone, T]);
 
   useEffect(() => {
     if (!outcome) return;
@@ -522,7 +536,7 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
     const inc = sim.pending;
     if (!inc) return;
     sim.respond(a);
-    setOutcome(outcomeLine(inc));
+    setOutcome(outcomeLine(T, inc));
     setContext(null);
     setVersion((v) => v + 1);
   }
@@ -540,11 +554,11 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
       <div className="mt-4 grid grid-cols-3 gap-2 text-white">
         <div className={stat}>
           <p className="text-[10.5px] text-white/60">{T.board.stats.date}</p>
-          <p className="mt-0.5 text-[14px] font-medium tabular-nums">{dateText(month, date).replace(/(\S{3})\S*$/, "$1")}</p>
+          <p className="mt-0.5 text-[14px] font-medium tabular-nums">{T.fmt.dateShort(month, date)}</p>
         </div>
         <div className={stat}>
           <p className="text-[10.5px] text-white/60">{T.board.stats.water}</p>
-          <p className="mt-0.5 text-[14px] font-medium tabular-nums">{Math.round(meanDepth(sim.depth))} cm</p>
+          <p className="mt-0.5 text-[14px] font-medium tabular-nums">{T.fmt.number(meanDepth(sim.depth))} cm</p>
         </div>
         <div className={stat}>
           <p className="text-[10.5px] text-white/60">{T.board.stats.air}</p>
@@ -570,7 +584,7 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
       {pending ? (
         <div ref={cardRef} className="stage-in mt-3 scroll-mb-6 rounded-2xl border border-[#ff8a3d]/70 bg-white/[0.04] p-4">
           {context && <p className="mb-2 text-[12.5px] leading-snug text-white/80">{context}</p>}
-          <p className="text-[16px] font-medium leading-snug text-white">{T.decision.title(placeOf(pending))}</p>
+          <p className="text-[16px] font-medium leading-snug text-white">{T.decision.title(placeOf(T, pending))}</p>
           <p className="mt-0.5 text-[12.5px] text-white/70">{T.decision.question}</p>
           <ul className="mt-3 flex flex-col gap-2">
             {ACTION_ORDER.map((a, i) => (
@@ -628,13 +642,13 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
             editable={false}
             full
             alert={pending ? { x: pending.x, y: pending.y } : null}
-            labels={SITE_LABELS}
+            labels={siteLabels(T)}
             picked={profile.picked}
             onPick={(x, y) => profile.setPicked({ x, y })}
-            windLabel={windLabel(cond)}
+            windLabel={windLabel(T, cond)}
             cityLabel={T.board.city}
-            neighborNames={NEIGHBOR_NAMES}
-            placeLabels={placeLabels(cond)}
+            neighborNames={T.neighborNames}
+            placeLabels={placeLabels(T, cond)}
           />
         </Board>
       }
@@ -653,10 +667,9 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
  *  Fase 3 · Hasil dan bandingkan
  * ========================================================================== */
 
-const DIFF_LABEL = { blocks: "sekat", wells: "sumur bor", neighbors: "tetangga yang diajak", firebreaks: "sekat bakar" } as const;
-
 /** Grafik ISPU kota per hari, batang berwarna menurut kategori (Permen LHK P.14/2020). */
 function IspuChart({ series }: { series: readonly number[] }) {
+  const T = useSimText();
   const W = 460;
   const H = 110;
   const pad = 14;
@@ -664,10 +677,11 @@ function IspuChart({ series }: { series: readonly number[] }) {
   // Skala mengikuti puncak musim ini (paling rendah 200) supaya musim yang bersih tetap terbaca.
   const top = Math.min(ISPU_CAP, Math.max(200, Math.max(...series) * 1.15));
   const yOf = (v: number) => H - pad - (Math.min(top, v) / top) * (H - pad - 4);
+  // Agustus, September, Oktober (bulan dihitung dari 0).
   const ticks: [number, string][] = [
-    [0, "Agu"],
-    [31, "Sep"],
-    [61, "Okt"],
+    [0, T.fmt.monthTick(7)],
+    [31, T.fmt.monthTick(8)],
+    [61, T.fmt.monthTick(9)],
   ];
   return (
     <div className="mt-6 rounded-2xl border border-white/[0.13] bg-white/[0.03] p-4">
@@ -688,9 +702,10 @@ function IspuChart({ series }: { series: readonly number[] }) {
   );
 }
 
-function diffList(c: Comparison): string {
-  const parts = c.plan.map((d) => (d.moved ? `letak ${DIFF_LABEL[d.what]} dipindah` : `${DIFF_LABEL[d.what]} ${d.before} → ${d.after}`));
-  if (c.actionsDiffer) parts.push("tindakan saat api muncul");
+function diffList(T: Dict, c: Comparison): string {
+  const C = T.result.compare;
+  const parts = c.plan.map((d) => (d.moved ? C.moved(d.what) : C.count(d.what, d.before, d.after)));
+  if (c.actionsDiffer) parts.push(C.actions);
   return parts.join(", ");
 }
 
@@ -706,6 +721,7 @@ function Stat({ value, unit, label }: { value: string; unit: string; label: stri
 }
 
 function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }) {
+  const T = useSimText();
   const run = runs[runs.length - 1];
   const r = run.result;
   const prev = runs.length > 1 ? runs[runs.length - 2].result : null;
@@ -721,9 +737,9 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
         <p className="mt-2 text-[12px] text-white/65">{T.conditions.summary(r.conditions)}</p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-3">
-          <Stat value={haText(r.burnedHa)} unit={T.result.burned.unit} label={T.result.burned.label} />
-          <Stat value={String(r.smokeDays)} unit={T.result.smoke.unit} label={T.result.smoke.label} />
-          <Stat value={Math.round(r.carbonT).toLocaleString("id-ID")} unit={T.result.carbon.unit} label={T.result.carbon.label} />
+          <Stat value={T.fmt.ha(r.burnedHa)} unit={T.result.burned.unit} label={T.result.burned.label} />
+          <Stat value={T.fmt.number(r.smokeDays)} unit={T.result.smoke.unit(r.smokeDays)} label={T.result.smoke.label} />
+          <Stat value={T.fmt.number(r.carbonT)} unit={T.result.carbon.unit} label={T.result.carbon.label} />
         </div>
 
         <div className="mt-5 flex flex-col gap-2">
@@ -739,14 +755,14 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
             <p className="text-sm font-medium text-white">{T.result.compare.title}</p>
             <div className="mt-3 grid grid-cols-2 gap-3 text-[13px] text-white/80">
               <p>
-                {T.result.compare.previous}: <span className="tabular-nums text-white">{haText(prev.burnedHa)} ha</span> · {prev.smokeDays} hari
+                {T.result.compare.previous}: <span className="tabular-nums text-white">{T.result.compare.line(T.fmt.ha(prev.burnedHa), prev.smokeDays)}</span>
               </p>
               <p>
-                {T.result.compare.now}: <span className="tabular-nums text-white">{haText(r.burnedHa)} ha</span> · {r.smokeDays} hari
+                {T.result.compare.now}: <span className="tabular-nums text-white">{T.result.compare.line(T.fmt.ha(r.burnedHa), r.smokeDays)}</span>
               </p>
             </div>
             <p className="mt-3 text-[13px] leading-snug text-white/80">
-              {cmp.same ? T.result.compare.same : T.result.compare.diff(diffList(cmp))}
+              {cmp.same ? T.result.compare.same : T.result.compare.diff(diffList(T, cmp))}
             </p>
             {cmp.conditions.length > 0 && (
               <p className="mt-2 text-[13px] leading-snug text-[#ffcf9e]">
@@ -778,11 +794,11 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
           version={runs.length}
           editable={false}
           full
-          labels={SITE_LABELS}
-          windLabel={windLabel(r.conditions)}
+          labels={siteLabels(T)}
+          windLabel={windLabel(T, r.conditions)}
           cityLabel={T.board.city}
-          neighborNames={NEIGHBOR_NAMES}
-          placeLabels={placeLabels(r.conditions)}
+          neighborNames={T.neighborNames}
+          placeLabels={placeLabels(T, r.conditions)}
         />
         <Legend fern={r.conditions.burnedBefore} className="mt-3 justify-center" />
       </div>

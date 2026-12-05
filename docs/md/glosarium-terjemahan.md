@@ -170,6 +170,21 @@ dipakai.
 | tidak terbakar (hutan/lahan) | unburned | Modul 10 | ✔ diputuskan: "never burned" hanya bila acuan menyatakan belum pernah terbakar; Yeager dkk. 2003 dan Faradiba dkk. 2022 hanya menyebut "tidak terbakar" |
 | proyek sawah sejuta hektare | the former Mega Rice Project | Modul 10 | ✔ diputuskan; "sejuta hektare" dijelaskan saat pertama muncul (keterangan angka di laptop dan kartu pengamatan di ponsel) |
 
+### Ditambahkan di Tahap Simulasi (Satu Musim Kemarau) — usulan, menunggu persetujuan
+
+| Indonesia | English | Konteks | Catatan |
+|---|---|---|---|
+| Satu Musim Kemarau | One Dry Season | judul Simulasi | sesuai daftar judul |
+| Bersiap / Musim berjalan / Akhir musim | Get ready / The season unfolds / End of the season | tahap Simulasi | |
+| gotong royong, jatah gotong royong | work together, community work slots | Simulasi | |
+| Lapor / Padamkan sekarang / Siram permukaannya | Report / Put it out now / Douse the surface | tindakan saat api muncul | |
+| petugas | the authorities | Simulasi | |
+| penampang petak | cross-section of this plot | Simulasi | |
+| batas aman 40 cm | 40 cm safe limit | Simulasi | |
+| bekas terbakar (label peta) | burn scar | Simulasi | warna legenda: "Burned" |
+| Pak Udin, Bu Siti | Pak Udin, Bu Siti | nama tetangga | sapaan tetap; "their" di kalimat |
+| puntung | cigarette butt | Simulasi | |
+
 ## Kerangka situs dan modul
 
 | Indonesia | English | Konteks | Catatan |
@@ -271,6 +286,9 @@ nomor tidak berubah antarbahasa.
   terbakar" diganti "tidak terbakar" (pembuka, tugas babak 01, label);
   pembuka "Hutan yang tidak terbakar … Bekas terbakar …" / "Unburned forest …
   Previously burned …".
+- 5 Desember 2026: Tahap Simulasi diterjemahkan; usulan istilah di atas dan
+  empat klaim teks Indonesia (hujan "sepertiga", "pohon tidak kembali", angin
+  "seperti biasanya", kalimat bantuan/puntung) menunggu keputusan pengguna.
 - 5 Desember 2026: jam di versi Inggris memakai 12 jam ("8:00 a.m."); versi
   Indonesia tetap 24 jam bertitik ("08.00").
 

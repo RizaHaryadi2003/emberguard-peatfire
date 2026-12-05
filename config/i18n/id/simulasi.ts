@@ -1,36 +1,39 @@
-/**
- * ============================================================================
- *  TEKS SIMULASI "SATU MUSIM KEMARAU" — GANTI DI SINI
- * ============================================================================
- *  Disalin dari docs/md/simulasi/acuan-simulasi.md §8 (draf 1 teks layar).
- *  Angka di layar dibaca dari lib/model/seasonSim.ts, jadi teks dan peta tidak
- *  pernah berselisih. Sumber setiap klaim ada di acuan §6.
- * ============================================================================
- */
+// Kamus Simulasi "Satu Musim Kemarau", Bahasa Indonesia (bahasa sumber).
+// Disalin dari docs/md/simulasi/acuan-simulasi.md §8 dan §10. Angka di layar
+// dibaca dari lib/model/seasonSim.ts, jadi teks dan peta tidak pernah
+// berselisih. Sumber setiap klaim ada di acuan §6 dan §10.
 
+import { formatterFor } from "@/lib/i18n/format";
 import type { YearKind } from "@/lib/model/fireSeason";
 import type { IspuCategory } from "@/lib/model/haze";
 import type { Action, CanalDepth, Conditions, Wind } from "@/lib/model/seasonSim";
 
-/** Nama dua tetangga yang berencana membakar (urutan = id di NEIGHBOR_SITES). */
-export const NEIGHBOR_NAMES = ["Pak Udin", "Bu Siti"] as const;
+const f = formatterFor("id");
 
-const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+const canalOptions = {
+  dangkal: { label: "Dangkal", body: "± 0,5 m" },
+  sedang: { label: "Sedang", body: "± 1 m" },
+  dalam: { label: "Dalam", body: "± 2 m" },
+} satisfies Record<CanalDepth, { label: string; body: string }>;
 
-/** "14 Agustus" */
-export function dateText(month: number, date: number): string {
-  return `${date} ${MONTHS[month]}`;
-}
+/** Nama tindakan dalam kalimat perbandingan percobaan. */
+const diffLabel = { blocks: "sekat", wells: "sumur bor", neighbors: "tetangga yang diajak", firebreaks: "sekat bakar" };
 
-/** Hektare dengan satu angka desimal bila kecil, bulat bila besar. */
-export function haText(ha: number): string {
-  if (ha === 0) return "0";
-  if (ha < 10) return ha.toLocaleString("id-ID", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
-  return Math.round(ha).toLocaleString("id-ID");
-}
-
-export const SIM_TEXT = {
+export const simulasi = {
   eyebrow: "Simulasi",
+  /** Nama dua tetangga yang berencana membakar (urutan = id di NEIGHBOR_SITES). */
+  neighborNames: ["Pak Udin", "Bu Siti"],
+  fmt: {
+    /** "14 Agustus"; bulan dihitung dari 0 seperti dateOfDay. */
+    date: (month: number, date: number) => f.date({ year: 2026, month: month + 1, day: date }, "day-month"),
+    /** "14 Agu", untuk kotak angka yang sempit. */
+    dateShort: (month: number, date: number) => `${f.number(date)} ${f.month(month + 1, "short")}`,
+    /** Hektare dengan satu angka desimal bila kecil, bulat bila besar. */
+    ha: (ha: number) => (ha === 0 ? "0" : ha < 10 ? f.number(ha, { decimals: 1, fixed: true }) : f.number(Math.round(ha))),
+    number: (n: number) => f.number(Math.round(n)),
+    /** Label bulan pada sumbu grafik ISPU (Agustus, September, Oktober). */
+    monthTick: (month: number) => f.month(month + 1, "short"),
+  },
   intro: {
     title: "Satu Musim Kemarau",
     lead: "Kemarau 2026 datang bersama El Niño yang sangat kuat. Hujan September di Kalimantan Barat tinggal sekitar sepertiga dari biasanya.",
@@ -46,11 +49,7 @@ export const SIM_TEXT = {
     canal: {
       label: "Kanal",
       hint: "Makin dalam kanalnya, makin jauh air tersedot keluar dari gambut.",
-      options: {
-        dangkal: { label: "Dangkal", body: "± 0,5 m" },
-        sedang: { label: "Sedang", body: "± 1 m" },
-        dalam: { label: "Dalam", body: "± 2 m" },
-      } satisfies Record<CanalDepth, { label: string; body: string }>,
+      options: canalOptions,
     },
     burned: {
       label: "Riwayat lahan",
@@ -73,7 +72,7 @@ export const SIM_TEXT = {
     summary: (c: Conditions) =>
       [
         c.year === "elnino" ? "Tahun El Niño" : "Tahun biasa",
-        `kanal ${c.canal}`,
+        `kanal ${canalOptions[c.canal].label.toLowerCase()}`,
         c.burnedBefore ? "pernah terbakar" : "belum pernah terbakar",
         c.wind === "tenang" ? "angin tenang" : c.wind === "tenggara" ? "angin dari tenggara" : "angin dari barat laut",
       ].join(" · "),
@@ -96,10 +95,10 @@ export const SIM_TEXT = {
     lead: "Ini lahan desamu: kebun, sisa hutan, satu kanal, dan rumah-rumah di tepinya. Kemarau tinggal sebulan. Warga desa sanggup bergotong royong di empat tempat.",
     leadShort: "Kemarau tinggal sebulan. Warga sanggup bergotong royong di empat tempat.",
     task: "Taruh 4 jatah gotong royong di peta. Warna peta menunjukkan lahan yang akan mudah terbakar di puncak kemarau.",
-    remaining: (n: number, total: number) => `Sisa jatah: ${n} dari ${total}`,
+    remaining: (n: number, total: number) => `Sisa jatah: ${f.number(n)} dari ${f.number(total)}`,
     mapHint: "Lingkaran berdenyut adalah tempat yang bisa kamu pilih. Ketuk lagi untuk membatalkan.",
     start: "Mulai musim kemarau",
-    startLocked: (n: number) => `Taruh ${n} jatah lagi`,
+    startLocked: (n: number) => `Taruh ${f.number(n)} jatah lagi`,
     missing: {
       blocks: "Kanal masih terbuka. Air akan terus mengalir keluar sepanjang kemarau.",
       wells: "Belum ada sumber air di dekat lahan.",
@@ -132,7 +131,7 @@ export const SIM_TEXT = {
 
   board: {
     city: "Kota Pontianak",
-    step: (n: number) => `Tahap ${n} dari 3`,
+    step: (n: number) => `Tahap ${f.number(n)} dari 3`,
     places: {
       sungai: "Sungai",
       jalan: "Jalan desa",
@@ -165,8 +164,9 @@ export const SIM_TEXT = {
 
   profile: {
     title: "Penampang petak ini",
+    close: "Tutup penampang",
     hint: "Ketuk petak mana saja di peta untuk melihat penampang tanahnya.",
-    water: (cm: number) => `Muka air ${cm} cm di bawah permukaan`,
+    water: (cm: number) => `Muka air ${f.number(cm)} cm di bawah permukaan`,
     line: "batas aman 40 cm",
     wet: "Gambut di atas air masih lembap.",
     dry: "Gambut di atas air sudah kering. Satu percikan cukup.",
@@ -176,7 +176,7 @@ export const SIM_TEXT = {
   },
 
   ispu: {
-    today: (v: number, cat: string) => `Udara kota: ISPU ${v}, ${cat}`,
+    today: (v: number, cat: string) => `Udara kota: ISPU ${f.number(v)}, ${cat}`,
     category: {
       baik: "baik",
       sedang: "sedang",
@@ -189,7 +189,7 @@ export const SIM_TEXT = {
   season: {
     phase: "Musim berjalan",
     months: "Agustus – Oktober",
-    calendar: (date: string, cm: number) => `${date} · Muka air rata-rata ${cm} cm di bawah permukaan`,
+    calendar: (date: string, cm: number) => `${date} · Muka air rata-rata ${f.number(cm)} cm di bawah permukaan`,
     threshold: "Sebagian lahan sudah kering di bawah batas aman. Satu percikan di sana cukup untuk menyalakan gambut.",
     neighborBurn: (date: string, name: string) => `${date}: ${name} membakar sisa tebasan di ladangnya.`,
     neighborCleared: (date: string, name: string) => `${date}: Ladang ${name} dibersihkan tanpa api. Tidak ada asap dari sana.`,
@@ -219,20 +219,21 @@ export const SIM_TEXT = {
   },
 
   outcome: {
-    lapor: (days: number) => `Laporan diterima. Bantuan tiba ${days} hari lagi.`,
+    lapor: (days: number) => `Laporan diterima. Bantuan tiba ${f.number(days)} hari lagi.`,
     help: (ha: string) => `Bantuan tiba. Api sudah membakar ${ha} ha.`,
     helpDeep: "Nyala di permukaan padam, tetapi di tanah yang sangat kering bara sudah turun terlalu dalam untuk air yang dibawa.",
     padamkanWell: "Air dari sumur cukup untuk membasahi tanah sampai ke dalam. Apinya padam.",
     padamkanNoWell: "Air terdekat terlalu jauh. Tanah hanya basah di permukaan.",
     siram: "Nyalanya padam. Tetapi di bawah, gambut yang kering masih membara.",
-    rekindle: (days: number, m: number) => `${days} hari kemudian, asap keluar lagi dari tanah, ${m} m dari titik semula.`,
+    rekindle: (days: number, m: number) => `${f.number(days)} hari kemudian, asap keluar lagi dari tanah, ${f.number(m)} m dari titik semula.`,
   },
 
   result: {
     title: (year: string) => `Akhir musim · ${year}`,
     yearName: { normal: "tahun biasa", elnino: "tahun El Niño" } satisfies Record<YearKind, string>,
     burned: { unit: "ha", label: "lahan terbakar" },
-    smoke: { unit: "hari", label: "udara kota tidak sehat" },
+    /** Satuan berupa fungsi supaya bahasa lain bisa menyesuaikan jamaknya. */
+    smoke: { unit: (days: number) => f.plural(days, { other: "hari" }), label: "udara kota tidak sehat" },
     chart: "Udara Kota Pontianak, Agustus – Oktober",
     chartNote: "Garis putus-putus: batas tidak sehat (ISPU 100).",
     carbon: { unit: "ton", label: "karbon lepas ke udara" },
@@ -258,9 +259,16 @@ export const SIM_TEXT = {
       same: "Keputusanmu sama, jadi hasilnya pun sama. Coba ubah satu hal.",
       previous: "Sebelumnya",
       now: "Sekarang",
+      /** "12,5 ha · 7 hari" pada baris Sebelumnya/Sekarang. */
+      line: (ha: string, days: number) => `${ha} ha · ${f.number(days)} hari`,
+      moved: (what: keyof typeof diffLabel) => `letak ${diffLabel[what]} dipindah`,
+      count: (what: keyof typeof diffLabel, before: number, after: number) => `${diffLabel[what]} ${f.number(before)} → ${f.number(after)}`,
+      actions: "tindakan saat api muncul",
     },
     invite: "Ubah satu hal, lalu lihat apa bedanya.",
     retry: "Coba lagi",
     toQuiz: "Ke Kuis",
   },
-} as const;
+};
+
+export type SimulasiDict = typeof simulasi;
