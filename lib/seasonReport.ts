@@ -3,12 +3,26 @@
  * keadaan akhir, dan perbandingan dengan percobaan sebelumnya.
  *
  * Logikanya murni (tanpa React) supaya bisa diuji. Teksnya ada di
- * config/simulasi.ts; di sini hanya kunci kalimatnya.
+ * config/i18n/{id,en}/simulasi.ts; di sini hanya kunci kalimatnya.
  */
 
 import type { Action, Conditions, Incident, Plan, SeasonResult } from "@/lib/model/seasonSim";
 
-export type ExplainKey = "calm" | "water" | "neighbor" | "rekindle" | "well" | "report" | "stub" | "pakis" | "canal" | "wind" | "firebreakHeld" | "firebreakCrossed";
+export type ExplainKey =
+  | "calm"
+  | "water"
+  | "neighbor"
+  | "rekindle"
+  | "well"
+  | "report"
+  | "reportSmall"
+  | "douseWet"
+  | "stub"
+  | "pakis"
+  | "canal"
+  | "wind"
+  | "firebreakHeld"
+  | "firebreakCrossed";
 
 /** Petak terbakar paling sedikit agar satu asal dianggap "api paling besar" (± 0,5 ha). */
 const DOMINANT_CELLS = 3;
@@ -37,6 +51,11 @@ export function explain(r: SeasonResult): ExplainKey[] {
   if (r.conditions.wind === "tenggara" && r.smokeDays >= 5) out.push("wind");
   if (r.conditions.canal === "dalam" && r.burnedHa >= 1) out.push("canal");
   if (asked.length > 0 && asked.every((i) => i.action === "lapor") && r.burnedHa >= 1) out.push("report");
+  // Api kecil yang dilaporkan: bantuan tiba selagi api kecil dan gambut di
+  // titiknya belum lewat 60 cm, jadi semua nyala padam tanpa sisa bara.
+  if (asked.length > 0 && asked.every((i) => i.action === "lapor") && r.burnedHa < 1 && r.helps > 0 && r.helpDeepCells === 0) out.push("reportSmall");
+  // Api kecil yang disiram: bara di bawahnya padam sendiri karena muka air naik.
+  if (doused && r.rekindles === 0 && r.baraOuts > 0 && r.burnedHa < 1) out.push("douseWet");
   if (r.burnedHa < 1 && prepared && r.incidents.length === 0) out.push("water");
   if (r.incidents.length === 0 && !out.includes("water")) out.push("calm");
   return out.slice(0, 3);

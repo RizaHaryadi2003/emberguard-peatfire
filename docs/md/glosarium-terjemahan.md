@@ -170,7 +170,7 @@ dipakai.
 | tidak terbakar (hutan/lahan) | unburned | Modul 10 | ✔ diputuskan: "never burned" hanya bila acuan menyatakan belum pernah terbakar; Yeager dkk. 2003 dan Faradiba dkk. 2022 hanya menyebut "tidak terbakar" |
 | proyek sawah sejuta hektare | the former Mega Rice Project | Modul 10 | ✔ diputuskan; "sejuta hektare" dijelaskan saat pertama muncul (keterangan angka di laptop dan kartu pengamatan di ponsel) |
 
-### Ditambahkan di Tahap Simulasi (Satu Musim Kemarau) — usulan, menunggu persetujuan
+### Ditambahkan di Tahap Simulasi (Satu Musim Kemarau) — disetujui 5 Desember 2026
 
 | Indonesia | English | Konteks | Catatan |
 |---|---|---|---|
@@ -289,6 +289,9 @@ nomor tidak berubah antarbahasa.
 - 5 Desember 2026: Tahap Simulasi diterjemahkan; usulan istilah di atas dan
   empat klaim teks Indonesia (hujan "sepertiga", "pohon tidak kembali", angin
   "seperti biasanya", kalimat bantuan/puntung) menunggu keputusan pengguna.
+- 5 Desember 2026: istilah Simulasi disetujui; empat klaim teks Indonesia
+  diubah (40 persen satu stasiun, "sulit kembali", prakiraan BMKG 2026,
+  jeda bantuan sebagai asumsi); dua kalimat penjelas baru.
 - 5 Desember 2026: jam di versi Inggris memakai 12 jam ("8:00 a.m."); versi
   Indonesia tetap 24 jam bertitik ("08.00").
 

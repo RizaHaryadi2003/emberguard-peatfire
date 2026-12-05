@@ -291,7 +291,7 @@ di laptop.
 
 ### 8.7 Teks tambahan saat dibangun (29 November 2026)
 
-Ditambahkan di `config/simulasi.ts` waktu membangun, mengikuti aturan §8:
+Ditambahkan di `config/simulasi.ts` (kini `config/i18n/{id,en}/simulasi.ts`) waktu membangun, mengikuti aturan §8:
 
 - Pembuka (ponsel): "Peta lebih lega di laptop. Di ponsel semuanya tetap bisa dicoba."
 - Legenda peta: Basah · Rawan · Mudah terbakar · Api · Bekas terbakar.

@@ -3,6 +3,7 @@
 // Terms follow docs/md/glosarium-terjemahan.md; numbers and sources unchanged.
 
 import { formatterFor } from "@/lib/i18n/format";
+import { REPORT_DELAY_DAYS } from "@/lib/model/seasonSim";
 import type { SimulasiDict } from "../id/simulasi";
 
 const f = formatterFor("en");
@@ -28,7 +29,7 @@ export const simulasi: SimulasiDict = {
   },
   intro: {
     title: "One Dry Season",
-    lead: "The 2026 dry season arrived with a very strong El Niño. September rainfall in West Kalimantan dropped to about a third of normal.",
+    lead: "The 2026 dry season arrived with a very strong El Niño. At BMKG's climatology station in West Kalimantan, September rainfall was only about 40 percent of normal.",
     question: "If you had one season to look after your village's peatland, what would you do?",
     start: "Start",
     laptopHint: "The map has more room on a laptop. Everything still works on a phone.",
@@ -45,7 +46,7 @@ export const simulasi: SimulasiDict = {
     },
     burned: {
       label: "Land history",
-      hint: "On burned land, the trees don't come back. Ferns grow instead, and ferns dry out quickly.",
+      hint: "On burned land, trees struggle to come back. Ferns grow instead, and ferns dry out quickly.",
       options: {
         no: { label: "Never burned", body: "The forest and shrubs are still intact." },
         yes: { label: "Burned before", body: "The northeast corner burned last year." },
@@ -56,7 +57,7 @@ export const simulasi: SimulasiDict = {
       hint: "Wind pushes fire faster in the direction it blows, and carries the smoke.",
       options: {
         tenang: { label: "Calm", body: "Smoke settles nearby." },
-        tenggara: { label: "From the southeast", body: "Blows toward the city, as it usually does in the dry season." },
+        tenggara: { label: "From the southeast", body: "Blows toward the city, as BMKG forecast for the 2026 dry season." },
         baratLaut: { label: "From the northwest", body: "Blows away from the city." },
       },
     },
@@ -234,8 +235,11 @@ export const simulasi: SimulasiDict = {
       neighbor: "The biggest fire this season started in a field that was burned. One conversation before the dry season could have stopped it.",
       rekindle: "The fire that looked out was still alive underneath. Dousing only wets the surface, while the peat below stays dry.",
       well: "A fire found while it was still small, near a water source, could still be put out all the way down.",
-      report: "Help came, but fire in dry peat spreads faster than help can arrive.",
-      stub: "You can't prevent a cigarette butt by the road. What matters is whether there's water near where it lands.",
+      report: `Help came, but while you waited, the fire kept spreading through the dry peat. The ${f.count(REPORT_DELAY_DAYS, { one: "day", other: "days" })} it takes help to arrive is an assumption of this simulation.`,
+      reportSmall: "A fire did start, but it was still small when help arrived. The peat there wasn't too dry yet, so it could be put out completely.",
+      douseWet:
+        "Dousing only put out the flames on the surface. The smoldering fire underneath held on for a while, then went out by itself because the water table rose again. If the peat had stayed dry, it would have flared up again.",
+      stub: "You can't prevent a cigarette butt by the road. But how wet the peat is, and how close water is where it lands, affect how far the fire spreads.",
       pakis: "The land that burned last year burned again fastest: the ferns growing there dry out quickly. Once land has burned, it burns more easily.",
       canal: "A deep canal drains water far from its banks, so much more of the land is at risk.",
       wind: "Wind from the southeast pushes the fire along and carries its smoke straight to the city.",

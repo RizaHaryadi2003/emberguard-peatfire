@@ -245,7 +245,7 @@ export function dayOf(month: number, date: number): number {
   return MONTH_START_DAY[month] + date - 1;
 }
 
-/** Nama tetangga yang tampil di layar ada di config/simulasi.ts. */
+/** Nama tetangga yang tampil di layar ada di config/i18n/{id,en}/simulasi.ts. */
 export type NeighborSite = Site & { burnDay: number };
 
 /**
@@ -587,6 +587,11 @@ export type SeasonResult = {
   incidents: Incident[];
   rekindles: number;
   wellSaves: number;
+  /** Berapa kali bantuan petugas tiba, dan petak yang baranya masih tersisa sesudahnya. */
+  helps: number;
+  helpDeepCells: number;
+  /** Bara di bawah petak yang disiram yang padam sendiri karena muka air naik lagi. */
+  baraOuts: number;
 };
 
 /**
@@ -621,6 +626,9 @@ export class SeasonSim {
   private thresholdSeen = false;
   private rekindles = 0;
   private wellSaves = 0;
+  private helps = 0;
+  private helpDeepCells = 0;
+  private baraOuts = 0;
   done = false;
 
   constructor(cond: Conditions, plan: Plan) {
@@ -667,6 +675,8 @@ export class SeasonSim {
             deep++;
           } else this.fire[i] = FIRE_OUT;
         }
+        this.helps++;
+        this.helpDeepCells += deep;
         events.push({ type: "help", day, incidentId: inc.id, burnedHa: this.burnedCellsOf(inc.id) * CELL_HA, deepCells: deep });
       }
     }
@@ -798,6 +808,9 @@ export class SeasonSim {
       incidents: this.incidents.map((i) => ({ ...i })),
       rekindles: this.rekindles,
       wellSaves: this.wellSaves,
+      helps: this.helps,
+      helpDeepCells: this.helpDeepCells,
+      baraOuts: this.baraOuts,
     };
   }
 
@@ -872,6 +885,7 @@ export class SeasonSim {
       const from = this.owner[i];
       if (this.depth[i] < HIGH_DANGER_CM) {
         this.fire[i] = FIRE_OUT;
+        this.baraOuts++;
         events.push({ type: "baraOut", day, incidentId: from });
         continue;
       }

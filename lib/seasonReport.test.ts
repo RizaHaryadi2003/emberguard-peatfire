@@ -22,6 +22,20 @@ describe("kalimat penjelas hasil", () => {
     expect(explain(r)).toContain("well");
   });
 
+  it("api kecil yang dilaporkan dan padam habis oleh petugas punya kalimat sendiri", () => {
+    const r = runSeason({ year: "normal", canal: "dalam", burnedBefore: false, wind: "tenang" }, { blocks: [0, 1, 2], wells: [], neighbors: [0], firebreaks: [] }, always("lapor"));
+    expect(r.burnedHa).toBeLessThan(1);
+    expect(r.helpDeepCells).toBe(0);
+    expect(explain(r)).toEqual(["reportSmall"]);
+  });
+
+  it("bara yang padam sendiri karena muka air naik dijelaskan", () => {
+    const r = runSeason({ year: "normal", canal: "dalam", burnedBefore: false, wind: "tenang" }, { blocks: [0, 1], wells: [2], neighbors: [0], firebreaks: [] }, always("siram"));
+    expect(r.rekindles).toBe(0);
+    expect(r.baraOuts).toBeGreaterThan(0);
+    expect(explain(r)).toEqual(["douseWet"]);
+  });
+
   it("paling banyak tiga kalimat", () => {
     for (const a of ["lapor", "padamkan", "siram"] as const) {
       expect(explain(runSeason(C("elnino"), EMPTY_PLAN, always(a))).length).toBeLessThanOrEqual(3);

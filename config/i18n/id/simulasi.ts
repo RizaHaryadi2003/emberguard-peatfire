@@ -6,7 +6,7 @@
 import { formatterFor } from "@/lib/i18n/format";
 import type { YearKind } from "@/lib/model/fireSeason";
 import type { IspuCategory } from "@/lib/model/haze";
-import type { Action, CanalDepth, Conditions, Wind } from "@/lib/model/seasonSim";
+import { REPORT_DELAY_DAYS, type Action, type CanalDepth, type Conditions, type Wind } from "@/lib/model/seasonSim";
 
 const f = formatterFor("id");
 
@@ -36,7 +36,7 @@ export const simulasi = {
   },
   intro: {
     title: "Satu Musim Kemarau",
-    lead: "Kemarau 2026 datang bersama El Niño yang sangat kuat. Hujan September di Kalimantan Barat tinggal sekitar sepertiga dari biasanya.",
+    lead: "Kemarau 2026 datang bersama El Niño yang sangat kuat. Di Stasiun Klimatologi BMKG Kalimantan Barat, hujan September hanya sekitar 40 persen dari biasanya.",
     question: "Kalau kamu diberi satu musim untuk menjaga lahan gambut desamu, apa yang akan kamu lakukan?",
     start: "Mulai",
     laptopHint: "Peta lebih lega di laptop. Di ponsel semuanya tetap bisa dicoba.",
@@ -53,7 +53,7 @@ export const simulasi = {
     },
     burned: {
       label: "Riwayat lahan",
-      hint: "Di bekas kebakaran, pohon tidak kembali. Yang tumbuh pakis, dan pakis cepat kering.",
+      hint: "Di bekas kebakaran, pohon sulit kembali. Yang tumbuh pakis, dan pakis cepat kering.",
       options: {
         no: { label: "Belum pernah terbakar", body: "Hutan dan semak masih utuh." },
         yes: { label: "Pernah terbakar", body: "Pojok timur laut terbakar tahun lalu." },
@@ -64,7 +64,7 @@ export const simulasi = {
       hint: "Angin mempercepat api ke arah tiupnya dan membawa asapnya.",
       options: {
         tenang: { label: "Tenang", body: "Asap mengendap di sekitar." },
-        tenggara: { label: "Dari tenggara", body: "Bertiup ke arah kota, seperti biasanya di musim kemarau." },
+        tenggara: { label: "Dari tenggara", body: "Bertiup ke arah kota, sesuai prakiraan BMKG untuk kemarau 2026." },
         baratLaut: { label: "Dari barat laut", body: "Bertiup menjauhi kota." },
       } satisfies Record<Wind, { label: string; body: string }>,
     },
@@ -244,8 +244,10 @@ export const simulasi = {
       neighbor: "Api paling besar musim ini berasal dari ladang yang dibakar. Satu ajakan sebelum kemarau bisa membatalkannya.",
       rekindle: "Api yang tampak padam ternyata masih hidup di bawah. Siraman hanya membasahi permukaan, sedangkan gambut di bawahnya tetap kering.",
       well: "Api yang ditemukan selagi kecil, dekat sumber air, masih bisa dipadamkan sampai ke dalam.",
-      report: "Bantuan datang, tetapi api di gambut kering merambat lebih cepat daripada bantuan tiba.",
-      stub: "Puntung di tepi jalan tidak bisa kamu cegah. Yang menentukan adalah ada atau tidaknya air di dekat tempat ia jatuh.",
+      report: `Bantuan datang, tetapi selama menunggu, api di gambut kering terus merambat. Jeda ${f.number(REPORT_DELAY_DAYS)} hari sebelum bantuan tiba adalah asumsi simulasi ini.`,
+      reportSmall: "Api sempat muncul, tetapi masih kecil saat bantuan tiba. Gambut di tempat itu belum terlalu kering, jadi petugas bisa memadamkannya sampai habis.",
+      douseWet: "Siraman hanya memadamkan nyala di permukaan. Bara di bawahnya sempat bertahan, lalu padam sendiri karena muka air naik lagi. Bila gambutnya tetap kering, bara itu akan muncul lagi.",
+      stub: "Puntung di tepi jalan tidak bisa kamu cegah. Tetapi seberapa basah gambut dan seberapa dekat air di tempat ia jatuh ikut menentukan seberapa jauh apinya merambat.",
       pakis: "Bekas kebakaran tahun lalu terbakar lagi paling cepat: pakis yang tumbuh di sana cepat kering. Sekali terbakar, lahan makin mudah terbakar.",
       canal: "Kanal yang dalam menyedot air sampai jauh dari tepinya, jadi lahan yang rawan jauh lebih luas.",
       wind: "Angin dari tenggara mendorong api dan membawa asapnya langsung ke kota.",
