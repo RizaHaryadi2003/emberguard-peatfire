@@ -21,6 +21,8 @@ hanya ditulis sekali.
    BMKG untuk kemarau 2026".
 4. Kalimat lapor: jeda bantuan disebut sebagai asumsi simulasi.
 5. Kalimat puntung: tanpa "Yang menentukan".
+7. Pilihan Tahun El Niño: "seperti tahun ini" → "BMKG memperkirakan kemarau
+   2026 akan panjang" (prakiraan, bukan pengamatan).
 6. Dua kalimat penjelas baru (lihat bagian berikut).
 
 Daftar angka asumsi (bukan dari sumber): docs/md/simulasi/angka-asumsi-simulasi.md.
@@ -99,7 +101,7 @@ baru muncul tepat 1.230 dan 36 kali.
 | Tahun biasa | Normal year |
 | Hujan masih turun sesekali di puncak kemarau. | Rain still falls now and then at the height of the dry season. |
 | Tahun El Niño | El Niño year |
-| Hujan Agustus sampai Oktober jauh berkurang, seperti tahun ini. | Rain from August to October drops sharply, as it did this year. ⚠ Masih "seperti tahun ini" (pengguna meminta menghindarinya untuk kalimat angin). Usul: "seperti kemarau 2026" / "as in the 2026 dry season". Belum diubah. |
+| Hujan Agustus sampai Oktober jauh berkurang. BMKG memperkirakan kemarau 2026 akan panjang. | Rain from August to October drops sharply. BMKG forecast a long dry season for 2026. ✔ DIUBAH (dulu "seperti tahun ini"). Dasarnya dicek: pengurangan hujan Agustus–Oktober di model diperluas dari satu bulan pengamatan (September, satu stasiun; lihat angka-asumsi-simulasi.md), sedangkan untuk kemarau 2026 sumbernya hanya prakiraan BMKG Supadio (RRI, 5 Agustus 2026: kemarau panjang). Maka ditulis sebagai prakiraan, bukan "seperti kemarau 2026". |
 | Kamu bisa mengganti tahun di percobaan berikutnya. | You can change the year in your next attempt. |
 | Bersiap | Get ready |
 | Juni – Juli | June – July |

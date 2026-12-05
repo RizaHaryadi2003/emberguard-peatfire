@@ -76,7 +76,7 @@ export const simulasi: SimulasiDict = {
     title: "What kind of year will you face?",
     options: {
       normal: { label: "Normal year", body: "Rain still falls now and then at the height of the dry season." },
-      elnino: { label: "El Niño year", body: "Rain from August to October drops sharply, as it did this year." },
+      elnino: { label: "El Niño year", body: "Rain from August to October drops sharply. BMKG forecast a long dry season for 2026." },
     },
     note: "You can change the year in your next attempt.",
   },

@@ -84,7 +84,7 @@ export const simulasi = {
     title: "Tahun seperti apa yang akan kamu hadapi?",
     options: {
       normal: { label: "Tahun biasa", body: "Hujan masih turun sesekali di puncak kemarau." },
-      elnino: { label: "Tahun El Niño", body: "Hujan Agustus sampai Oktober jauh berkurang, seperti tahun ini." },
+      elnino: { label: "Tahun El Niño", body: "Hujan Agustus sampai Oktober jauh berkurang. BMKG memperkirakan kemarau 2026 akan panjang." },
     } satisfies Record<YearKind, { label: string; body: string }>,
     note: "Kamu bisa mengganti tahun di percobaan berikutnya.",
   },

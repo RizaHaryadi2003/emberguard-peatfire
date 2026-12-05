@@ -181,7 +181,7 @@ diisi otomatis. Sumber setiap klaim ada di §6 dan acuan modul.
 | Bagian | Teks |
 |---|---|
 | Judul | **Satu Musim Kemarau** |
-| Pengantar | Kemarau 2026 datang bersama El Niño yang sangat kuat. Hujan September di Kalimantan Barat tinggal sekitar sepertiga dari biasanya. |
+| Pengantar | Kemarau 2026 datang bersama El Niño yang sangat kuat. Di Stasiun Klimatologi BMKG Kalimantan Barat, hujan September hanya sekitar 40 persen dari biasanya. (diubah 5 Des 2026; dulu "sekitar sepertiga") |
 | Pertanyaan | Kalau kamu diberi satu musim untuk menjaga lahan gambut desamu, apa yang akan kamu lakukan? |
 | Tombol | Mulai |
 
@@ -191,7 +191,7 @@ diisi otomatis. Sumber setiap klaim ada di §6 dan acuan modul.
 |---|---|
 | Judul | Tahun seperti apa yang akan kamu hadapi? |
 | Pilihan 1 | **Tahun biasa**: hujan masih turun sesekali di puncak kemarau. |
-| Pilihan 2 | **Tahun El Niño**: hujan Agustus sampai Oktober jauh berkurang, seperti tahun ini. |
+| Pilihan 2 | **Tahun El Niño**: hujan Agustus sampai Oktober jauh berkurang. BMKG memperkirakan kemarau 2026 akan panjang. (diubah 5 Des 2026; dulu "seperti tahun ini": Agustus–Oktober di model diperluas dari satu bulan pengamatan, sedangkan untuk 2026 hanya ada prakiraan kemarau panjang, H §10) |
 | Catatan kecil | Kamu bisa mengganti tahun di percobaan berikutnya. |
 
 ### 8.3 Fase 1 · Bersiap (Juni–Juli)
@@ -270,7 +270,7 @@ berpengaruh):
 | Banyak terbakar dari ladang tetangga | Api paling besar musim ini berasal dari ladang yang dibakar. Satu ajakan sebelum kemarau bisa membatalkannya. |
 | Bara muncul lagi sesudah disiram | Api yang tampak padam ternyata masih hidup di bawah. Siraman hanya membasahi permukaan, sedangkan gambut di bawahnya tetap kering. |
 | Api kecil padam berkat sumur | Api yang ditemukan selagi kecil, dekat sumber air, masih bisa dipadamkan sampai ke dalam. |
-| Lapor tanpa tindakan lain | Bantuan datang, tetapi api di gambut kering merambat lebih cepat daripada bantuan tiba. |
+| Lapor tanpa tindakan lain | Bantuan datang, tetapi selama menunggu, api di gambut kering terus merambat. Jeda 3 hari sebelum bantuan tiba adalah asumsi simulasi ini. (diubah 5 Des 2026; kalimat api kecil yang dilapor/disiram: lihat config/i18n/id/simulasi.ts `reportSmall`, `douseWet`) |
 
 Bandingkan (mulai percobaan kedua):
 
