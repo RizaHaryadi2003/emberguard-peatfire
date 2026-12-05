@@ -184,6 +184,21 @@ function drawFlame(ctx: CanvasRenderingContext2D, x: number, y: number, c: numbe
  * bawah (ubin, ikon, kanal) digambar ulang tiap hari simulasi; lapisan atas
  * hanya untuk kedip api dan asap. Tanpa WebGL, ringan untuk laptop menengah.
  */
+/**
+ * Letak tombol yang digeser khusus di papan 2D (ponsel dan tablet), supaya
+ * jarak antartombol paling sedikit ± 2,4 petak (± 33 px di layar 360 px).
+ * Hanya tampilan: model dan diorama laptop tetap memakai letak aslinya.
+ *   - Sekat bakar: tombol dipindah ke petak lain di jalurnya sendiri, jadi
+ *     tetap menunjuk jalur yang sama.
+ *   - Tetangga: digeser 0,4 petak, masih di atas ladangnya.
+ */
+const BUTTON_AT_2D: Partial<Record<string, { x: number; y: number }>> = {
+  "firebreak-0": { x: 15, y: 3 },
+  "firebreak-1": { x: 18, y: 15 },
+  "neighbor-0": { x: 12, y: 8.6 },
+  "neighbor-1": { x: 13, y: 17.4 },
+};
+
 export default function SeasonMap({
   plan,
   cond,
@@ -341,11 +356,14 @@ export default function SeasonMap({
 
   const pos = (x: number, y: number) => ({ left: `${((x + 0.5) / GRID) * 100}%`, top: `${((y + 0.5) / GRID) * 100}%` });
 
+  // Letak tombol di papan 2D. Di ponsel satu petak hanya ± 14 px, sedangkan
+  // tombol 32 px, jadi beberapa tombol yang berdekatan saling menutupi.
+  const at = (kind: SiteKind, id: number, x: number, y: number) => BUTTON_AT_2D[`${kind}-${id}`] ?? { x, y };
   const sites: { kind: SiteKind; id: number; x: number; y: number; on: boolean }[] = [
     ...BLOCK_SITES.map((s) => ({ kind: "block" as const, id: s.id, x: s.x, y: s.y, on: plan.blocks.includes(s.id) })),
     ...WELL_SITES.map((s) => ({ kind: "well" as const, id: s.id, x: s.x, y: s.y, on: plan.wells.includes(s.id) })),
-    ...NEIGHBOR_SITES.map((s) => ({ kind: "neighbor" as const, id: s.id, x: s.x, y: s.y, on: plan.neighbors.includes(s.id) })),
-    ...FIREBREAK_SITES.map((s) => ({ kind: "firebreak" as const, id: s.id, x: s.x, y: s.y, on: plan.firebreaks.includes(s.id) })),
+    ...NEIGHBOR_SITES.map((s) => ({ kind: "neighbor" as const, id: s.id, ...at("neighbor", s.id, s.x, s.y), on: plan.neighbors.includes(s.id) })),
+    ...FIREBREAK_SITES.map((s) => ({ kind: "firebreak" as const, id: s.id, ...at("firebreak", s.id, s.x, s.y), on: plan.firebreaks.includes(s.id) })),
   ];
 
   const pick = (e: React.MouseEvent<HTMLCanvasElement>) => {
