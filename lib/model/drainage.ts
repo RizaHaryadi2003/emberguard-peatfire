@@ -521,26 +521,3 @@ export class DrainageSim {
     };
   }
 }
-
-// ---------------------------------------------------------------------------
-//  FORMAT ANGKA
-// ---------------------------------------------------------------------------
-
-/** Lama waktu, mis. 0,5 → "6 bulan"; 24 → "24 tahun". */
-export function formatYears(years: number): string {
-  if (years < 1) {
-    const months = Math.max(1, Math.round(years * 12));
-    return `${months} bulan`;
-  }
-  return `${Math.round(years)} tahun`;
-}
-
-/** Jarak, mis. 480 → "480 m". */
-export function formatDistance(m: number): string {
-  return `${Math.round(m)} m`;
-}
-
-/** Penurunan permukaan, mis. 0,62 → "62 cm". */
-export function formatDrop(m: number): string {
-  return `${Math.round(m * 100)} cm`;
-}

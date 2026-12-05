@@ -13,22 +13,20 @@ import {
   AUGUST_DRY_END_DAY,
   AUGUST_START_CM,
   MAX_DRY_DAYS,
-  MUSIM_ACTS,
-  MUSIM_HOOK,
-  MUSIM_TEXT,
   STAGE_COLOR,
-  STAGE_LABEL,
   FLOOR_FROM,
-  MUSIM_GUIDE,
-  explainDay,
+  MUSIM_GUIDE_RULES,
+  explainKey,
   guideLevel,
-  inspectText,
   type InspectPart,
 } from "@/config/modul/musim-api";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { MUSIM_DICT } from "@/config/i18n/modul/musim-api";
+import type { MusimApiDict } from "@/config/i18n/id/modul/musim-api";
+import { guideTarget, withGuideText } from "@/lib/guide";
 import {
   BURN_CM,
   DAYS_PER_YEAR,
-  MONTH_SHORT,
   MONTH_START_DAY,
   dasarianOfDay,
   dryDaysToReach,
@@ -63,6 +61,12 @@ const START_DAY = 0;
  * docs/md/acuan-modul/acuan-modul-musim-api.md; angkanya dihitung lib/model/fireSeason.ts.
  */
 export default function MusimApiModule() {
+  const t = useModuleDict(MUSIM_DICT);
+  /** Tanggal pendek hari ke-`d` dalam setahun, mis. "20 Agu" / "Aug 20". */
+  const dayLabel = (d: number) => {
+    const { date: n, month } = dateOfDay(d);
+    return t.text.date(n, month);
+  };
   const [act, setAct] = useState(0);
   const [day, setDay] = useState(START_DAY);
   const [maxDay, setMaxDay] = useState(START_DAY);
@@ -111,6 +115,7 @@ export default function MusimApiModule() {
   const stage = fireStage(depthCm);
   const fire = fireLevel(depthCm);
   const date = dateOfDay(viewDay);
+  const why = t.explain[explainKey({ depthCm, rainMmDay, dryRun: extended, dryDays })];
 
   const actDone = [
     maxDay >= DECEMBER,
@@ -118,11 +123,9 @@ export default function MusimApiModule() {
     elninoMaxDay >= DECEMBER,
   ];
   const progress = [
-    `Sampai ${MUSIM_TEXT.date(dateOfDay(maxDay).date, MONTH_SHORT[dateOfDay(maxDay).month])}`,
-    `${MUSIM_TEXT.dryDaysValue(dryDays)} · ${MUSIM_TEXT.depthValue(depthCm)}`,
-    elninoMaxDay < 0
-      ? "Tahun El Niño belum dipilih"
-      : `Tahun El Niño sampai ${MUSIM_TEXT.date(dateOfDay(elninoMaxDay).date, MONTH_SHORT[dateOfDay(elninoMaxDay).month])}`,
+    t.text.progress.until(dayLabel(maxDay)),
+    `${t.text.dryDaysValue(dryDays)} · ${t.text.depthValue(depthCm)}`,
+    elninoMaxDay < 0 ? t.text.progress.elninoNone : t.text.progress.elninoUntil(dayLabel(elninoMaxDay)),
   ][act];
   const guide = (forAct: number) =>
     act === forAct && !actDone[act] ? "guide-ring" : "";
@@ -141,19 +144,17 @@ export default function MusimApiModule() {
   };
 
   // Arahan yang sedang aktif dan lantai kolom kanan yang sudah boleh tampil.
-  const guideSteps = MUSIM_GUIDE[act];
-  const level = guideLevel(
-    act,
-    {
-      maxDay,
-      maxDryDays,
-      maxDepthCm: depthAfterDryDays(AUGUST_START_CM, maxDryDays),
-      kind,
-      elninoMaxDay,
-      inspected: inspectedActs[act],
-    },
-    acked[act],
-  );
+  const guideScript = useMemo(() => withGuideText(MUSIM_GUIDE_RULES, t.guide), [t]);
+  const guideSteps = guideScript[act];
+  const guideState = {
+    maxDay,
+    maxDryDays,
+    maxDepthCm: depthAfterDryDays(AUGUST_START_CM, maxDryDays),
+    kind,
+    elninoMaxDay,
+    inspected: inspectedActs[act],
+  };
+  const level = guideLevel(act, guideState, acked[act]);
   const step = guideSteps[level];
   const floorShown = (f: keyof (typeof FLOOR_FROM)[number]) =>
     level >= FLOOR_FROM[act][f];
@@ -182,8 +183,8 @@ export default function MusimApiModule() {
       <ModuleAudio getMix={() => musimApiMix({ rainMmDay, dryness: depthCm / BURN_CM, fire })} />
     <ActModuleShell
       href="/modul/musim-api"
-      hook={MUSIM_HOOK}
-      acts={MUSIM_ACTS}
+      hook={t.hook}
+      acts={t.acts}
       act={act}
       onAct={(i) => {
         setAct(i);
@@ -207,6 +208,7 @@ export default function MusimApiModule() {
             onOverload={handleOverload}
             inspect={inspect}
             onInspect={handleInspect}
+            text={t.text}
           />
           {/* Kartu penjelasan di atas gambar, hanya di layar < 1024 px; di
               layar lebih lebar kartunya ada di kolom kanan. */}
@@ -216,11 +218,12 @@ export default function MusimApiModule() {
                 part={inspect}
                 depthCm={depthCm}
                 onClose={() => setInspect(null)}
+                t={t}
               />
             </div>
           )}
           <p className="pointer-events-none absolute inset-x-0 top-0 hidden text-right text-[10px] text-white/50 [text-shadow:0_1px_3px_rgba(0,0,0,0.9)] sm:block">
-            {act === 2 ? MUSIM_TEXT.elninoNote : MUSIM_TEXT.scaleNote}
+            {act === 2 ? t.text.elninoNote : t.text.scaleNote}
           </p>
         </>
       }
@@ -229,7 +232,7 @@ export default function MusimApiModule() {
           {act === 2 && (
             <div
               role="radiogroup"
-              aria-label="Jenis tahun"
+              aria-label={t.text.yearKind}
               data-guide="yearToggle"
               className="mb-2.5 flex gap-2"
             >
@@ -242,9 +245,7 @@ export default function MusimApiModule() {
                   onClick={() => chooseKind(k)}
                   className="btn-mono"
                 >
-                  {k === "elnino"
-                    ? MUSIM_TEXT.elninoYear
-                    : MUSIM_TEXT.normalYear}
+                  {k === "elnino" ? t.text.elninoYear : t.text.normalYear}
                 </button>
               ))}
             </div>
@@ -257,12 +258,10 @@ export default function MusimApiModule() {
                 htmlFor="musim-slider"
                 className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45"
               >
-                {extended ? MUSIM_TEXT.dryDays : MUSIM_TEXT.calendar}
+                {extended ? t.text.dryDays : t.text.calendar}
               </label>
               <span className="text-[11px] tabular-nums text-white/75">
-                {extended
-                  ? MUSIM_TEXT.dryDaysValue(dryDays)
-                  : MUSIM_TEXT.date(date.date, MONTH_SHORT[date.month])}
+                {extended ? t.text.dryDaysValue(dryDays) : t.text.date(date.date, date.month)}
               </span>
             </div>
             <SliderTrack
@@ -283,7 +282,7 @@ export default function MusimApiModule() {
                   setDryDays(v);
                   setMaxDryDays((m) => Math.max(m, v));
                 }}
-                aria-valuetext={`${MUSIM_TEXT.dryDaysValue(dryDays)}, ${MUSIM_TEXT.depth} ${MUSIM_TEXT.depthValue(depthCm)}, ${STAGE_LABEL[stage]}`}
+                aria-valuetext={t.text.sliderValue(t.text.dryDaysValue(dryDays), depthCm, t.stages[stage])}
                 className="water-slider relative z-10 w-full"
               />
             ) : (
@@ -295,7 +294,7 @@ export default function MusimApiModule() {
                 step={1}
                 value={day}
                 onChange={(e) => moveDay(Number(e.target.value))}
-                aria-valuetext={`${MUSIM_TEXT.date(date.date, MONTH_SHORT[date.month])}, ${MUSIM_TEXT.depth} ${MUSIM_TEXT.depthValue(depthCm)}, ${STAGE_LABEL[stage]}`}
+                aria-valuetext={t.text.sliderValue(t.text.date(date.date, date.month), depthCm, t.stages[stage])}
                 className="water-slider relative z-10 w-full"
               />
             )}
@@ -306,7 +305,7 @@ export default function MusimApiModule() {
                 className="mt-0.5 flex justify-between text-[9px] uppercase tracking-[0.08em] text-white/35"
                 aria-hidden
               >
-                {MONTH_SHORT.filter((_, m) => m % 2 === 0).map((m) => (
+                {t.months.filter((_, m) => m % 2 === 0).map((m) => (
                   <span key={m}>{m}</span>
                 ))}
               </div>
@@ -321,12 +320,12 @@ export default function MusimApiModule() {
               className="mt-2.5 flex items-center justify-between gap-3"
             >
               <p className="font-playfair text-2xl italic leading-none tabular-nums text-white">
-                {MUSIM_TEXT.depthValue(depthCm)}
+                {t.text.depthValue(depthCm)}
                 <span className="ml-1.5 font-sans text-[10px] not-italic uppercase tracking-[0.12em] text-white/40">
-                  {MUSIM_TEXT.depth}
+                  {t.text.depth}
                 </span>
               </p>
-              <StageChip stage={stage} />
+              <StageChip stage={stage} label={t.stages[stage]} />
             </div>
             <div data-guide="chart" className="mt-2 hidden [@media(min-height:900px)]:sm:block">
               <SeasonChart
@@ -352,7 +351,7 @@ export default function MusimApiModule() {
               aria-live="polite"
               className="mt-2 rounded-xl bg-white/[0.07] px-3 py-2 text-[12px] leading-snug text-white/80"
             >
-              {explainDay({ depthCm, rainMmDay, dryRun: extended, dryDays })}
+              {why}
             </p>
           </div>
         </div>
@@ -365,22 +364,19 @@ export default function MusimApiModule() {
           {floorShown("today") && (
             <section data-guide="today" className={`${CARD} stage-in`}>
               <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-white/45">
-                {MUSIM_TEXT.today(date.date, MONTH_SHORT[date.month])}
+                {t.text.today(t.text.date(date.date, date.month))}
               </p>
               <p className="mt-1.5 font-playfair text-4xl italic leading-none tabular-nums text-white [@media(max-height:820px)]:mt-1 [@media(max-height:820px)]:text-3xl">
-                {MUSIM_TEXT.depthValue(depthCm)}
+                {t.text.depthValue(depthCm)}
               </p>
               <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-white/40 [@media(max-height:820px)]:hidden">
-                {MUSIM_TEXT.depthBelow}
+                {t.text.depthBelow}
               </p>
               <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5 [@media(max-height:820px)]:mt-2 [@media(max-height:820px)]:pt-2">
                 <span className="text-[11px] tabular-nums text-[#9fd3f0]">
-                  {MUSIM_TEXT.rain}:{" "}
-                  {rainMmDay > 0
-                    ? MUSIM_TEXT.rainValue(rainMmDay)
-                    : MUSIM_TEXT.noRain}
+                  {t.text.rain}: {rainMmDay > 0 ? t.text.rainValue(rainMmDay) : t.text.noRain}
                 </span>
-                <StageChip stage={stage} />
+                <StageChip stage={stage} label={t.stages[stage]} />
               </div>
             </section>
           )}
@@ -389,7 +385,7 @@ export default function MusimApiModule() {
           {floorShown("chart") && (
             <section data-guide="chart" className={`${CARD} stage-in`}>
               <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.18em] text-white/45 [@media(max-height:820px)]:mb-1.5">
-                {MUSIM_TEXT.yearChart}
+                {t.text.yearChart}
               </p>
               <SeasonChart
                 revealDelay={0.35}
@@ -415,13 +411,13 @@ export default function MusimApiModule() {
           {floorShown("why") && (
             <section data-guide="why" className={`${CARD} stage-in`}>
               <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-white/45">
-                {MUSIM_TEXT.why}
+                {t.text.why}
               </p>
               <p
                 aria-live="polite"
                 className="mt-1.5 text-[12px] leading-snug text-white/85"
               >
-                {explainDay({ depthCm, rainMmDay, dryRun: extended, dryDays })}
+                {why}
               </p>
             </section>
           )}
@@ -432,11 +428,12 @@ export default function MusimApiModule() {
               part={inspect}
               depthCm={depthCm}
               onClose={() => setInspect(null)}
+              t={t}
             />
           ) : (
             floorShown("invite") && (
               <p className="stage-in rounded-2xl border border-dashed border-white/20 bg-black/15 px-3.5 py-3 text-[11px] leading-snug text-white/65 [text-shadow:0_1px_2px_rgba(0,0,0,0.6)]">
-                {MUSIM_TEXT.clickInvite}
+                {t.text.clickInvite}
               </p>
             )
           )}
@@ -445,7 +442,7 @@ export default function MusimApiModule() {
       guide={
         <GuideLayer
           key={`${act}-${level}`}
-          target={step.target}
+          target={guideTarget(step, guideState)}
           text={step.text}
           index={level + 1}
           total={guideSteps.length}
@@ -464,7 +461,7 @@ const CARD =
   "rounded-2xl border border-white/10 bg-[#0a0d0f]/50 p-3.5 [@media(max-height:820px)]:p-3 shadow-lg shadow-black/20 [text-shadow:0_1px_2px_rgba(0,0,0,0.6)]";
 
 /** Penanda golongan bahaya hari ini. */
-function StageChip({ stage }: { stage: FireStage }) {
+function StageChip({ stage, label }: { stage: FireStage; label: string }) {
   return (
     <span
       className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium"
@@ -477,7 +474,7 @@ function StageChip({ stage }: { stage: FireStage }) {
         className="h-1.5 w-1.5 rounded-full"
         style={{ background: STAGE_COLOR[stage] }}
       />
-      {STAGE_LABEL[stage]}
+      {label}
     </span>
   );
 }
@@ -490,12 +487,16 @@ function InspectCard({
   part,
   depthCm,
   onClose,
+  t,
 }: {
   part: InspectPart;
   depthCm: number;
   onClose: () => void;
+  t: MusimApiDict;
 }) {
-  const { title, body } = inspectText(part, depthCm);
+  const info = t.inspect[part];
+  const title = info.title;
+  const body = typeof info.body === "function" ? info.body(Math.round(depthCm)) : info.body;
   return (
     <div
       key={part}
@@ -510,7 +511,7 @@ function InspectCard({
         <button
           type="button"
           onClick={onClose}
-          aria-label={MUSIM_TEXT.close}
+          aria-label={t.text.close}
           className="-mr-1 -mt-1 cursor-pointer rounded-full p-1 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
         >
           <X size={14} />
@@ -518,7 +519,7 @@ function InspectCard({
       </div>
       <p className="mt-1.5 text-[12px] leading-snug text-white/80">{body}</p>
       <p className="mt-2 text-[10px] uppercase tracking-[0.12em] text-white/40">
-        {MUSIM_TEXT.inspectToday(depthCm)}
+        {t.text.inspectToday(depthCm)}
       </p>
     </div>
   );

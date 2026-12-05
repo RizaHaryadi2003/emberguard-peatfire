@@ -3,31 +3,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import { Check, FastForward, Info, MousePointerClick, Pause, RotateCcw, X } from "lucide-react";
-import {
-  CANAL_TEXT,
-  FIGURE_NOTE,
-  GUESS_TEXT,
-  KANAL_ACTS,
-  KANAL_GUIDE,
-  KANAL_HOOK,
-  REACH_GUESSES,
-  SCALE_NOTE,
-  TIME_SPEEDS,
-} from "@/config/modul/kanal";
-import { moduleAt } from "@/config/modules-content";
+import { KANAL_GUIDE_RULES, REACH_GUESSES, TIME_SPEEDS } from "@/config/modul/kanal";
+import { KANAL_DICT } from "@/config/i18n/modul/kanal";
+import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
+import { localizeModule, moduleAt } from "@/config/modules-content";
 import ModuleHook from "@/components/modul/shared/ModuleHook";
 import StepAdvance from "@/components/modul/shared/StepAdvance";
 import NextModuleAdvance from "@/components/modul/shared/NextModuleAdvance";
 import GuideLayer from "@/components/modul/shared/GuideLayer";
 import ModuleAudio from "@/components/modul/shared/ModuleAudio";
 import { kanalMix } from "@/lib/sound/soundscapes";
-import { guideLevel, guideTarget } from "@/lib/guide";
+import { guideLevel, guideTarget, withGuideText } from "@/lib/guide";
 import {
   CANAL_DEPTH_MAX_M,
   DrainageSim,
-  formatDistance,
-  formatDrop,
-  formatYears,
   SIM_MAX_YEARS,
   WATER_LIMIT_M,
   type DrainageStats,
@@ -83,6 +72,11 @@ const ACT1_DEPTH_CM = 100;
  * memperbaikinya dengan sekat.
  */
 export default function KanalModule() {
+  const t = useModuleDict(KANAL_DICT);
+  const common = useDict();
+  const shell = common.common.moduleShell;
+  const named = localizeModule(MODULE, common.modules);
+  const kicker = shell.kicker(named.number, named.title);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const sim = useMemo(() => new DrainageSim(), []);
@@ -223,15 +217,14 @@ export default function KanalModule() {
    * Di sini syaratnya ditulis terus-menerus dan angkanya hidup, sehingga
    * pembaca tahu seberapa jauh ia dari selesai — bukan hanya bahwa ia belum.
    */
+  const p = t.text.progress;
   const progress: string = [
-    canalDepthCm >= ACT1_DEPTH_CM
-      ? `Kanal sedalam ${canalDepthCm} cm`
-      : `Kanal baru ${canalDepthCm} cm dari ${ACT1_DEPTH_CM} cm`,
-    guess !== null ? "Tebakan sudah dijawab" : "Belum menebak",
+    canalDepthCm >= ACT1_DEPTH_CM ? p.depthDone(canalDepthCm) : p.depth(canalDepthCm, ACT1_DEPTH_CM),
+    guess !== null ? p.guessed : p.notGuessed,
     stats.maxSubsidenceM >= ACT3_SUBSIDENCE_M
-      ? `Permukaan turun ${formatDrop(stats.maxSubsidenceM)}`
-      : `Permukaan baru turun ${formatDrop(stats.maxSubsidenceM)} dari ${ACT3_SUBSIDENCE_M * 100} cm`,
-    blocked ? "Sekat terpasang" : "Sekat belum terpasang",
+      ? p.dropDone(stats.maxSubsidenceM)
+      : p.drop(stats.maxSubsidenceM, ACT3_SUBSIDENCE_M),
+    blocked ? p.blocked : p.notBlocked,
   ][act];
   /**
    * Seberapa jauh tugas ini sudah dikerjakan, 0–1, atau null bila tugasnya
@@ -245,7 +238,7 @@ export default function KanalModule() {
     Math.min(1, stats.maxSubsidenceM / ACT3_SUBSIDENCE_M),
     null,
   ][act];
-  const canAdvance = actDone[act] && act < KANAL_ACTS.length - 1;
+  const canAdvance = actDone[act] && act < t.acts.length - 1;
 
   /**
    * Cincin sorotan pada alat yang diminta tugas babak ini, selama tugasnya
@@ -259,7 +252,7 @@ export default function KanalModule() {
     setSpeedIndex(ACT_SPEED[next]);
   };
 
-  const current = KANAL_ACTS[act];
+  const current = t.acts[act];
 
   // --- Tebakan babak 02 ------------------------------------------------------
   const awaitingGuess = act === 1 && guess === null;
@@ -272,7 +265,7 @@ export default function KanalModule() {
   /** Peta lahan masuk ke panel kendali di layar sempit (babak 02, sesudah menebak). */
   const phoneMapShown = act === 1 && guess !== null;
   /** Angka kunci babak; di babak 02 disembunyikan sampai pembaca menebak. */
-  const fact = awaitingGuess ? GUESS_TEXT.factHidden : current.fact;
+  const fact = awaitingGuess ? t.text.guess.factHidden : current.fact;
   const guessM = act === 1 && guess !== null ? REACH_GUESSES[guess].m : null;
   /**
    * Kalimat yang membandingkan tebakan dengan jarak sebenarnya.
@@ -283,31 +276,32 @@ export default function KanalModule() {
    */
   const guessVerdict = (() => {
     if (guess === null) return null;
+    const g = t.text.guess;
     const reach = stats.riskReachM;
-    const yours = `${GUESS_TEXT.yours}: ${REACH_GUESSES[guess].label}.`;
-    if (reach <= 0) return `${yours} ${GUESS_TEXT.noCanal}`;
+    const yours = g.yours(t.guesses[REACH_GUESSES[guess].id].label);
+    if (reach <= 0) return `${yours} ${g.noCanal}`;
     // Ditambah padanan lapangan bola (panjang 105 m), patokan yang sama
     // dengan peta lahan.
-    const actual =
-      reachesBeyond(reach)
-        ? "lebih dari 1 km"
-        : `${formatDistance(reach)}${reach >= 80 ? ` (± ${Math.round(reach / FIELD_LENGTH_M)} kali panjang lapangan bola)` : ""}`;
+    const actual = reachesBeyond(reach)
+      ? g.beyond
+      : g.actualDistance(reach, reach >= 80 ? Math.round(reach / FIELD_LENGTH_M) : null);
     const nearest = REACH_GUESSES.reduce(
       (best, g, i) =>
         Math.abs(Math.log(reach / g.m)) < Math.abs(Math.log(reach / REACH_GUESSES[best].m)) ? i : best,
       0,
     );
-    if (nearest === guess) return `${yours} ${GUESS_TEXT.actual}: ${actual}. ${GUESS_TEXT.right}`;
+    if (nearest === guess) return `${yours} ${g.right(actual)}`;
     const times = Math.round(reach / REACH_GUESSES[guess].m);
-    return reach > REACH_GUESSES[guess].m
-      ? `${yours} ${GUESS_TEXT.actual}: ${actual}, sekitar ${times} kali lebih jauh.`
-      : `${yours} ${GUESS_TEXT.actual}: ${actual}, lebih dekat daripada tebakanmu.`;
+    return `${yours} ${reach > REACH_GUESSES[guess].m ? g.farther(actual, times) : g.nearer(actual)}`;
   })();
   const dense = act >= 2;
+  const st = t.text.stats;
+  const sc = t.text.scale;
 
   // Tuntunan: arahan aktif dibaca dari keadaan modul.
   const guideState = { depthCm: canalDepthCm, guessed: guess !== null, timeOn: speedIndex > 0, blocked, done: actDone };
-  const guideSteps = KANAL_GUIDE[act];
+  const guideScript = useMemo(() => withGuideText(KANAL_GUIDE_RULES, t.guide), [t]);
+  const guideSteps = guideScript[act];
   const guideAt = guideLevel(guideSteps, guideState, acked[act]);
   const guideStep = guideSteps[guideAt];
 
@@ -329,10 +323,10 @@ export default function KanalModule() {
    * dua tempat menurut lebar layar, jadi isinya disusun sekali di sini.
    */
   const advance =
-    act < KANAL_ACTS.length - 1 ? (
+    act < t.acts.length - 1 ? (
       <StepAdvance
-        nextTitle={KANAL_ACTS[act + 1].title}
-        label="Babak berikutnya"
+        nextTitle={t.acts[act + 1].title}
+        label={shell.nextAct}
         hint={current.hint}
         locked={!actDone[act]}
         onAdvance={() => goToAct(act + 1)}
@@ -366,17 +360,18 @@ export default function KanalModule() {
             onStats={handleStats}
             onReady={handleReady}
             showLabels={!hookOpen}
+            text={t.text}
           />
         )}
       </div>
 
       <ModuleHook
         open={hookOpen}
-        kicker={`Modul ${MODULE.number} · ${MODULE.title}`}
-        setup={KANAL_HOOK.setup}
-        question={KANAL_HOOK.question}
-        cta={KANAL_HOOK.cta}
-        scrollHint={KANAL_HOOK.scrollHint}
+        kicker={kicker}
+        setup={t.hook.setup}
+        question={t.hook.question}
+        cta={t.hook.cta}
+        scrollHint={t.hook.scrollHint}
         onStart={() => setHookOpen(false)}
       />
 
@@ -387,7 +382,7 @@ export default function KanalModule() {
         }`}
         aria-hidden={ready}
       >
-        <p className="animate-pulse text-xs uppercase tracking-[0.25em] text-white/40">Membuka penampang lanskap…</p>
+        <p className="animate-pulse text-xs uppercase tracking-[0.25em] text-white/40">{t.text.loading}</p>
       </div>
 
       {/* Gradasi agar teks tetap terbaca di atas gambar */}
@@ -399,11 +394,11 @@ export default function KanalModule() {
           min-height, sehingga keadaan sempit menjadi keadaan dasar. */}
       <div inert={hookOpen} className={`pointer-events-none absolute z-20 left-5 right-5 top-14 sm:left-10 sm:top-14 md:left-14 md:right-auto md:max-w-[404px] [@media(min-height:651px)]:top-16 [@media(min-height:651px)]:sm:top-20 [@media(min-height:901px)]:top-20 [@media(min-height:901px)]:sm:top-24 ${panelFade}`}>
         <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/50">
-          Modul {MODULE.number} · {MODULE.title}
+          {kicker}
         </p>
         <div key={stageKey} aria-live="polite" className={stageKids} style={stageBase(0.05)}>
           <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-white/45 [@media(min-height:901px)]:mt-3">
-            Babak {current.number}
+            {shell.actNumber(current.number)}
           </p>
           <h1
             className="mt-1 font-playfair text-3xl italic leading-[1.02] text-white [@media(min-height:651px)]:text-4xl [@media(min-height:901px)]:sm:text-5xl"
@@ -443,7 +438,7 @@ export default function KanalModule() {
               }`}
             >
               {actDone[act] ? <Check size={12} /> : <MousePointerClick size={12} />}
-              {actDone[act] ? "Berhasil · perhatikan" : "Tugasmu"}
+              {actDone[act] ? shell.taskDone : shell.task}
             </p>
             {/* Di layar sempit babak 02 menyisakan kalimat perbandingan di
                 bawah saja; paragraf pengamatannya dibacakan oleh peta. */}
@@ -460,8 +455,8 @@ export default function KanalModule() {
                     onClick={() => setGuess(i)}
                     className="cursor-pointer rounded-xl border border-white/20 bg-white/5 px-2 py-2 text-left transition-colors hover:border-white/45 hover:bg-white/15"
                   >
-                    <span className="block text-[13px] font-medium leading-tight text-white">{g.label}</span>
-                    <span className="mt-0.5 block text-[10px] leading-snug text-white/55">{g.note}</span>
+                    <span className="block text-[13px] font-medium leading-tight text-white">{t.guesses[g.id].label}</span>
+                    <span className="mt-0.5 block text-[10px] leading-snug text-white/55">{t.guesses[g.id].note}</span>
                   </button>
                 ))}
               </div>
@@ -522,10 +517,10 @@ export default function KanalModule() {
           <div data-guide="depth" className={`-mx-2 rounded-2xl px-2 py-1.5 ${guide(0)} ${phoneMapShown ? "max-lg:hidden" : ""}`}>
           <div className="flex items-baseline justify-between">
             <label htmlFor="kanal-depth" className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">
-              {CANAL_TEXT.depthLabel}
+              {t.text.depthLabel}
             </label>
             <span className="font-playfair text-xl italic text-white tabular-nums">
-              {canalDepthCm === 0 ? "belum digali" : `${canalDepthCm} cm`}
+              {canalDepthCm === 0 ? t.text.notDug : t.text.depthValue(canalDepthCm)}
             </span>
           </div>
           {/* Trek berwarna. `.water-slider` menyembunyikan trek bawaan peramban
@@ -545,7 +540,7 @@ export default function KanalModule() {
             <div
               className="pointer-events-none absolute top-1/2 h-4 w-px -translate-y-1/2 bg-white/70"
               style={{ left: `${(ACT1_DEPTH_CM / (CANAL_DEPTH_MAX_M * 100)) * 100}%` }}
-              title={`${ACT1_DEPTH_CM} cm`}
+              title={t.text.depthValue(ACT1_DEPTH_CM)}
             />
           <input
             id="kanal-depth"
@@ -558,7 +553,7 @@ export default function KanalModule() {
               setCanalDepthCm(Number(e.target.value));
               if (Number(e.target.value) > 0) setBlocked(false);
             }}
-            aria-valuetext={`Kanal sedalam ${canalDepthCm} sentimeter`}
+            aria-valuetext={t.text.depthValueText(canalDepthCm)}
             className="water-slider relative z-10 w-full"
           />
           </div>
@@ -572,26 +567,26 @@ export default function KanalModule() {
                 sedikit ruang dan "Waktu berjalan" terlipat menjadi dua baris
                 yang berdesakan dengan angka tahunnya. */}
             <div className="flex items-baseline justify-between gap-3">
-              <p className="whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">Waktu berjalan</p>
+              <p className="whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">{t.text.timeLabel}</p>
               <p className="whitespace-nowrap font-playfair text-xl italic leading-none text-white">
-                {stats.atTimeLimit && <span className="mr-2 font-sans text-[10px] not-italic text-white/40">batas model</span>}
-                {formatYears(stats.years)}
+                {stats.atTimeLimit && <span className="mr-2 font-sans text-[10px] not-italic text-white/40">{t.text.modelLimit}</span>}
+                {t.text.years(stats.years)}
               </p>
             </div>
             <div data-guide="time" className={`mt-2 flex justify-between gap-1 rounded-full border border-white/15 bg-black/30 p-1 ${guide(2)}`}>
               {TIME_SPEEDS.map((speed, i) => (
                 <button
-                  key={speed.label}
+                  key={i}
                   type="button"
                   onClick={() => setSpeedIndex(i)}
                   aria-pressed={speedIndex === i}
-                  title={speed.yearsPerSecond === 0 ? "Hentikan waktu" : `${speed.yearsPerSecond} tahun per detik`}
+                  title={speed.yearsPerSecond === 0 ? t.text.stopTime : t.text.speedTitle(speed.yearsPerSecond)}
                   className={`flex-1 cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     speedIndex === i ? "bg-white text-black" : "text-white/70 hover:bg-white/10 hover:text-white"
                   }`}
                 >
                   {i === 0 ? <Pause size={12} className="inline" /> : i === TIME_SPEEDS.length - 1 ? <FastForward size={12} className="inline" /> : null}
-                  <span className={i === 0 ? "sr-only sm:not-sr-only sm:ml-1" : "ml-1"}>{speed.label}</span>
+                  <span className={i === 0 ? "sr-only sm:not-sr-only sm:ml-1" : "ml-1"}>{t.speeds[i]}</span>
                 </button>
               ))}
             </div>
@@ -608,7 +603,7 @@ export default function KanalModule() {
               disabled={blocked || canalDepthCm === 0}
               className={`btn-mono ${guide(3)}`}
             >
-              {blocked ? CANAL_TEXT.blockedLabel : CANAL_TEXT.blockLabel}
+              {blocked ? t.text.blockedLabel : t.text.blockLabel}
             </button>
             )}
   <button
@@ -617,7 +612,7 @@ export default function KanalModule() {
               className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/20 px-3.5 py-2 text-xs font-medium text-white/75 transition-colors hover:border-white/40 hover:text-white"
             >
               <RotateCcw size={14} />
-              {CANAL_TEXT.resetLabel}
+              {shell.restart}
             </button>
           </div>
 
@@ -673,7 +668,7 @@ export default function KanalModule() {
           </div>
           {awaitingGuess && (
             <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-[11px] leading-snug text-white/75">
-              {GUESS_TEXT.locked}
+              {t.text.guess.locked}
             </p>
           )}
         </div>
@@ -695,16 +690,16 @@ export default function KanalModule() {
           <dl className="space-y-2">
             {(
               [
-                ["Muka air di tepi kanal", formatDrop(stats.waterAtCanalM), "Kedalaman air tanah di tepi kanal"],
+                [st.water.label, t.text.cmOf(stats.waterAtCanalM), st.water.meaning],
                 [
-                  "Jangkauan rawan",
+                  st.reach.label,
                   // Disembunyikan selama tebakan babak 02 belum dijawab:
                   // angka ini adalah jawabannya.
-                  awaitingGuess ? "tebak dulu" : !reachKnown ? "—" : stats.riskReachM > 0 ? formatDistance(stats.riskReachM) : "—",
-                  "Jarak terjauh yang rawan terbakar",
+                  awaitingGuess ? st.guessFirst : !reachKnown ? "—" : stats.riskReachM > 0 ? t.text.metres(stats.riskReachM) : "—",
+                  st.reach.meaning,
                 ],
-                ["Permukaan turun", stats.maxSubsidenceM > 0.005 ? formatDrop(stats.maxSubsidenceM) : "—", "Tanah hilang karena gambut melesak"],
-                ["Karbon terlepas", stats.emittedTPerHa >= 1 ? `${Math.round(stats.emittedTPerHa)} t/ha` : "—", "Ton karbon ke udara per hektare"],
+                [st.drop.label, stats.maxSubsidenceM > 0.005 ? t.text.cmOf(stats.maxSubsidenceM) : "—", st.drop.meaning],
+                [st.carbon.label, stats.emittedTPerHa >= 1 ? st.carbonValue(stats.emittedTPerHa) : "—", st.carbon.meaning],
               ] as [string, string, string][]
             ).map(([label, value, meaning]) => (
               <div key={label}>
@@ -730,35 +725,33 @@ export default function KanalModule() {
             className="mt-3 inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-start border-t border-white/10 pt-2.5 text-[10px] text-white/50 transition-colors hover:text-white"
           >
             <Info size={12} />
-            Skala gambar
+            {sc.button}
           </button>
           {scaleOpen && (
             <div
               id="kanal-skala"
               role="dialog"
-              aria-label="Skala gambar"
+              aria-label={sc.button}
               onKeyDown={(e) => e.key === "Escape" && setScaleOpen(false)}
               className="absolute bottom-0 right-full mr-3 w-64 rounded-2xl border border-white/15 bg-black/80 p-3.5 text-[11px] leading-snug text-white/70 shadow-2xl shadow-black/60 backdrop-blur-xl"
             >
               <div className="mb-2 flex items-center justify-between">
-                <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-white/45">Skala gambar</p>
+                <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-white/45">{sc.button}</p>
                 <button
                   type="button"
                   onClick={() => setScaleOpen(false)}
-                  aria-label="Tutup keterangan skala"
+                  aria-label={sc.close}
                   className="cursor-pointer rounded-full p-0.5 text-white/50 hover:text-white"
                 >
                   <X size={13} />
                 </button>
               </div>
               <ul className="space-y-1.5">
-                <li>{FIGURE_NOTE.block(NEAR_LENGTH_M)}. {FIGURE_NOTE.window(NEAR_LENGTH_M)}.</li>
-                <li>{SCALE_NOTE.exaggeration(VERTICAL_EXAGGERATION)}.</li>
-                <li>{SCALE_NOTE.canal(CANAL_LABEL_WIDTH_M)}.</li>
-                <li>{SCALE_NOTE.trees}.</li>
-                <li>
-                  Garis jingga: batas {Math.round(WATER_LIMIT_M * 100)} cm. Waktu dibatasi {SIM_MAX_YEARS} tahun.
-                </li>
+                <li>{sc.block(NEAR_LENGTH_M)}. {sc.window(NEAR_LENGTH_M)}.</li>
+                <li>{sc.exaggeration(VERTICAL_EXAGGERATION)}.</li>
+                <li>{sc.canal(CANAL_LABEL_WIDTH_M)}.</li>
+                <li>{sc.trees}.</li>
+                <li>{sc.limits(Math.round(WATER_LIMIT_M * 100), SIM_MAX_YEARS)}</li>
               </ul>
             </div>
           )}
@@ -777,9 +770,9 @@ export default function KanalModule() {
       </div>
 
       {/* Navigasi babak (bawah) */}
-      <nav inert={hookOpen} aria-label="Babak modul" className={`absolute bottom-6 left-5 flex items-end gap-4 sm:left-10 md:left-14 ${panelFade}`}>
+      <nav inert={hookOpen} aria-label={shell.actsLabel} className={`absolute bottom-6 left-5 flex items-end gap-4 sm:left-10 md:left-14 ${panelFade}`}>
         <div className="flex gap-2">
-          {KANAL_ACTS.map((a, i) => {
+          {t.acts.map((a, i) => {
             const locked = i > act && !actDone[act];
             return (
               <button
@@ -820,7 +813,7 @@ export default function KanalModule() {
             onClick={() => goToAct(act + 1)}
             className="group mb-1 inline-flex md:hidden cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-medium text-white backdrop-blur-md transition-colors hover:bg-white/20"
           >
-            Babak berikutnya
+            {shell.nextAct}
           </button>
         )}
       </nav>

@@ -2,8 +2,9 @@
 
 import { useId } from "react";
 import { TRANSECT_LENGTH_M, type DrainageStats } from "@/lib/model/drainage";
-import { CHART_TEXT, FIGURE_NOTE, GUESS_TEXT } from "@/config/modul/kanal";
-import { FIELD_LENGTH_M, FIELD_WIDTH_M, fieldsText as fieldsTextOf, reachesBeyond } from "@/lib/model/reach";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { KANAL_DICT } from "@/config/i18n/modul/kanal";
+import { FIELD_LENGTH_M, FIELD_WIDTH_M, fieldsShown, reachesBeyond } from "@/lib/model/reach";
 
 // Peta lahan: kanal dan daerah rawan terbakar, dilihat dari atas.
 //
@@ -65,6 +66,8 @@ export default function ReachMap({
   reducedMotion = false,
   compact = false,
 }: Props) {
+  const t = useModuleDict(KANAL_DICT).text;
+  const c = t.chart;
   const reach = Math.min(stats.riskReachM, TRANSECT_LENGTH_M);
   const allRisky = reachesBeyond(stats.riskReachM);
   const shown = revealReach && reach > 0;
@@ -79,7 +82,8 @@ export default function ReachMap({
   const riskRId = `kanal-risk-r-${uid}`;
 
   // Luas rawan di sepanjang 1 km kanal, dua sisi, dalam lapangan bola.
-  const fieldsText = fieldsTextOf(stats.riskReachM);
+  const fields = fieldsShown(stats.riskReachM);
+  const reachText = allRisky ? c.allReach : c.reach(reach);
 
   // Lapangan-lapangan yang dijejerkan dari tepi kanal sampai ujung daerah
   // rawan, sisi kanan saja: memperlihatkan "selebar berapa lapangan" tanpa
@@ -92,8 +96,8 @@ export default function ReachMap({
   return (
     <figure className="m-0">
       <figcaption className="mb-2">
-        <span className="block text-[10px] uppercase tracking-[0.16em] text-white/50">{FIGURE_NOTE.chart}</span>
-        {!compact && <span className="mt-0.5 block text-[10px] leading-snug text-white/60">{FIGURE_NOTE.chartLead}</span>}
+        <span className="block text-[10px] uppercase tracking-[0.16em] text-white/50">{c.title}</span>
+        {!compact && <span className="mt-0.5 block text-[10px] leading-snug text-white/60">{c.lead}</span>}
       </figcaption>
 
       <div className="relative overflow-hidden rounded-xl">
@@ -101,11 +105,7 @@ export default function ReachMap({
           viewBox={`0 0 ${W} ${H}`}
           className="block w-full"
           role="img"
-          aria-label={
-            shown
-              ? `Peta dari atas: lahan rawan terbakar ${allRisky ? CHART_TEXT.allReach : CHART_TEXT.reach(`${Math.round(reach)} m`)}, sekitar ${fieldsText} lapangan bola tiap 1 km kanal.`
-              : "Peta dari atas: kanal di tengah lahan gambut."
-          }
+          aria-label={shown ? c.aria(reachText, fields.n, fields.beyond) : c.ariaEmpty}
         >
           <defs>
             {/* Tajuk hutan rawa: bintik-bintik gelap, bukan bidang hijau rata. */}
@@ -189,18 +189,18 @@ export default function ReachMap({
             className="absolute top-1.5 -translate-x-1/2 rounded-sm bg-black/55 px-1 py-0.5"
             style={{ left: pct(CX, W) }}
           >
-            {CHART_TEXT.canal}
+            {c.canal}
           </span>
           {guessM !== null && (
             <span
               className="absolute top-6 whitespace-nowrap rounded-sm bg-black/65 px-1 py-0.5"
               style={{ left: pct(CX + u(guessM) + 3, W) }}
             >
-              {GUESS_TEXT.chartLabel}
+              {t.guess.chartLabel}
             </span>
           )}
           <span className="absolute left-1 rounded-sm bg-black/45 px-1 py-0.5 text-white/85" style={{ bottom: pct(7, H) }}>
-            {CHART_TEXT.scale}
+            {c.scale}
           </span>
         </div>
       </div>
@@ -208,28 +208,28 @@ export default function ReachMap({
       {/* Jawabannya, dalam ukuran yang dikenal semua orang. */}
       {shown ? (
         <div className="mt-2">
-          <p className="font-playfair text-xl italic leading-none text-[#f0a35e]">{CHART_TEXT.fields(fieldsText)}</p>
-          <p className="mt-1 text-[10px] leading-snug text-white/70">{CHART_TEXT.fieldsLead}</p>
+          <p className="font-playfair text-xl italic leading-none text-[#f0a35e]">{c.fields(fields.n, fields.beyond)}</p>
+          <p className="mt-1 text-[10px] leading-snug text-white/70">{c.fieldsLead}</p>
           <p className="mt-0.5 text-[10px] leading-snug text-white/45">
-            {allRisky ? CHART_TEXT.allReach : CHART_TEXT.reach(`${Math.round(reach)} m`)}
+            {reachText}
           </p>
         </div>
       ) : revealReach ? (
-        <p className="mt-2 text-[10px] leading-snug text-white/60">{CHART_TEXT.noneRisky}</p>
+        <p className="mt-2 text-[10px] leading-snug text-white/60">{c.noneRisky}</p>
       ) : null}
 
       <ul className={`mt-1.5 flex-wrap gap-x-3 gap-y-0.5 text-[9px] text-white/60 ${compact ? "hidden" : "flex"}`}>
         <li className="inline-flex items-center gap-1">
           <span className="h-2 w-2 rounded-[2px] bg-[#e8823a]" />
-          {CHART_TEXT.legendRisky}
+          {c.legendRisky}
         </li>
         <li className="inline-flex items-center gap-1">
           <span className="h-2 w-2 rounded-[2px] bg-[#2d5230]" />
-          {CHART_TEXT.legendSafe}
+          {c.legendSafe}
         </li>
         <li className="inline-flex items-center gap-1">
           <span className="h-2 w-2.5 rounded-[1px] border border-white/80" />
-          {CHART_TEXT.legendField}
+          {c.legendField}
         </li>
       </ul>
     </figure>

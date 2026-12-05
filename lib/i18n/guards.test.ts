@@ -11,9 +11,13 @@ import { DICTS } from "@/config/i18n";
 import { SEKITARMU_DICT } from "@/config/i18n/modul/sekitarmu";
 import { ANATOMI_DICT } from "@/config/i18n/modul/anatomi";
 import { HUTAN_DICT } from "@/config/i18n/modul/hutan-rawa";
+import { KANAL_DICT } from "@/config/i18n/modul/kanal";
+import { MUSIM_DICT } from "@/config/i18n/modul/musim-api";
 import { SEKITARMU_GUIDE_RULES } from "@/config/modul/sekitarmu";
 import { ANATOMI_GUIDE_RULES } from "@/config/modul/anatomi";
 import { HUTAN_GUIDE_RULES } from "@/config/modul/hutan-rawa";
+import { KANAL_GUIDE_RULES } from "@/config/modul/kanal";
+import { MUSIM_GUIDE_RULES } from "@/config/modul/musim-api";
 import { LANGS } from "./locales";
 
 const ROOT = join(__dirname, "..", "..");
@@ -58,6 +62,8 @@ const MODULE_DICTS = [
   { name: "sekitarmu", pair: SEKITARMU_DICT, rules: SEKITARMU_GUIDE_RULES },
   { name: "anatomi", pair: ANATOMI_DICT, rules: ANATOMI_GUIDE_RULES },
   { name: "hutan-rawa", pair: HUTAN_DICT, rules: HUTAN_GUIDE_RULES },
+  { name: "kanal", pair: KANAL_DICT, rules: KANAL_GUIDE_RULES },
+  { name: "musim-api", pair: MUSIM_DICT, rules: MUSIM_GUIDE_RULES },
 ] as const;
 
 describe("kamus per modul", () => {
@@ -111,7 +117,7 @@ describe("tautan internal tidak melompat bahasa", () => {
 // Bila angkanya turun, turunkan BASELINE ke angka baru (uji gagal dengan
 // pesan yang menyebutkan angkanya). Bila naik, pindahkan teks baru ke kamus.
 // Sasaran akhir Tahap 3: 0.
-const BASELINE = 126;
+const BASELINE = 93;
 
 function stripComments(s: string): string {
   return s

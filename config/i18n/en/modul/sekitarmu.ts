@@ -9,7 +9,7 @@ const f = formatterFor("en");
 
 export const sekitarmu: SekitarmuDict = {
   hook: {
-    setup: "Peat fires always sound far away, somewhere deep in Kalimantan.",
+    setup: "Peat fires often sound far away, somewhere deep in Kalimantan.",
     question: "But how far, really?",
     cta: "Find out",
     scrollHint: "or scroll down",

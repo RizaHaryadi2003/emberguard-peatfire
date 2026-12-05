@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FLOOR_FROM, MUSIM_GUIDE, guideLevel, type GuideState } from "@/config/modul/musim-api";
+import { FLOOR_FROM, MUSIM_GUIDE_RULES as MUSIM_GUIDE, guideLevel, type GuideState } from "@/config/modul/musim-api";
 import { DAYS_PER_YEAR } from "@/lib/model/fireSeason";
 
 const start: GuideState = { maxDay: 0, maxDryDays: 0, maxDepthCm: 25, kind: "normal", elninoMaxDay: -1, inspected: false };

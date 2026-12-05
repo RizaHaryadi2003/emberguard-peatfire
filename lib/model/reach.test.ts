@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DrainageSim } from "./drainage";
-import { fieldsFor, fieldsText, reachesBeyond } from "./reach";
+import { fieldsFor, fieldsShown, reachesBeyond } from "./reach";
 
 /** Jangkauan rawan kanal sedalam `cm` pada tahun pertama, dari simulasinya sendiri. */
 function reachFor(cm: number): number {
@@ -21,12 +21,12 @@ describe("jangkauan dan lapangan bola", () => {
   it("menghitung luas dua sisi sepanjang 1 km dalam lapangan FIFA", () => {
     // 2 × 209 m × 1.000 m / 7.140 m² ≈ 58,5.
     expect(fieldsFor(209)).toBeCloseTo(58.54, 1);
-    expect(fieldsText(209)).toBe("59");
+    expect(fieldsShown(209)).toEqual({ n: 59, beyond: false });
   });
 
   it("menyatakan batas bawah bila jangkauannya melewati 1 km", () => {
     // Kanal terdalam: jangkauannya berhenti di titik tengah kolom terakhir.
     expect(reachesBeyond(reachFor(300))).toBe(true);
-    expect(fieldsText(1000)).toBe("lebih dari 280");
+    expect(fieldsShown(1000)).toEqual({ n: 280, beyond: true });
   });
 });

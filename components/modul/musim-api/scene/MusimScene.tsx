@@ -6,7 +6,8 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { PEAT_MAX_YEARS, PEAT_THICKNESS, PROFILE_DEPTH } from "@/lib/model/peat";
 import { BURN_CM, HIGH_DANGER_CM } from "@/lib/model/fireSeason";
-import { MUSIM_TEXT, STAGE_COLOR, classifyDepth, type InspectPart } from "@/config/modul/musim-api";
+import { STAGE_COLOR, classifyDepth, type InspectPart } from "@/config/modul/musim-api";
+import type { MusimApiDict } from "@/config/i18n/id/modul/musim-api";
 import PeatBlock from "@/components/modul/anatomi/scene/PeatBlock";
 import Vegetation from "@/components/modul/anatomi/scene/Vegetation";
 import Embers from "@/components/modul/anatomi/scene/Embers";
@@ -117,6 +118,8 @@ export type MusimSceneProps = {
   inspect: InspectPart | null;
   /** Pembaca mengeklik satu bagian bongkahan. */
   onInspect: (part: InspectPart) => void;
+  /** Teks adegan dari kamus bahasa aktif. */
+  text: MusimApiDict["text"];
 };
 
 /**
@@ -201,11 +204,11 @@ export default function MusimScene(props: MusimSceneProps) {
         data-guide="block"
         role="slider"
         tabIndex={0}
-        aria-label="Putar bongkahan gambut"
+        aria-label={props.text.rotateLabel}
         aria-valuemin={0}
         aria-valuemax={359}
         aria-valuenow={degrees}
-        aria-valuetext={`diputar ${degrees} derajat`}
+        aria-valuetext={props.text.rotated(degrees)}
         className={`absolute inset-0 bottom-10 touch-none select-none rounded-3xl outline-none focus-visible:ring-2 focus-visible:ring-white/40 sm:bottom-0 ${
           dragging ? "cursor-grabbing" : overBlock ? "cursor-pointer" : "cursor-grab"
         }`}
@@ -282,7 +285,7 @@ export default function MusimScene(props: MusimSceneProps) {
         {/* Petunjuk bertahan sampai pembaca sudah memutar dan mengeklik. */}
         {!(turned && clicked) && (
           <p className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-[11px] text-white/55 [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
-            ↔ {MUSIM_TEXT.dragHint}
+            ↔ {props.text.dragHint}
           </p>
         )}
       </div>
@@ -304,7 +307,7 @@ export default function MusimScene(props: MusimSceneProps) {
             gl.toneMapping = THREE.ACESFilmicToneMapping;
             gl.toneMappingExposure = DIORAMA_EXPOSURE;
           }}
-          fallback={<p className="p-6 text-sm text-white/70">Peramban Anda tidak mendukung WebGL, jadi diorama gambut tidak dapat ditampilkan.</p>}
+          fallback={<p className="p-6 text-sm text-white/70">{props.text.noWebgl}</p>}
         >
           <CameraRig anchorRef={anchorRef} />
           <PerformanceGuard maxDpr={profile.maxDpr} onOverload={props.onOverload} />
@@ -400,6 +403,7 @@ function Diorama({
   quality,
   inspect,
   hover,
+  text,
 }: MusimSceneProps & { stateRef: RefObject<SceneState>; pickRef: RefObject<Picker | null>; reducedMotion: boolean; hover: InspectPart | null }) {
   const ref = useRef<THREE.Group>(null);
   const blockRef = useRef<THREE.Group>(null);
@@ -448,7 +452,7 @@ function Diorama({
       <ThresholdRibbons active={inspect ?? hover} strength={inspect ? 1 : 0.45} reducedMotion={reducedMotion} />
       <Rain intensityRef={rainRef} count={DROPS[quality]} reducedMotion={reducedMotion} />
       <Clouds intensityRef={rainRef} />
-      <Labels />
+      <Labels danger={text.depthValue(HIGH_DANGER_CM)} burn={text.depthValue(BURN_CM)} />
     </group>
   );
 }
@@ -589,7 +593,7 @@ function ZoneGlow({ part, strength, depthCm, reducedMotion }: { part: InspectPar
  * dilabeli di sini: angkanya sudah besar di panel kendali, dan garis birunya
  * terlihat di dinding.
  */
-function Labels() {
+function Labels({ danger, burn }: { danger: string; burn: string }) {
   const camera = useThree((s) => s.camera);
   const rootRef = useRef<THREE.Group>(null);
   const dangerRef = useRef<THREE.Group>(null);
@@ -621,14 +625,14 @@ function Labels() {
       <group ref={dangerRef}>
         <Html center zIndexRange={[10, 0]}>
           <span className={style} style={{ color: STAGE_COLOR.bahaya }}>
-            {MUSIM_TEXT.dangerShort}
+            {danger}
           </span>
         </Html>
       </group>
       <group ref={burnRef}>
         <Html center zIndexRange={[10, 0]}>
           <span className={style} style={{ color: STAGE_COLOR.terbakar }}>
-            {MUSIM_TEXT.burnShort}
+            {burn}
           </span>
         </Html>
       </group>

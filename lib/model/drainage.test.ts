@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { KANAL_DICT } from "@/config/i18n/modul/kanal";
+import { NBSP } from "@/lib/i18n/format";
 import {
   columnAtDistance,
   COLUMNS,
@@ -9,8 +11,6 @@ import {
   distanceOfColumn,
   DrainageSim,
   emissionPerYear,
-  formatDrop,
-  formatYears,
   influenceLength,
   naturalSurfaceM,
   NATURAL_WATER_DEPTH_M,
@@ -321,16 +321,23 @@ describe("penampang yang dipotong kanal", () => {
   });
 });
 
+// Teks angka kini dibentuk kamus per bahasa (config/i18n/<bahasa>/modul/kanal.ts).
 describe("format angka", () => {
+  const id = KANAL_DICT.id.text;
+  const en = KANAL_DICT.en.text;
+  const sp = (s: string) => s.replaceAll(NBSP, " ");
+
   it("menulis lama waktu kurang dari setahun dalam bulan", () => {
-    expect(formatYears(0.5)).toBe("6 bulan");
-    expect(formatYears(0)).toBe("1 bulan");
-    expect(formatYears(1)).toBe("1 tahun");
-    expect(formatYears(23.6)).toBe("24 tahun");
+    expect(sp(id.years(0.5))).toBe("6 bulan");
+    expect(sp(id.years(0))).toBe("1 bulan");
+    expect(sp(id.years(1))).toBe("1 tahun");
+    expect(sp(id.years(23.6))).toBe("24 tahun");
+    expect(sp(en.years(0))).toBe("1 month");
+    expect(sp(en.years(23.6))).toBe("24 years");
   });
 
   it("menulis penurunan permukaan dalam sentimeter", () => {
-    expect(formatDrop(0.62)).toBe("62 cm");
-    expect(formatDrop(0)).toBe("0 cm");
+    expect(sp(id.cmOf(0.62))).toBe("62 cm");
+    expect(sp(id.cmOf(0))).toBe("0 cm");
   });
 });

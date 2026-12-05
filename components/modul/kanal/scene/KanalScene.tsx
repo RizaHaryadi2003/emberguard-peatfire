@@ -52,6 +52,7 @@ import { createPlantField } from "./vegetation";
 import { createGrassField } from "./grass";
 import { createWeir } from "./weir";
 import SceneLabels from "./SceneLabels";
+import type { KanalDict } from "@/config/i18n/id/modul/kanal";
 
 // Kanvas 3D Modul Kanal: sepetak gambut yang dibelah kanal, dilihat isometrik.
 //
@@ -828,9 +829,11 @@ type Props = {
   showLabels: boolean;
   /** Perangkat tetap kewalahan pada resolusi terendah. */
   onOverload: () => void;
+  /** Teks kanvas dari kamus bahasa aktif (label penggaris, pesan tanpa WebGL). */
+  text: Pick<KanalDict["text"], "labels" | "noWebgl">;
 };
 
-export default function KanalScene({ sim, stateRef, active, quality, onStats, onReady, showLabels, onOverload }: Props) {
+export default function KanalScene({ sim, stateRef, active, quality, onStats, onReady, showLabels, onOverload, text }: Props) {
   const { texture: field, data } = useMemo(() => createFieldTexture(), []);
   const noise = useMemo(() => createNoiseTexture(), []);
   const subsidence = useMemo(() => createSubsidence(sim), [sim]);
@@ -854,11 +857,7 @@ export default function KanalScene({ sim, stateRef, active, quality, onStats, on
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 0.95;
       }}
-      fallback={
-        <p className="p-6 text-sm text-white/70">
-          Peramban Anda tidak mendukung WebGL, jadi bongkahan kanal tidak dapat ditampilkan.
-        </p>
-      }
+      fallback={<p className="p-6 text-sm text-white/70">{text.noWebgl}</p>}
     >
       <CameraRig />
       <PerformanceGuard maxDpr={maxDpr} onOverload={onOverload} />
@@ -894,7 +893,7 @@ export default function KanalScene({ sim, stateRef, active, quality, onStats, on
           subsidence={subsidence}
           quality={quality}
         />
-        {showLabels && <SceneLabels />}
+        {showLabels && <SceneLabels labels={text.labels} />}
         <ReadySignal onReady={onReady} />
       </Suspense>
     </Canvas>

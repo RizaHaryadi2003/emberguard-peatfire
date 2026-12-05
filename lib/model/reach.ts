@@ -28,10 +28,13 @@ export function reachesBeyond(reachM: number): boolean {
   return reachM >= TRANSECT_LENGTH_M - TRANSECT_LENGTH_M / COLUMNS;
 }
 
-/** Jumlah lapangan bola sebagai teks: "59", atau "lebih dari 280". */
-export function fieldsText(reachM: number): string {
-  const n = fieldsFor(reachM);
+/**
+ * Jumlah lapangan bola yang ditampilkan: dibulatkan dan paling sedikit satu,
+ * atau batas bawahnya (lapangan untuk 1 km penuh) bila jangkauannya sudah
+ * melewati ujung penampang. Kata "lebih dari" / "±" ditambahkan kamus.
+ */
+export function fieldsShown(reachM: number): { n: number; beyond: boolean } {
   return reachesBeyond(reachM)
-    ? `lebih dari ${Math.floor(fieldsFor(TRANSECT_LENGTH_M))}`
-    : `${Math.max(1, Math.round(n))}`;
+    ? { n: Math.floor(fieldsFor(TRANSECT_LENGTH_M)), beyond: true }
+    : { n: Math.max(1, Math.round(fieldsFor(reachM))), beyond: false };
 }

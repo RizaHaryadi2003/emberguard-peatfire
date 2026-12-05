@@ -8,12 +8,13 @@ import {
   DRY_MM_DAY,
   HIGH_DANGER_CM,
   MAX_DEPTH_CM,
-  MONTH_SHORT,
   MONTH_START_DAY,
   rainfall,
   type YearKind,
 } from "@/lib/model/fireSeason";
-import { MUSIM_TEXT, STAGE_COLOR } from "@/config/modul/musim-api";
+import { STAGE_COLOR } from "@/config/modul/musim-api";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { MUSIM_DICT } from "@/config/i18n/modul/musim-api";
 
 /** Ukuran gambar dalam satuan viewBox; SVG melebar mengikuti panel. */
 const W = 250;
@@ -66,6 +67,7 @@ const BAR_STAGGER = 0.018;
  * Oktober.
  */
 export default function SeasonChart({ kind, normal, elnino, day, extension, revealDelay = 0 }: Props) {
+  const t = useModuleDict(MUSIM_DICT);
   const bars = useMemo(
     () =>
       Array.from({ length: DASARIAN_PER_YEAR }, (_, i) => {
@@ -81,7 +83,7 @@ export default function SeasonChart({ kind, normal, elnino, day, extension, reve
 
   return (
     <div>
-    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label="Kalender hujan dan muka air gambut setahun">
+    <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={t.text.chartLabel}>
       {/* Batang hujan per dasarian; dasarian kering berwarna jingga. */}
       {bars.map((b) => (
         // Kuncinya memuat jenis tahun: saat El Niño dipilih batangnya tumbuh
@@ -106,10 +108,10 @@ export default function SeasonChart({ kind, normal, elnino, day, extension, reve
       <line x1={0} x2={W} y1={yOfDepth(HIGH_DANGER_CM)} y2={yOfDepth(HIGH_DANGER_CM)} stroke={STAGE_COLOR.bahaya} strokeWidth={0.8} strokeDasharray="3 2" />
       <line x1={0} x2={W} y1={yOfDepth(BURN_CM)} y2={yOfDepth(BURN_CM)} stroke={STAGE_COLOR.terbakar} strokeWidth={0.8} strokeDasharray="3 2" />
       <text x={W - 2} y={yOfDepth(HIGH_DANGER_CM) - 2} textAnchor="end" fontSize={8} fill={STAGE_COLOR.bahaya}>
-        {HIGH_DANGER_CM} cm
+        {t.text.depthValue(HIGH_DANGER_CM)}
       </text>
       <text x={W - 2} y={yOfDepth(BURN_CM) - 2} textAnchor="end" fontSize={8} fill={STAGE_COLOR.terbakar}>
-        {BURN_CM} cm
+        {t.text.depthValue(BURN_CM)}
       </text>
 
       {/* Garis muka air. Pada babak 03 tahun biasa jadi pembanding putus-putus. */}
@@ -148,24 +150,24 @@ export default function SeasonChart({ kind, normal, elnino, day, extension, reve
       {/* Sumbu bulan. */}
       {MONTH_START_DAY.map((d, m) => (
         <text key={m} x={xOfDay(d) + 1} y={H - 2} fontSize={8} fill="#ffffff" opacity={0.45}>
-          {MONTH_SHORT[m]}
+          {t.months[m]}
         </text>
       ))}
     </svg>
       {/* Keterangan warna, di bawah gambar supaya tidak menimpa batang. */}
       <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-white/55">
         <li className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-sm bg-[#5fb0dc]" /> {MUSIM_TEXT.legendRain}
+          <span className="h-2 w-2 rounded-sm bg-[#5fb0dc]" /> {t.text.legendRain}
         </li>
         <li className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-sm bg-[#f0a35e]" /> {MUSIM_TEXT.legendDry}
+          <span className="h-2 w-2 rounded-sm bg-[#f0a35e]" /> {t.text.legendDry}
         </li>
         <li className="inline-flex items-center gap-1.5">
-          <span className="h-0.5 w-3 rounded-full bg-[#8fd8ff]" /> {MUSIM_TEXT.legendDepth}
+          <span className="h-0.5 w-3 rounded-full bg-[#8fd8ff]" /> {t.text.legendDepth}
         </li>
         {elnino && (
           <li className="inline-flex items-center gap-1.5">
-            <span className="h-0.5 w-3 rounded-full bg-[#ff8a4d]" /> {MUSIM_TEXT.elninoYear}
+            <span className="h-0.5 w-3 rounded-full bg-[#ff8a4d]" /> {t.text.elninoYear}
           </li>
         )}
       </ul>

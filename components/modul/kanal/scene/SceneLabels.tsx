@@ -13,6 +13,7 @@ import {
   taperAt,
   V_SCALE,
 } from "./transect";
+import type { KanalDict } from "@/config/i18n/id/modul/kanal";
 
 // Penggaris pada bongkahan.
 //
@@ -50,7 +51,7 @@ const FRONT_Z = BLOCK_DEPTH / 2;
  */
 const DEPTH_RULER_M = 3;
 
-export default function SceneLabels() {
+export default function SceneLabels({ labels }: { labels: KanalDict["text"]["labels"] }) {
   const base = floorY();
 
   return (
@@ -69,7 +70,7 @@ export default function SceneLabels() {
               <span className="mt-1 block text-[10px] tabular-nums text-white/55">
                 {m}
                 {m === DISTANCE_TICKS[DISTANCE_TICKS.length - 1] && (
-                  <span className="text-white/35"> m dari kanal</span>
+                  <span className="text-white/35"> {labels.fromCanal}</span>
                 )}
               </span>
             </div>
@@ -114,7 +115,7 @@ export default function SceneLabels() {
         >
           <Html center zIndexRange={[10, 0]}>
             <span className="pointer-events-none hidden whitespace-nowrap rounded-sm bg-black/45 px-1 text-[10px] tabular-nums leading-tight text-white/70 backdrop-blur-[2px] md:inline">
-              {d} m
+              {labels.depth(d)}
             </span>
           </Html>
         </group>
@@ -125,7 +126,7 @@ export default function SceneLabels() {
       <group position={[0, surfaceY(0) + 7.5, FRONT_Z]}>
         <Html center zIndexRange={[10, 0]}>
           <span className="pointer-events-none whitespace-nowrap rounded-full border border-white/15 bg-black/60 px-2.5 py-1 text-[10px] text-white/75 backdrop-blur-sm">
-            Kanal · lebar {CANAL_HALF_M * 2} m
+            {labels.canal(CANAL_HALF_M * 2)}
           </span>
         </Html>
       </group>

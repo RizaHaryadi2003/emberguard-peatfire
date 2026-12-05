@@ -100,6 +100,23 @@ dipakai.
 | Periksa | Check | tombol | |
 | bara merambat | keeps smoldering / smoldering spreads | Modul 02 | mengikuti baris "bara" di atas |
 
+### Ditambahkan di Tahap 2b (Bagian 2: Kering)
+
+| Indonesia | English | Konteks | Catatan |
+|---|---|---|---|
+| parit | ditch | Modul 04, selokan dekat rumah | dibedakan dari "canal" (kanal) |
+| rawan terbakar | fire-prone | Modul 04 | ⚠ alternatif "at risk of burning" |
+| jangkauan rawan | fire-prone reach | Modul 04, angka hidup | |
+| lapangan bola | soccer field | Modul 04, patokan ukuran | ejaan AS |
+| Kedalaman kanal / Waktu berjalan / Pasang sekat kanal (alat) | Canal depth / Time passing / Install canal block | Modul 04 | |
+| Henti / Lambat / Sedang / Cepat | Stop / Slow / Medium / Fast | kecepatan waktu Modul 04 | |
+| masa kering | dry spell | Modul 05 | "kemarau" tetap "dry season" |
+| ambang | threshold | Modul 05 | |
+| Aman / Bahaya tinggi / Lahan terbakar | Safe / High danger / Burning | golongan bahaya Modul 05 | "Burning" sama dengan legenda grafik pembuka |
+| Kalender / Hari tanpa hujan / Tahun biasa / Tahun El Niño (alat) | Calendar / Days without rain / Normal year / El Niño year | Modul 05 | |
+| Mengapa begitu | Why this happens | Modul 05 | |
+| Skala gambar | Picture scale | Modul 04 | ⚠ alternatif "Drawing scale" |
+
 ## Kerangka situs dan modul
 
 | Indonesia | English | Konteks | Catatan |
@@ -110,6 +127,7 @@ dipakai.
 | Bagian | Part | kelompok modul di daftar modul (Gambut, Kering, Api, …) | ✔ diputuskan. "13 modul dalam 5 bagian" → "13 modules in 5 parts" |
 | Tahap | Stage | Modul Anatomi, Simulasi | dibedakan dari "Act" dan "Part" |
 | Arahan | Step / hint | tuntunan berjenjang di modul | "Arahan 2 dari 3" → "Step 2 of 3" |
+| Lanjut / Perhatikan / Lakukan (jenis arahan) | Next / Look / Try it | label kecil di kotak tuntunan | ditambahkan Tahap 2b |
 | Tugasmu | Your task | kotak tugas | |
 | Berhasil · perhatikan | Done · now look closely | sesudah tugas selesai | |
 | Segera hadir | Coming soon | modul yang belum dibuat | |
@@ -177,6 +195,9 @@ nomor tidak berubah antarbahasa.
   Around You; Modul 07 = Smoldering Underground; Modul 08 = Carbon Store;
   kecamatan = sub-district, kabupaten = regency, kota = city; ISPU tetap ISPU
   dan dijelaskan sekali sebagai Air Pollution Standard Index (ISPU).
+
+- 5 Desember 2026, pengguna: semua kalimat ⚠ Tahap 1 dan Tahap 2a disetujui;
+  pembuka Modul 01 "always sound far away" diganti "often sound far away".
 
 ## Satuan dan format (dikerjakan Intl, lib/i18n/format.ts)
 

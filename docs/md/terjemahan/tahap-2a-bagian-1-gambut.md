@@ -16,7 +16,7 @@ karena narator sedang dimatikan dan rekamannya berbahasa Indonesia.
 
 | Indonesia | Inggris |
 |---|---|
-| Kebakaran gambut sering terdengar jauh, di pedalaman Kalimantan. | Peat fires always sound far away, somewhere deep in Kalimantan. ⚠ "sering terdengar jauh" → "always sound far away": maksudnya kabarnya selalu dari tempat jauh, bukan bunyinya. |
+| Kebakaran gambut sering terdengar jauh, di pedalaman Kalimantan. | Peat fires often sound far away, somewhere deep in Kalimantan. ✔ Semula "always"; diganti "often" supaya sama dengan "sering" (disetujui 5 Desember 2026). |
 | Seberapa jauh, sebenarnya? | But how far, really? |
 | Cari tahu | Find out |
 | atau gulir ke bawah | or scroll down |

@@ -234,7 +234,7 @@ export default function ActModuleShell({
 
           <div key={stageKey} aria-live="polite">
             <p className={`mt-3 text-[11px] uppercase tracking-[0.2em] text-white/45 ${stageClass}`} style={stage(0.05)}>
-              Babak {current.number} <span className="text-white/30">/ {acts[acts.length - 1].number}</span>
+              {t.actNumber(current.number)} <span className="text-white/30">/ {acts[acts.length - 1].number}</span>
             </p>
             <h1
               className={`mt-1 font-playfair text-3xl italic leading-[1.02] text-white [@media(min-height:821px)]:text-4xl ${stageClass}`}

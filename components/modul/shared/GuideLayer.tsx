@@ -60,7 +60,7 @@ function findVisible(target: string): HTMLElement | null {
 }
 
 export default function GuideLayer({ target, text, index, total, onAuto, delayMs = 250 }: Props) {
-  const { guideProgress } = useDict().common.moduleShell;
+  const { guideProgress, guideKind } = useDict().common.moduleShell;
   const [box, setBox] = useState<Box | null>(null);
   const [shown, setShown] = useState(false);
   const last = useRef("");
@@ -200,7 +200,7 @@ export default function GuideLayer({ target, text, index, total, onAuto, delayMs
 
   const kind: "do" | "look" | "next" = isLast ? "next" : onAuto ? "look" : "do";
   const Icon = kind === "next" ? ArrowRight : kind === "look" ? Eye : large ? Hand : MousePointerClick;
-  const label = kind === "next" ? "Lanjut" : kind === "look" ? "Perhatikan" : "Lakukan";
+  const label = kind === "next" ? guideKind.next : kind === "look" ? guideKind.look : guideKind.do;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-40" aria-live="polite">

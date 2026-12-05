@@ -65,9 +65,13 @@ export const common = {
     kicker: (number: string, title: string) => `Modul ${number} · ${title}`,
     nextModule: "Modul berikutnya",
     nextAct: "Babak berikutnya",
+    /** Penanda babak di atas judulnya, mis. "Babak 02". */
+    actNumber: (number: string) => `Babak ${number}`,
     actsLabel: "Babak modul",
     actLabel: (number: string, title: string) => `Babak ${number}: ${title}`,
     continueTo: (title: string) => `Lanjut ke ${title}`,
+    /** Jenis arahan tuntunan: lanjut, penjelasan, atau aksi yang ditunggu. */
+    guideKind: { next: "Lanjut", look: "Perhatikan", do: "Lakukan" },
     guideProgress: (index: number, total: number) => `Arahan ${f.number(index)} dari ${f.number(total)}`,
     restart: "Mulai dari awal",
     /** Judul kotak tugas babak; berganti setelah tugasnya selesai. */

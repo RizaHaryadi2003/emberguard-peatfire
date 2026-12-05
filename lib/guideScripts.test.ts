@@ -4,8 +4,10 @@ import { FOREST_ZONES, HUTAN_GUIDE_RULES as HUTAN_GUIDE } from "@/config/modul/h
 import { HUTAN_DICT } from "@/config/i18n/modul/hutan-rawa";
 import { BORE_SITES, FIRE_SITES, SEKITARMU_GUIDE_RULES as SEKITARMU_GUIDE } from "@/config/modul/sekitarmu";
 import { SEKITARMU_DICT } from "@/config/i18n/modul/sekitarmu";
-import { MUSIM_ACTS, MUSIM_GUIDE } from "@/config/modul/musim-api";
-import { KANAL_ACTS, KANAL_GUIDE } from "@/config/modul/kanal";
+import { MUSIM_GUIDE_RULES as MUSIM_GUIDE } from "@/config/modul/musim-api";
+import { MUSIM_DICT } from "@/config/i18n/modul/musim-api";
+import { KANAL_GUIDE_RULES as KANAL_GUIDE } from "@/config/modul/kanal";
+import { KANAL_DICT } from "@/config/i18n/modul/kanal";
 import { ANATOMI_GUIDE_RULES as ANATOMI_GUIDE, ANATOMI_STEP_COUNT } from "@/config/modul/anatomi";
 import { BARA_ACTS, BARA_GUIDE } from "@/config/modul/bara";
 import { KARBON_ACTS, KARBON_GUIDE } from "@/config/modul/karbon";
@@ -14,8 +16,8 @@ describe("naskah tuntunan tiap modul", () => {
   it("jumlah babak naskah sama dengan jumlah babak modul", () => {
     expect(HUTAN_GUIDE).toHaveLength(HUTAN_DICT.id.acts.length);
     expect(SEKITARMU_GUIDE).toHaveLength(SEKITARMU_DICT.id.acts.length);
-    expect(MUSIM_GUIDE).toHaveLength(MUSIM_ACTS.length);
-    expect(KANAL_GUIDE).toHaveLength(KANAL_ACTS.length);
+    expect(MUSIM_GUIDE).toHaveLength(MUSIM_DICT.id.acts.length);
+    expect(KANAL_GUIDE).toHaveLength(KANAL_DICT.id.acts.length);
     expect(ANATOMI_GUIDE).toHaveLength(ANATOMI_STEP_COUNT);
     expect(BARA_GUIDE).toHaveLength(BARA_ACTS.length);
     expect(KARBON_GUIDE).toHaveLength(KARBON_ACTS.length);
