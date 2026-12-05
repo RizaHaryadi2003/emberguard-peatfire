@@ -141,33 +141,34 @@ dipakai.
 | menguapkan | evaporate | Modul 06 | bukan "boil away" |
 | ekosistem gambut budidaya | peat ecosystems designated for cultivation | Modul 07 | |
 
-### Ditambahkan di Tahap 2d (Bagian 4: Dampak) — usulan, menunggu persetujuan
+### Ditambahkan di Tahap 2d (Bagian 4: Dampak)
 
 | Indonesia | English | Konteks | Catatan |
 |---|---|---|---|
-| gudang karbon | carbon store | Modul 08 | sama dengan judul modul |
-| penimbunan (gambut) | accumulation | Modul 08 | istilah proses; alternatif "peat buildup" |
-| takik | notch | Modul 08 | ceruk bekas bakar pada bongkahan |
+| gudang karbon | carbon store | Modul 08 | ✔ sama dengan judul modul |
+| penimbunan (gambut) | accumulation | Modul 08 | ✔ diputuskan; istilah proses |
+| takik | dip | Modul 08 | ✔ diputuskan; ceruk bekas bakar pada bongkahan, bukan "notch" |
 | bongkahan | block | Modul 08 | |
 | Henti / Lambat / Sedang / Cepat | Stop / Slow / Medium / Fast | kecepatan waktu Modul 08 | |
-| BPBD | the local disaster agency (BPBD) | Modul 08 | dijelaskan sekali |
+| BPBD | the local disaster agency (BPBD) | Modul 08 | ✔ diputuskan; dijelaskan sekali |
 | butir (asap/debu) | particle | Modul 09 | |
 | debu kasar PM10 / asap halus PM2.5 | coarse dust PM10 / fine smoke PM2.5 | Modul 09 | |
 | perbesaran | magnification | Modul 09 | |
-| Baik / Sedang / Tidak Sehat / Sangat Tidak Sehat / Berbahaya | Good / Moderate / Unhealthy / Very Unhealthy / Hazardous | kategori ISPU | |
+| Baik / Sedang / Tidak Sehat / Sangat Tidak Sehat / Berbahaya | Good / Moderate / Unhealthy / Very Unhealthy / Hazardous | kategori ISPU | ✔ diputuskan |
 | anjuran resmi | official advice | Modul 09 | |
-| masker kain / sintetis / medis / N95 rapat | cloth / synthetic cloth / medical / sealed N95 | Modul 09 | |
+| masker kain / sintetis / medis / N95 rapat | cloth / synthetic cloth / medical / well-sealed N95 | Modul 09 | ✔ diputuskan: "Well-sealed N95" |
 | celah tepi | edge gaps | Modul 09 | |
 | menyaring / menembus / tertahan | filter / pass through / stopped | Modul 09 | istilah proses |
-| infeksi saluran napas | respiratory infection | Modul 09 | "acute" hanya bila sumber menyebut ISPA |
+| ISPA (infeksi saluran pernapasan akut) | acute respiratory infection | Modul 09 | ✔ diputuskan: bila sumbernya ISPA, selalu "acute respiratory infection"; angka 300 kasus/hari di Modul 09 bersumber ISPA |
 | Dini hari / Pagi / Siang / Sore / Malam | Early morning / Morning / Midday / Afternoon / Night | Modul 09 | |
-| jalur ukur | survey strip | Modul 10 | istilah teknis "transect" di kartu istilah |
-| transek | transect | Modul 10 | |
+| jalur ukur | transect | Modul 10 | ✔ diputuskan: "transect" di seluruh modul, bukan "survey strip" |
+| transek | transect | Modul 10 | ✔ |
 | suksesi | succession | Modul 10 | |
 | anakan pohon / pohon muda | tree seedlings / saplings | Modul 10 | |
 | bank biji | seed bank | Modul 10 | |
 | pakis | ferns | Modul 10 | |
-| proyek sawah sejuta hektare | the former Mega Rice Project | Modul 10 | nama Inggris dalam literatur |
+| tidak terbakar (hutan/lahan) | unburned | Modul 10 | ✔ diputuskan: "never burned" hanya bila acuan menyatakan belum pernah terbakar; Yeager dkk. 2003 dan Faradiba dkk. 2022 hanya menyebut "tidak terbakar" |
+| proyek sawah sejuta hektare | the former Mega Rice Project | Modul 10 | ✔ diputuskan; "sejuta hektare" dijelaskan saat pertama muncul (keterangan angka di laptop dan kartu pengamatan di ponsel) |
 
 ## Kerangka situs dan modul
 
@@ -260,6 +261,12 @@ nomor tidak berubah antarbahasa.
 - 5 Desember 2026, pengguna (arahan Tahap 2d): "smoldering fire" sebagai kata
   benda, bukan "smolder"; istilah proses tidak diganti. Usulan istilah 2d di
   atas menunggu persetujuan.
+- 5 Desember 2026, pengguna (revisi Tahap 2d): takik = "dip"; pembuka Kabut
+  Asap "Pontianak's air pollution index hits 312"; "Well-sealed N95"; ISPA =
+  "acute respiratory infection"; jalur ukur = "transect"; tidak terbakar =
+  "Unburned"; "sejuta hektare" dijelaskan saat Mega Rice Project pertama
+  muncul. Disetujui: "So what's actually burning?", "accumulation", BPBD,
+  "Window on Pontianak", kategori ISPU, "The Fire Cycle".
 - 5 Desember 2026: jam di versi Inggris memakai 12 jam ("8:00 a.m."); versi
   Indonesia tetap 24 jam bertitik ("08.00").
 

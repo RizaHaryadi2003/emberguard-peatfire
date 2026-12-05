@@ -52,7 +52,7 @@ export const karbon: KarbonDict = {
     {
       number: "03",
       title: "A thousand years for one meter",
-      body: "Burned peat doesn't come back within one growing season. It builds up at the same rate as before, on average one millimeter a year, so the notch a fire leaves in a few weeks only fills in after centuries. Run time forward and see for yourself how far it gets.",
+      body: "Burned peat doesn't come back within one growing season. It builds up at the same rate as before, on average one millimeter a year, so the dip a fire leaves in a few weeks only fills in after centuries. Run time forward and see for yourself how far it gets.",
       task: "Run time until at least one century has passed.",
       hint: "Run the recovery time to one century.",
       fact: { value: "Centuries", caption: "How long it takes to build back the peat lost to fire" },
@@ -79,7 +79,7 @@ export const karbon: KarbonDict = {
     stillShort: "Still to go",
     stillShortInline: "still to go",
     resetLabel: "Start over",
-    healed: "The notch has filled in — but notice how many years it took, and compare that with how many weeks the fire needed to burn it away.",
+    healed: "The dip has filled in — but notice how many years it took, and compare that with how many weeks the fire needed to burn it away.",
     target: "CO₂ to match",
     dragRotate: "Drag to rotate",
     blockWidth: (m) => `Block · ${f.unit(m, "m", { decimals: 1 })} wide`,

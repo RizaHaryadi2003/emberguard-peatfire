@@ -2,8 +2,8 @@
 
 Dibuat otomatis dari kamus modul (config/i18n/{id,en}/modul/{karbon,kabut-asap,suksesi-gagal}.ts)
 supaya sama persis dengan yang tampil. Istilah mengikuti
-docs/md/glosarium-terjemahan.md. Tanda ✔ = sudah diputuskan; tanda ⚠ = perlu
-persetujuan pengguna.
+docs/md/glosarium-terjemahan.md. Tanda ✔ = sudah diputuskan atau direvisi
+pengguna (5 Desember 2026); tanda ⚠ = catatan yang tersisa.
 
 Teks berupa fungsi ditampilkan dengan contoh isian; isian berupa teks ditulis
 dalam {kurung kurawal}. Angka contoh pada beberapa baris (mis. "59 dari 4",
@@ -24,11 +24,11 @@ dipindah dari lib/model/haze.ts ke kamus.
 | Indonesia | Inggris |
 |---|---|
 | Asap kebakaran gambut bisa bertahan berminggu-minggu. | Smoke from a peat fire can hang around for weeks. |
-| Apa sebenarnya yang terbakar? | So what's actually burning? ⚠ "So" ditambahkan agar senada dengan pembuka Bara yang sudah disetujui ("So where's the smoke coming from?"). |
+| Apa sebenarnya yang terbakar? | So what's actually burning? ✔ disetujui. |
 | Cari tahu | Find out |
 | atau gulir ke bawah | or scroll down |
 | 01 | 01 |
-| Sekali bakar | One burn ⚠ Judul babak di Gudang Karbon memakai huruf kecil seperti sumbernya; di Kabut Asap dan Suksesi Gagal huruf besar tiap kata, juga mengikuti sumbernya. |
+| Sekali bakar | One burn ✔ Huruf judul babak mengikuti sumbernya (Karbon huruf kecil; Kabut Asap dan Suksesi Gagal huruf besar tiap kata). |
 | Gambut adalah gudang karbon: sekitar separuh bobot keringnya adalah karbon. Yang terbakar pada kebakaran gambut bukan hanya yang di permukaan. Api masuk ke dalam dan menghabiskan lapisan demi lapisan, dan setiap meter yang hilang dari satu hektare melepas sekitar 2.000 ton karbon dioksida. | Peat is a carbon store: about half of its dry weight is carbon. A peat fire doesn't just burn what's on the surface. The fire works its way down and consumes the peat layer by layer, and every meter lost from one hectare releases about 2,000 tonnes of carbon dioxide. |
 | Bakar gambutnya sampai sedalam 50 cm, lalu baca yang hilang. | Burn the peat down to 50 cm, then read what was lost. |
 | Bakar gambutnya sampai sedalam setengah meter. | Burn the peat down to half a meter. |
@@ -40,10 +40,10 @@ dipindah dari lib/model/haze.ts ke kamus.
 | Persempit lahannya sampai 5 ha atau kurang, lalu dalamkan kebakarannya sampai CO₂-nya sama besar. | Shrink the land to 5 ha or less, then deepen the fire until the CO₂ is just as large. |
 | Persempit lahannya sampai 5 ha, lalu dalamkan kebakarannya sampai CO₂-nya sama. | Shrink the land to 5 ha, then deepen the fire until the CO₂ matches. |
 | 10 ha | 10 ha |
-| Lahan gambut yang terbakar di Pontianak pada kemarau 2019 menurut BPBD, tanpa satu pun keterangan sedalam apa | Peatland burned in Pontianak in the 2019 dry season, according to the local disaster agency (BPBD), with no mention at all of how deep ⚠ BPBD dijelaskan sekali: "the local disaster agency (BPBD)". |
+| Lahan gambut yang terbakar di Pontianak pada kemarau 2019 menurut BPBD, tanpa satu pun keterangan sedalam apa | Peatland burned in Pontianak in the 2019 dry season, according to the local disaster agency (BPBD), with no mention at all of how deep ✔ BPBD dijelaskan sekali. |
 | 03 | 03 |
 | Seribu tahun untuk satu meter | A thousand years for one meter |
-| Gambut yang terbakar tidak kembali dalam satu musim tanam. Ia menumpuk dengan laju yang sama seperti dahulu, rata-rata satu milimeter setahun, sehingga takik yang ditinggalkan api dalam beberapa minggu baru tertutup setelah berabad-abad. Jalankan waktunya dan lihat sendiri seberapa jauh ia sampai. | Burned peat doesn't come back within one growing season. It builds up at the same rate as before, on average one millimeter a year, so the notch a fire leaves in a few weeks only fills in after centuries. Run time forward and see for yourself how far it gets. ⚠ "takik" = "notch". |
+| Gambut yang terbakar tidak kembali dalam satu musim tanam. Ia menumpuk dengan laju yang sama seperti dahulu, rata-rata satu milimeter setahun, sehingga takik yang ditinggalkan api dalam beberapa minggu baru tertutup setelah berabad-abad. Jalankan waktunya dan lihat sendiri seberapa jauh ia sampai. | Burned peat doesn't come back within one growing season. It builds up at the same rate as before, on average one millimeter a year, so the dip a fire leaves in a few weeks only fills in after centuries. Run time forward and see for yourself how far it gets. ✔ direvisi: takik = "dip" (sebelumnya "notch"); juga di kabar "The dip has filled in". |
 | Jalankan waktu sampai sedikitnya satu abad berlalu. | Run time until at least one century has passed. |
 | Jalankan waktu pemulihannya sampai satu abad. | Run the recovery time to one century. |
 | Berabad-abad | Centuries |
@@ -61,7 +61,7 @@ dipindah dari lib/model/haze.ts ke kamus.
 | Membuka arsip gambut… | Opening the peat archive… |
 | Kedalaman terbakar | Burn depth |
 | belum terbakar | not burned yet |
-| Terbakar sedalam 50 sentimeter, yaitu 500 tahun penimbunan | Burned 50 centimeters deep, which is 500 years of accumulation ⚠ "penimbunan" = "accumulation" (penimbunan gambut, istilah proses tetap); alternatif "peat buildup". |
+| Terbakar sedalam 50 sentimeter, yaitu 500 tahun penimbunan | Burned 50 centimeters deep, which is 500 years of accumulation ✔ penimbunan = "accumulation". |
 | Tanda jingga: rata-rata gambut yang habis terbakar di Kalimantan Tengah pada 2006 dan 1997. | Orange marks: the average depth of peat burned away in Central Kalimantan in 2006 and 1997. |
 | Gambutnya masih utuh. | The peat is still intact. |
 | Setara 50 penimbunan. | That's 50 of accumulation. |
@@ -76,7 +76,7 @@ dipindah dari lib/model/haze.ts ke kamus.
 | Masih kurang | Still to go |
 | masih kurang | still to go |
 | Mulai dari awal | Start over |
-| Takiknya tertutup — tetapi perhatikan berapa tahun yang dibutuhkannya, dan bandingkan dengan berapa minggu api menghabiskannya. | The notch has filled in — but notice how many years it took, and compare that with how many weeks the fire needed to burn it away. |
+| Takiknya tertutup — tetapi perhatikan berapa tahun yang dibutuhkannya, dan bandingkan dengan berapa minggu api menghabiskannya. | The dip has filled in — but notice how many years it took, and compare that with how many weeks the fire needed to burn it away. |
 | CO₂ yang harus disamai | CO₂ to match |
 | Seret untuk memutar | Drag to rotate |
 | Bongkahan · lebar 120 m | Block · 120 m wide |
@@ -92,7 +92,7 @@ dipindah dari lib/model/haze.ts ke kamus.
 | Luas | Area |
 | Karbon lepas | Carbon released |
 | CO₂ lepas | CO₂ released |
-| Setara emisi setahun | Equal to a year's emissions of ⚠ Dibaca bersama angka di bawahnya: "Equal to a year's emissions of / 438 people". |
+| Setara emisi setahun | Equal to a year's emissions of |
 | — | — |
 | Belum ada yang terbakar. | Nothing has burned yet. |
 | Kotak jinggamu masih lebih kecil. Dalamkan kebakarannya. | Your orange box is still smaller. Make the fire deeper. |
@@ -120,12 +120,12 @@ dipindah dari lib/model/haze.ts ke kamus.
 
 | Indonesia | Inggris |
 |---|---|
-| 27 Agustus 2026, pukul 08.00. Udara Pontianak menyentuh angka 312. | August 27, 2026, 8:00 a.m. Pontianak's air hits 312. ⚠ "angka 312" = "hits 312"; alternatif lebih jelas: "Pontianak's air quality index hits 312". |
+| 27 Agustus 2026, pukul 08.00. Udara Pontianak menyentuh angka 312. | August 27, 2026, 8:00 a.m. Pontianak's air pollution index hits 312. ✔ direvisi: "air pollution index hits 312". |
 | Apa yang kita hirup? | What are we breathing in? |
 | Tarik napas | Take a breath |
 | atau gulir ke bawah | or scroll down |
 | 01 | 01 |
-| Sekecil Apa | How Small ⚠ Alternatif "How Small Is It". |
+| Sekecil Apa | How Small |
 | Asap kebakaran gambut terlihat seperti kabut, tetapi yang berbahaya tidak terlihat: butir-butir padat yang melayang di dalamnya. Yang paling berbahaya disebut PM2.5, butir yang lebarnya 2,5 mikrometer atau kurang. Sehelai rambutmu lebarnya sekitar 70 mikrometer. | Smoke from peat fires looks like fog, but the dangerous part can't be seen: solid particles floating inside it. The most dangerous are called PM2.5, particles 2.5 micrometers wide or smaller. One strand of your hair is about 70 micrometers wide. |
 | Perbesar mikroskop sampai butir PM2.5 terlihat di samping sehelai rambut. | Zoom the microscope in until PM2.5 particles show up next to a single hair. |
 | Butir PM2.5 terbesar pun 28 kali lebih kecil dari lebar rambut. Butir di bawah 10 mikrometer bisa masuk jauh ke paru-paru, dan yang di bawah 2,5 mikrometer paling berisiko bagi kesehatan. Hidung dan tenggorokan tidak cukup halus untuk menyaringnya. | Even the largest PM2.5 particle is 28 times smaller than the width of a hair. Particles under 10 micrometers can get deep into the lungs, and those under 2.5 micrometers carry the most risk to health. Your nose and throat aren't fine enough to filter them out. |
@@ -135,15 +135,15 @@ dipindah dari lib/model/haze.ts ke kamus.
 | 28 butir | 28 particles |
 | PM2.5 berjajar baru selebar sehelai rambut | of PM2.5 lined up side by side are only as wide as a single hair |
 | 02 | 02 |
-| Jendela Pontianak | Window on Pontianak ⚠ Alternatif "The View from Pontianak". |
-| Asap gambut keluar dari bara yang membara pelan, jadi asapnya tetap rendah dekat permukaan dan bisa bertahan berhari-hari. Angin membawanya dari lahan yang terbakar di kabupaten sekitar ke kota. Stasiun pemantau mengukur PM2.5 setiap jam dan mengubahnya menjadi satu angka: ISPU. | Peat smoke comes from peat slowly smoldering, so it stays low near the ground and can linger for days. The wind carries it into the city from land burning in the surrounding regencies. Monitoring stations measure PM2.5 every hour and turn it into a single number: the Air Pollution Standard Index (ISPU). ✔ "bara yang membara pelan" → "peat slowly smoldering" (kata kerja, bukan "smolder" sebagai kata benda). ISPU dijelaskan sekali sesuai glosarium. |
+| Jendela Pontianak | Window on Pontianak ✔ disetujui. |
+| Asap gambut keluar dari bara yang membara pelan, jadi asapnya tetap rendah dekat permukaan dan bisa bertahan berhari-hari. Angin membawanya dari lahan yang terbakar di kabupaten sekitar ke kota. Stasiun pemantau mengukur PM2.5 setiap jam dan mengubahnya menjadi satu angka: ISPU. | Peat smoke comes from peat slowly smoldering, so it stays low near the ground and can linger for days. The wind carries it into the city from land burning in the surrounding regencies. Monitoring stations measure PM2.5 every hour and turn it into a single number: the Air Pollution Standard Index (ISPU). ✔ "peat slowly smoldering" (kata kerja). ISPU dijelaskan sekali. |
 | Geser ISPU dari udara bersih sampai Berbahaya, lalu buka dua hari sungguhan di bulan Agustus 2026. | Drag ISPU from clean air up to Hazardous, then open two real days from August 2026. |
-| Pada 8 Agustus pagi, ISPU Pontianak masih 88: Sedang. Sembilan belas hari kemudian angkanya 312: Berbahaya, kategori tertinggi. Sekolah TK sampai SMP belajar dari rumah selama tiga pekan, dan Wali Kota menyebut sekitar 300 kasus infeksi saluran napas setiap hari. | On the morning of August 8, Pontianak's ISPU was still 88: Moderate. Nineteen days later it was 312: Hazardous, the highest category. Schools from kindergarten through middle school switched to learning from home for three weeks, and the mayor reported about 300 cases of respiratory infection every day. ⚠ "TK sampai SMP" = "kindergarten through middle school"; "infeksi saluran napas" = "respiratory infection" (bukan "acute", karena sumber tidak menyebut ISPA). |
+| Pada 8 Agustus pagi, ISPU Pontianak masih 88: Sedang. Sembilan belas hari kemudian angkanya 312: Berbahaya, kategori tertinggi. Sekolah TK sampai SMP belajar dari rumah selama tiga pekan, dan Wali Kota menyebut sekitar 300 kasus infeksi saluran napas setiap hari. | On the morning of August 8, Pontianak's ISPU was still 88: Moderate. Nineteen days later it was 312: Hazardous, the highest category. Schools from kindergarten through middle school switched to learning from home for three weeks, and the mayor reported about 300 cases of acute respiratory infection every day. ✔ direvisi: sumber angka 300 kasus (pernyataan Wali Kota, acuan E) menyebut ISPA, jadi "acute respiratory infection" (juga di keterangan angka). |
 | ISPU | ISPU |
 | Indeks Standar Pencemar Udara: angka tanpa satuan yang menggambarkan mutu udara dan dampaknya pada kesehatan. | Indonesia's Air Pollution Standard Index: a number without units that describes air quality and its effect on health. |
 | Geser ISPU sampai Berbahaya, lalu buka kedua hari. | Drag ISPU up to Hazardous, then open both days. |
 | ± 300 | about 300 |
-| kasus infeksi saluran napas sehari di Pontianak saat asap pekat, akhir Agustus 2026 | cases of respiratory infection a day in Pontianak when the smoke was thick, late August 2026 |
+| kasus infeksi saluran napas sehari di Pontianak saat asap pekat, akhir Agustus 2026 | cases of acute respiratory infection a day in Pontianak when the smoke was thick, late August 2026 |
 | 03 | 03 |
 | Satu Tarikan Napas | One Breath |
 | Saat harus keluar rumah, yang tersisa adalah masker. Tetapi masker bekerja dengan dua cara: kainnya menyaring, dan tepinya harus rapat ke wajah. Bila tepinya renggang, udara mengambil jalan pintas lewat celah. | When you have to go outside, what's left is a mask. But a mask works in two ways: its fabric filters, and its edges have to seal against your face. If the edges are loose, air takes a shortcut through the gaps. |
@@ -153,8 +153,8 @@ dipindah dari lib/model/haze.ts ke kamus.
 | masker penyaring yang bahannya menahan hampir semua partikel halus, asalkan dipakai rapat ke wajah. | a filtering mask whose material stops almost all fine particles, as long as it's worn sealed to the face. |
 | Coba keempat masker. | Try all four masks. |
 | ± 94 % | about 94% |
-| asap tertahan oleh N95 yang rapat; masker kain hanya sekitar 30 % | of the smoke is stopped by a sealed N95; a cloth mask stops only about 30% |
-| Baik | Good ⚠ Nama kategori ISPU mengikuti padanan resmi berbahasa Inggris yang juga dipakai skala AQI: Good, Moderate, Unhealthy, Very Unhealthy, Hazardous. |
+| asap tertahan oleh N95 yang rapat; masker kain hanya sekitar 30 % | of the smoke is stopped by a well-sealed N95; a cloth mask stops only about 30% |
+| Baik | Good ✔ kategori ISPU disetujui. |
 | Sedang | Moderate |
 | Tidak Sehat | Unhealthy |
 | Sangat Tidak Sehat | Very Unhealthy |
@@ -171,7 +171,7 @@ dipindah dari lib/model/haze.ts ke kamus.
 | Kain | Cloth |
 | Kain sintetis | Synthetic cloth |
 | Medis | Medical |
-| N95 rapat | Sealed N95 ⚠ "Sealed N95"; alternatif "Well-fitted N95". |
+| N95 rapat | Well-sealed N95 ✔ direvisi: "Well-sealed N95" (juga "well-sealed N95" di keterangan angka babak 03). |
 | Tanpa masker, semua butir halus masuk bersama udara. Hidung tidak cukup halus untuk menyaringnya. | Without a mask, all the fine particles come in with the air. Your nose isn't fine enough to filter them out. |
 | Serat kain renggang dibanding butir asap. Sebagian besar butir menembus kain begitu saja. | Cloth fibers are loosely spaced compared with smoke particles. Most particles pass straight through the fabric. |
 | Kain sintetis sedikit lebih rapat, jadi lebih banyak butir tertahan. Tetapi hampir separuh masih menembus. | Synthetic cloth is a little tighter, so more particles are stopped. But almost half still get through. |
@@ -205,11 +205,11 @@ dipindah dari lib/model/haze.ts ke kamus.
 | Buka dua hari sungguhan ini: | Open these two real days: |
 | Pengandaian: geser untuk melihat tiap kategori | What if: drag to see each category |
 | Waktu | Time |
-| 08.00 | 8:00 a.m. ✔ Jam di versi Inggris memakai 12 jam (a.m./p.m.), sama dengan pembuka; Indonesia tetap 24 jam bertitik. |
+| 08.00 | 8:00 a.m. ✔ Jam versi Inggris 12 jam, Indonesia 24 jam bertitik. |
 | Pukul {clock} | {clock} |
 | Dini hari | Early morning |
 | Pagi | Morning |
-| Siang | Midday ⚠ "Siang" = "Midday", "Sore" = "Afternoon", "Dini hari" = "Early morning". |
+| Siang | Midday |
 | Sore | Afternoon |
 | Malam | Night |
 | Masker | Mask |
@@ -250,41 +250,41 @@ dipindah dari lib/model/haze.ts ke kamus.
 
 | Indonesia | Inggris |
 |---|---|
-| Rasau Jaya, Kubu Raya. Hutan yang tak pernah terbakar: 36 jenis tumbuhan. Yang pernah terbakar: 8. | Rasau Jaya, Kubu Raya. Forest that has never burned: 36 plant species. Forest that has burned: 8. |
+| Rasau Jaya, Kubu Raya. Hutan yang tak pernah terbakar: 36 jenis tumbuhan. Yang pernah terbakar: 8. | Rasau Jaya, Kubu Raya. Unburned forest: 36 plant species. Burned forest: 8. ⚠ Teks Indonesia di sini ("tak pernah terbakar"), tugas babak 01 ("belum pernah terbakar"), dan label "Belum pernah terbakar" menyatakan lebih dari acuan. Versi Inggris sudah "Unburned"; teks Indonesia belum diubah, menunggu keputusan (usul: "tidak terbakar"). |
 | Ke mana hutannya pergi? | Where did the forest go? |
 | Mulai survei | Start the survey |
 | atau gulir ke bawah | or scroll down |
 | 01 | 01 |
-| Jalur Ukur | The Survey Strip ⚠ "jalur ukur" = "survey strip" di seluruh modul; istilah teknisnya "transect" dijelaskan di kartu istilah. |
-| Peneliti tidak menghitung seluruh hutan. Mereka membuat satu jalur lurus sepanjang 400 meter dan selebar 5 meter, lalu mencatat setiap pohon hidup yang batangnya lebih tebal dari 10 sentimeter. Jalur yang sama bisa dipakai untuk membandingkan hutan yang utuh dengan yang terbakar. | Researchers don't count the whole forest. They lay out one straight strip 400 meters long and 5 meters wide, then record every living tree with a trunk thicker than 10 centimeters. The same strip can then be used to compare intact forest with burned forest. |
-| Berjalan sampai ujung jalur di hutan rawa gambut yang belum pernah terbakar, dan hitung pohonnya. | Walk to the end of the strip in peat swamp forest that has never burned, and count the trees. |
-| Satu jalur di hutan utuh berisi sekitar 195 pohon besar dari 61 jenis. Di bawahnya tumbuh sekitar 4,48 anakan pohon di setiap meter persegi: calon hutan berikutnya. | One strip of intact forest holds about 195 large trees of 61 species. Beneath them grow about 4.48 tree seedlings in every square meter: the next forest in waiting. |
+| Jalur Ukur | The Transect ✔ direvisi: jalur ukur = "transect" di seluruh modul (judul, isi, label, tuntunan). |
+| Peneliti tidak menghitung seluruh hutan. Mereka membuat satu jalur lurus sepanjang 400 meter dan selebar 5 meter, lalu mencatat setiap pohon hidup yang batangnya lebih tebal dari 10 sentimeter. Jalur yang sama bisa dipakai untuk membandingkan hutan yang utuh dengan yang terbakar. | Researchers don't count the whole forest. They lay out one straight transect 400 meters long and 5 meters wide, then record every living tree with a trunk thicker than 10 centimeters. The same transect can then be used to compare intact forest with burned forest. |
+| Berjalan sampai ujung jalur di hutan rawa gambut yang belum pernah terbakar, dan hitung pohonnya. | Walk to the end of the transect in unburned peat swamp forest, and count the trees. |
+| Satu jalur di hutan utuh berisi sekitar 195 pohon besar dari 61 jenis. Di bawahnya tumbuh sekitar 4,48 anakan pohon di setiap meter persegi: calon hutan berikutnya. | One transect of intact forest holds about 195 large trees of 61 species. Beneath them grow about 4.48 tree seedlings in every square meter: the next forest in waiting. |
 | Transek | Transect |
-| jalur ukur lurus berukuran tetap tempat peneliti mencatat semua pohon, supaya hutan yang berbeda bisa dibandingkan dengan adil. | a straight survey strip of fixed size where researchers record every tree, so different forests can be compared fairly. |
-| Seret gambar ke kiri, atau geser Jalan, untuk maju di sepanjang jalur. | Drag the picture to the left, or drag Walk, to move along the strip. |
+| jalur ukur lurus berukuran tetap tempat peneliti mencatat semua pohon, supaya hutan yang berbeda bisa dibandingkan dengan adil. | a straight survey line of fixed size where researchers record every tree, so different forests can be compared fairly. |
+| Seret gambar ke kiri, atau geser Jalan, untuk maju di sepanjang jalur. | Drag the picture to the left, or drag Walk, to move along the transect. |
 | ± 195 | about 195 |
-| pohon besar dalam satu jalur ukur hutan rawa gambut utuh | large trees in one survey strip of intact peat swamp forest |
+| pohon besar dalam satu jalur ukur hutan rawa gambut utuh | large trees in one transect of intact peat swamp forest |
 | 02 | 02 |
 | Sekali, Dua Kali | Once, Twice |
 | Di hutan biasa, biji di dalam tanah bisa tumbuh menggantikan pohon yang mati terbakar. Di gambut, api merambat di dalam tanah dan bisa memusnahkan biji itu. Yang menentukan adalah berapa kali api datang sebelum hutan sempat pulih. | In an ordinary forest, seeds in the soil can grow to replace trees killed by fire. In peat, fire creeps through the ground and can wipe those seeds out. What decides the outcome is how many times fire comes back before the forest has had time to recover. |
-| Pilih berapa kali lahan ini terbakar, lalu berjalan lagi di jalur yang sama. | Choose how many times this land has burned, then walk the same strip again. |
+| Pilih berapa kali lahan ini terbakar, lalu berjalan lagi di jalur yang sama. | Choose how many times this land has burned, then walk the same transect again. |
 | Sekali terbakar, masih ada sekitar 72 pohon, lebih dari sepertiga: hutan ini masih bisa pulih bila tidak terbakar lagi. Dua kali, tinggal sekitar 11. Lebih dari itu, hampir tidak ada pohon; yang tumbuh pakis dan rumput. | After one fire, about 72 trees are still standing, more than a third: this forest can still recover if it doesn't burn again. After two fires, only about 11 are left. Beyond that, there are almost no trees; ferns and grass grow instead. |
-| Suksesi | Succession ⚠ "Succession" (suksesi ekologi). "Suksesi Gagal" = "Failed Succession" sesuai glosarium. |
+| Suksesi | Succession |
 | pergantian tumbuhan di lahan terbuka, dari rumput dan semak sampai kembali menjadi hutan. Disebut gagal bila lahan berhenti di pakis dan semak. | the replacement of plants on open land, from grass and shrubs all the way back to forest. It's called failed when the land gets stuck at ferns and shrubs. |
-| Coba keempat pilihan: tidak terbakar sampai lebih dari dua kali. | Try all four options: from never burned to more than twice. |
+| Coba keempat pilihan: tidak terbakar sampai lebih dari dua kali. | Try all four options: from unburned to more than twice. |
 | 195 → 11 | 195 → 11 |
-| pohon dalam satu jalur sesudah dua kali terbakar | trees in one strip after burning twice |
+| pohon dalam satu jalur sesudah dua kali terbakar | trees in one transect after burning twice |
 | 03 | 03 |
-| Lingkaran Api | The Fire Cycle ⚠ Alternatif "A Ring of Fire" (lebih harfiah) atau "The Fire Trap". |
+| Lingkaran Api | The Fire Cycle ✔ disetujui. |
 | Hutan yang baru sekali terbakar masih punya harapan. Tetapi untuk tumbuh kembali, ia butuh anakan pohon dan waktu tanpa api, dan keduanya semakin sulit didapat. | A forest that has burned only once still has a chance. But to grow back, it needs tree seedlings and time without fire, and both get harder and harder to come by. |
 | Biarkan lahan bekas terbakar tumbuh, lalu lihat apa yang terjadi saat kemarau datang lagi. | Let the burned land grow, then see what happens when the dry season comes again. |
-| Anakan pohon turun dari 4,48 menjadi 1,29 per meter persegi, dan pohon muda dari 0,77 menjadi 0,08, karena bijinya ikut terbakar di dalam gambut. Yang cepat tumbuh justru pakis. Saat kemarau, pakis kering mudah menyala, jadi api datang lagi sebelum pohon sempat besar. Di bekas proyek sawah sejuta hektare di Kalimantan Tengah, 37 % lahan terbakar dua kali dalam delapan tahun. | Tree seedlings drop from 4.48 to 1.29 per square meter, and saplings from 0.77 to 0.08, because their seeds burn up in the peat too. What grows fastest is ferns. In the dry season, dry ferns catch fire easily, so fire returns before the trees have had time to grow. On the former Mega Rice Project in Central Kalimantan, 37% of the land burned twice in eight years. ⚠ "proyek sawah sejuta hektare" = "the former Mega Rice Project", nama Inggris yang dipakai dalam literatur (Hoscilo dkk. 2010). "anakan pohon" = "tree seedlings", "pohon muda" = "saplings". |
+| Anakan pohon turun dari 4,48 menjadi 1,29 per meter persegi, dan pohon muda dari 0,77 menjadi 0,08, karena bijinya ikut terbakar di dalam gambut. Yang cepat tumbuh justru pakis. Saat kemarau, pakis kering mudah menyala, jadi api datang lagi sebelum pohon sempat besar. Di bekas proyek sawah sejuta hektare di Kalimantan Tengah, 37 % lahan terbakar dua kali dalam delapan tahun. | Tree seedlings drop from 4.48 to 1.29 per square meter, and saplings from 0.77 to 0.08, because their seeds burn up in the peat too. What grows fastest is ferns. In the dry season, dry ferns catch fire easily, so fire returns before the trees have had time to grow. On the former Mega Rice Project, a scheme to turn one million hectares of peatland in Central Kalimantan into rice fields, 37% of the land burned twice in eight years. ✔ direvisi: "sejuta hektare" dijelaskan saat Mega Rice Project pertama muncul. Di laptop keterangan angka tampil sejak awal babak; di ponsel keterangan itu tersembunyi, jadi penjelasannya dipasang di keduanya. |
 | Bank biji | Seed bank |
 | biji-biji yang tersimpan di tanah dan menunggu saat yang tepat untuk tumbuh. Di gambut, api bisa memusnahkannya. | seeds stored in the soil, waiting for the right moment to grow. In peat, fire can wipe them out. |
 | Majukan waktu sampai kemarau datang. | Move time forward until the dry season arrives. |
 | 37 % | 37% |
-| lahan bekas proyek sawah sejuta hektare yang terbakar dua kali, 1997–2005 | of the former Mega Rice Project land burned twice, 1997–2005 |
-| Tidak terbakar | Never burned ⚠ "Never burned" (bukan "Unburned") supaya sejalan dengan pilihan "Once / Twice / More than twice". |
+| lahan bekas proyek sawah sejuta hektare yang terbakar dua kali, 1997–2005 | of the land in the former Mega Rice Project, a one-million-hectare rice field scheme, burned twice, 1997–2005 |
+| Tidak terbakar | Unburned ✔ direvisi: "Unburned". Dasar: acuan hanya menyebut hutan "tidak terbakar" (Yeager dkk. 2003, kebakaran 1997/98; Faradiba dkk. 2022, hutan lindung tidak terbakar), tidak ada yang menyatakan belum pernah terbakar. |
 | Sekali | Once |
 | Dua kali | Twice |
 | Lebih dari dua kali | More than twice |
@@ -297,7 +297,7 @@ dipindah dari lib/model/haze.ts ke kamus.
 | Terbakar | Burned |
 | Pohon hidup | Living trees |
 | 59 pohon | 59 trees |
-| dalam satu jalur ukur | in one survey strip |
+| dalam satu jalur ukur | in one transect |
 | 3 tahun sesudah api | 3 years after the fire |
 | Anakan pohon per m² | Tree seedlings per m² |
 | Pohon muda per m² | Saplings per m² |
@@ -310,14 +310,14 @@ dipindah dari lib/model/haze.ts ke kamus.
 | Terbakar lebih dari dua kali | Burned more than twice |
 | 59 dari 4 pilihan dicoba | 59 of 4 options tried |
 | 59 jenis pohon | 59 tree species |
-| Pohon hidup di jalur ini | Living trees on this strip |
+| Pohon hidup di jalur ini | Living trees on this transect |
 | Hutan utuh dan bekas terbakar | Intact forest vs. burned land |
 | Lahan ini sudah terbakar lebih dari dua kali. Hampir tidak ada pohon yang tersisa untuk dibakar. | This land has already burned more than twice. There are almost no trees left to burn. |
-| Jalur ukur hutan rawa gambut, 120 dari 400 meter | Survey strip in peat swamp forest, 120 of 400 meters |
-| Kamu berdiri di awal jalur ukur. Seret gambar atau geser Jalan untuk maju. | You're standing at the start of the survey strip. Drag the picture or drag Walk to move forward. |
+| Jalur ukur hutan rawa gambut, 120 dari 400 meter | Transect in peat swamp forest, 120 of 400 meters |
+| Kamu berdiri di awal jalur ukur. Seret gambar atau geser Jalan untuk maju. | You're standing at the start of the transect. Drag the picture or drag Walk to move forward. |
 | Tiap pohon yang kamu lewati diberi pita jingga: itu tandanya sudah tercatat. | Every tree you pass gets an orange ribbon: that means it's been recorded. |
-| Teruskan sampai ujung jalur, 400 meter. | Keep going to the end of the strip, 400 meters. |
-| Sekitar 195 pohon besar dalam satu jalur. Ingat angka ini. | About 195 large trees in one strip. Remember this number. |
+| Teruskan sampai ujung jalur, 400 meter. | Keep going to the end of the transect, 400 meters. |
+| Sekitar 195 pohon besar dalam satu jalur. Ingat angka ini. | About 195 large trees in one transect. Remember this number. |
 | Sekarang bandingkan dengan lahan yang pernah terbakar. | Now compare it with land that has burned. |
 | Pilih Sekali: lahan ini terbakar satu kali. | Choose Once: this land burned one time. |
 | Lebih dari sepertiga pohon masih hidup. Sekarang coba Dua kali. | More than a third of the trees are still alive. Now try Twice. |

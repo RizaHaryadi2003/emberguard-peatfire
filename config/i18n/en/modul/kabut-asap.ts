@@ -26,7 +26,7 @@ const pm25Label = "Fine smoke PM2.5";
 
 export const kabutAsap: KabutAsapDict = {
   hook: {
-    setup: "August 27, 2026, 8:00 a.m. Pontianak's air hits 312.",
+    setup: "August 27, 2026, 8:00 a.m. Pontianak's air pollution index hits 312.",
     question: "What are we breathing in?",
     cta: "Take a breath",
     scrollHint: "or scroll down",
@@ -48,10 +48,10 @@ export const kabutAsap: KabutAsapDict = {
       body: "Peat smoke comes from peat slowly smoldering, so it stays low near the ground and can linger for days. The wind carries it into the city from land burning in the surrounding regencies. Monitoring stations measure PM2.5 every hour and turn it into a single number: the Air Pollution Standard Index (ISPU).",
       task: "Drag ISPU from clean air up to Hazardous, then open two real days from August 2026.",
       observe:
-        "On the morning of August 8, Pontianak's ISPU was still 88: Moderate. Nineteen days later it was 312: Hazardous, the highest category. Schools from kindergarten through middle school switched to learning from home for three weeks, and the mayor reported about 300 cases of respiratory infection every day.",
+        "On the morning of August 8, Pontianak's ISPU was still 88: Moderate. Nineteen days later it was 312: Hazardous, the highest category. Schools from kindergarten through middle school switched to learning from home for three weeks, and the mayor reported about 300 cases of acute respiratory infection every day.",
       term: { word: "ISPU", meaning: "Indonesia's Air Pollution Standard Index: a number without units that describes air quality and its effect on health." },
       hint: "Drag ISPU up to Hazardous, then open both days.",
-      fact: { value: "about 300", caption: "cases of respiratory infection a day in Pontianak when the smoke was thick, late August 2026" },
+      fact: { value: "about 300", caption: "cases of acute respiratory infection a day in Pontianak when the smoke was thick, late August 2026" },
     },
     {
       number: "03",
@@ -61,7 +61,7 @@ export const kabutAsap: KabutAsapDict = {
       observe: `A cloth mask lets through about ${pct(passThrough("kain"))} of the smoke particles. A medical mask filters well, but about half the air comes in through the gaps at its edges, so ${pct(passThrough("medis"))} still gets breathed in. Only an N95 sealed to the face stops about ${pct(1 - passThrough("n95"))}.`,
       term: { word: "N95", meaning: "a filtering mask whose material stops almost all fine particles, as long as it's worn sealed to the face." },
       hint: "Try all four masks.",
-      fact: { value: `about ${pct(1 - passThrough("n95"))}`, caption: "of the smoke is stopped by a sealed N95; a cloth mask stops only about 30%" },
+      fact: { value: `about ${pct(1 - passThrough("n95"))}`, caption: "of the smoke is stopped by a well-sealed N95; a cloth mask stops only about 30%" },
     },
   ],
   categories: {
@@ -89,7 +89,7 @@ export const kabutAsap: KabutAsapDict = {
     kain: "Cloth",
     sintetis: "Synthetic cloth",
     medis: "Medical",
-    n95: "Sealed N95",
+    n95: "Well-sealed N95",
   },
   maskWhy: {
     tanpa: "Without a mask, all the fine particles come in with the air. Your nose isn't fine enough to filter them out.",
