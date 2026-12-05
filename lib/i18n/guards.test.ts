@@ -22,6 +22,8 @@ import { FORENSIK_DICT } from "@/config/i18n/modul/forensik-api";
 import { FORENSIK_GUIDE_RULES } from "@/config/modul/forensik-api";
 import { BARA_DICT } from "@/config/i18n/modul/bara";
 import { BARA_GUIDE_RULES } from "@/config/modul/bara";
+import { KUIS_DICT } from "@/config/i18n/kuis";
+import { MAIN_QUIZ_KEYS, PART_CHECK_KEYS, buildItems } from "@/config/kuis";
 import { SIM_DICT } from "@/config/i18n/simulasi";
 import { SUKSESI_DICT } from "@/config/i18n/modul/suksesi-gagal";
 import { SUKSESI_GUIDE_RULES } from "@/config/modul/suksesi-gagal";
@@ -96,6 +98,29 @@ describe("kamus per modul", () => {
   }
 });
 
+// Kuis: teks per bahasa harus sebentuk, dan pembahasan khusus (`note`) ada
+// tepat pada pilihan pengecoh, tidak pada kunci jawaban, di setiap bahasa.
+describe("kamus Kuis", () => {
+  const keys = [...MAIN_QUIZ_KEYS, ...Object.values(PART_CHECK_KEYS).flat()];
+  it("semua bahasa sebentuk dengan bahasa Indonesia, tanpa teks kosong", () => {
+    for (const lang of LANGS) {
+      expect(shape(KUIS_DICT[lang]), `kuis ${lang}`).toEqual(shape(KUIS_DICT.id));
+      expect(JSON.stringify(KUIS_DICT[lang]).match(/:""/g), `kuis ${lang}`).toBeNull();
+    }
+  });
+  it("setiap soal punya teks, dan pembahasan khusus hanya pada pengecoh", () => {
+    for (const lang of LANGS) {
+      expect(Object.keys(KUIS_DICT[lang].items).sort(), lang).toEqual(keys.map((k) => k.id).sort());
+      for (const item of buildItems(keys, KUIS_DICT[lang].items)) {
+        item.options.forEach((o, i) => {
+          if (i === item.answer) expect(o.note, `${lang} ${item.id} kunci ${i}`).toBeUndefined();
+          else expect(o.note?.trim(), `${lang} ${item.id} pilihan ${i}`).toBeTruthy();
+        });
+      }
+    }
+  });
+});
+
 // Simulasi tidak punya tuntunan, jadi hanya bentuk dan teks kosongnya yang diperiksa.
 describe("kamus Simulasi", () => {
   it("semua bahasa sebentuk dengan bahasa Indonesia, tanpa teks kosong", () => {
@@ -143,7 +168,7 @@ describe("tautan internal tidak melompat bahasa", () => {
 // Bila angkanya turun, turunkan BASELINE ke angka baru (uji gagal dengan
 // pesan yang menyebutkan angkanya). Bila naik, pindahkan teks baru ke kamus.
 // Sasaran akhir Tahap 3: 0.
-const BASELINE = 14;
+const BASELINE = 13;
 
 function stripComments(s: string): string {
   return s

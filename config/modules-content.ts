@@ -95,7 +95,7 @@ function partsIn(d: ModulesDict): readonly ModulePart[] {
 
 /**
  * Bagian dan modul dengan teks Bahasa Indonesia (bahasa sumber). Dipakai
- * bagian yang belum diterjemahkan (Kuis, gambar pratinjau modul); tampilan
+ * untuk susunan (mis. cek singkat Kuis) dan gambar pratinjau modul; tampilan
  * per bahasa memakai localizeModule / localizePart di bawah.
  */
 export const MODULE_PARTS: readonly ModulePart[] = partsIn(ID_MODULES);

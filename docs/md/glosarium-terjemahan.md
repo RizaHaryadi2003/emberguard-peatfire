@@ -185,6 +185,19 @@ dipakai.
 | Pak Udin, Bu Siti | Pak Udin, Bu Siti | nama tetangga | sapaan tetap; "their" di kalimat |
 | puntung | cigarette butt | Simulasi | |
 
+### Ditambahkan di Tahap 3 (Kuis) — usulan, menunggu persetujuan
+
+| Indonesia | English | Konteks | Catatan |
+|---|---|---|---|
+| Pegangan | Key idea | kotak kalimat pegangan | ⚠ |
+| Paham / Coba lagi | Understood / Try again | kategori skor | ⚠ |
+| Pelajari lagi | Learn more | tautan ke modul | |
+| Cek pemahaman | Check your understanding | tombol cek singkat | |
+| Tepat / Benar (awal pilihan) | Accurate / Correct | pilihan jawaban | |
+| Kurang tepat, Belum tepat | Not quite | pilihan, penilaian | |
+| petugas (memadamkan) | firefighters | soal U-06 | ⚠ di Simulasi "the authorities" |
+| Tahap 1–2 (Anatomi) | Stages 1–2 | rujukan modul | |
+
 ## Kerangka situs dan modul
 
 | Indonesia | English | Konteks | Catatan |
@@ -292,6 +305,8 @@ nomor tidak berubah antarbahasa.
 - 5 Desember 2026: istilah Simulasi disetujui; empat klaim teks Indonesia
   diubah (40 persen satu stasiun, "sulit kembali", prakiraan BMKG 2026,
   jeda bantuan sebagai asumsi); dua kalimat penjelas baru.
+- 5 Desember 2026: Tahap 3 (Kuis) diterjemahkan; usulan istilah di atas dan
+  klaim "sepertiga" di soal C-KER-02 menunggu keputusan pengguna.
 - 5 Desember 2026: jam di versi Inggris memakai 12 jam ("8:00 a.m."); versi
   Indonesia tetap 24 jam bertitik ("08.00").
 

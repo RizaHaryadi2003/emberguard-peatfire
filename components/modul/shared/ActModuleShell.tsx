@@ -7,8 +7,8 @@ import ModuleHook from "@/components/modul/shared/ModuleHook";
 import StepAdvance from "@/components/modul/shared/StepAdvance";
 import PartCheck from "@/components/kuis/PartCheck";
 import { BACK_TO_LIST_HREF, localizeModule, moduleAt, nextAvailableModule } from "@/config/modules-content";
-import { useDict } from "@/components/i18n/LocaleProvider";
-import { CHECK_TEXT } from "@/config/kuis";
+import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
+import { KUIS_DICT } from "@/config/i18n/kuis";
 import { partCheckFor } from "@/lib/quiz";
 
 /** Jarak usapan ke atas yang menutup layar pembuka di layar sentuh (piksel). */
@@ -92,6 +92,7 @@ export default function ActModuleShell({
   const source = nextAvailableModule(href);
   const next = source && localizeModule(source, modulesDict);
   const t = useDict().common.moduleShell;
+  const checkText = useModuleDict(KUIS_DICT).check;
   const [hookOpen, setHookOpen] = useState(true);
   const [checkOpen, setCheckOpen] = useState(false);
   // Cek singkat bagian, bila modul ini modul terakhir bagian yang sudah lengkap.
@@ -137,7 +138,7 @@ export default function ActModuleShell({
   const checkButton =
     isLast && done && check ? (
       <button type="button" onClick={() => setCheckOpen(true)} className="btn-mono is-on stage-in">
-        {CHECK_TEXT.open} <span className="font-normal opacity-60">· {CHECK_TEXT.openNote(check.items.length)}</span>
+        {checkText.open} <span className="font-normal opacity-60">· {checkText.openNote(check.items.length)}</span>
       </button>
     ) : null;
 
@@ -332,7 +333,7 @@ export default function ActModuleShell({
                   onClick={() => setCheckOpen(true)}
                   className="inline-flex items-center whitespace-nowrap rounded-full bg-white px-4 py-2 text-xs font-medium text-black"
                 >
-                  {CHECK_TEXT.open}
+                  {checkText.open}
                 </button>
               )}
               {/* Bila ada ajakan cek, tautan lanjut menyusut jadi panah supaya
@@ -394,7 +395,7 @@ export default function ActModuleShell({
 
       {!hookOpen && guide}
 
-      {checkOpen && check && <PartCheck href={href} partTitle={check.title} items={check.items} onClose={() => setCheckOpen(false)} />}
+      {checkOpen && check && <PartCheck href={href} partTitle={modulesDict.parts[check.part].title} items={check.items} onClose={() => setCheckOpen(false)} />}
     </div>
   );
 }

@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import Link from "@/components/i18n/LocaleLink";
 import { ArrowRight, Check, X } from "lucide-react";
-import { OPTION_LETTERS, QUIZ_TEXT, type QuizItem } from "@/config/kuis";
-import { MODULE_PARTS, moduleAt } from "@/config/modules-content";
+import { OPTION_LETTERS, localizeItems, type QuizItem } from "@/config/kuis";
+import { KUIS_DICT } from "@/config/i18n/kuis";
+import { localizeModule, moduleAt } from "@/config/modules-content";
+import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { isCorrect, type Picks } from "@/lib/quiz";
 
 /**
@@ -18,7 +20,23 @@ export const WRONG = "#ff6a3d";
 /** Jingga angka kunci di semua modul. */
 export const ACCENT = "#f0a35e";
 
-export const partTitle = (id: string) => MODULE_PARTS.find((p) => p.id === id)?.title ?? id;
+/** Kamus Kuis bahasa aktif. */
+export const useQuizText = () => useModuleDict(KUIS_DICT);
+
+/** Soal dengan teks bahasa aktif; kunci jawaban tetap dari config/kuis.ts. */
+export function useLocalizedItems(items: readonly QuizItem[]): QuizItem[] {
+  const texts = useQuizText().items;
+  return useMemo(() => localizeItems(items, texts), [items, texts]);
+}
+
+/** Nama bagian dan judul modul dalam bahasa aktif. */
+export function useModuleNames() {
+  const d = useDict().modules;
+  return {
+    partTitle: (id: string) => d.parts[id as keyof typeof d.parts]?.title ?? id,
+    moduleTitle: (href: string) => localizeModule(moduleAt(href), d).title,
+  };
+}
 
 /**
  * Keadaan satu putaran soal: soal ke berapa, jawaban tiap soal, dan papan
@@ -79,9 +97,10 @@ export function useQuizSession(
 
 /** Satu garis per soal; putih bila tepat, jingga bila belum, terang pada soal yang sedang dibuka. */
 export function QuizProgress({ items, picks, index, right }: { items: readonly QuizItem[]; picks: Picks; index: number; right?: ReactNode }) {
+  const QUIZ_TEXT = useQuizText().ui;
   return (
     <div className="flex items-center gap-4">
-      <ol className="flex flex-1 gap-1.5" aria-label="Kemajuan kuis">
+      <ol className="flex flex-1 gap-1.5" aria-label={QUIZ_TEXT.progress}>
         {items.map((q, i) => {
           const p = picks[i];
           const color = p === null ? (i === index ? "rgb(255 255 255 / 0.55)" : "rgb(255 255 255 / 0.12)") : isCorrect(q, p) ? "#fff" : WRONG;
@@ -118,9 +137,10 @@ export function QuizQuestion({
   onAdvance: () => void;
   asideRef: RefObject<HTMLElement | null>;
 }) {
+  const QUIZ_TEXT = useQuizText().ui;
+  const { partTitle, moduleTitle } = useModuleNames();
   const answered = pick !== null;
   const right = isCorrect(item, pick);
-  const mod = moduleAt(item.module.href);
 
   return (
     <div key={item.id} className="stage-in mt-6 grid gap-6 lg:mt-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start lg:gap-10">
@@ -212,7 +232,7 @@ export function QuizQuestion({
 
             <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
               <Link href={item.module.href} className="text-xs text-white/55 underline-offset-4 transition-colors hover:text-white hover:underline">
-                {QUIZ_TEXT.learnMore}: {mod.title} · {item.module.act}
+                {QUIZ_TEXT.learnMore}: {moduleTitle(item.module.href)} · {item.module.act}
               </Link>
               <button type="button" onClick={onAdvance} className="btn-mono is-on">
                 {last ? finishLabel : QUIZ_TEXT.next} <ArrowRight size={14} />

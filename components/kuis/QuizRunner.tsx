@@ -3,10 +3,9 @@
 import { useCallback, useState } from "react";
 import Link from "@/components/i18n/LocaleLink";
 import { ArrowRight, RotateCcw } from "lucide-react";
-import { QUIZ_TEXT, type QuizItem } from "@/config/kuis";
-import { moduleAt } from "@/config/modules-content";
+import type { QuizItem } from "@/config/kuis";
 import { categoryOf, missedItems, partSummary, scoreOf, type Picks } from "@/lib/quiz";
-import { ACCENT, QuizProgress, QuizQuestion, partTitle, useQuizSession } from "@/components/kuis/QuizParts";
+import { ACCENT, QuizProgress, QuizQuestion, useLocalizedItems, useModuleNames, useQuizSession, useQuizText } from "@/components/kuis/QuizParts";
 
 type Phase = "intro" | "question" | "result";
 
@@ -20,7 +19,9 @@ const scrollWindowTop = () => window.scrollTo({ top: 0 });
  * hanya bisa dijawab sekali; pembahasan baru tampil sesudah memilih
  * (acuan-kuis §5, pedoman Shute 2008).
  */
-export default function QuizRunner({ items }: { items: readonly QuizItem[] }) {
+export default function QuizRunner({ items: source }: { items: readonly QuizItem[] }) {
+  const items = useLocalizedItems(source);
+  const QUIZ_TEXT = useQuizText().ui;
   const [phase, setPhase] = useState<Phase>("intro");
   const finish = useCallback(() => setPhase("result"), []);
   const s = useQuizSession(items, { active: phase === "question", onFinish: finish, onScrollTop: scrollWindowTop });
@@ -60,11 +61,12 @@ export default function QuizRunner({ items }: { items: readonly QuizItem[] }) {
 
 /** Layar pembuka kuis. */
 function Intro({ count, onStart }: { count: number; onStart: () => void }) {
+  const QUIZ_TEXT = useQuizText().ui;
   return (
     <main className="relative isolate flex min-h-[100dvh] items-center px-5 text-white sm:px-10">
       <div className="mx-auto w-full max-w-3xl">
         <p className="hero-anim hero-fade type-eyebrow text-white/80" style={{ animationDelay: "0.1s" }}>
-          {QUIZ_TEXT.eyebrow} · {QUIZ_TEXT.meta.replace("10", String(count))}
+          {QUIZ_TEXT.eyebrow} · {QUIZ_TEXT.meta(count)}
         </p>
         <h1 className="hero-anim hero-reveal type-display mt-4 text-[#f1f1f1]" style={{ animationDelay: "0.2s" }}>
           {QUIZ_TEXT.title}
@@ -90,6 +92,8 @@ function Intro({ count, onStart }: { count: number; onStart: () => void }) {
 
 /** Halaman hasil: skor, kategori, pemahaman per bagian, dan konsep yang masih keliru. */
 function Result({ items, picks, onRestart }: { items: readonly QuizItem[]; picks: Picks; onRestart: () => void }) {
+  const QUIZ_TEXT = useQuizText().ui;
+  const { partTitle, moduleTitle } = useModuleNames();
   const score = scoreOf(items, picks);
   const passed = categoryOf(score) === "paham";
   const parts = partSummary(items, picks);
@@ -154,7 +158,7 @@ function Result({ items, picks, onRestart }: { items: readonly QuizItem[]; picks
                       href={q.module.href}
                       className="shrink-0 text-xs text-white/50 underline-offset-4 transition-colors hover:text-white hover:underline"
                     >
-                      {moduleAt(q.module.href).title}
+                      {moduleTitle(q.module.href)}
                     </Link>
                   </li>
                 ))}

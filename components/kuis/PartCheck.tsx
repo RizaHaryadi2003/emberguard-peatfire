@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "@/components/i18n/LocaleLink";
 import { ArrowRight, RotateCcw, X } from "lucide-react";
-import { CHECK_TEXT, type QuizItem } from "@/config/kuis";
-import { moduleAt, nextAvailableModule } from "@/config/modules-content";
+import type { QuizItem } from "@/config/kuis";
+import { nextAvailableModule } from "@/config/modules-content";
 import { missedItems } from "@/lib/quiz";
-import { QuizProgress, QuizQuestion, useQuizSession } from "@/components/kuis/QuizParts";
+import { QuizProgress, QuizQuestion, useLocalizedItems, useModuleNames, useQuizSession, useQuizText } from "@/components/kuis/QuizParts";
 
 /**
  * Cek singkat di akhir sebuah bagian: tiga soal dengan bentuk dan pembahasan
@@ -17,7 +17,7 @@ import { QuizProgress, QuizQuestion, useQuizSession } from "@/components/kuis/Qu
 export default function PartCheck({
   href,
   partTitle,
-  items,
+  items: source,
   onClose,
 }: {
   /** Modul tempat cek ini dibuka. */
@@ -26,6 +26,9 @@ export default function PartCheck({
   items: readonly QuizItem[];
   onClose: () => void;
 }) {
+  const items = useLocalizedItems(source);
+  const CHECK_TEXT = useQuizText().check;
+  const { moduleTitle } = useModuleNames();
   const [done, setDone] = useState(false);
   const layerRef = useRef<HTMLDivElement>(null);
   const finish = useCallback(() => setDone(true), []);
@@ -92,7 +95,7 @@ export default function PartCheck({
                       href={q.module.href}
                       className="shrink-0 text-xs text-white/50 underline-offset-4 transition-colors hover:text-white hover:underline"
                     >
-                      {moduleAt(q.module.href).title}
+                      {moduleTitle(q.module.href)}
                     </Link>
                   </li>
                 ))}
