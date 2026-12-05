@@ -2,8 +2,8 @@
 
 Dibuat otomatis dari kamus modul (config/i18n/{id,en}/modul/{forensik-api,bara}.ts)
 supaya sama persis dengan yang tampil. Istilah mengikuti
-docs/md/glosarium-terjemahan.md. Tanda ⚠ = kalimat yang diragukan beserta
-alasannya (15 kalimat); isinya boleh diganti langsung di kamus en.
+docs/md/glosarium-terjemahan.md. Tanda ✔ = sudah diputuskan atau direvisi
+pengguna (5 Desember 2026); tanda ⚠ = catatan yang tersisa.
 
 Teks berupa fungsi ditampilkan dengan contoh isian; isian berupa teks ditulis
 dalam {kurung kurawal} atau contoh kata Indonesia (di aplikasi diisi kata
@@ -12,8 +12,9 @@ hanya isian skrip, bukan yang tampil. Angka, sumber, dan nama tempat tidak
 diubah; format angka mengikuti bahasa (0,6 → 0.6). Baris yang sama persis
 hanya ditulis sekali.
 
-Perbaikan kecil pada teks Indonesia: angka desimal di panel Bara dulu memakai
-titik ("12.3 %", "0.5 m"); kini koma sesuai Bahasa Indonesia.
+Perbaikan pada teks Indonesia: angka desimal di panel Bara dulu memakai titik
+("12.3 %", "0.5 m"), kini koma; sapaan "Anda" pada kartu Cara api membakar
+menjadi "kamu" (pesan WebGL tetap "Anda").
 
 ## Modul 06 — Forensik Api / Fire Forensics
 
@@ -24,11 +25,11 @@ titik ("12.3 %", "0.5 m"); kini koma sesuai Bahasa Indonesia.
 | Mulai menyelidik | Start investigating |
 | atau gulir ke bawah | or scroll down |
 | 01 | 01 |
-| Percikan | The spark ⚠ "Bara" di modul ini = percikan kecil seukuran puntung, jadi "ember"; di Modul Bara, "bara" = bara gambut yang membara, jadi "smolder" (glosarium). |
+| Percikan | The spark ✔ "Bara" di modul ini = percikan seukuran puntung → "ember"; di Modul Bara, bara gambut → "smoldering fire" (glosarium). |
 | Gambut tidak bisa menyalakan dirinya sendiri: harus ada sesuatu yang membawa panas kepadanya. Di lahan gambut, pembawa panas itu hampir selalu manusia, misalnya api pembuka lahan, sisa bakar sampah, atau sebatang puntung. Penyelidik mulai dari pertanyaan paling dasar: seberapa kecil percikan yang sudah cukup? | Peat can't set itself on fire: something has to bring it heat. On peatland, that something is almost always people, like a fire for clearing land, leftover trash burning, or a single cigarette butt. Investigators start with the most basic question: how small a spark is enough? |
 | Jatuhkan satu bara seukuran puntung ke petak gambut. Coba ketiga keadaan gambut, lalu nyalakan angin. | Drop one ember the size of a cigarette butt onto the peat plot. Try all three peat conditions, then turn on the wind. |
 | Di gambut basah bara langsung padam, walau diembus angin. Di gambut lembap bara hanya hidup bila ada angin. Di gambut kering bara selalu masuk dan membara tanpa nyala, walau udara tenang. Percikan sekecil itu sudah cukup, asalkan gambutnya kering. | On wet peat the ember dies right away, even in the wind. On damp peat it only survives when there's wind. On dry peat the ember always sinks in and smolders without a flame, even in still air. A spark that small is enough, as long as the peat is dry. |
-| Titik sulut | Ignition point ⚠ "Titik sulut" → "ignition point", istilah baku penelusuran kebakaran. |
+| Titik sulut | Ignition point |
 | tempat api pertama kali menyala. Dari sinilah sebuah kebakaran ditelusuri. | the place where a fire first started. This is where investigators trace a fire back to. |
 | Coba ketiga keadaan gambut, dengan dan tanpa angin. | Try all three peat conditions, with and without wind. |
 | 1 bara | 1 ember |
@@ -38,7 +39,7 @@ titik ("12.3 %", "0.5 m"); kini koma sesuai Bahasa Indonesia.
 | Satelit melihat kebakaran sebagai kotak-kotak panas, masing-masing seluas 1 km². Kotak yang paling awal menyala adalah titik sulutnya. Dengan cara ini peneliti menelusuri ribuan kebakaran di lahan gambut Kalimantan selama sepuluh tahun. | Satellites see fires as hot squares, each covering 1 km². The square that started burning first is the ignition point. This is how researchers traced thousands of fires on Kalimantan's peatlands over ten years. |
 | Tebak dulu di mana api ini lahir. Lalu putar waktu mundur sampai tersisa satu kotak pertama. | Guess first where this fire started. Then turn time back until only the first square is left. |
 | Api ini lahir di lahan terbuka di tepi kanal, 8 km dari kampung, lalu masuk ke hutan pada hari ke-4. Polanya sama dengan ribuan kebakaran lain: 71 % api lahir di lahan terbuka yang sudah rusak, 17 % di kebun sawit, dan hanya 9 % di hutan. | This fire started on open land beside a canal, 8 km from the village, and reached the forest on day 4. The pattern matches thousands of other fires: 71% started on damaged open land, 17% in oil palm plantations, and only 9% in forest. |
-| Lahan terbuka | Open land ⚠ "Lahan terbuka" → "open land" (glosarium, sebelumnya bertanda ?). Alternatif: "degraded land". |
+| Lahan terbuka | Open land ✔ Diputuskan "open land". |
 | bekas hutan yang sudah ditebang atau terbakar, kini berisi pakis, semak, dan gambut gundul. | former forest that has been cut down or burned, now covered in ferns, shrubs, and bare peat. |
 | Tebak dulu, lalu geser Putar waktu sampai hari ke-0. | Guess first, then drag Turn back time to day 0. |
 | ± 10× | about 10× ⚠ "±" → "about", sama dengan keputusan Tahap 2b. |
@@ -60,7 +61,7 @@ titik ("12.3 %", "0.5 m"); kini koma sesuai Bahasa Indonesia.
 | Berangin | Windy |
 | Sungai | River |
 | Kampung | Village |
-| Kebun sawit | Oil palm plantation ⚠ "Kebun sawit" → "oil palm plantation", istilah baku. |
+| Kebun sawit | Oil palm plantation |
 | Hutan gambut | Peat forest |
 | Keadaan gambut | Peat condition |
 | Angin | Wind |
@@ -78,7 +79,7 @@ titik ("12.3 %", "0.5 m"); kini koma sesuai Bahasa Indonesia.
 | Ternyata bukan di kebun sawit. | It wasn't the kebun sawit after all. |
 | Api ini lahir di lahan terbuka di tepi kanal, 8 km dari kampung. | This fire started on open land beside a canal, 8 km from the village. |
 | terbakar sampai hari ini | burned so far |
-| Putar waktu | Turn back time ⚠ "Putar waktu" diberi arah ("back"), karena gesernya memang mundur. |
+| Putar waktu | Turn back time |
 | hari ke-12 | day 12 |
 | 59 km² | 59 km² |
 | 59 km² terbakar | 59 km² burned |
@@ -102,13 +103,13 @@ titik ("12.3 %", "0.5 m"); kini koma sesuai Bahasa Indonesia.
 | Tutup | Close |
 | Kanal | Canal |
 | Masih panas | Still hot |
-| Sudah padam | Burned out ⚠ Label legenda kotak yang padam; "burned out" = habis terbakar lalu padam. |
+| Sudah padam | Burned out |
 | Api sedang menyala… | Fire burning… |
 | Kesepuluh api sudah dinyalakan | All ten fires lit |
 | Sepuluh api pembersih lahan | Ten land-clearing fires |
 | Kebanyakan api pembersih lahan padam sendiri di petaknya. Yang berbahaya adalah sedikit api yang lolos: ia menyala ±4 kali lebih lama, menyeberang ke hutan, dan di sana menjadi kebakaran besar. | Most land-clearing fires burn out on their own plot. The dangerous ones are the few that escape: they burn about 4 times longer, cross into the forest, and become big fires there. |
 | Pilih keadaan gambut dan angin, lalu jatuhkan bara. | Pick a peat condition and the wind, then drop the ember. |
-| Pori gambut penuh air. Panas bara habis untuk menguapkan air itu, jadi bara padam sebelum gambut sempat terbakar, sekencang apa pun anginnya. | The peat's pores are full of water. The ember's heat is used up boiling that water away, so it dies before the peat can catch, no matter how strong the wind. |
+| Pori gambut penuh air. Panas bara habis untuk menguapkan air itu, jadi bara padam sebelum gambut sempat terbakar, sekencang apa pun anginnya. | The peat's pores are full of water. The ember's heat is used up evaporating that water, so it dies before the peat can catch, no matter how strong the wind. ✔ Direvisi: "menguapkan" → "evaporating" (sebelumnya "boiling away"). |
 | Angin meniupkan udara segar ke bara sehingga panasnya cukup untuk mengeringkan gambut lembap di bawahnya, lalu menyulutnya. | The wind blows fresh air onto the ember, so it gets hot enough to dry out the damp peat below it and then ignite it. |
 | Gambut masih menyimpan cukup air. Tanpa angin, panas bara tidak cukup untuk mengeringkannya, dan bara pelan-pelan padam. | The peat still holds enough water. Without wind, the ember isn't hot enough to dry it out, and it slowly dies. |
 | Gambut kering menyala oleh bara sekecil ini, dan angin membuatnya membara lebih cepat. | Dry peat catches from an ember this small, and the wind makes it smolder faster. |
@@ -117,7 +118,7 @@ titik ("12.3 %", "0.5 m"); kini koma sesuai Bahasa Indonesia.
 | Pakis, semak, dan gambut gundul bekas tebangan atau kebakaran lama. Kering, terbuka ke matahari, dan sering didatangi orang untuk membuka lahan. Di sinilah sebagian besar api lahir. | Ferns, shrubs, and bare peat left after logging or old fires. It's dry, open to the sun, and people often come here to clear land. This is where most fires start. |
 | Untuk luas yang sama, kebun sawit hampir sesering lahan terbuka menjadi titik sulut. Tetapi kebanyakan apinya tetap di dalam kebun dan tidak menjalar keluar. | For the same area, oil palm plantations become ignition points almost as often as open land. But most of their fires stay inside the plantation and don't spread out. |
 | Di dekat rumah, api biasanya dinyalakan kecil dan dijaga. Hanya sekitar 1 dari 10 titik sulut berada dalam 5 km dari kampung. | Near homes, fires are usually kept small and watched. Only about 1 in 10 ignition points are within 5 km of a village. |
-| Air terbuka tidak terbakar. Di peta ini sungai menjadi batas api. | Open water doesn't burn. On this map the river is a firebreak. ⚠ "Batas api" → "firebreak", istilah baku pemadam kebakaran. |
+| Air terbuka tidak terbakar. Di peta ini sungai menjadi batas api. | Open water doesn't burn. On this map the river is a firebreak. |
 | Kanal mengeringkan gambut di kiri dan kanannya, dan sekaligus menjadi jalan orang masuk ke lahan. Gambut kering dan orang yang datang: dua syarat api bertemu di tepi kanal. | A canal drains the peat on both sides, and it's also the path people use to get onto the land. Dry peat and people arriving: the two things a fire needs meet at the canal's edge. |
 | Mulai dari gambut basah. Jatuhkan bara dan lihat apa yang terjadi. | Start with wet peat. Drop the ember and see what happens. |
 | Bara padam. Sekarang pilih gambut Kering, lalu jatuhkan lagi. | The ember went out. Now pick Dry peat and drop again. |
@@ -139,44 +140,44 @@ titik ("12.3 %", "0.5 m"); kini koma sesuai Bahasa Indonesia.
 | Yang ini lolos. Ia menyeberang ke hutan dan menyala 7 hari. | This one escaped. It crossed into the forest and burned for 7 days. |
 | Nyalakan sisanya sampai sepuluh. | Light the rest, up to ten. |
 | Dari sepuluh api, hanya satu yang lolos. Tetapi api yang lolos menyala ±4 kali lebih lama. | Of ten fires, only one escaped. But an escaped fire burns about 4 times longer. |
-| Gambut tidak menyala sendiri: percikan dari tangan manusia bertemu gambut kering. Di Pontianak, membuka lahan dengan membakar dilarang. Lanjut ke modul berikutnya. | Peat doesn't light itself: a spark from human hands meets dry peat. In Pontianak, clearing land by burning is against the law. On to the next module. |
+| Gambut tidak menyala sendiri: percikan dari tangan manusia bertemu gambut kering. Di Pontianak, membuka lahan dengan membakar dilarang. Lanjut ke modul berikutnya. | Peat doesn't light itself: a spark from human hands meets dry peat. In Pontianak, clearing land by burning is against the law. On to the next module. ⚠ Sumber: acuan-modul-forensik-api.md, sumber F (Perwa Pontianak No. 55/2018 jo. 114/2021, SE Wali Kota No. 50/2026); teks penuh peraturan belum dibaca. |
 
 ## Modul 07 — Bara di Bawah Tanah / Smoldering Underground
 
 | Indonesia | Inggris |
 |---|---|
 | Tidak ada api yang terlihat. | No fire in sight. |
-| Asapnya dari mana? | So where's the smoke coming from? ⚠ Ditambah "So" supaya menyambung kalimat sebelumnya, sama nada pembukanya. |
+| Asapnya dari mana? | So where's the smoke coming from? ✔ Disetujui. |
 | Cari tahu | Find out |
 | atau gulir ke bawah | or scroll down |
 | 01 | 01 |
-| Api yang tinggal cukup lama | A fire that stays long enough ⚠ "Tinggal" diartikan "menetap/bertahan" di satu titik. |
-| Kebakaran gambut paling sering berawal dari api pembukaan lahan. Api yang besar saja tidak cukup: titik panas di gambut baru berkembang bila panasnya bertahan satu sampai dua jam. Kalau tidak, titik itu hilang sendiri. Yang bertahan masuk ke gambut dan berubah menjadi bara. | Peat fires most often start from fires used to clear land. A big fire isn't enough: a hot spot in peat only takes hold if the heat stays for one to two hours. If not, the spot fades on its own. The ones that last sink into the peat and become a smolder. |
+| Api yang tinggal cukup lama | A fire that lingers ✔ Direvisi menjadi "A fire that lingers". |
+| Kebakaran gambut paling sering berawal dari api pembukaan lahan. Api yang besar saja tidak cukup: titik panas di gambut baru berkembang bila panasnya bertahan satu sampai dua jam. Kalau tidak, titik itu hilang sendiri. Yang bertahan masuk ke gambut dan berubah menjadi bara. | Peat fires most often start from fires used to clear land. A big fire alone isn't enough: a hot spot in peat only takes hold if the heat stays for one to two hours. If not, the spot fades on its own. The ones that last sink into the peat and become a smoldering fire. ✔ Direvisi: "A big fire alone isn't enough"; "smoldering fire". |
 | Api harus menahan panasnya 1–2 jam di satu titik. Kalau tidak, titik panas di gambut hilang sendiri. | A fire has to hold its heat in one spot for 1–2 hours. If not, the hot spot in the peat fades on its own. |
 | Pilih cara api membakar, lalu klik permukaan gambut. | Pick how the fire burns, then click the peat surface. |
 | 340–369 °C | 340–369 °C |
-| Suhu arang gambut Kalimantan mulai menyala. Di dalam gambut, puncak terukurnya 470–700 °C | The temperature at which Kalimantan peat char starts to burn. Inside the peat, the highest measured is 470–700 °C |
+| Suhu arang gambut Kalimantan mulai menyala. Di dalam gambut, puncak terukurnya 470–700 °C | The temperature at which Kalimantan peat char starts to burn. Peak temperatures measured inside the peat reach 470–700 °C ✔ Direvisi: "Peak temperatures measured inside the peat reach…". |
 | 02 | 02 |
 | Merambat dalam gelap | Creeping in the dark |
-| Bara menjalar ke samping dan turun ke dalam. Mula-mula cepat di 20 cm teratas, lalu sebagian masuk ke lapisan dalam dan melambat sampai separuh atau sepertiganya. Majukan waktu dan geser muka air tanah untuk melihat sampai sedalam apa bara masih bisa hidup. | The smolder spreads sideways and down. At first it moves fast in the top 20 cm, then part of it sinks into the deeper layers and slows to a half or a third of that speed. Move time forward and drag the water table to see how deep the smolder can still survive. |
-| Bara cepat di 20 cm teratas, lalu melambat di lapisan dalam. Ia berhenti di gambut yang masih basah. | The smolder moves fast in the top 20 cm, then slows in the deeper layers. It stops at peat that's still wet. |
-| Majukan waktu sampai bara berumur dua hari. | Move time forward until the smolder is two days old. |
-| Berminggu-minggu | Weeks ⚠ "Berminggu-minggu" → "Weeks" saja; keterangan di bawahnya sudah menjelaskan "how long". |
-| Lama bara gambut dapat bertahan di bawah permukaan, bahkan melewati hujan pertama | How long a peat smolder can last underground, even through the first rains |
+| Bara menjalar ke samping dan turun ke dalam. Mula-mula cepat di 20 cm teratas, lalu sebagian masuk ke lapisan dalam dan melambat sampai separuh atau sepertiganya. Majukan waktu dan geser muka air tanah untuk melihat sampai sedalam apa bara masih bisa hidup. | The smoldering fire spreads sideways and down. At first it moves fast in the top 20 cm, then part of it sinks into the deeper layers and slows to a half or a third of that speed. Move time forward and drag the water table to see how deep the fire can still survive. |
+| Bara cepat di 20 cm teratas, lalu melambat di lapisan dalam. Ia berhenti di gambut yang masih basah. | The smoldering fire moves fast in the top 20 cm, then slows deeper down. It stops at peat that's still wet. |
+| Majukan waktu sampai bara berumur dua hari. | Move time forward until the smoldering fire is two days old. |
+| Berminggu-minggu | Weeks |
+| Lama bara gambut dapat bertahan di bawah permukaan, bahkan melewati hujan pertama | How long a smoldering peat fire can last underground, even through the first rains |
 | 03 | 03 |
 | Tak terlihat dari atas | Invisible from above |
-| Di permukaan, yang terlihat sering hanya asap yang keluar dari tanah. Menyiram sedikit membuat asap itu surut dan lahan tampak aman, padahal baranya masih hidup di bawah kaki kita. Begitu tanah di atasnya kering lagi, bara itu naik dan permukaannya menyala kembali. | On the surface, often all you can see is smoke coming out of the ground. A little water makes the smoke die down and the land looks safe, but the smolder is still alive under your feet. Once the ground above it dries out again, the smolder rises and the surface catches fire again. |
-| Siraman hanya memadamkan permukaan. Bara di bawah tetap hidup, lalu naik lagi saat tanahnya kering. | Spraying water only puts out the surface. The smolder below stays alive and rises again once the soil dries. |
+| Di permukaan, yang terlihat sering hanya asap yang keluar dari tanah. Menyiram sedikit membuat asap itu surut dan lahan tampak aman, padahal baranya masih hidup di bawah kaki kita. Begitu tanah di atasnya kering lagi, bara itu naik dan permukaannya menyala kembali. | On the surface, often all you can see is smoke coming out of the ground. A little water makes the smoke die down and the land looks safe, but the smoldering fire is still alive under your feet. Once the ground above it dries out again, the fire rises and the surface catches fire again. |
+| Siraman hanya memadamkan permukaan. Bara di bawah tetap hidup, lalu naik lagi saat tanahnya kering. | Spraying water only puts out the surface. The smoldering fire below survives and rises once the soil dries. |
 | Siram permukaan, buka tampilan termal, lalu tunggu sampai permukaan menyala lagi. | Spray the surface, open the thermal view, then wait until the surface catches fire again. |
 | Hujan lebat | Heavy rain |
-| Bara gambut dalam tetap sulit padam walau hujan lebat. Air lewat retakan tidak terserap gambut yang sudah kering | Deep peat smolders stay hard to put out even in heavy rain. Water running through cracks doesn't soak into peat that's already dry |
+| Bara gambut dalam tetap sulit padam walau hujan lebat. Air lewat retakan tidak terserap gambut yang sudah kering | Deep smoldering peat fires stay hard to put out even in heavy rain. Water running through cracks doesn't soak into peat that's already dry |
 | 04 | 04 |
-| Airnya harus sampai ke bara | The water has to reach the smolder |
-| Bara berhenti bila air benar-benar sampai ke tempatnya. Di lahan gambut, rambatan bara dalam berhenti saat muka air tanah naik di akhir musim kering. Naikkan muka air tanah melewati kedalaman bara dan perhatikan baranya mati. | A smolder stops when water actually reaches it. On peatland, deep smolders stop spreading when the water table rises at the end of the dry season. Raise the water table past the smolder's depth and watch it die. |
-| Hujan saja sulit memadamkan bara dalam. Rambatannya berhenti saat muka air tanah naik sampai ke bara. | Rain alone can barely put out a deep smolder. It stops spreading once the water table rises up to it. |
-| Naikkan muka air tanah sampai seluruh bara padam. | Raise the water table until every bit of the smolder is out. |
+| Airnya harus sampai ke bara | The water has to reach the smoldering fire |
+| Bara berhenti bila air benar-benar sampai ke tempatnya. Di lahan gambut, rambatan bara dalam berhenti saat muka air tanah naik di akhir musim kering. Naikkan muka air tanah melewati kedalaman bara dan perhatikan baranya mati. | A smoldering fire stops when water actually reaches it. On peatland, deep smoldering fires stop spreading when the water table rises at the end of the dry season. Raise the water table past the fire's depth and watch it die. |
+| Hujan saja sulit memadamkan bara dalam. Rambatannya berhenti saat muka air tanah naik sampai ke bara. | Rain alone can barely put out a deep smoldering fire. It stops spreading once the water table rises up to it. |
+| Naikkan muka air tanah sampai seluruh bara padam. | Raise the water table until the smoldering fire is completely out. |
 | ≤ 0,4 m | ≤ 0.4 m |
-| Muka air tanah yang wajib dijaga pada ekosistem gambut budidaya | The water table that must be kept on peatland used for farming ⚠ "Ekosistem gambut budidaya" disederhanakan menjadi "peatland used for farming"; aturannya (PP 57/2016) tidak disebut di layar, sama dengan sumbernya. |
+| Muka air tanah yang wajib dijaga pada ekosistem gambut budidaya | The water table that must be maintained in peat ecosystems designated for cultivation ✔ Direvisi: "peat ecosystems designated for cultivation". |
 | Sulut permukaan untuk melanjutkan. | Ignite the surface to continue. |
 | Butuh dua hari perjalanan waktu untuk melanjutkan. | Two days of time must pass to continue. |
 | Siram, buka termal, lalu tunggu permukaan menyala lagi. | Spray, open thermal, then wait for the surface to catch fire again. |
@@ -185,11 +186,11 @@ titik ("12.3 %", "0.5 m"); kini koma sesuai Bahasa Indonesia.
 | Apinya besar, tetapi cepat lewat. Panasnya tidak bertahan cukup lama, jadi titik di gambut itu perlahan hilang. | The fire is big, but it passes quickly. Its heat doesn't stay long enough, so the spot in the peat slowly fades. |
 | Kayu terbakar lama | Long-burning wood |
 | Panas 1–2 jam di satu titik | 1–2 hours of heat in one spot |
-| Kayu sisa tebasan terbakar lama di satu titik. Panasnya masuk ke gambut, dan setelah apinya habis baranya tetap hidup. | Leftover cut wood burns for a long time in one spot. Its heat sinks into the peat, and after the flames are gone the smolder stays alive. |
+| Kayu sisa tebasan terbakar lama di satu titik. Panasnya masuk ke gambut, dan setelah apinya habis baranya tetap hidup. | Leftover cut wood burns for a long time in one spot. Its heat sinks into the peat, and after the flames are gone the smoldering fire stays alive. |
 | Cara api membakar | How the fire burns |
-| Panasnya sudah masuk ke gambut. Setelah nyala ini habis, baranya tetap hidup. | The heat has sunk into the peat. After these flames die out, the smolder stays alive. |
+| Panasnya sudah masuk ke gambut. Setelah nyala ini habis, baranya tetap hidup. | The heat has sunk into the peat. After these flames die out, the smoldering fire stays alive. |
 | Titik panasnya hilang sendiri. Coba api yang bertahan lebih lama. | The hot spot faded on its own. Try a fire that lasts longer. |
-| Sekarang klik permukaan gambut untuk menyulut di titik yang Anda pilih. | Now click the peat surface to ignite it where you choose. |
+| Sekarang klik permukaan gambut untuk menyulut di titik yang kamu pilih. | Now click the peat surface to ignite it where you choose. ✔ Teks Indonesia: sapaan "Anda" → "kamu". |
 | Pilih salah satu cara di atas. | Pick one of the options above. |
 | Jeda | Pause |
 | Lambat | Slow |
@@ -198,10 +199,10 @@ titik ("12.3 %", "0.5 m"); kini koma sesuai Bahasa Indonesia.
 | Permukaan | Surface |
 | Yang terlihat oleh mata: hanya asap yang keluar dari tanah. | What your eyes can see: just smoke coming out of the ground. |
 | Termal | Thermal |
-| Yang sebenarnya terjadi di bawah: jaringan bara dan rongga abu. | What's really happening below: a network of smolder and ash cavities. |
-| Bara aktif | Active smolder |
+| Yang sebenarnya terjadi di bawah: jaringan bara dan rongga abu. | What's really happening below: a network of smoldering fire and ash cavities. |
+| Bara aktif | Active smoldering |
 | Gambut yang sedang terbakar tanpa nyala | Peat burning without a flame |
-| Rongga abu | Ash cavity ⚠ "Rongga abu" → "ash cavity" (rongga berisi abu sisa gambut yang habis). |
+| Rongga abu | Ash cavity |
 | Gambut yang sudah habis; permukaan di atasnya turun | Peat that has burned away; the surface above it sinks |
 | Gambut hangus | Charred peat |
 | Sempat terbakar lalu padam oleh air | Burned for a while, then put out by water |
@@ -209,16 +210,16 @@ titik ("12.3 %", "0.5 m"); kini koma sesuai Bahasa Indonesia.
 | Di bawah muka air tanah, tidak dapat terbakar | Below the water table, can't burn |
 | Siram permukaan | Spray the surface |
 | Air disemprotkan ke permukaan… | Spraying water on the surface… |
-| Asap surut dan permukaan tampak padam. Namun siraman sedikit tidak sampai ke bara di lapisan dalam, dan bara itu tetap merambat setelah lapisan atas mengering. | The smoke dies down and the surface looks put out. But a little water doesn't reach the smolder in the deeper layers, and it keeps spreading once the top layer dries. |
+| Asap surut dan permukaan tampak padam. Namun siraman sedikit tidak sampai ke bara di lapisan dalam, dan bara itu tetap merambat setelah lapisan atas mengering. | The smoke dies down and the surface looks put out. But a little water doesn't reach the smoldering fire in the deeper layers, and it keeps spreading once the top layer dries. |
 | Pembasahan (naikkan muka air) | Rewetting (raise the water table) ⚠ "Pembasahan" → "rewetting", istilah baku restorasi gambut. |
 | Muka air tanah dinaikkan… | Raising the water table… |
-| Bara yang terkepung air jenuh mendingin dan mati, meninggalkan gambut hangus. Airnya sudah sampai ke tempat bara berada. | Surrounded by waterlogged peat, the smolder cools and dies, leaving charred peat behind. The water has reached where the smolder was. |
+| Bara yang terkepung air jenuh mendingin dan mati, meninggalkan gambut hangus. Airnya sudah sampai ke tempat bara berada. | Surrounded by waterlogged peat, the smoldering fire cools and dies, leaving charred peat behind. The water has reached where the fire was. |
 | Rongga di bawahnya terlalu lebar, dan atap tanahnya runtuh. Di lahan yang terbakar, tanah seperti ini bisa amblas saat diinjak. | The cavity underneath got too wide, and the soil roof caved in. On burned land, ground like this can give way when you step on it. |
-| Lapisan atas sudah kering lagi. Bara yang bertahan di bawah merambat naik dan menyalakan permukaan sekali lagi, beberapa hari setelah disiram. | The top layer has dried out again. The smolder that survived below creeps up and sets the surface on fire once more, a few days after it was sprayed. |
-| Bara muncul lagi di tempat lain. Ia menyeberang di bawah tanah yang tidak terbakar, lalu naik dan memulai api baru di permukaan. | The smolder came up somewhere else. It crossed under unburned ground, then rose and started a new fire on the surface. |
+| Lapisan atas sudah kering lagi. Bara yang bertahan di bawah merambat naik dan menyalakan permukaan sekali lagi, beberapa hari setelah disiram. | The top layer has dried out again. The smoldering fire that survived below creeps up and sets the surface on fire once more, a few days after it was sprayed. |
+| Bara muncul lagi di tempat lain. Ia menyeberang di bawah tanah yang tidak terbakar, lalu naik dan memulai api baru di permukaan. | The smoldering fire came up somewhere else. It crossed under unburned ground, then rose and started a new fire on the surface. |
 | Gambut di titik itu masih terlalu basah untuk menyala. Turunkan muka air tanah lebih dulu. | The peat at that spot is still too wet to burn. Lower the water table first. |
 | Gambut utuh | Intact peat |
-| Belum tersentuh bara. | Not yet touched by the smolder. |
+| Belum tersentuh bara. | Not yet touched by the smoldering fire. |
 | Sedang membara | Smoldering |
 | Bahan organik terbakar tanpa nyala; panasnya menjalar ke sel di sekitarnya. | Organic matter burning without a flame; its heat spreads to the cells around it. |
 | Gambut sudah habis terbakar. Permukaan di atasnya kehilangan penopang. | The peat has burned away. The surface above it has lost its support. |
@@ -240,7 +241,7 @@ titik ("12.3 %", "0.5 m"); kini koma sesuai Bahasa Indonesia.
 | Lapisan | Layer |
 | 35 °C | 35 °C |
 | 42 % | 42% |
-| Kedalaman bara | Smolder depth |
+| Kedalaman bara | Smoldering depth |
 | Laju rambat | Spread rate |
 | Gambut habis | Peat burned away |
 | Permukaan turun (model) | Surface drop (model) |
@@ -261,23 +262,23 @@ titik ("12.3 %", "0.5 m"); kini koma sesuai Bahasa Indonesia.
 | Muka air tanah −35 cm | Water table −35 cm |
 | Masih membara di bawah | Still smoldering below |
 | Masih membara di bawah · 35 cm | Still smoldering below · 35 cm |
-| Bara 35 cm | Smolder 35 cm |
-| Bara sedalam 35 cm | Smolder 35 cm deep |
+| Bara 35 cm | Smoldering 35 cm |
+| Bara sedalam 35 cm | Smoldering fire 35 cm deep |
 | Rongga abu — gambut sudah habis | Ash cavity — the peat is gone |
 | Tanah amblas | Ground caved in |
 | Atap tanah runtuh | Soil roof collapsed |
 | Menyala lagi | Burning again |
 | Menyala lagi dari bawah | Burning again from below |
 | Muncul lagi | Back again |
-| Bara muncul lagi di sini | The smolder came back up here |
+| Bara muncul lagi di sini | The smoldering fire came back up here |
 | Batas siraman | Water stops here |
 | Air siraman berhenti di sini | The sprayed water stops here |
 | Ketuk tanah untuk nama lapisannya | Tap the soil to see its layer |
 | Arahkan kursor ke tanah | Point your cursor at the soil |
-| Bara padam | Smolder out |
-| Bara padam — gambut di sekelilingnya jenuh air | Smolder out — the peat around it is waterlogged |
+| Bara padam | Smoldering stopped ✔ Direvisi (sebelumnya "Smolder out"). |
+| Bara padam — gambut di sekelilingnya jenuh air | Smoldering stopped — the peat around it is waterlogged |
 | 0,3 m | 0.3 m |
-| Fibrik | Fibric ⚠ Nama lapisan memakai istilah tanah baku: fibric, hemic, sapric (sama dengan Modul Anatomi). |
+| Fibrik | Fibric ⚠ Istilah tanah baku: fibric, hemic, sapric (sama dengan Modul Anatomi). |
 | Hemik | Hemic |
 | Saprik | Sapric |
 | Tanah mineral | Mineral soil |
@@ -289,13 +290,13 @@ titik ("12.3 %", "0.5 m"); kini koma sesuai Bahasa Indonesia.
 | gambut sudah habis | the peat is gone |
 | Pilih satu cara api membakar. | Pick one way for the fire to burn. |
 | Sekarang klik permukaan gambut untuk menyulutnya. | Now click the peat surface to ignite it. |
-| Angka di sini menunjukkan baranya: seberapa panas dan seberapa dalam ia turun. | These numbers describe the smolder: how hot it is and how deep it goes. |
+| Angka di sini menunjukkan baranya: seberapa panas dan seberapa dalam ia turun. | These numbers describe the smoldering fire: how hot it is and how deep it goes. |
 | Tugas selesai. Lanjut ke babak berikutnya. | Task done. On to the next act. |
 | Majukan waktu: pilih salah satu kecepatan. | Move time forward: pick one of the speeds. |
-| Bara merambat di bawah permukaan. Tunggu sampai ia berumur dua hari. | The smolder is spreading under the surface. Wait until it's two days old. |
+| Bara merambat di bawah permukaan. Tunggu sampai ia berumur dua hari. | The smoldering fire is spreading under the surface. Wait until it's two days old. |
 | Tekan tombol siram untuk menyiram permukaan. | Press the spray button to spray the surface. |
 | Asapnya hilang. Sekarang buka tampilan termal. | The smoke is gone. Now open the thermal view. |
-| Bara di bawah masih hidup. Tunggu sampai permukaan menyala lagi. | The smolder below is still alive. Wait until the surface catches fire again. |
+| Bara di bawah masih hidup. Tunggu sampai permukaan menyala lagi. | The smoldering fire below is still alive. Wait until the surface catches fire again. |
 | Tekan Pembasahan untuk menaikkan muka air tanah. | Press Rewetting to raise the water table. |
-| Air naik sampai ke bara. Tunggu sampai seluruh bara padam. | The water rises up to the smolder. Wait until all of it is out. |
-| Makin kering gambutnya, makin dalam bara bisa hidup. Karena itu muka air tanah harus dijaga. Lanjut ke modul berikutnya. | The drier the peat, the deeper a smolder can survive. That's why the water table has to be kept up. On to the next module. |
+| Air naik sampai ke bara. Tunggu sampai seluruh bara padam. | The water rises up to the smoldering fire. Wait until all of it is out. |
+| Makin kering gambutnya, makin dalam bara bisa hidup. Karena itu muka air tanah harus dijaga. Lanjut ke modul berikutnya. | The drier the peat, the deeper a smoldering fire can survive. That's why the water table has to be kept up. On to the next module. |

@@ -128,7 +128,7 @@ export const forensikApi: ForensikApiDict = {
     sparkWait: "Pick a peat condition and the wind, then drop the ember.",
   },
   spark: {
-    wet: "The peat's pores are full of water. The ember's heat is used up boiling that water away, so it dies before the peat can catch, no matter how strong the wind.",
+    wet: "The peat's pores are full of water. The ember's heat is used up evaporating that water, so it dies before the peat can catch, no matter how strong the wind.",
     dampLit: "The wind blows fresh air onto the ember, so it gets hot enough to dry out the damp peat below it and then ignite it.",
     dampOut: "The peat still holds enough water. Without wind, the ember isn't hot enough to dry it out, and it slowly dies.",
     dryWindy: "Dry peat catches from an ember this small, and the wind makes it smolder faster.",

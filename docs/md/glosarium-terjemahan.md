@@ -49,7 +49,7 @@ dipakai.
 | sekat kanal | canal block | tindakan Simulasi, modul Membasahi Kembali | ⚠ alternatif "canal dam"; "canal block" adalah istilah lapangan restorasi gambut |
 | sumur bor | bore well | membasahi lahan saat kemarau | ⚠ alternatif "tube well"; "bore well" lebih dikenal |
 | pembasahan (kembali) | rewetting | restorasi | istilah baku |
-| bara | smoldering embers / smolder | Modul 06: api tanpa nyala di dalam gambut | ⚠ **bukan sekadar "embers"** (bara arang api unggun). Untuk gambut: "smoldering peat"; "embers" hanya untuk butir bara yang dijatuhkan |
+| bara | smoldering fire / smoldering peat | api tanpa nyala di dalam gambut | ✔ diperbarui 5 Des 2026: kata benda "smoldering fire" (bukan "a smolder"); "ember" hanya untuk butir bara yang dijatuhkan |
 | membara | smolder | | "the peat keeps smoldering" |
 | api permukaan / nyala api | surface fire / flames | api yang terlihat di atas tanah | |
 | api bawah tanah | underground fire | Modul 06 | "Bara di Bawah Tanah" → judul, lihat daftar judul |
@@ -121,9 +121,9 @@ dipakai.
 
 | Indonesia | English | Konteks | Catatan |
 |---|---|---|---|
-| bara (puntung) | ember | Modul 06, percikan yang dijatuhkan | sesuai baris "bara": "ember" hanya untuk butir yang dijatuhkan |
-| bara (di dalam gambut) | smolder | Modul 07 | "Bara 35 cm" → "Smolder 35 cm" |
-| lahan terbuka | open land | Modul 06 | ⚠ alternatif "degraded land" |
+| bara (puntung) | ember | Modul 06, percikan yang dijatuhkan | ✔ diputuskan: "ember" hanya untuk butir yang dijatuhkan |
+| bara (di dalam gambut) | smoldering fire | Modul 07 | ✔ diputuskan: kata benda "smoldering fire", label sempit "Smoldering"; "smolder" hanya sebagai kata kerja. "Bara padam" → "Smoldering stopped" |
+| lahan terbuka | open land | Modul 06 | ✔ diputuskan |
 | kebun sawit | oil palm plantation | Modul 06 | |
 | api pembersih lahan | land-clearing fire | Modul 06 | |
 | api lolos | escaped fire | Modul 06 | |
@@ -138,6 +138,8 @@ dipakai.
 | Fibrik / Hemik / Saprik | Fibric / Hemic / Sapric | lapisan gambut | sama dengan Modul Anatomi |
 | Jeda / Lambat / Sedang / Cepat | Pause / Slow / Medium / Fast | kecepatan waktu Modul 07 | |
 | Permukaan / Termal | Surface / Thermal | tampilan Modul 07 | |
+| menguapkan | evaporate | Modul 06 | bukan "boil away" |
+| ekosistem gambut budidaya | peat ecosystems designated for cultivation | Modul 07 | |
 
 ## Kerangka situs dan modul
 
@@ -222,6 +224,11 @@ nomor tidak berubah antarbahasa.
   pembuka Modul 01 "always sound far away" diganti "often sound far away".
 
 - 5 Desember 2026, pengguna: semua kalimat ⚠ Tahap 2b disetujui.
+- 5 Desember 2026, pengguna (revisi Tahap 2c): "ember" dan "open land" tetap;
+  bara gambut = "smoldering fire" (label sempit "Smoldering", "Smoldering
+  stopped"), "smolder" hanya kata kerja; "menguapkan" = "evaporate";
+  judul Babak 01 Bara "A fire that lingers"; pembuka "So where's the smoke
+  coming from?" disetujui. Teks Indonesia Bara memakai sapaan "kamu".
 
 ## Satuan dan format (dikerjakan Intl, lib/i18n/format.ts)
 

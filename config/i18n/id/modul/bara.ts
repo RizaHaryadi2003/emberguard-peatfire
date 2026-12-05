@@ -35,7 +35,7 @@ export const bara = {
       lead: "Api harus menahan panasnya 1–2 jam di satu titik. Kalau tidak, titik panas di gambut hilang sendiri.",
       task: "Pilih cara api membakar, lalu klik permukaan gambut.",
       // Suhu sulut arang: Usup dkk. (2004), Tabel 1. Puncak lapangan: Santoso dkk. (2022).
-      fact: { value: "340–369 °C", caption: "Suhu arang gambut Kalimantan mulai menyala. Di dalam gambut, puncak terukurnya 470–700 °C" },
+      fact: { value: "340–369\u00a0°C", caption: "Suhu arang gambut Kalimantan mulai menyala. Di dalam gambut, puncak terukurnya 470–700\u00a0°C" },
     },
     {
       number: "02",
@@ -91,7 +91,7 @@ export const bara = {
     title: "Cara api membakar",
     ignited: "Panasnya sudah masuk ke gambut. Setelah nyala ini habis, baranya tetap hidup.",
     fizzled: "Titik panasnya hilang sendiri. Coba api yang bertahan lebih lama.",
-    selected: "Sekarang klik permukaan gambut untuk menyulut di titik yang Anda pilih.",
+    selected: "Sekarang klik permukaan gambut untuk menyulut di titik yang kamu pilih.",
     idle: "Pilih salah satu cara di atas.",
   },
   /** Label kecepatan waktu, urutannya sama dengan TIME_SPEEDS. */
