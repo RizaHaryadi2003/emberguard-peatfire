@@ -365,7 +365,7 @@ export const kuis: KuisDict = {
     },
     "C-KER-02": {
       concept: "Peat fires jump once the threshold is passed, out of proportion to the drop in rain.",
-      stem: "In an El Niño year, September rainfall in West Kalimantan drops to about a third of normal. Yet the area burned in Kalimantan can be about ten times that of a normal year, not three times. Why?",
+      stem: "In the 2026 El Niño dry season, September rainfall at BMKG's climatology station in West Kalimantan was only about 40 percent of normal. In a year that dry, the area burned in Kalimantan can be about ten times that of a normal year, far more than the drop in rain. Why?",
       options: [
         {
           text: "El Niño brings hot air that sets peat alight by itself.",

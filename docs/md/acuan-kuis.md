@@ -741,9 +741,17 @@ Yulianti & Hayasaka 2013; Putra dkk. 2021 (acuan Musim Api). "Tidak sampai
 **Konsep:** api gambut naik melonjak setelah ambang terlewati, tidak sebanding
 dengan berkurangnya hujan.
 
-**Soal:** Pada tahun El Niño, hujan September di Kalimantan Barat tinggal
-sekitar sepertiga dari biasanya. Namun luas lahan terbakar di Kalimantan bisa
-sekitar sepuluh kali tahun biasa, bukan tiga kali. Mengapa?
+**Soal:** Pada kemarau El Niño 2026, hujan September di Stasiun Klimatologi
+BMKG Kalimantan Barat hanya sekitar 40 persen dari biasanya. Pada tahun
+sekering itu, luas lahan terbakar di Kalimantan bisa sekitar sepuluh kali tahun
+biasa, jauh melebihi berkurangnya hujan. Mengapa?
+
+*(Diubah 5 Desember 2026, keputusan pengguna. Dulu "Pada tahun El Niño, hujan
+September di Kalimantan Barat tinggal sekitar sepertiga dari biasanya … bukan
+tiga kali". Sumbernya Buletin Iklim BMKG Kalbar: 117 dari normal 304 mm (±38 %)
+pada September 2026 di satu stasiun, bukan sifat umum tahun El Niño. "Bukan
+tiga kali" ikut diganti karena bertumpu pada angka sepertiga. Angka ± 10×
+tetap dari Taufik dkk. 2017: luas terbakar pada tahun kekeringan air tanah.)*
 
 - A. El Niño membawa udara panas yang menyalakan gambut dengan sendirinya.
 - **B. Kemarau tersambung sampai Oktober, sehingga muka air melewati 60 cm dan

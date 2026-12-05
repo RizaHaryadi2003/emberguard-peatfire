@@ -3,7 +3,7 @@
 Dibuat otomatis dari kamus (config/i18n/{id,en}/kuis.ts) supaya sama persis
 dengan yang tampil. Istilah mengikuti docs/md/glosarium-terjemahan.md.
 Tanda ✔ = sesuai keputusan atau glosarium; tanda ⚠ = perlu persetujuan.
-Teks Indonesia tidak diubah.
+Teks Indonesia tidak diubah, kecuali soal C-KER-02 (lewat acuan-kuis.md §8, disetujui pengguna).
 
 Teks berupa fungsi ditampilkan dengan contoh isian; angka "59" hanya isian
 skrip. Baris yang sama persis hanya ditulis sekali (mis. "Coba lagi").
@@ -44,7 +44,7 @@ khusus menyusul tiap pengecoh), inti, pegangan, babak.
 | Indonesia | Inggris |
 |---|---|
 | Kuis | Quiz |
-| Seberapa paham kamu? | How well do you understand it? ⚠ Alternatif "How much do you really know?" |
+| Seberapa paham kamu? | How well do you understand it? ✔ Disetujui. |
 | Sepuluh soal dari kelima bagian modul. Tiap soal hanya bisa dijawab sekali, dan setiap jawaban langsung dibahas. | Ten questions from all five parts of the modules. You can answer each question only once, and every answer is explained right away. |
 | 59 soal · ± 10 menit | 59 questions · about 10 minutes |
 | Mulai | Start |
@@ -58,12 +58,12 @@ khusus menyusul tiap pengecoh), inti, pegangan, babak.
 | Belum tepat | Not quite ✔ "Kurang tepat" di awal pilihan juga "Not quite"; "Tepat"/"Benar" di awal pilihan = "Accurate"/"Correct". |
 | Pilihanmu | Your answer |
 | Jawaban yang tepat: C | Correct answer: C |
-| Pegangan | Key idea ⚠ "Pegangan" = satu kalimat pegangan; alternatif "Takeaway" / "Remember this". |
+| Pegangan | Key idea ✔ Disetujui. |
 | Pelajari lagi | Learn more |
 | Soal berikutnya | Next question |
 | Lihat hasil | See results |
 | Hasil kuis | Quiz results |
-| Paham | Understood ⚠ Kategori skor ≥ 70 (Bab III). Alternatif "Got it" / "Passed". "Coba lagi" = "Try again" (sama dengan tombol Simulasi). |
+| Paham | Understood ✔ Disetujui (kategori skor ≥ 70, Bab III). |
 | Coba lagi | Try again |
 | Sebagian besar konsep sudah kamu kuasai. Periksa yang masih keliru di bawah. | You've got most of the concepts. Check the ones you still missed below. |
 | Beberapa konsep masih keliru. Buka lagi modulnya, lalu coba kuisnya sekali lagi. | Some concepts are still off. Go back to the modules, then try the quiz once more. |
@@ -143,7 +143,7 @@ khusus menyusul tiap pengecoh), inti, pegangan, babak.
 | Yang menyulut gambut adalah lamanya panas, bukan besarnya api. | What ignites peat is how long the heat lasts, not how big the fire is. |
 | Babak 01 | Act 01 |
 | Siraman memadamkan permukaan, sedangkan bara di bawah tetap hidup. | Dousing puts out the surface, while the smoldering fire below stays alive. |
-| Petugas menyiram lahan gambut terbakar sampai asapnya tidak terlihat lagi. Tiga hari kemudian lahan yang sama berasap dan menyala kembali. Penjelasan mana yang paling sesuai dengan cara bara gambut bekerja? | Firefighters douse a burning peat plot until no more smoke can be seen. Three days later the same plot is smoking and flaring up again. Which explanation best fits how a smoldering peat fire works? ⚠ "Petugas" = "Firefighters" (di sini mereka memadamkan); di Simulasi "petugas" = "the authorities". |
+| Petugas menyiram lahan gambut terbakar sampai asapnya tidak terlihat lagi. Tiga hari kemudian lahan yang sama berasap dan menyala kembali. Penjelasan mana yang paling sesuai dengan cara bara gambut bekerja? | Firefighters douse a burning peat plot until no more smoke can be seen. Three days later the same plot is smoking and flaring up again. Which explanation best fits how a smoldering peat fire works? ✔ Disetujui: "Firefighters" di sini (mereka memadamkan); di Simulasi "the authorities". |
 | Air siraman cepat menguap dan membuat gambut lebih kering daripada sebelum disiram. | The water evaporates quickly and leaves the peat drier than it was before. |
 | Siraman memang tidak bertahan lama di permukaan. Tetapi air tidak membuat gambut lebih kering daripada sebelumnya. Yang menyalakan lagi adalah bara yang tidak pernah padam. | The water doesn't last long on the surface. But it doesn't make the peat drier than before. What flares up again is the smoldering fire that never went out. |
 | Bara tetap hidup di bawah, di luar jangkauan siraman, lalu naik lagi setelah lapisan atas kering. | The smoldering fire stays alive underneath, out of the water's reach, and comes back up once the top layer dries. |
@@ -248,7 +248,7 @@ khusus menyusul tiap pengecoh), inti, pegangan, babak.
 | Pontianak tepat di khatulistiwa, jadi kemaraunya pendek. Saat hujan berhenti, muka air turun sekitar 1,3 cm sehari, tetapi hujan segera datang lagi, pori gambut terisi, dan air naik kembali. Di tahun biasa air tidak sampai 40 cm, jadi gambutnya tetap cukup basah. Yang berbahaya adalah kemarau yang tidak berhenti. | Pontianak sits right on the equator, so its dry seasons are short. When the rain stops, the water table drops about 1.3 cm a day, but the rain soon returns, the peat's pores fill up, and the water rises again. In a normal year the water doesn't reach 40 cm, so the peat stays wet enough. What's dangerous is a dry season that doesn't end. |
 | Yang menentukan adalah berapa lama hujan absen. | What matters is how long the rain stays away. |
 | Api gambut melonjak setelah ambang terlewati, tidak sebanding dengan berkurangnya hujan. | Peat fires jump once the threshold is passed, out of proportion to the drop in rain. |
-| Pada tahun El Niño, hujan September di Kalimantan Barat tinggal sekitar sepertiga dari biasanya. Namun luas lahan terbakar di Kalimantan bisa sekitar sepuluh kali tahun biasa, bukan tiga kali. Mengapa? | In an El Niño year, September rainfall in West Kalimantan drops to about a third of normal. Yet the area burned in Kalimantan can be about ten times that of a normal year, not three times. Why? ⚠ KLAIM (teks Indonesia juga; belum diubah): klaim yang sama sudah diganti di Simulasi. Sumbernya Buletin BMKG Kalbar: September 2026, 117 dari 304 mm (±38 %) di SATU stasiun, sedangkan soal menulisnya sebagai sifat umum "tahun El Niño" di Kalimantan Barat. Usul: "Pada kemarau El Niño 2026, hujan September di stasiun BMKG Kalimantan Barat hanya sekitar 40 persen dari biasanya." Perlu diselaraskan dulu di acuan-kuis.md §8. "Sekitar sepuluh kali" berdasar Taufik dkk. (2017): luas terbakar maksimum pada tahun kekeringan air tanah hampir 10× (se-Borneo); kata "bisa" sudah melunakkannya. |
+| Pada kemarau El Niño 2026, hujan September di Stasiun Klimatologi BMKG Kalimantan Barat hanya sekitar 40 persen dari biasanya. Pada tahun sekering itu, luas lahan terbakar di Kalimantan bisa sekitar sepuluh kali tahun biasa, jauh melebihi berkurangnya hujan. Mengapa? | In the 2026 El Niño dry season, September rainfall at BMKG's climatology station in West Kalimantan was only about 40 percent of normal. In a year that dry, the area burned in Kalimantan can be about ten times that of a normal year, far more than the drop in rain. Why? ✔ DIUBAH lewat acuan-kuis.md §8 (keputusan pengguna 5 Des 2026): dulu "sepertiga … bukan tiga kali"; sumbernya satu stasiun BMKG Kalbar, September 2026 (±38 %). "± sepuluh kali" tetap dari Taufik dkk. (2017). |
 | El Niño membawa udara panas yang menyalakan gambut dengan sendirinya. | El Niño brings hot air that sets peat alight by itself. |
 | El Niño memang membuat kemarau terasa lebih panas. Tetapi ia tidak menyalakan gambut. Ia hanya membuat gambut kering lebih lama, dan api tetap datang dari luar. | El Niño does make the dry season feel hotter. But it doesn't ignite peat. It only keeps peat dry for longer, and the fire still comes from outside. |
 | Kemarau tersambung sampai Oktober, sehingga muka air melewati 60 cm dan bertahan di bawahnya berminggu-minggu. | The dry season runs on into October, so the water table passes 60 cm and stays deeper than that for weeks. |

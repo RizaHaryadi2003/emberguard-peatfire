@@ -383,7 +383,7 @@ export const kuis = {
     },
     "C-KER-02": {
       concept: "Api gambut melonjak setelah ambang terlewati, tidak sebanding dengan berkurangnya hujan.",
-      stem: "Pada tahun El Niño, hujan September di Kalimantan Barat tinggal sekitar sepertiga dari biasanya. Namun luas lahan terbakar di Kalimantan bisa sekitar sepuluh kali tahun biasa, bukan tiga kali. Mengapa?",
+      stem: "Pada kemarau El Niño 2026, hujan September di Stasiun Klimatologi BMKG Kalimantan Barat hanya sekitar 40 persen dari biasanya. Pada tahun sekering itu, luas lahan terbakar di Kalimantan bisa sekitar sepuluh kali tahun biasa, jauh melebihi berkurangnya hujan. Mengapa?",
       options: [
         {
           text: "El Niño membawa udara panas yang menyalakan gambut dengan sendirinya.",
