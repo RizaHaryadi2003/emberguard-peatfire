@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import ActModuleShell from "@/components/modul/shared/ActModuleShell";
 import ModuleAudio from "@/components/modul/shared/ModuleAudio";
@@ -24,26 +24,21 @@ import {
   type RealDayId,
 } from "@/lib/model/haze";
 import {
-  CATEGORY_ADVICE,
-  CATEGORY_LABEL,
   FLOOR_FROM,
-  KABUT_ACTS,
-  KABUT_GUIDE,
-  KABUT_HOOK,
-  KABUT_TEXT,
-  MASK_LABEL,
+  KABUT_GUIDE_RULES,
   MASK_OPTIONS,
   MAX_ZOOM,
-  REAL_DAY_LABEL,
   REVEAL_ZOOM,
-  explainMask,
   guideLevel,
-  scopeText,
   type ScopePart,
 } from "@/config/modul/kabut-asap";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { KABUT_DICT } from "@/config/i18n/modul/kabut-asap";
+import type { KabutAsapDict } from "@/config/i18n/id/modul/kabut-asap";
+import { guideTarget, withGuideText } from "@/lib/guide";
 import MicroscopeView from "./MicroscopeView";
 import WindowView from "./WindowView";
-import { dayPart, formatHour, parseHour } from "@/lib/model/daylight";
+import { dayPart, parseHour } from "@/lib/model/daylight";
 import AirwayView, { BREATH_SEC } from "./AirwayView";
 
 /** Perbesaran awal mikroskop: rambut baru setipis garis. */
@@ -70,6 +65,12 @@ const sliderFromZoom = (z: number) =>
  * angkanya dari lib/model/haze.ts.
  */
 export default function KabutAsapModule() {
+  const t = useModuleDict(KABUT_DICT);
+  const KABUT_TEXT = t.text;
+  const CATEGORY_LABEL = t.categories;
+  const CATEGORY_ADVICE = t.advice;
+  const MASK_LABEL = t.masks;
+  const guideScript = useMemo(() => withGuideText(KABUT_GUIDE_RULES, t.guide), [t]);
   const [act, setAct] = useState(0);
   // Babak 01: perbesaran dan benda yang sedang dijelaskan.
   const [zoom, setZoom] = useState(START_ZOOM);
@@ -100,8 +101,8 @@ export default function KabutAsapModule() {
   ];
   const progress = [
     KABUT_TEXT.zoomValue(zoom),
-    `ISPU ${Math.round(ispu)} · ${CATEGORY_LABEL[category]}`,
-    `${results.size} dari ${MASK_OPTIONS.length} masker dicoba`,
+    KABUT_TEXT.ispuValue(ispu, CATEGORY_LABEL[category]),
+    KABUT_TEXT.masksTried(results.size, MASK_OPTIONS.length),
   ][act];
 
   const reset = () => {
@@ -122,18 +123,15 @@ export default function KabutAsapModule() {
     setAcked([0, 0, 0]);
   };
 
-  const guideSteps = KABUT_GUIDE[act];
-  const level = guideLevel(
-    act,
-    {
-      maxZoom,
-      inspected: scope !== null,
-      maxIspu,
-      daysSeen: daysSeen.size,
-      masksTried: results.size,
-    },
-    acked[act],
-  );
+  const guideSteps = guideScript[act];
+  const guideState = {
+    maxZoom,
+    inspected: scope !== null,
+    maxIspu,
+    daysSeen: daysSeen.size,
+    masksTried: results.size,
+  };
+  const level = guideLevel(act, guideState, acked[act]);
   const step = guideSteps[level];
   const shown = (floor: string) =>
     level >= ((FLOOR_FROM[act] as Record<string, number>)[floor] ?? Infinity);
@@ -187,8 +185,8 @@ export default function KabutAsapModule() {
       />
       <ActModuleShell
         href="/modul/kabut-asap"
-        hook={KABUT_HOOK}
-        acts={KABUT_ACTS}
+        hook={t.hook}
+        acts={t.acts}
         act={act}
         onAct={(i) => {
           setAct(i);
@@ -222,7 +220,7 @@ export default function KabutAsapModule() {
             {/* Kartu penjelasan benda mikroskop, hanya di layar < 1024 px. */}
             {act === 0 && scope && (
               <div className="absolute left-0 right-0 top-0 z-20 md:right-auto md:w-[300px] lg:hidden">
-                <ScopeCard part={scope} onClose={() => setScope(null)} />
+                <ScopeCard part={scope} onClose={() => setScope(null)} t={t} />
               </div>
             )}
           </>
@@ -259,7 +257,7 @@ export default function KabutAsapModule() {
                   />
                 </SliderTrack>
                 <div className="lg:hidden">
-                  <SizeList zoom={zoom} compact />
+                  <SizeList zoom={zoom} compact t={KABUT_TEXT} />
                 </div>
               </div>
             )}
@@ -273,10 +271,10 @@ export default function KabutAsapModule() {
                     </label>
                     <span className="inline-flex items-center gap-2 text-[11px] tabular-nums text-white/80">
                       {Math.round(ispu)}
-                      <CategoryChip category={category} />
+                      <CategoryChip category={category} label={CATEGORY_LABEL[category]} />
                     </span>
                   </div>
-                  <IspuTrack ispu={ispu} onChange={(v) => moveIspu(v)} />
+                  <IspuTrack ispu={ispu} onChange={(v) => moveIspu(v)} t={t} />
                   <p className="mt-1 text-[10px] text-white/40">
                     {KABUT_TEXT.slideHint}
                   </p>
@@ -287,7 +285,7 @@ export default function KabutAsapModule() {
                       {KABUT_TEXT.time}
                     </label>
                     <span className="text-[11px] tabular-nums text-white/80">
-                      {KABUT_TEXT.dayPart[dayPart(hour)]} · {formatHour(hour)}
+                      {KABUT_TEXT.dayPart[dayPart(hour)]} · {KABUT_TEXT.clock(hour)}
                     </span>
                   </div>
                   <SliderTrack
@@ -303,7 +301,7 @@ export default function KabutAsapModule() {
                       step={0.25}
                       value={hour}
                       onChange={(e) => setHour(Number(e.target.value))}
-                      aria-valuetext={`Pukul ${formatHour(hour)}`}
+                      aria-valuetext={KABUT_TEXT.hourValueText(KABUT_TEXT.clock(hour))}
                       className="water-slider relative z-10 w-full"
                     />
                   </SliderTrack>
@@ -324,7 +322,7 @@ export default function KabutAsapModule() {
                         }}
                         className="btn-mono"
                       >
-                        {REAL_DAY_LABEL[d.id]}
+                        {t.realDays[d.id].label}
                         <span className="tabular-nums opacity-60">
                           · {d.ispu}
                         </span>
@@ -397,7 +395,7 @@ export default function KabutAsapModule() {
                 <div className="lg:hidden">
                   {lastMask && !breathing && (
                     <p className="mt-2 rounded-xl bg-white/[0.07] px-3 py-2 text-[12px] leading-snug text-white/80">
-                      {explainMask(lastMask)}
+                      {t.maskWhy[lastMask]}
                     </p>
                   )}
                 </div>
@@ -413,12 +411,12 @@ export default function KabutAsapModule() {
                   <section data-guide="sizes" className={`${CARD} stage-in`}>
                     <p className={EYEBROW}>{KABUT_TEXT.sizes}</p>
                     <div className="mt-2">
-                      <SizeList zoom={zoom} />
+                      <SizeList zoom={zoom} t={KABUT_TEXT} />
                     </div>
                   </section>
                 )}
                 {scope ? (
-                  <ScopeCard part={scope} onClose={() => setScope(null)} />
+                  <ScopeCard part={scope} onClose={() => setScope(null)} t={t} />
                 ) : (
                   shown("why") && (
                     <p className={`${INVITE} stage-in`}>
@@ -430,7 +428,7 @@ export default function KabutAsapModule() {
                   <section data-guide="why" className={`${CARD} stage-in`}>
                     <p className={EYEBROW}>{KABUT_TEXT.why}</p>
                     <p className="mt-1.5 text-[12px] leading-snug text-white/85">
-                      {KABUT_ACTS[0].observe}
+                      {t.acts[0].observe}
                     </p>
                   </section>
                 )}
@@ -444,8 +442,8 @@ export default function KabutAsapModule() {
                     <p className={EYEBROW}>
                       {day
                         ? KABUT_TEXT.realDayNote(
-                            REAL_DAYS.find((d) => d.id === day)!.date,
-                            REAL_DAYS.find((d) => d.id === day)!.time,
+                            t.realDays[day].date,
+                            KABUT_TEXT.clock(parseHour(REAL_DAYS.find((d) => d.id === day)!.time)),
                           )
                         : KABUT_TEXT.ispu}
                     </p>
@@ -453,7 +451,7 @@ export default function KabutAsapModule() {
                       <p className="font-playfair text-4xl italic leading-none tabular-nums text-white [@media(max-height:820px)]:text-3xl">
                         {Math.round(ispu)}
                       </p>
-                      <CategoryChip category={category} />
+                      <CategoryChip category={category} label={CATEGORY_LABEL[category]} />
                     </div>
                     <p className="mt-2 text-[10px] leading-snug text-white/50">
                       {KABUT_TEXT.pm25Equal(pm25FromIspu(ispu))}
@@ -520,7 +518,7 @@ export default function KabutAsapModule() {
                     {lastMask && lastFates && !breathing ? (
                       <>
                         <p className="mt-1.5 text-[12px] leading-snug text-white/85">
-                          {explainMask(lastMask)}
+                          {t.maskWhy[lastMask]}
                         </p>
                         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-white/10 pt-2 text-[11px] tabular-nums">
                           <span className="text-[#ff8a3d]">
@@ -556,7 +554,7 @@ export default function KabutAsapModule() {
         guide={
           <GuideLayer
             key={`${act}-${level}`}
-            target={step.target}
+            target={guideTarget(step, guideState)}
             text={step.text}
             index={level + 1}
             total={guideSteps.length}
@@ -581,7 +579,7 @@ const INVITE =
   "rounded-2xl border border-dashed border-white/20 bg-black/15 px-3.5 py-3 text-[11px] leading-snug text-white/65 [text-shadow:0_1px_2px_rgba(0,0,0,0.6)]";
 
 /** Lencana kategori ISPU dengan status warnanya. */
-function CategoryChip({ category }: { category: IspuCategory }) {
+function CategoryChip({ category, label }: { category: IspuCategory; label: string }) {
   const color = CATEGORY_COLOR[category];
   const dark = category === "berbahaya";
   return (
@@ -597,7 +595,7 @@ function CategoryChip({ category }: { category: IspuCategory }) {
         className="h-1.5 w-1.5 rounded-full"
         style={{ background: dark ? "#fff" : color }}
       />
-      {CATEGORY_LABEL[category]}
+      {label}
     </span>
   );
 }
@@ -640,9 +638,11 @@ function IspuScale({ ispu }: { ispu: number }) {
 function IspuTrack({
   ispu,
   onChange,
+  t,
 }: {
   ispu: number;
   onChange: (v: number) => void;
+  t: KabutAsapDict;
 }) {
   return (
     <div className="relative mt-1">
@@ -659,7 +659,7 @@ function IspuTrack({
           step={1}
           value={Math.round(ispu)}
           onChange={(e) => onChange(Number(e.target.value))}
-          aria-valuetext={`ISPU ${Math.round(ispu)}, ${CATEGORY_LABEL[ispuCategory(ispu)]}`}
+          aria-valuetext={t.text.ispuValueText(ispu, t.categories[ispuCategory(ispu)])}
           className="water-slider relative z-10 w-full"
         />
       </SliderTrack>
@@ -671,9 +671,11 @@ function IspuTrack({
 function SizeList({
   zoom,
   compact = false,
+  t: KABUT_TEXT,
 }: {
   zoom: number;
   compact?: boolean;
+  t: KabutAsapDict["text"];
 }) {
   // Sama dengan MicroscopeView: rambut selebar ±55 % lensa pada REVEAL_ZOOM.
   const seen = (um: number) =>
@@ -714,11 +716,13 @@ function SizeList({
 function ScopeCard({
   part,
   onClose,
+  t,
 }: {
   part: ScopePart;
   onClose: () => void;
+  t: KabutAsapDict;
 }) {
-  const { title, body } = scopeText(part);
+  const { title, body } = t.scope[part];
   return (
     <div
       key={part}
@@ -733,7 +737,7 @@ function ScopeCard({
         <button
           type="button"
           onClick={onClose}
-          aria-label={KABUT_TEXT.close}
+          aria-label={t.text.close}
           className="-mr-1 -mt-1 cursor-pointer rounded-full p-1 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
         >
           <X size={14} />

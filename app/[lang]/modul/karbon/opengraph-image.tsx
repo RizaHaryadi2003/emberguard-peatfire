@@ -1,17 +1,19 @@
-import { KARBON_HOOK } from "@/config/modul/karbon";
+import { KARBON_DICT } from "@/config/i18n/modul/karbon";
+import { DEFAULT_LANG, isLang } from "@/lib/i18n/locales";
 import { modulePreview } from "@/lib/preview/previewImage";
 
 // Gambar pratinjau tautan modul ini, dibuat sekali per bahasa saat build
 // (generateImageMetadata membuatnya statis untuk tiap /[lang]).
-// Catatan tahap: teksnya diterjemahkan bersama modulnya (Tahap 2); sampai
-// itu gambar kedua bahasa sama-sama berbahasa Indonesia.
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export function generateImageMetadata() {
-  return [{ id: "og", alt: `${KARBON_HOOK.setup} ${KARBON_HOOK.question}`, size, contentType }];
+export function generateImageMetadata({ params }: { params: { lang: string } }) {
+  const hook = KARBON_DICT[isLang(params.lang) ? params.lang : DEFAULT_LANG].hook;
+  return [{ id: "og", alt: `${hook.setup} ${hook.question}`, size, contentType }];
 }
 
-export default function Image() {
-  return modulePreview("/modul/karbon", KARBON_HOOK, "id");
+export default async function Image({ params }: { params: Promise<{ lang: string }> }) {
+  const { lang: raw } = await params;
+  const lang = isLang(raw) ? raw : DEFAULT_LANG;
+  return modulePreview("/modul/karbon", KARBON_DICT[lang].hook, lang);
 }

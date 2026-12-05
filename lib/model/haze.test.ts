@@ -73,3 +73,20 @@ describe("masker (Kodros dkk., 2021)", () => {
     expect(breath("medis")).toEqual(breath("medis"));
   });
 });
+
+describe("teks Kabut Asap dua bahasa", async () => {
+  const { KABUT_DICT } = await import("@/config/i18n/modul/kabut-asap");
+  it("jam: Indonesia 24 jam bertitik, Inggris 12 jam a.m./p.m.", () => {
+    expect(KABUT_DICT.id.text.clock(8)).toBe("08.00");
+    expect(KABUT_DICT.en.text.clock(8)).toBe("8:00 a.m.");
+    expect(KABUT_DICT.en.text.clock(0)).toBe("12:00 a.m.");
+    expect(KABUT_DICT.en.text.clock(12.25)).toBe("12:15 p.m.");
+    expect(KABUT_DICT.en.text.clock(23.75)).toBe("11:45 p.m.");
+  });
+  it("setiap hari sungguhan punya label dan tanggal di kedua bahasa", () => {
+    for (const d of REAL_DAYS) {
+      expect(KABUT_DICT.id.realDays[d.id].date).toMatch(/Agustus 2026$/);
+      expect(KABUT_DICT.en.realDays[d.id].date).toMatch(/^August \d+, 2026$/);
+    }
+  });
+});

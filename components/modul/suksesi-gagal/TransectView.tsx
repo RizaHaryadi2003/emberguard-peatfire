@@ -535,8 +535,11 @@ function render(v: View, st: TransectState) {
 export default function TransectView({
   state,
   onWalk,
+  label,
 }: {
   state: TransectState;
+  /** Label aksesibilitas, dari kamus modul. */
+  label: string;
   /** Seret di gambar untuk berjalan maju atau mundur. */
   onWalk?: (m: number) => void;
 }) {
@@ -598,7 +601,7 @@ export default function TransectView({
       ref={ref}
       className={`absolute inset-0 h-full w-full ${onWalk ? "cursor-grab active:cursor-grabbing" : ""}`}
       style={{ touchAction: onWalk ? "pan-y" : undefined }}
-      aria-label={`Jalur ukur hutan rawa gambut, ${Math.round(state.walkedM)} dari ${TRANSECT.lengthM} meter`}
+      aria-label={label}
       role="img"
       onPointerDown={(e) => {
         if (!onWalk) return;

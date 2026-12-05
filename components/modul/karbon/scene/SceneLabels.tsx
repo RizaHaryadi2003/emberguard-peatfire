@@ -1,7 +1,7 @@
 "use client";
 
 import { Html } from "@react-three/drei";
-import { ageAtDepth, formatYearCount } from "@/lib/model/carbon";
+import { ageAtDepth } from "@/lib/model/carbon";
 import { AGE_RULER_GAP, AGE_TICKS_M, BLOCK_W, FACE_Z, FLOOR_Y, faceLeftX, originalTopY } from "./archive";
 
 // Penggaris pada bongkahan Modul Karbon.
@@ -24,7 +24,15 @@ import { AGE_RULER_GAP, AGE_TICKS_M, BLOCK_W, FACE_Z, FLOOR_Y, faceLeftX, origin
 /** Tepi kiri bidang potong di permukaan (satuan adegan). */
 const LEFT_X = faceLeftX(0);
 
-export default function SceneLabels() {
+export default function SceneLabels({
+  blockWidth,
+  formatYears,
+}: {
+  /** Keterangan lebar bongkahan dalam bahasa aktif. */
+  blockWidth: (m: number) => string;
+  /** Penulis jumlah tahun dalam bahasa aktif. */
+  formatYears: (years: number) => string;
+}) {
   return (
     <group>
       {/* Penggaris umur, ditulis di atas bidang potong — bukan di margin kiri
@@ -46,7 +54,7 @@ export default function SceneLabels() {
         <group key={d} position={[LEFT_X + AGE_RULER_GAP, originalTopY(LEFT_X, FACE_Z) - d, FACE_Z + 0.02]}>
           <Html center zIndexRange={[10, 0]}>
             <span className="pointer-events-none hidden whitespace-nowrap rounded-sm bg-black/45 px-1 text-[10px] tabular-nums leading-tight text-white/70 backdrop-blur-[2px] md:inline">
-              {formatYearCount(ageAtDepth(d))}
+              {formatYears(ageAtDepth(d))}
             </span>
           </Html>
         </group>
@@ -59,7 +67,7 @@ export default function SceneLabels() {
       <group position={[0, FLOOR_Y - 0.32, FACE_Z]}>
         <Html center zIndexRange={[10, 0]}>
           <span className="pointer-events-none hidden whitespace-nowrap rounded-full border border-white/15 bg-black/60 px-2.5 py-1 text-[10px] text-white/75 backdrop-blur-sm md:inline">
-            Bongkahan · lebar {BLOCK_W.toLocaleString("id-ID")} m
+            {blockWidth(BLOCK_W)}
           </span>
         </Html>
       </group>

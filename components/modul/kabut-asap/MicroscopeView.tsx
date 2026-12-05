@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { HAIR_UM, PM10_UM, PM25_PER_HAIR, PM25_UM } from "@/lib/model/haze";
-import { KABUT_TEXT, REVEAL_ZOOM, type ScopePart } from "@/config/modul/kabut-asap";
+import { REVEAL_ZOOM, type ScopePart } from "@/config/modul/kabut-asap";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { KABUT_DICT } from "@/config/i18n/modul/kabut-asap";
 
 // Babak 01 · Sekecil Apa: lensa mikroskop medan terang. Semua benda
 // diletakkan dalam mikrometer dan dikali perbesaran, jadi saat pembaca
@@ -174,6 +176,7 @@ export default function MicroscopeView({
   selected: ScopePart | null;
   onInspect: (part: ScopePart) => void;
 }) {
+  const KABUT_TEXT = useModuleDict(KABUT_DICT).text;
   const wrapRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 600, h: 600 });
   useEffect(() => {
@@ -214,7 +217,7 @@ export default function MicroscopeView({
         viewBox={`${-R} ${-R} ${D} ${D}`}
         className="overflow-visible drop-shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
         role="img"
-        aria-label={`Lensa mikroskop, perbesaran ${KABUT_TEXT.zoomValue(zoom)}`}
+        aria-label={KABUT_TEXT.lens(KABUT_TEXT.zoomValue(zoom))}
       >
         <defs>
           <clipPath id="lens">

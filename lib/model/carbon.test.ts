@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { KARBON_DICT } from "@/config/i18n/modul/karbon";
+
+const NBSP = "\u00a0";
 import {
   ageAtDepth,
   AREA_MAX_HA,
@@ -11,11 +14,6 @@ import {
   co2ReleasedT,
   DEEPEST_AGE_YEARS,
   depthAtAge,
-  formatArea,
-  formatPeople,
-  formatThickness,
-  formatTonnes,
-  formatYearCount,
   GROWTH_M_PER_YEAR,
   HEADLINE_CO2_T,
   HEADLINE_FIRE,
@@ -260,20 +258,31 @@ describe("CarbonSim", () => {
   });
 });
 
-describe("format angka", () => {
+describe("format angka (kamus Modul Karbon)", () => {
+  const { years: formatYearCount, tonnes: formatTonnes, people: formatPeople, area: formatArea, thickness: formatThickness } =
+    KARBON_DICT.id.fmt;
+
   it("memakai pemisah ribuan Indonesia", () => {
     expect(formatYearCount(1200)).toBe("1.200 tahun");
-    expect(formatTonnes(19360)).toBe("19.360 t");
+    expect(formatTonnes(19360)).toBe(`19.360${NBSP}t`);
     expect(formatPeople(438.2)).toBe("438 orang");
   });
 
   it("luas memakai koma desimal, dan bilangan bulat tanpa koma", () => {
-    expect(formatArea(19.2)).toBe("19,2 ha");
-    expect(formatArea(120)).toBe("120 ha");
+    expect(formatArea(19.2)).toBe(`19,2${NBSP}ha`);
+    expect(formatArea(120)).toBe(`120${NBSP}ha`);
   });
 
   it("ketebalan dalam sentimeter bulat", () => {
-    expect(formatThickness(0.48)).toBe("48 cm");
-    expect(formatThickness(0)).toBe("0 cm");
+    expect(formatThickness(0.48)).toBe(`48${NBSP}cm`);
+    expect(formatThickness(0)).toBe(`0${NBSP}cm`);
+  });
+
+  it("bahasa Inggris memakai pemisah koma dan bentuk jamak", () => {
+    const en = KARBON_DICT.en.fmt;
+    expect(en.years(1200)).toBe("1,200 years");
+    expect(en.years(1)).toBe("1 year");
+    expect(en.centuries(1200)).toBe("12 centuries");
+    expect(en.people(438.2)).toBe("438 people");
   });
 });

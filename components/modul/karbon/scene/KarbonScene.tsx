@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
+import type { KarbonDict } from "@/config/i18n/id/modul/karbon";
 import * as THREE from "three";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { PEAT_LAYERS } from "@/lib/model/peat";
@@ -476,6 +477,10 @@ type Props = {
   showLabels: boolean;
   /** Perangkat tetap kewalahan pada resolusi terendah. */
   onOverload: () => void;
+  /** Teks bahasa aktif (label lebar bongkahan, pesan tanpa WebGL). */
+  text: KarbonDict["text"];
+  /** Penulis jumlah tahun bahasa aktif, untuk penggaris umur. */
+  formatYears: (years: number) => string;
 };
 
 export default function KarbonScene({
@@ -487,6 +492,8 @@ export default function KarbonScene({
   onReady,
   showLabels,
   onOverload,
+  text,
+  formatYears,
 }: Props) {
   const noise = useMemo(() => createNoiseTexture(), []);
   useEffect(() => () => noise.dispose(), [noise]);
@@ -506,9 +513,7 @@ export default function KarbonScene({
         gl.toneMappingExposure = 0.95;
       }}
       fallback={
-        <p className="p-6 text-sm text-white/70">
-          Peramban Anda tidak mendukung WebGL, jadi bongkahan gambut tidak dapat ditampilkan.
-        </p>
+        <p className="p-6 text-sm text-white/70">{text.noWebgl}</p>
       }
     >
       <CameraRig />
@@ -529,7 +534,7 @@ export default function KarbonScene({
           <Suspense fallback={null}>
             <KarbonCover sim={sim} stateRef={stateRef} quality={quality} />
           </Suspense>
-          {showLabels && <SceneLabels />}
+          {showLabels && <SceneLabels blockWidth={text.blockWidth} formatYears={formatYears} />}
         </Turntable>
         <ReadySignal onReady={onReady} />
       </Suspense>

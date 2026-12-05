@@ -1,4 +1,5 @@
-import { COMPARE_TEXT } from "@/config/modul/karbon";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { KARBON_DICT } from "@/config/i18n/modul/karbon";
 import { BURN_DEPTH_MAX_M, HEADLINE_FIRE } from "@/lib/model/carbon";
 
 // Bagan babak 02 "Hektare bukan ukurannya".
@@ -30,10 +31,11 @@ export default function AreaDepthCompare({ areaHa, burnM, matched }: Props) {
   const yoursW = x(areaHa);
   const yoursH = y(burnM);
   const fill = matched ? "#7fd4a8" : "#e0a265";
+  const COMPARE_TEXT = useModuleDict(KARBON_DICT).compare;
 
   return (
     <figure className="mt-2.5">
-      <svg viewBox={`-2 0 ${W + 4} ${TOP + H + 2}`} className="block w-full" role="img" aria-label={`${COMPARE_TEXT.news}. ${COMPARE_TEXT.yours}: ${areaHa} ha × ${Math.round(burnM * 100)} cm.`}>
+      <svg viewBox={`-2 0 ${W + 4} ${TOP + H + 2}`} className="block w-full" role="img" aria-label={`${COMPARE_TEXT.news}. ${COMPARE_TEXT.yours}: ${COMPARE_TEXT.yoursValue(areaHa, Math.round(burnM * 100))}.`}>
         {/* Garis permukaan tanah. */}
         <line x1={0} x2={W} y1={TOP} y2={TOP} stroke="rgba(255,255,255,0.35)" strokeWidth={1} />
         {/* Kebakaran pembaca: kotak berisi. */}

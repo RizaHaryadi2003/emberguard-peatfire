@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { MASKS, breath, type Fate, type Mask } from "@/lib/model/haze";
-import { KABUT_TEXT } from "@/config/modul/kabut-asap";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { KABUT_DICT } from "@/config/i18n/modul/kabut-asap";
 import {
   AIR,
   AIRWAY_IMAGE,
@@ -125,6 +126,7 @@ function loadOrder(step: number): number[] {
 }
 
 export default function AirwayView({ mask, breathId }: { mask: Mask; breathId: number }) {
+  const KABUT_TEXT = useModuleDict(KABUT_DICT).text;
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Kotak gambar di dalam bingkai (seperti object-fit: contain), dalam px.
@@ -526,7 +528,7 @@ export default function AirwayView({ mask, breathId }: { mask: Mask; breathId: n
               {/* eslint-disable-next-line @next/next/no-img-element -- render statis, ukurannya diatur sendiri */}
               <img
                 src={POSTER_SRC}
-                alt="Paru-paru tembus pandang dengan trakea dan pohon bronkus yang bercabang sampai ranting terkecil"
+                alt={KABUT_TEXT.lungAlt}
                 className="absolute inset-0 h-full w-full select-none transition-opacity duration-500"
                 style={{ opacity: modelReady ? 0 : 1 }}
                 draggable={false}
@@ -558,7 +560,7 @@ export default function AirwayView({ mask, breathId }: { mask: Mask; breathId: n
               }}
               alt={
                 deg === 0
-                  ? "Paru-paru tembus pandang dengan trakea dan pohon bronkus yang bercabang sampai ranting terkecil"
+                  ? KABUT_TEXT.lungAlt
                   : ""
               }
               aria-hidden={deg !== 0}

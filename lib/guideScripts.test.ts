@@ -12,7 +12,9 @@ import { ANATOMI_GUIDE_RULES as ANATOMI_GUIDE, ANATOMI_STEP_COUNT } from "@/conf
 import { BARA_GUIDE_RULES as BARA_GUIDE } from "@/config/modul/bara";
 import { BARA_DICT } from "@/config/i18n/modul/bara";
 const BARA_ACTS = BARA_DICT.id.acts;
-import { KARBON_ACTS, KARBON_GUIDE } from "@/config/modul/karbon";
+import { KARBON_GUIDE_RULES as KARBON_GUIDE } from "@/config/modul/karbon";
+import { KARBON_DICT } from "@/config/i18n/modul/karbon";
+const KARBON_ACTS = KARBON_DICT.id.acts;
 
 describe("naskah tuntunan tiap modul", () => {
   it("jumlah babak naskah sama dengan jumlah babak modul", () => {

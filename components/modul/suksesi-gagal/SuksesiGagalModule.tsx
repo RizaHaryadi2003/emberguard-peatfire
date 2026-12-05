@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ActModuleShell from "@/components/modul/shared/ActModuleShell";
 import ModuleAudio from "@/components/modul/shared/ModuleAudio";
 import SliderTrack from "@/components/modul/shared/SliderTrack";
@@ -17,16 +17,10 @@ import {
   treesInTransect,
   type Fires,
 } from "@/lib/model/succession";
-import {
-  FIRES_LABEL,
-  FLOOR_FROM,
-  SUKSESI_ACTS,
-  SUKSESI_GUIDE,
-  SUKSESI_HOOK,
-  SUKSESI_TEXT,
-  explainFires,
-  guideLevel,
-} from "@/config/modul/suksesi-gagal";
+import { FLOOR_FROM, SUKSESI_GUIDE_RULES, guideLevel } from "@/config/modul/suksesi-gagal";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { SUKSESI_DICT } from "@/config/i18n/modul/suksesi-gagal";
+import { guideTarget, withGuideText } from "@/lib/guide";
 import TransectView, { type TransectState } from "./TransectView";
 import dynamic from "next/dynamic";
 
@@ -62,6 +56,9 @@ const countedUpTo = (m: number, fires: Fires) =>
  * lib/model/succession.ts.
  */
 export default function SuksesiGagalModule() {
+  const t = useModuleDict(SUKSESI_DICT);
+  const SUKSESI_TEXT = t.text;
+  const guideScript = useMemo(() => withGuideText(SUKSESI_GUIDE_RULES, t.guide), [t]);
   const [act, setAct] = useState(0);
   const [wide, setWide] = useState(false);
   useEffect(() => {
@@ -90,8 +87,8 @@ export default function SuksesiGagalModule() {
   const counted = countedUpTo(walked, 0);
   const progress = [
     `${SUKSESI_TEXT.walked(walked)} · ${SUKSESI_TEXT.counted(counted)}`,
-    `${tried.size} dari ${FIRES.length} pilihan dicoba`,
-    `${SUKSESI_TEXT.fireCount(fires3)} · ${treesInTransect(fires3)} pohon`,
+    SUKSESI_TEXT.optionsTried(tried.size, FIRES.length),
+    `${SUKSESI_TEXT.fireCount(fires3)} · ${SUKSESI_TEXT.treeCount(treesInTransect(fires3))}`,
   ][act];
 
   const reset = () => {
@@ -109,8 +106,9 @@ export default function SuksesiGagalModule() {
     setAcked([0, 0, 0]);
   };
 
-  const steps = SUKSESI_GUIDE[act];
-  const level = guideLevel(act, { maxWalked, firesTried: tried.size, maxYears, droughts }, acked[act]);
+  const steps = guideScript[act];
+  const guideState = { maxWalked, firesTried: tried.size, maxYears, droughts };
+  const level = guideLevel(act, guideState, acked[act]);
   const step = steps[level];
   const shown = (floor: string) => level >= ((FLOOR_FROM[act] as Record<string, number>)[floor] ?? Infinity);
   const ackStep = () => setAcked((a) => a.map((v, i) => (i === act ? Math.max(v, level + 1) : v)));
@@ -181,8 +179,8 @@ export default function SuksesiGagalModule() {
       />
       <ActModuleShell
         href="/modul/suksesi-gagal"
-        hook={SUKSESI_HOOK}
-        acts={SUKSESI_ACTS}
+        hook={t.hook}
+        acts={t.acts}
         act={act}
         onAct={setAct}
         actDone={actDone}
@@ -191,7 +189,7 @@ export default function SuksesiGagalModule() {
         background="#11140f"
         figure={
           <div data-guide="figure" className="absolute inset-0 overflow-clip">
-            {wide ? <TransectScene state={view} onWalk={walk} /> : <TransectView state={view} onWalk={walk} />}
+            {wide ? <TransectScene state={view} onWalk={walk} label={SUKSESI_TEXT.sceneLabel(view.walkedM)} /> : <TransectView state={view} onWalk={walk} label={SUKSESI_TEXT.sceneLabel(view.walkedM)} />}
             {act === 2 && burning > 0 && (
               <p className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-[11px] font-medium text-[#ffb37a]">
                 {SUKSESI_TEXT.burningNow}
@@ -231,8 +229,8 @@ export default function SuksesiGagalModule() {
 
             {act === 1 && (
               <div data-guide="fires" className="mt-2.5">
-                <p className={`${LABEL} mb-1.5`}>{SUKSESI_TEXT.fires}</p>
-                <div role="radiogroup" aria-label={SUKSESI_TEXT.fires} className="flex flex-wrap gap-2">
+                <p className={`${LABEL} mb-1.5`}>{SUKSESI_TEXT.firesLabel}</p>
+                <div role="radiogroup" aria-label={SUKSESI_TEXT.firesLabel} className="flex flex-wrap gap-2">
                   {FIRES.map((f) => (
                     <button
                       key={f}
@@ -242,13 +240,13 @@ export default function SuksesiGagalModule() {
                       onClick={() => chooseFires(f)}
                       className="btn-mono"
                     >
-                      {FIRES_LABEL[f]}
+                      {t.fires[f]}
                       {tried.has(f) && <span className="tabular-nums opacity-60">· {treesInTransect(f)}</span>}
                     </button>
                   ))}
                 </div>
                 <p className="mt-2 rounded-xl bg-white/[0.07] px-3 py-2 text-[12px] leading-snug text-white/80 lg:hidden">
-                  {explainFires(fires2)}
+                  {t.firesWhy[fires2]}
                 </p>
               </div>
             )}
@@ -288,7 +286,7 @@ export default function SuksesiGagalModule() {
                     {burning > 0 ? SUKSESI_TEXT.burningNow : SUKSESI_TEXT.dry}
                   </button>
                   <span className="text-[12px] tabular-nums text-white/75">
-                    {SUKSESI_TEXT.fireCount(fires3)} · {treesInTransect(fires3)} pohon
+                    {SUKSESI_TEXT.fireCount(fires3)} · {SUKSESI_TEXT.treeCount(treesInTransect(fires3))}
                   </span>
                 </div>
                 {fires3 >= 3 && (
@@ -318,7 +316,7 @@ export default function SuksesiGagalModule() {
                 {shown("why") && (
                   <section className={`${CARD} stage-in`}>
                     <p className={EYEBROW}>{SUKSESI_TEXT.why}</p>
-                    <p className="mt-1.5 text-[12px] leading-snug text-white/85">{SUKSESI_ACTS[0].observe}</p>
+                    <p className="mt-1.5 text-[12px] leading-snug text-white/85">{t.acts[0].observe}</p>
                   </section>
                 )}
               </>
@@ -334,7 +332,7 @@ export default function SuksesiGagalModule() {
                     <div className="mt-2.5 space-y-1.5">
                       {FIRES.map((f) => (
                         <div key={f} className="flex items-center gap-2 text-[11px]">
-                          <span className={`w-28 shrink-0 ${fires2 === f ? "text-white" : "text-white/65"}`}>{FIRES_LABEL[f]}</span>
+                          <span className={`w-28 shrink-0 ${fires2 === f ? "text-white" : "text-white/65"}`}>{t.fires[f]}</span>
                           <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
                             {tried.has(f) && (
                               <span
@@ -353,8 +351,8 @@ export default function SuksesiGagalModule() {
                 )}
                 {shown("why") && (
                   <section data-guide="why" className={`${CARD} stage-in`}>
-                    <p className={EYEBROW}>{FIRES_LABEL[fires2]}</p>
-                    <p className="mt-1.5 text-[12px] leading-snug text-white/85">{explainFires(fires2)}</p>
+                    <p className={EYEBROW}>{t.fires[fires2]}</p>
+                    <p className="mt-1.5 text-[12px] leading-snug text-white/85">{t.firesWhy[fires2]}</p>
                   </section>
                 )}
               </>
@@ -370,18 +368,18 @@ export default function SuksesiGagalModule() {
                       <span className="text-white/45">{SUKSESI_TEXT.unburned}</span>
                       <span className="text-white/45">{SUKSESI_TEXT.burned}</span>
                       <span className="text-white/75">{SUKSESI_TEXT.seedlings}</span>
-                      <span className="text-right text-white">{SEEDLINGS_PER_M2.unburned.toLocaleString("id-ID")}</span>
-                      <span className="text-right text-[#ffb37a]">{SEEDLINGS_PER_M2.burned.toLocaleString("id-ID")}</span>
+                      <span className="text-right text-white">{SUKSESI_TEXT.perM2(SEEDLINGS_PER_M2.unburned)}</span>
+                      <span className="text-right text-[#ffb37a]">{SUKSESI_TEXT.perM2(SEEDLINGS_PER_M2.burned)}</span>
                       <span className="text-white/75">{SUKSESI_TEXT.saplings}</span>
-                      <span className="text-right text-white">{SAPLINGS_PER_M2.unburned.toLocaleString("id-ID")}</span>
-                      <span className="text-right text-[#ffb37a]">{SAPLINGS_PER_M2.burned.toLocaleString("id-ID")}</span>
+                      <span className="text-right text-white">{SUKSESI_TEXT.perM2(SAPLINGS_PER_M2.unburned)}</span>
+                      <span className="text-right text-[#ffb37a]">{SUKSESI_TEXT.perM2(SAPLINGS_PER_M2.burned)}</span>
                     </div>
                   </section>
                 )}
                 {shown("why") && (
                   <section className={`${CARD} stage-in`}>
                     <p className={EYEBROW}>{SUKSESI_TEXT.why}</p>
-                    <p className="mt-1.5 text-[12px] leading-snug text-white/85">{SUKSESI_ACTS[2].observe}</p>
+                    <p className="mt-1.5 text-[12px] leading-snug text-white/85">{t.acts[2].observe}</p>
                   </section>
                 )}
               </>
@@ -391,7 +389,7 @@ export default function SuksesiGagalModule() {
         guide={
           <GuideLayer
             key={`${act}-${level}`}
-            target={step.target}
+            target={guideTarget(step, guideState)}
             text={step.text}
             index={level + 1}
             total={steps.length}

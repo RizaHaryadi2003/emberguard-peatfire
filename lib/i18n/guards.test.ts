@@ -22,6 +22,12 @@ import { FORENSIK_DICT } from "@/config/i18n/modul/forensik-api";
 import { FORENSIK_GUIDE_RULES } from "@/config/modul/forensik-api";
 import { BARA_DICT } from "@/config/i18n/modul/bara";
 import { BARA_GUIDE_RULES } from "@/config/modul/bara";
+import { SUKSESI_DICT } from "@/config/i18n/modul/suksesi-gagal";
+import { SUKSESI_GUIDE_RULES } from "@/config/modul/suksesi-gagal";
+import { KABUT_DICT } from "@/config/i18n/modul/kabut-asap";
+import { KABUT_GUIDE_RULES } from "@/config/modul/kabut-asap";
+import { KARBON_DICT } from "@/config/i18n/modul/karbon";
+import { KARBON_GUIDE_RULES } from "@/config/modul/karbon";
 import { LANGS } from "./locales";
 
 const ROOT = join(__dirname, "..", "..");
@@ -70,6 +76,9 @@ const MODULE_DICTS = [
   { name: "musim-api", pair: MUSIM_DICT, rules: MUSIM_GUIDE_RULES },
   { name: "forensik-api", pair: FORENSIK_DICT, rules: FORENSIK_GUIDE_RULES },
   { name: "bara", pair: BARA_DICT, rules: BARA_GUIDE_RULES },
+  { name: "karbon", pair: KARBON_DICT, rules: KARBON_GUIDE_RULES },
+  { name: "kabut-asap", pair: KABUT_DICT, rules: KABUT_GUIDE_RULES },
+  { name: "suksesi-gagal", pair: SUKSESI_DICT, rules: SUKSESI_GUIDE_RULES },
 ] as const;
 
 describe("kamus per modul", () => {
@@ -123,7 +132,7 @@ describe("tautan internal tidak melompat bahasa", () => {
 // Bila angkanya turun, turunkan BASELINE ke angka baru (uji gagal dengan
 // pesan yang menyebutkan angkanya). Bila naik, pindahkan teks baru ke kamus.
 // Sasaran akhir Tahap 3: 0.
-const BASELINE = 38;
+const BASELINE = 19;
 
 function stripComments(s: string): string {
   return s

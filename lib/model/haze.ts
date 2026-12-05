@@ -93,12 +93,12 @@ export const CATEGORY_COLOR: Record<IspuCategory, string> = {
   berbahaya: "#111111",
 };
 
-/** Dua hari sungguhan Agustus 2026 di Kota Pontianak. */
+/** Dua hari sungguhan Agustus 2026 di Kota Pontianak; tanggalnya di kamus modul (realDays). */
 export const REAL_DAYS = [
   // AQMS Pontianak Tenggara, 8 Agustus 2026 pukul 09.00 (Pontianak Post, 9 Agustus 2026).
-  { id: "8agt", date: "8 Agustus 2026", time: "09.00", ispu: 88 },
+  { id: "8agt", time: "09.00", ispu: 88 },
   // ISPUnet, 27 Agustus 2026 pukul 08.00 WIB (RRI Pontianak, 27 Agustus 2026).
-  { id: "27agt", date: "27 Agustus 2026", time: "08.00", ispu: 312 },
+  { id: "27agt", time: "08.00", ispu: 312 },
 ] as const;
 
 export type RealDayId = (typeof REAL_DAYS)[number]["id"];

@@ -141,6 +141,34 @@ dipakai.
 | menguapkan | evaporate | Modul 06 | bukan "boil away" |
 | ekosistem gambut budidaya | peat ecosystems designated for cultivation | Modul 07 | |
 
+### Ditambahkan di Tahap 2d (Bagian 4: Dampak) — usulan, menunggu persetujuan
+
+| Indonesia | English | Konteks | Catatan |
+|---|---|---|---|
+| gudang karbon | carbon store | Modul 08 | sama dengan judul modul |
+| penimbunan (gambut) | accumulation | Modul 08 | istilah proses; alternatif "peat buildup" |
+| takik | notch | Modul 08 | ceruk bekas bakar pada bongkahan |
+| bongkahan | block | Modul 08 | |
+| Henti / Lambat / Sedang / Cepat | Stop / Slow / Medium / Fast | kecepatan waktu Modul 08 | |
+| BPBD | the local disaster agency (BPBD) | Modul 08 | dijelaskan sekali |
+| butir (asap/debu) | particle | Modul 09 | |
+| debu kasar PM10 / asap halus PM2.5 | coarse dust PM10 / fine smoke PM2.5 | Modul 09 | |
+| perbesaran | magnification | Modul 09 | |
+| Baik / Sedang / Tidak Sehat / Sangat Tidak Sehat / Berbahaya | Good / Moderate / Unhealthy / Very Unhealthy / Hazardous | kategori ISPU | |
+| anjuran resmi | official advice | Modul 09 | |
+| masker kain / sintetis / medis / N95 rapat | cloth / synthetic cloth / medical / sealed N95 | Modul 09 | |
+| celah tepi | edge gaps | Modul 09 | |
+| menyaring / menembus / tertahan | filter / pass through / stopped | Modul 09 | istilah proses |
+| infeksi saluran napas | respiratory infection | Modul 09 | "acute" hanya bila sumber menyebut ISPA |
+| Dini hari / Pagi / Siang / Sore / Malam | Early morning / Morning / Midday / Afternoon / Night | Modul 09 | |
+| jalur ukur | survey strip | Modul 10 | istilah teknis "transect" di kartu istilah |
+| transek | transect | Modul 10 | |
+| suksesi | succession | Modul 10 | |
+| anakan pohon / pohon muda | tree seedlings / saplings | Modul 10 | |
+| bank biji | seed bank | Modul 10 | |
+| pakis | ferns | Modul 10 | |
+| proyek sawah sejuta hektare | the former Mega Rice Project | Modul 10 | nama Inggris dalam literatur |
+
 ## Kerangka situs dan modul
 
 | Indonesia | English | Konteks | Catatan |
@@ -229,6 +257,11 @@ nomor tidak berubah antarbahasa.
   stopped"), "smolder" hanya kata kerja; "menguapkan" = "evaporate";
   judul Babak 01 Bara "A fire that lingers"; pembuka "So where's the smoke
   coming from?" disetujui. Teks Indonesia Bara memakai sapaan "kamu".
+- 5 Desember 2026, pengguna (arahan Tahap 2d): "smoldering fire" sebagai kata
+  benda, bukan "smolder"; istilah proses tidak diganti. Usulan istilah 2d di
+  atas menunggu persetujuan.
+- 5 Desember 2026: jam di versi Inggris memakai 12 jam ("8:00 a.m."); versi
+  Indonesia tetap 24 jam bertitik ("08.00").
 
 ## Satuan dan format (dikerjakan Intl, lib/i18n/format.ts)
 

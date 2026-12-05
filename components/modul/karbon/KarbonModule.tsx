@@ -3,36 +3,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import { Check, FastForward, MousePointerClick, Pause, Rotate3d, RotateCcw } from "lucide-react";
-import {
-  BURN_REFERENCE_NOTE,
-  BURN_REFERENCES,
-  KARBON_ACTS,
-  KARBON_GUIDE,
-  KARBON_HOOK,
-  KARBON_TEXT,
-  MATCH_TEXT,
-  SCALE_NOTES,
-  TIME_SPEEDS,
-} from "@/config/modul/karbon";
-import { moduleAt } from "@/config/modules-content";
+import { BURN_REFERENCES, KARBON_GUIDE_RULES, TIME_SPEEDS } from "@/config/modul/karbon";
+import { localizeModule, moduleAt } from "@/config/modules-content";
+import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
+import { KARBON_DICT } from "@/config/i18n/modul/karbon";
 import ModuleHook from "@/components/modul/shared/ModuleHook";
 import SliderTrack from "@/components/modul/shared/SliderTrack";
 import GuideLayer from "@/components/modul/shared/GuideLayer";
 import NextModuleAdvance from "@/components/modul/shared/NextModuleAdvance";
 import ModuleAudio from "@/components/modul/shared/ModuleAudio";
 import { karbonMix } from "@/lib/sound/soundscapes";
-import { guideLevel, guideTarget } from "@/lib/guide";
+import { guideLevel, guideTarget, withGuideText } from "@/lib/guide";
 import {
   AREA_MAX_HA,
   AREA_MIN_HA,
   BURN_DEPTH_MAX_M,
   CarbonSim,
-  formatArea,
-  formatCenturies,
-  formatPeople,
-  formatThickness,
-  formatTonnes,
-  formatYearCount,
   HEADLINE_FIRE,
   HEADLINE_CO2_T,
   judgeMatch,
@@ -73,6 +59,14 @@ const HOOK_SWIPE = 30;
  * lalu mencoba menimbunnya kembali dan menemukan berapa lama itu.
  */
 export default function KarbonModule() {
+  const t = useModuleDict(KARBON_DICT);
+  const tx = t.text;
+  const { years: formatYearCount, centuries: formatCenturies, tonnes: formatTonnes, people: formatPeople, area: formatArea, thickness: formatThickness } = t.fmt;
+  const common = useDict();
+  const shell = common.common.moduleShell;
+  const named = localizeModule(MODULE, common.modules);
+  const kicker = shell.kicker(named.number, named.title);
+  const guideScript = useMemo(() => withGuideText(KARBON_GUIDE_RULES, t.guide), [t]);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const sim = useMemo(() => new CarbonSim(), []);
@@ -237,7 +231,7 @@ export default function KarbonModule() {
 
   // Tuntunan: arahan aktif dibaca dari keadaan modul.
   const guideState = { burnCm, areaHa, timeOn: speedIndex > 0, done: actDone };
-  const guideSteps = KARBON_GUIDE[act];
+  const guideSteps = guideScript[act];
   const guideAt = guideLevel(guideSteps, guideState, acked[act]);
   const guideStep = guideSteps[guideAt];
 
@@ -249,16 +243,16 @@ export default function KarbonModule() {
    */
   const progress: string = [
     stats.burnDepthM >= BURN_TARGET_M
-      ? `Terbakar ${formatThickness(stats.burnDepthM)}`
-      : `Baru terbakar ${formatThickness(stats.burnDepthM)} dari ${BURN_TARGET_M * 100} cm`,
+      ? t.progress.burnt(formatThickness(stats.burnDepthM))
+      : t.progress.burnSoFar(formatThickness(stats.burnDepthM), BURN_TARGET_M * 100),
     matchFound
-      ? "CO₂-nya sudah sama besar"
-      : `CO₂ ${formatTonnes(stats.co2T)} dari ${formatTonnes(HEADLINE_CO2_T)}`,
+      ? t.progress.matched
+      : t.progress.co2SoFar(formatTonnes(stats.co2T), formatTonnes(HEADLINE_CO2_T)),
     stats.years >= RECOVERY_TARGET_YEARS
-      ? `${formatYearCount(stats.years)} berlalu`
-      : `Baru ${formatYearCount(stats.years)} dari ${RECOVERY_TARGET_YEARS} tahun`,
+      ? t.progress.yearsPassed(formatYearCount(stats.years))
+      : t.progress.yearsSoFar(formatYearCount(stats.years), RECOVERY_TARGET_YEARS),
   ][act];
-  const canAdvance = actDone[act] && act < KARBON_ACTS.length - 1;
+  const canAdvance = actDone[act] && act < t.acts.length - 1;
 
   const goToAct = (next: number) => {
     if (next > act && !actDone[act]) return;
@@ -274,7 +268,7 @@ export default function KarbonModule() {
     }
   };
 
-  const current = KARBON_ACTS[act];
+  const current = t.acts[act];
   /**
    * Angka kunci babak 03 dihitung dari kedalaman yang benar-benar terbakar,
    * bukan angka tetap: dulu tertulis "5 abad" walau yang terbakar 66 cm.
@@ -334,17 +328,19 @@ export default function KarbonModule() {
             onStats={handleStats}
             onReady={handleReady}
             showLabels={!hookOpen}
+            text={tx}
+            formatYears={formatYearCount}
           />
         )}
       </div>
 
       <ModuleHook
         open={hookOpen}
-        kicker={`Modul ${MODULE.number} · ${MODULE.title}`}
-        setup={KARBON_HOOK.setup}
-        question={KARBON_HOOK.question}
-        cta={KARBON_HOOK.cta}
-        scrollHint={KARBON_HOOK.scrollHint}
+        kicker={kicker}
+        setup={t.hook.setup}
+        question={t.hook.question}
+        cta={t.hook.cta}
+        scrollHint={t.hook.scrollHint}
         onStart={() => setHookOpen(false)}
       />
 
@@ -357,7 +353,7 @@ export default function KarbonModule() {
       >
         {/* Selama layar pembuka masih tampil, tulisan pemuatan disembunyikan
             agar tidak bertumpuk dengan pertanyaannya (sama dengan Modul Bara). */}
-        {!hookOpen && <p className="animate-pulse text-xs uppercase tracking-[0.25em] text-white/40">Membuka arsip gambut…</p>}
+        {!hookOpen && <p className="animate-pulse text-xs uppercase tracking-[0.25em] text-white/40">{tx.loading}</p>}
       </div>
 
       {/* Gradasi agar teks tetap terbaca di atas gambar */}
@@ -368,11 +364,11 @@ export default function KarbonModule() {
       {/* Panel cerita babak (kiri atas) */}
       <div inert={hookOpen} className={`pointer-events-none absolute left-5 right-5 top-14 sm:left-10 sm:top-14 md:left-14 md:right-auto md:max-w-[404px] [@media(min-height:651px)]:top-16 [@media(min-height:651px)]:sm:top-20 [@media(min-height:901px)]:top-20 [@media(min-height:901px)]:sm:top-24 ${panelFade}`}>
         <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/50">
-          Modul {MODULE.number} · {MODULE.title}
+          {kicker}
         </p>
         <div key={stageKey} aria-live="polite" className={stageKids} style={stageBase(0.05)}>
           <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-[#e0a265] [@media(min-height:901px)]:mt-3">
-            Babak {current.number}
+            {shell.actNumber(current.number)}
           </p>
           <h1
             className="mt-1 font-playfair text-3xl italic leading-[1.02] text-white [@media(min-height:651px)]:text-4xl [@media(min-height:901px)]:sm:text-5xl"
@@ -416,10 +412,10 @@ export default function KarbonModule() {
             <div data-guide="burn">
               <div className="flex items-baseline justify-between">
                 <label htmlFor="karbon-burn" className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">
-                  {KARBON_TEXT.burnLabel}
+                  {tx.burnLabel}
                 </label>
                 <span className="font-playfair text-xl italic tabular-nums text-white">
-                  {burnCm === 0 ? KARBON_TEXT.burnIdle : formatThickness(burnM)}
+                  {burnCm === 0 ? tx.burnIdle : formatThickness(burnM)}
                 </span>
               </div>
               <SliderTrack className="mt-2" pct={(burnCm / (BURN_DEPTH_MAX_M * 100)) * 100}>
@@ -435,7 +431,7 @@ export default function KarbonModule() {
                   setBurnCm(next);
                   recordMatch(areaHa, next / 100);
                 }}
-                aria-valuetext={`Terbakar sedalam ${burnCm} sentimeter, yaitu ${Math.round(burnCm * 10)} tahun penimbunan`}
+                aria-valuetext={tx.burnValueText(burnCm)}
                 className="water-slider relative z-10 w-full"
               />
               </SliderTrack>
@@ -455,16 +451,14 @@ export default function KarbonModule() {
               {/* Keterangan tanda jingga milik babak 01; sesudahnya tempatnya
                   dipakai bagan dua kotak, supaya panel tidak bertambah tinggi. */}
               {act === TOOL_FROM.burn && (
-                <p className="mt-1 hidden text-[10px] leading-snug text-white/40 sm:block">{BURN_REFERENCE_NOTE}</p>
+                <p className="mt-1 hidden text-[10px] leading-snug text-white/40 sm:block">{tx.burnReferenceNote}</p>
               )}
               <p className="mt-1 text-[11px] tabular-nums text-white/45">
-                {burnCm === 0
-                  ? "Gambutnya masih utuh."
-                  : `Setara ${formatYearCount(stats.lostYears)} penimbunan.`}
+                {burnCm === 0 ? tx.intact : tx.lostEquals(formatYearCount(stats.lostYears))}
                 {/* Kolom angka kanan hanya ada mulai lg; di bawahnya angka
                     inti babak 01 ditulis di sini. */}
                 {act === TOOL_FROM.burn && burnCm > 0 && (
-                  <span className="lg:hidden"> CO₂ lepas {formatTonnes(stats.co2T)} dari {formatArea(stats.areaHa)}.</span>
+                  <span className="lg:hidden">{tx.co2From(formatTonnes(stats.co2T), formatArea(stats.areaHa))}</span>
                 )}
               </p>
             </div>
@@ -475,7 +469,7 @@ export default function KarbonModule() {
             <div data-guide="area" className={`mt-3 border-t border-white/10 pt-3 ${act > TOOL_FROM.area ? "max-md:hidden" : ""}`}>
               <div className="flex items-baseline justify-between">
                 <label htmlFor="karbon-area" className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">
-                  {KARBON_TEXT.areaLabel}
+                  {tx.areaLabel}
                 </label>
                 <span className="font-playfair text-xl italic tabular-nums text-white">{formatArea(areaHa)}</span>
               </div>
@@ -492,7 +486,7 @@ export default function KarbonModule() {
                   setAreaHa(next);
                   recordMatch(next, burnM);
                 }}
-                aria-valuetext={`Terbakar seluas ${areaHa} hektare`}
+                aria-valuetext={tx.areaValueText(areaHa)}
                 className="water-slider relative z-10 w-full"
               />
               </SliderTrack>
@@ -505,7 +499,7 @@ export default function KarbonModule() {
                     matchVerdict === "matched" ? "text-[#7fd4a8]" : "text-white/55"
                   }`}
                 >
-                  {MATCH_TEXT[matchVerdict]}
+                  {t.match[matchVerdict]}
                 </p>
               )}
             </div>
@@ -519,13 +513,13 @@ export default function KarbonModule() {
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
               <div className="min-w-0">
                 <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">
-                  {KARBON_TEXT.timeLabel}
+                  {tx.timeLabel}
                 </p>
                 <p className="mt-1 whitespace-nowrap font-playfair text-xl italic leading-none text-white">
                   {formatYearCount(stats.years)}
                   {stats.atTimeLimit && (
                     <span className="ml-2 font-sans text-[10px] not-italic text-white/40">
-                      {KARBON_TEXT.timeLimit}
+                      {tx.timeLimit}
                     </span>
                   )}
                 </p>
@@ -533,17 +527,17 @@ export default function KarbonModule() {
               <div data-guide="time" className="flex shrink-0 gap-1 rounded-full border border-white/15 bg-black/30 p-1">
                 {TIME_SPEEDS.map((speed, i) => (
                   <button
-                    key={speed.label}
+                    key={i}
                     type="button"
                     onClick={() => setSpeedIndex(i)}
                     aria-pressed={speedIndex === i}
-                    title={speed.yearsPerSecond === 0 ? "Hentikan waktu" : `${speed.yearsPerSecond} tahun per detik`}
+                    title={speed.yearsPerSecond === 0 ? tx.pauseTitle : tx.speedTitle(speed.yearsPerSecond)}
                     className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                       speedIndex === i ? "bg-white text-black" : "text-white/70 hover:bg-white/10 hover:text-white"
                     }`}
                   >
                     {i === 0 ? <Pause size={12} className="inline" /> : i === TIME_SPEEDS.length - 1 ? <FastForward size={12} className="inline" /> : null}
-                    <span className={i === 0 ? "sr-only sm:not-sr-only sm:ml-1" : "ml-1"}>{speed.label}</span>
+                    <span className={i === 0 ? "sr-only sm:not-sr-only sm:ml-1" : "ml-1"}>{t.speeds[i]}</span>
                   </button>
                 ))}
               </div>
@@ -551,10 +545,10 @@ export default function KarbonModule() {
             {/* Angka inti babak 03 untuk layar tanpa kolom kanan. */}
             {burnCm > 0 && (
               <p className="mt-2 text-[11px] tabular-nums text-white/60 lg:hidden">
-                Sudah tertimbun {formatThickness(stats.regrownM)}
+                {tx.regrown} {formatThickness(stats.regrownM)}
                 {stats.remainingM > 0 && (
                   <>
-                    {" · "}masih kurang <span className="text-[#e0a265]">{formatYearCount(stats.yearsLeft)}</span>
+                    {" · "}{tx.stillShortInline} <span className="text-[#e0a265]">{formatYearCount(stats.yearsLeft)}</span>
                   </>
                 )}
               </p>
@@ -569,7 +563,7 @@ export default function KarbonModule() {
               className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/20 px-3.5 py-2 text-xs font-medium text-white/75 transition-colors hover:border-white/40 hover:text-white"
             >
               <RotateCcw size={14} />
-              {KARBON_TEXT.resetLabel}
+              {tx.resetLabel}
             </button>
           </div>
 
@@ -579,7 +573,7 @@ export default function KarbonModule() {
               di Modul Kanal ketika kartu ketiga menjulur melewati tepi layar. */}
           {act >= TOOL_FROM.time && stats.burnDepthM > 0 && stats.remainingM <= 0.001 && (
             <p className="mt-3 border-t border-emerald-300/20 pt-3 text-[11px] leading-relaxed text-emerald-50/85">
-              {KARBON_TEXT.healed}
+              {tx.healed}
             </p>
           )}
         </div>
@@ -604,12 +598,12 @@ export default function KarbonModule() {
           <dl className="space-y-2 [@media(min-height:769px)]:space-y-2.5">
             {(
               [
-                ["Terbakar", stats.burnDepthM > 0 ? formatThickness(stats.burnDepthM) : "—"],
-                ["Penimbunan hilang", stats.lostYears > 0 ? formatYearCount(stats.lostYears) : "—"],
-                ["Luas", formatArea(stats.areaHa)],
-                ["Karbon lepas", stats.carbonT >= 1 ? formatTonnes(stats.carbonT) : "—"],
-                ["CO₂ lepas", stats.co2T >= 1 ? formatTonnes(stats.co2T) : "—"],
-                ["Setara emisi setahun", stats.peopleYears >= 1 ? formatPeople(stats.peopleYears) : "—"],
+                [t.stats.burnt, stats.burnDepthM > 0 ? formatThickness(stats.burnDepthM) : t.stats.none],
+                [t.stats.lost, stats.lostYears > 0 ? formatYearCount(stats.lostYears) : t.stats.none],
+                [t.stats.area, formatArea(stats.areaHa)],
+                [t.stats.carbon, stats.carbonT >= 1 ? formatTonnes(stats.carbonT) : t.stats.none],
+                [t.stats.co2, stats.co2T >= 1 ? formatTonnes(stats.co2T) : t.stats.none],
+                [t.stats.people, stats.peopleYears >= 1 ? formatPeople(stats.peopleYears) : t.stats.none],
               ] as [string, string][]
             ).map(([label, value]) => (
               <div key={label} className="flex items-baseline justify-between gap-3">
@@ -624,7 +618,7 @@ export default function KarbonModule() {
               sekaligus, tugasnya berubah menjadi menebak. */}
           {act === TOOL_FROM.area && (
             <div className="mt-3 border-t border-white/10 pt-2.5">
-              <p className="text-[10px] uppercase tracking-[0.14em] text-white/40">CO₂ yang harus disamai</p>
+              <p className="text-[10px] uppercase tracking-[0.14em] text-white/40">{tx.target}</p>
               <p className="mt-1 text-xs tabular-nums text-white">
                 {formatTonnes(HEADLINE_CO2_T)}
                 <span className="ml-1.5 text-[10px] text-white/45">
@@ -638,15 +632,15 @@ export default function KarbonModule() {
           {act === TOOL_FROM.time && stats.burnDepthM > 0 && (
             <div className="mt-3 space-y-2 border-t border-white/10 pt-2.5">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-[11px] text-white/50">Sudah tertimbun</span>
+                <span className="text-[11px] text-white/50">{tx.regrown}</span>
                 <span className="text-xs font-medium tabular-nums text-white">
                   {formatThickness(stats.regrownM)}
                 </span>
               </div>
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-[11px] text-white/50">Masih kurang</span>
+                <span className="text-[11px] text-white/50">{tx.stillShort}</span>
                 <span className="text-xs font-medium tabular-nums text-[#e0a265]">
-                  {stats.remainingM > 0 ? formatYearCount(stats.yearsLeft) : "—"}
+                  {stats.remainingM > 0 ? formatYearCount(stats.yearsLeft) : t.stats.none}
                 </span>
               </div>
             </div>
@@ -654,7 +648,7 @@ export default function KarbonModule() {
 
           {/* Hanya tiga keterangan; sisanya ada di dokumen acuan. */}
           <div className="mt-3 space-y-1 border-t border-white/10 pt-2.5 text-[10px] leading-snug text-white/45">
-            {SCALE_NOTES.map((note) => (
+            {t.scaleNotes.map((note) => (
               <p key={note}>{note}</p>
             ))}
           </div>
@@ -662,9 +656,9 @@ export default function KarbonModule() {
       </div>
 
       {/* Navigasi babak (bawah) */}
-      <nav inert={hookOpen} aria-label="Babak modul" className={`absolute bottom-6 left-5 flex items-end gap-4 sm:left-10 md:left-14 ${panelFade}`}>
+      <nav inert={hookOpen} aria-label={shell.actsLabel} className={`absolute bottom-6 left-5 flex items-end gap-4 sm:left-10 md:left-14 ${panelFade}`}>
         <div className="flex gap-2">
-          {KARBON_ACTS.map((a, i) => {
+          {t.acts.map((a, i) => {
             const locked = i > act && !actDone[act];
             return (
               <button
@@ -689,7 +683,7 @@ export default function KarbonModule() {
           })}
         </div>
 
-        {act === KARBON_ACTS.length - 1 && actDone[act] && (
+        {act === t.acts.length - 1 && actDone[act] && (
           <div data-guide="next" className="mb-1">
             <NextModuleAdvance href="/modul/karbon" />
           </div>
@@ -701,7 +695,7 @@ export default function KarbonModule() {
             onClick={() => goToAct(act + 1)}
             className="group mb-1 inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-medium text-white backdrop-blur-md transition-colors hover:bg-white/20"
           >
-            Babak berikutnya
+            {shell.nextAct}
           </button>
         )}
       </nav>
@@ -712,7 +706,7 @@ export default function KarbonModule() {
         inert={hookOpen}
         className={`pointer-events-none absolute bottom-8 right-10 hidden items-center gap-1.5 text-[11px] text-white/60 xl:inline-flex ${panelFade}`}
       >
-        <Rotate3d size={14} /> Seret untuk memutar
+        <Rotate3d size={14} /> {tx.dragRotate}
       </div>
 
       {/* Tuntunan langkah demi langkah, sesudah layar pembuka dan pemuatan. */}

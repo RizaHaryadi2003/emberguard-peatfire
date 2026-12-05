@@ -800,8 +800,11 @@ function Scene({ state }: { state: TransectState }) {
 export default function TransectScene({
   state,
   onWalk,
+  label,
 }: {
   state: TransectState;
+  /** Label aksesibilitas, dari kamus modul. */
+  label: string;
   onWalk?: (m: number) => void;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -813,7 +816,7 @@ export default function TransectScene({
       className={`absolute inset-0 ${onWalk ? "cursor-grab active:cursor-grabbing" : ""}`}
       style={{ touchAction: onWalk ? "pan-y" : undefined }}
       role="img"
-      aria-label={`Jalur ukur hutan rawa gambut, ${Math.round(state.walkedM)} dari ${TRANSECT.lengthM} meter`}
+      aria-label={label}
       onPointerDown={(e) => {
         if (!onWalk) return;
         drag.current = { x: e.clientX, m: state.walkedM };
