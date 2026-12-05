@@ -636,8 +636,11 @@ function AlertRing({ x, y, canal, reduced }: { x: number; y: number; canal: Cana
  */
 function SoftEnvironment() {
   const gl = useThree((s) => s.gl);
-  const scene = useThree((s) => s.scene);
+  const get = useThree((s) => s.get);
   useEffect(() => {
+    // Adegan diambil lewat get() di dalam efek: objeknya sama dengan
+    // useThree((s) => s.scene), tetapi bukan nilai hook yang diubah saat render.
+    const scene = get().scene;
     const pmrem = new THREE.PMREMGenerator(gl);
     const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = env;
@@ -647,7 +650,7 @@ function SoftEnvironment() {
       env.dispose();
       pmrem.dispose();
     };
-  }, [gl, scene]);
+  }, [gl, get]);
   return null;
 }
 
