@@ -25,19 +25,16 @@ import {
   CASE_FIRE,
   CASE_LAST_DAY,
   FLOOR_FROM,
-  FORENSIK_ACTS,
-  FORENSIK_GUIDE,
-  FORENSIK_HOOK,
-  FORENSIK_TEXT,
+  FORENSIK_GUIDE_RULES,
   GUESS_OPTIONS,
-  LAND_LABEL,
-  WETNESS_LABEL,
-  WIND_LABEL,
-  explainSpark,
   guideLevel,
-  inspectText,
+  sparkKey,
   type InspectPart,
 } from "@/config/modul/forensik-api";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { FORENSIK_DICT } from "@/config/i18n/modul/forensik-api";
+import type { ForensikApiDict } from "@/config/i18n/id/modul/forensik-api";
+import { guideTarget, withGuideText } from "@/lib/guide";
 import { burnAnimMs, fireAt } from "./fireView";
 import type { BurnAnim, Drop } from "./scene/ForensikScene";
 
@@ -69,6 +66,8 @@ const SHARE_COLOR = { terbuka: "#c9ad6e", kebun: "#9cbf5a", hutan: "#4f8f57" } a
  * lib/model/ignition.ts.
  */
 export default function ForensikModule() {
+  const t = useModuleDict(FORENSIK_DICT);
+  const tx = t.text;
   const [act, setAct] = useState(0);
   // Babak 01: keadaan petak, bara terakhir, dan pasangan yang sudah dicoba.
   const [wetness, setWetness] = useState<Wetness>("basah");
@@ -111,9 +110,9 @@ export default function ForensikModule() {
     burnsLit === BURNS.length && !burning,
   ];
   const progress = [
-    FORENSIK_TEXT.tried(tried.size),
-    `${FORENSIK_TEXT.dayValue(day)} · ${FORENSIK_TEXT.cellsBurned(caseNow.size)}`,
-    FORENSIK_TEXT.tally(tally.lit, tally.out1Day, tally.escaped),
+    tx.tried(tried.size),
+    `${tx.dayValue(day)} · ${tx.cellsBurned(caseNow.size)}`,
+    tx.tally(tally.lit, tally.out1Day, tally.escaped),
   ][act];
 
   const reset = () => {
@@ -135,8 +134,10 @@ export default function ForensikModule() {
   };
 
   // Arahan yang sedang aktif dan kartu kolom kanan yang sudah boleh tampil.
-  const guideSteps = FORENSIK_GUIDE[act];
-  const level = guideLevel(act, { tried, guessed: guess !== null, minDay, burnsLit, inspected: inspectedActs[act] }, acked[act]);
+  const guideScript = useMemo(() => withGuideText(FORENSIK_GUIDE_RULES, t.guide), [t]);
+  const guideSteps = guideScript[act];
+  const guideState = { tried, guessed: guess !== null, minDay, burnsLit, inspected: inspectedActs[act] };
+  const level = guideLevel(act, guideState, acked[act]);
   const step = guideSteps[level];
   const shown = (floor: string) => level >= ((FLOOR_FROM[act] as Record<string, number>)[floor] ?? Infinity);
   const ackStep = () => setAcked((a) => a.map((v, i) => (i === act ? Math.max(v, level + 1) : v)));
@@ -197,19 +198,19 @@ export default function ForensikModule() {
       style={{ color: RESULT_COLOR[drop.result], background: `${RESULT_COLOR[drop.result]}1f`, ["--stage-delay" as string]: `${LAND_DELAY_S}s` }}
     >
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: RESULT_COLOR[drop.result] }} />
-      {FORENSIK_TEXT.result(drop.result)}
+      {tx.result[drop.result]}
     </p>
   ) : null;
 
-  const sparkWhy = drop ? explainSpark(wetness, wind, drop.result) : FORENSIK_TEXT.sparkWait;
+  const sparkWhy = drop ? t.spark[sparkKey(wetness, wind, drop.result)] : tx.sparkWait;
 
   return (
     <>
       <ModuleAudio getMix={() => forensikMix({ act, windy: act === 0 && wind === "berangin", fire: fireSound })} />
       <ActModuleShell
         href="/modul/forensik-api"
-        hook={FORENSIK_HOOK}
-        acts={FORENSIK_ACTS}
+        hook={t.hook}
+        acts={t.acts}
         act={act}
         onAct={(i) => {
           setAct(i);
@@ -233,11 +234,12 @@ export default function ForensikModule() {
               onInspect={handleInspect}
               quality={quality}
               onOverload={handleOverload}
+              t={t}
             />
             {/* Kartu penjelasan di atas gambar, hanya di layar < 1024 px. */}
             {inspect && act > 0 && (
               <div className="absolute left-0 right-0 top-0 z-20 md:right-auto md:top-6 md:w-[300px] lg:hidden">
-                <InspectCard part={inspect} onClose={() => setInspect(null)} />
+                <InspectCard part={inspect} onClose={() => setInspect(null)} t={t} />
               </div>
             )}
           </>
@@ -246,18 +248,18 @@ export default function ForensikModule() {
           <div className="-mx-2 rounded-2xl px-2 py-1.5">
             {act === 0 && (
               <>
-                <ChoiceRow label={FORENSIK_TEXT.wetness} guide="wetness" options={WETNESS} labels={WETNESS_LABEL} value={wetness} onChange={chooseWetness} />
-                <ChoiceRow label={FORENSIK_TEXT.wind} guide="wind" options={WINDS} labels={WIND_LABEL} value={wind} onChange={chooseWind} />
+                <ChoiceRow label={tx.wetness} guide="wetness" options={WETNESS} labels={t.wetness} value={wetness} onChange={chooseWetness} />
+                <ChoiceRow label={tx.wind} guide="wind" options={WINDS} labels={t.wind} value={wind} onChange={chooseWind} />
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-3">
                   <button type="button" data-guide="drop" onClick={dropEmber} className="btn-mono is-on">
-                    {drop ? FORENSIK_TEXT.again : FORENSIK_TEXT.drop}
+                    {drop ? tx.again : tx.drop}
                   </button>
                   {result}
                 </div>
                 {/* Layar < 1024 px tidak punya kolom kanan: catatan dan alasannya diringkas di sini. */}
                 <div className="lg:hidden">
                   <div data-guide="table" className="mt-2">
-                    <TrialDots trials={trials} />
+                    <TrialDots trials={trials} t={t} />
                   </div>
                   {drop && (
                     <p data-guide="why" aria-live="polite" className="mt-2 rounded-xl bg-white/[0.07] px-3 py-2 text-[12px] leading-snug text-white/80">
@@ -273,11 +275,11 @@ export default function ForensikModule() {
                 <div data-guide="guess">
                   {guess === null ? (
                     <>
-                      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">{FORENSIK_TEXT.guessTitle}</p>
+                      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">{tx.guessTitle}</p>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {GUESS_OPTIONS.map((l) => (
                           <button key={l} type="button" onClick={() => setGuess(l)} className="btn-mono">
-                            {LAND_LABEL[l]}
+                            {t.lands[l]}
                           </button>
                         ))}
                       </div>
@@ -285,13 +287,13 @@ export default function ForensikModule() {
                   ) : (
                     <p aria-live="polite" className="text-[12px] leading-snug text-white/80">
                       {minDay > 0 ? (
-                        FORENSIK_TEXT.guessLocked(LAND_LABEL[guess])
+                        tx.guessLocked(t.lands[guess])
                       ) : (
                         <span className="stage-in inline-block">
                           <span className="font-medium text-white">
-                            {guess === CASE_LAND ? FORENSIK_TEXT.guessRight : FORENSIK_TEXT.guessWrong(LAND_LABEL[guess])}
+                            {guess === CASE_LAND ? tx.guessRight : tx.guessWrong(t.lands[guess])}
                           </span>{" "}
-                          {FORENSIK_TEXT.caseFound}
+                          {tx.caseFound}
                         </span>
                       )}
                     </p>
@@ -300,9 +302,9 @@ export default function ForensikModule() {
                 <div data-guide="rewind" className={`mt-3 transition-opacity ${guess === null ? "pointer-events-none opacity-35" : ""}`}>
                   <div className="flex items-baseline justify-between gap-3">
                     <label htmlFor="forensik-rewind" className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">
-                      ← {FORENSIK_TEXT.rewind}
+                      ← {tx.rewind}
                     </label>
-                    <span className="text-[11px] tabular-nums text-white/75">{FORENSIK_TEXT.dayValue(day)}</span>
+                    <span className="text-[11px] tabular-nums text-white/75">{tx.dayValue(day)}</span>
                   </div>
                   <SliderTrack tone="neutral" pct={(day / CASE_LAST_DAY) * 100} ticks={[]}>
                     <input
@@ -314,16 +316,16 @@ export default function ForensikModule() {
                       value={day}
                       disabled={guess === null}
                       onChange={(e) => moveDay(Number(e.target.value))}
-                      aria-valuetext={`${FORENSIK_TEXT.dayValue(day)}, ${FORENSIK_TEXT.cellsBurned(caseNow.size)}`}
+                      aria-valuetext={`${tx.dayValue(day)}, ${tx.cellsBurned(caseNow.size)}`}
                       className="water-slider relative z-10 w-full"
                     />
                   </SliderTrack>
                 </div>
                 <div className="lg:hidden">
-                  <p className="mt-2 text-[11px] tabular-nums text-white/60">{FORENSIK_TEXT.cellsBurned(caseNow.size)}</p>
+                  <p className="mt-2 text-[11px] tabular-nums text-white/60">{tx.cellsBurned(caseNow.size)}</p>
                   {shown("share") && (
                     <p data-guide="share" className="stage-in mt-1.5 text-[11px] leading-snug text-white/75">
-                      {FORENSIK_TEXT.shareShort}
+                      {tx.shareShort}
                     </p>
                   )}
                 </div>
@@ -340,19 +342,19 @@ export default function ForensikModule() {
                     disabled={burning || burnsLit >= BURNS.length}
                     className="btn-mono is-on"
                   >
-                    {burnsLit >= BURNS.length ? FORENSIK_TEXT.allBurnt : FORENSIK_TEXT.burn}
+                    {burnsLit >= BURNS.length ? tx.allBurnt : tx.burn}
                   </button>
                   <span className="text-[11px] tabular-nums text-white/55">
-                    {FORENSIK_TEXT.burnNo(Math.min(burnsLit + (burning ? 0 : 1), BURNS.length), BURNS.length)}
+                    {tx.burnNo(Math.min(burnsLit + (burning ? 0 : 1), BURNS.length), BURNS.length)}
                   </span>
                 </div>
                 <p aria-live="polite" className="mt-2 min-h-[1.25rem] text-[12px] leading-snug text-white/80">
                   {burning ? (
-                    FORENSIK_TEXT.burning
+                    tx.burning
                   ) : lastBurn ? (
                     <span className="stage-in inline-block" style={{ color: lastBurn.escaped ? "#ff7a3d" : undefined }}>
-                      {FORENSIK_TEXT.burnNo(burnsLit, BURNS.length)}:{" "}
-                      {lastBurn.escaped ? FORENSIK_TEXT.burnEscaped(lastBurn.days) : FORENSIK_TEXT.burnOut(lastBurn.days)}
+                      {tx.burnNo(burnsLit, BURNS.length)}:{" "}
+                      {lastBurn.escaped ? tx.burnEscaped(lastBurn.days) : tx.burnOut(lastBurn.days)}
                     </span>
                   ) : null}
                 </p>
@@ -362,7 +364,7 @@ export default function ForensikModule() {
                   </div>
                   {shown("why") && (
                     <p data-guide="why" className="stage-in mt-2 rounded-xl bg-white/[0.07] px-3 py-2 text-[12px] leading-snug text-white/80">
-                      {FORENSIK_TEXT.burnWhy}
+                      {tx.burnWhy}
                     </p>
                   )}
                 </div>
@@ -376,15 +378,15 @@ export default function ForensikModule() {
               <>
                 {shown("table") && (
                   <section data-guide="table" className={`${CARD} stage-in`}>
-                    <p className={EYEBROW}>{FORENSIK_TEXT.table}</p>
+                    <p className={EYEBROW}>{tx.table}</p>
                     <div className="mt-2">
-                      <TrialGrid trials={trials} current={`${wetness}-${wind}`} />
+                      <TrialGrid trials={trials} current={`${wetness}-${wind}`} t={t} />
                     </div>
                   </section>
                 )}
                 {shown("why") && (
                   <section data-guide="why" className={`${CARD} stage-in`}>
-                    <p className={EYEBROW}>{FORENSIK_TEXT.why}</p>
+                    <p className={EYEBROW}>{tx.why}</p>
                     <p aria-live="polite" className="mt-1.5 text-[12px] leading-snug text-white/85">
                       {sparkWhy}
                     </p>
@@ -397,30 +399,30 @@ export default function ForensikModule() {
               <>
                 {shown("readout") && (
                   <section className={`${CARD} stage-in`}>
-                    <p className={EYEBROW}>{FORENSIK_TEXT.dayValue(day)}</p>
+                    <p className={EYEBROW}>{tx.dayValue(day)}</p>
                     <p className="mt-1.5 font-playfair text-4xl italic leading-none tabular-nums text-white [@media(max-height:820px)]:text-3xl">
-                      {caseNow.size} km²
+                      {tx.area(caseNow.size)}
                     </p>
-                    <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-white/40">{FORENSIK_TEXT.burnedSoFar}</p>
+                    <p className="mt-1 text-[10px] uppercase tracking-[0.12em] text-white/40">{tx.burnedSoFar}</p>
                     <div className="mt-3 flex gap-4 border-t border-white/10 pt-2.5 text-[11px] text-white/70">
-                      <Legend color="#ff6f1c" glow label={FORENSIK_TEXT.hot} />
-                      <Legend color="#2a221c" label={FORENSIK_TEXT.scar} />
+                      <Legend color="#ff6f1c" glow label={tx.hot} />
+                      <Legend color="#2a221c" label={tx.scar} />
                     </div>
-                    <p className="mt-2 text-[10px] leading-snug text-white/45">{FORENSIK_TEXT.cellScale}</p>
+                    <p className="mt-2 text-[10px] leading-snug text-white/45">{tx.cellScale}</p>
                   </section>
                 )}
                 {shown("share") && (
                   <section data-guide="share" className={`${CARD} stage-in`}>
-                    <p className={EYEBROW}>{FORENSIK_TEXT.share}</p>
+                    <p className={EYEBROW}>{tx.share}</p>
                     <div className="mt-2.5">
-                      <ShareBars />
+                      <ShareBars t={t} />
                     </div>
                   </section>
                 )}
                 {inspect ? (
-                  <InspectCard part={inspect} onClose={() => setInspect(null)} />
+                  <InspectCard part={inspect} onClose={() => setInspect(null)} t={t} />
                 ) : (
-                  shown("invite") && <p className={`${INVITE} stage-in`}>{FORENSIK_TEXT.clickInvite}</p>
+                  shown("invite") && <p className={`${INVITE} stage-in`}>{tx.clickInvite}</p>
                 )}
               </>
             )}
@@ -429,22 +431,22 @@ export default function ForensikModule() {
               <>
                 {shown("tally") && (
                   <section data-guide="tally" className={`${CARD} stage-in`}>
-                    <p className={EYEBROW}>{FORENSIK_TEXT.burnsTitle}</p>
+                    <p className={EYEBROW}>{tx.burnsTitle}</p>
                     <div className="mt-2.5">
                       <BurnDots lit={burnsLit} burning={burning} />
                     </div>
-                    <p className="mt-2 text-[11px] tabular-nums text-white/70">{FORENSIK_TEXT.tally(tally.lit, tally.out1Day, tally.escaped)}</p>
-                    <p className="mt-2 border-t border-white/10 pt-2 text-[10px] leading-snug text-white/45">{FORENSIK_TEXT.cellScale}</p>
+                    <p className="mt-2 text-[11px] tabular-nums text-white/70">{tx.tally(tally.lit, tally.out1Day, tally.escaped)}</p>
+                    <p className="mt-2 border-t border-white/10 pt-2 text-[10px] leading-snug text-white/45">{tx.cellScale}</p>
                   </section>
                 )}
                 {shown("why") && (
                   <section data-guide="why" className={`${CARD} stage-in`}>
-                    <p className={EYEBROW}>{FORENSIK_TEXT.why}</p>
-                    <p className="mt-1.5 text-[12px] leading-snug text-white/85">{FORENSIK_TEXT.burnWhy}</p>
-                    <p className="mt-2 border-t border-white/10 pt-2 text-[11px] leading-snug text-white/65">{FORENSIK_TEXT.forestFromOpen}</p>
+                    <p className={EYEBROW}>{tx.why}</p>
+                    <p className="mt-1.5 text-[12px] leading-snug text-white/85">{tx.burnWhy}</p>
+                    <p className="mt-2 border-t border-white/10 pt-2 text-[11px] leading-snug text-white/65">{tx.forestFromOpen}</p>
                   </section>
                 )}
-                {inspect && <InspectCard part={inspect} onClose={() => setInspect(null)} />}
+                {inspect && <InspectCard part={inspect} onClose={() => setInspect(null)} t={t} />}
               </>
             )}
           </>
@@ -452,7 +454,7 @@ export default function ForensikModule() {
         guide={
           <GuideLayer
             key={`${act}-${level}`}
-            target={step.target}
+            target={guideTarget(step, guideState)}
             text={step.text}
             index={level + 1}
             total={guideSteps.length}
@@ -508,7 +510,7 @@ function ChoiceRow<T extends string>({
  * Catatan percobaan babak 01: tiga keadaan gambut × dua angin. Pasangan yang
  * sedang dipilih diberi bingkai, supaya pembaca tahu baris mana yang diisi.
  */
-function TrialGrid({ trials, current }: { trials: ReadonlyMap<string, SparkResult>; current: string }) {
+function TrialGrid({ trials, current, t }: { trials: ReadonlyMap<string, SparkResult>; current: string; t: ForensikApiDict }) {
   return (
     <table className="w-full table-fixed border-separate border-spacing-1 text-left text-[11px]">
       <thead>
@@ -516,7 +518,7 @@ function TrialGrid({ trials, current }: { trials: ReadonlyMap<string, SparkResul
           <th className="w-[30%] font-medium" />
           {WINDS.map((w) => (
             <th key={w} className="font-medium">
-              {WIND_LABEL[w]}
+              {t.wind[w]}
             </th>
           ))}
         </tr>
@@ -524,7 +526,7 @@ function TrialGrid({ trials, current }: { trials: ReadonlyMap<string, SparkResul
       <tbody>
         {WETNESS.map((we) => (
           <tr key={we}>
-            <th className="font-medium text-white/70">{WETNESS_LABEL[we]}</th>
+            <th className="font-medium text-white/70">{t.wetness[we]}</th>
             {WINDS.map((wi) => {
               const r = trials.get(`${we}-${wi}`);
               const isNow = current === `${we}-${wi}`;
@@ -534,7 +536,7 @@ function TrialGrid({ trials, current }: { trials: ReadonlyMap<string, SparkResul
                   className={`rounded-lg px-2 py-1.5 ${isNow ? "ring-1 ring-white/45" : ""}`}
                   style={{ background: r ? `${RESULT_COLOR[r]}1c` : "rgb(255 255 255 / 0.04)", color: r ? RESULT_COLOR[r] : "rgb(255 255 255 / 0.35)" }}
                 >
-                  {r ? (r === "menyala" ? "Tersulut" : "Padam") : FORENSIK_TEXT.untried}
+                  {r ? t.text.cell[r] : "—"}
                 </td>
               );
             })}
@@ -549,18 +551,18 @@ function TrialGrid({ trials, current }: { trials: ReadonlyMap<string, SparkResul
  * Catatan percobaan versi ponsel: satu baris, tiap keadaan gambut dengan dua
  * titik (tenang, berangin) berwarna hasilnya.
  */
-function TrialDots({ trials }: { trials: ReadonlyMap<string, SparkResult> }) {
+function TrialDots({ trials, t }: { trials: ReadonlyMap<string, SparkResult>; t: ForensikApiDict }) {
   return (
-    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-white/70" aria-label={FORENSIK_TEXT.table}>
+    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-white/70" aria-label={t.text.table}>
       {WETNESS.map((we) => (
         <span key={we} className="inline-flex items-center gap-1">
-          {WETNESS_LABEL[we]}
+          {t.wetness[we]}
           {WINDS.map((wi) => {
             const r = trials.get(`${we}-${wi}`);
             return (
               <span
                 key={wi}
-                title={`${WETNESS_LABEL[we]} · ${WIND_LABEL[wi]}`}
+                title={`${t.wetness[we]} · ${t.wind[wi]}`}
                 className="h-2 w-2 rounded-full"
                 style={{ background: r ? RESULT_COLOR[r] : "rgb(255 255 255 / 0.18)" }}
               />
@@ -573,20 +575,20 @@ function TrialDots({ trials }: { trials: ReadonlyMap<string, SparkResult> }) {
 }
 
 /** Porsi titik sulut per jenis lahan (Cattau dkk., 2016), sebagai batang mendatar. */
-function ShareBars() {
+function ShareBars({ t }: { t: ForensikApiDict }) {
   const rows = (["terbuka", "kebun", "hutan"] as const).map((k) => ({ k, v: IGNITION_SHARE[k] }));
   return (
     <div className="stage-kids space-y-1.5">
       {rows.map(({ k, v }) => (
         <div key={k} className="flex items-center gap-2 text-[11px]">
-          <span className="w-24 shrink-0 text-white/75">{LAND_LABEL[k]}</span>
+          <span className="w-24 shrink-0 text-white/75">{t.lands[k]}</span>
           <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
             <span className="chart-bar absolute inset-y-0 left-0 rounded-full" style={{ width: `${v}%`, background: SHARE_COLOR[k] }} />
           </span>
-          <span className="w-9 shrink-0 text-right tabular-nums text-white">{Math.round(v)} %</span>
+          <span className="w-9 shrink-0 text-right tabular-nums text-white">{t.text.sharePercent(v)}</span>
         </div>
       ))}
-      <p className="pt-1 text-[10px] leading-snug text-white/50">{FORENSIK_TEXT.nearVillage}</p>
+      <p className="pt-1 text-[10px] leading-snug text-white/50">{t.text.nearVillage}</p>
     </div>
   );
 }
@@ -621,8 +623,8 @@ function Legend({ color, label, glow = false }: { color: string; label: string; 
 }
 
 /** Kartu penjelasan bagian peta yang diklik. */
-function InspectCard({ part, onClose }: { part: InspectPart; onClose: () => void }) {
-  const { title, body } = inspectText(part);
+function InspectCard({ part, onClose, t }: { part: InspectPart; onClose: () => void; t: ForensikApiDict }) {
+  const { title, body } = t.inspect[part];
   return (
     <div key={part} role="dialog" aria-label={title} className={`sekitarmu-rise ${CARD} bg-[#0a0d0f]/65`}>
       <div className="flex items-start justify-between gap-3">
@@ -630,7 +632,7 @@ function InspectCard({ part, onClose }: { part: InspectPart; onClose: () => void
         <button
           type="button"
           onClick={onClose}
-          aria-label={FORENSIK_TEXT.close}
+          aria-label={t.text.close}
           className="-mr-1 -mt-1 cursor-pointer rounded-full p-1 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
         >
           <X size={14} />

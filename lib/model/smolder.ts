@@ -844,14 +844,3 @@ export function resurfacingSettled(stats: SmolderStats): boolean {
   return stats.rekindleX !== null || stats.extinguished;
 }
 
-export function formatDay(hours: number): string {
-  return `Hari ke-${Math.floor(hours / 24) + 1}`;
-}
-
-/** Ubah jam simulasi menjadi lama berjalan, mis. 54 → "2 hari 6 jam". */
-export function formatElapsed(hours: number): string {
-  const d = Math.floor(hours / 24);
-  const h = Math.floor(hours % 24);
-  if (d <= 0) return `${h} jam`;
-  return h === 0 ? `${d} hari` : `${d} hari ${h} jam`;
-}

@@ -6,7 +6,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Html, useTexture } from "@react-three/drei";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { CANAL_Y, CASE_IGNITION, GRID_H, GRID_W, isCanal, landAt, type Land } from "@/lib/model/ignition";
-import { CASE_FIRE, FORENSIK_TEXT, LAND_LABEL, type InspectPart } from "@/config/modul/forensik-api";
+import { CASE_FIRE, type InspectPart } from "@/config/modul/forensik-api";
+import type { ForensikApiDict } from "@/config/i18n/id/modul/forensik-api";
 import type { SceneState } from "@/components/modul/anatomi/scene/sceneState";
 import { createEmberTexture, createSmokeTexture, createSparkTexture } from "@/components/modul/shared/scene/proceduralTextures";
 import { PEAT_LAYER_TINT, type Quality } from "@/components/modul/shared/scene/dioramaConstants";
@@ -510,7 +511,9 @@ export default function LandscapeMap({
   highlightStrength,
   quality,
   reducedMotion,
+  t,
 }: {
+  t: ForensikApiDict;
   stateRef: RefObject<SceneState>;
   pickRef: RefObject<MapPicker | null>;
   act: number;
@@ -853,7 +856,7 @@ export default function LandscapeMap({
       {act === 1 && day === 0 && (
         <group position={[ix, ignitionTop + 0.12, iz]}>
           <Html center zIndexRange={[10, 0]}>
-            <span className={`${pill} inline-block -translate-y-4 bg-[#ff6f1c]/85 text-white`}>{FORENSIK_TEXT.ignitionMark}</span>
+            <span className={`${pill} inline-block -translate-y-4 bg-[#ff6f1c]/85 text-white`}>{t.text.ignitionMark}</span>
           </Html>
         </group>
       )}
@@ -863,7 +866,7 @@ export default function LandscapeMap({
         return (
           <group key={l.part} position={[x, GROUND + 0.16, lz]}>
             <Html center zIndexRange={[10, 0]}>
-              <span className={pill}>{l.part === "kanal" ? "Kanal" : LAND_LABEL[l.part]}</span>
+              <span className={pill}>{l.part === "kanal" ? t.text.canal : t.lands[l.part]}</span>
             </Html>
           </group>
         );

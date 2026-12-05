@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { CELL_ASH, CELL_INTACT, CELL_QUENCHED, CELL_SMOLDER } from "@/lib/model/smolder";
-import { describeCell, describeLayer, placeHint } from "./layerHint";
+import { BARA_DICT } from "@/config/i18n/modul/bara";
+import { describeCell as cellOf, describeLayer as layerOf, placeHint } from "./layerHint";
+
+const T = BARA_DICT.id.hint;
+const describeCell = (state: Parameters<typeof cellOf>[0], layer: Parameters<typeof cellOf>[1]) => cellOf(state, layer, T);
+const describeLayer = (layer: Parameters<typeof layerOf>[0]) => layerOf(layer, T);
 
 describe("describeCell", () => {
   it("menyebut lapisan dan isinya pada gambut yang utuh", () => {

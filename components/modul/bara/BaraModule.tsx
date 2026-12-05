@@ -5,8 +5,11 @@ import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { MousePointer2, MousePointerClick, Rotate3d, RotateCcw } from "lucide-react";
-import { BARA_ACTS, BARA_GUIDE, BARA_HOOK, IGNITION_SOURCES, SUPPRESSION_TEXT, TIME_SPEEDS, type IgnitionSource, type ViewMode } from "@/config/modul/bara";
-import { moduleAt } from "@/config/modules-content";
+import { BARA_GUIDE_RULES, IGNITION_SOURCES, TIME_SPEEDS, type IgnitionSource, type ViewMode } from "@/config/modul/bara";
+import { localizeModule, moduleAt } from "@/config/modules-content";
+import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
+import { BARA_DICT } from "@/config/i18n/modul/bara";
+import type { BaraDict } from "@/config/i18n/id/modul/bara";
 import { resurfacingSettled, SmolderSim, type SmolderStats } from "@/lib/model/smolder";
 import ModuleAudio from "@/components/modul/shared/ModuleAudio";
 import { peatForestMix } from "@/lib/sound/soundscapes";
@@ -19,7 +22,7 @@ import ModuleHook from "@/components/modul/shared/ModuleHook";
 import StepAdvance from "@/components/modul/shared/StepAdvance";
 import NextModuleAdvance from "@/components/modul/shared/NextModuleAdvance";
 import GuideLayer from "@/components/modul/shared/GuideLayer";
-import { guideLevel, guideTarget } from "@/lib/guide";
+import { guideLevel, guideTarget, withGuideText } from "@/lib/guide";
 import { createBaraState, MAX_ROTATION, type BaraState, type Quality } from "./scene/baraState";
 import type { LayerHintHandle } from "./scene/layerHint";
 
@@ -60,13 +63,26 @@ const DOUSE_PAUSE_MS = 4000;
 /** Jarak usapan ke atas yang menutup layar pembuka di layar sentuh (piksel). */
 const HOOK_SWIPE = 30;
 
-/** Syarat lulus tiap babak, dibaca dari keadaan simulasi & tindakan pembaca. */
-const ACT_HINT = [
-  "Sulut permukaan untuk melanjutkan.",
-  "Butuh dua hari perjalanan waktu untuk melanjutkan.",
-  "Siram, buka termal, lalu tunggu permukaan menyala lagi.",
-  "Naikkan muka air tanah sampai seluruh bara padam.",
-];
+/**
+ * Pesan kejadian disimpan sebagai kuncinya, bukan kalimatnya, supaya pesan
+ * yang sedang tampil ikut berganti bahasa bila pembaca menekan tombol bahasa.
+ */
+type MessageKey = IgnitionSource["id"] | "tooWet" | "douse" | "rewet" | "collapse" | "rekindle" | "resurface";
+
+function messageText(t: BaraDict, key: MessageKey): string {
+  const s = t.suppression;
+  switch (key) {
+    case "lintas":
+    case "kayu":
+      return t.sources[key].after;
+    case "douse":
+      return s.douse.result;
+    case "rewet":
+      return s.rewet.result;
+    default:
+      return s[key];
+  }
+}
 
 /**
  * Modul Bara — Bara di Bawah Tanah.
@@ -78,6 +94,12 @@ const ACT_HINT = [
  * mengubah simulasi bara (`lib/model/smolder.ts`) yang digambar pada penampang.
  */
 export default function BaraModule() {
+  const t = useModuleDict(BARA_DICT);
+  const common = useDict();
+  const shell = common.common.moduleShell;
+  const named = localizeModule(MODULE, common.modules);
+  const kicker = shell.kicker(named.number, named.title);
+  const guideScript = useMemo(() => withGuideText(BARA_GUIDE_RULES, t.guide), [t]);
   const rootRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const storyRef = useRef<HTMLDivElement>(null);
@@ -101,7 +123,8 @@ export default function BaraModule() {
   const [waterCm, setWaterCm] = useState(START_WATER_CM);
   const [view, setView] = useState<ViewMode>("permukaan");
   const [probe, setProbe] = useState<ProbeResult | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [messageKey, setMessage] = useState<MessageKey | null>(null);
+  const message = messageKey === null ? null : messageText(t, messageKey);
   const [dousedOnce, setDousedOnce] = useState(false);
   const [thermalSeen, setThermalSeen] = useState(false);
   const [rewetOnce, setRewetOnce] = useState(false);
@@ -115,7 +138,7 @@ export default function BaraModule() {
   // Arahan "Perhatikan" yang waktu bacanya sudah habis, per babak (tuntunan).
   const [acked, setAcked] = useState<readonly number[]>([0, 0, 0, 0]);
 
-  const stateRef = useRef<BaraState>(createBaraState(START_WATER_CM / 100));
+  const stateRef = useRef<BaraState>(createBaraState(START_WATER_CM / 100, t));
   const hintRef = useRef<LayerHintHandle>(null);
   const pausedOnce = useRef(false);
   const announced = useRef({ collapse: false, resurface: false, rekindle: false });
@@ -129,8 +152,9 @@ export default function BaraModule() {
       waterM: waterCm / 100,
       reducedMotion,
       hookOpen,
+      text: t,
     });
-  }, [act, view, speedIndex, waterCm, reducedMotion, hookOpen]);
+  }, [act, view, speedIndex, waterCm, reducedMotion, hookOpen, t]);
 
   // Halaman ini dikunci setinggi layar, jadi tidak ada gulir sungguhan yang
   // bisa ditangkap seperti di Modul Anatomi. Gerakannya dibaca langsung.
@@ -236,12 +260,12 @@ export default function BaraModule() {
 
   // Pesan kejadian (hasil penyiraman, atap runtuh) hilang sendiri.
   useEffect(() => {
-    if (!message) return;
+    if (!messageKey) return;
     const timer = window.setTimeout(() => setMessage(null), 11000);
     return () => window.clearTimeout(timer);
-  }, [message]);
+  }, [messageKey]);
 
-  const current = BARA_ACTS[act];
+  const current = t.acts[act];
 
   // --- Tindakan pembaca -----------------------------------------------------
 
@@ -264,17 +288,17 @@ export default function BaraModule() {
       // Api yang cepat lewat tetap terlihat menyala, tetapi tidak menyulut gambut.
       if (!chosen.holdsHeat) {
         setFizzled(true);
-        setMessage(chosen.after);
+        setMessage(chosen.id);
         return;
       }
       setFizzled(false);
       const lit = sim.ignite(x);
       if (!lit) {
-        setMessage("Gambut di titik itu masih terlalu basah untuk menyala. Turunkan muka air tanah lebih dulu.");
+        setMessage("tooWet");
         return;
       }
       setIgnited(true);
-      setMessage(chosen.after);
+      setMessage(chosen.id);
       // Waktu mulai berjalan sendiri agar pembaca langsung melihat akibatnya.
       setSpeedIndex(ACT_SPEED[1]);
       setStats({ ...sim.stats });
@@ -305,7 +329,7 @@ export default function BaraModule() {
     stateRef.current.spray = 1;
     setDousedOnce(true);
     announced.current.rekindle = false;
-    setMessage(SUPPRESSION_TEXT.douse.result);
+    setMessage("douse");
     // Waktu berhenti sebentar supaya permukaan yang padam sempat dilihat,
     // lalu berjalan lagi dengan kecepatan yang sedang dipakai pembaca.
     // Bila pembaca mengubah kecepatan selama jeda, pilihannya yang dipakai.
@@ -326,7 +350,7 @@ export default function BaraModule() {
     setWaterCm(30);
     stateRef.current.spray = 1;
     setRewetOnce(true);
-    setMessage(SUPPRESSION_TEXT.rewet.result);
+    setMessage("rewet");
   }, []);
 
   const handleView = useCallback((next: ViewMode) => {
@@ -356,8 +380,8 @@ export default function BaraModule() {
     setRewetOnce(false);
     setAcked([0, 0, 0, 0]);
     setCollapsed(false);
-    Object.assign(stateRef.current, createBaraState(START_WATER_CM / 100));
-  }, [sim]);
+    Object.assign(stateRef.current, createBaraState(START_WATER_CM / 100, t));
+  }, [sim, t]);
 
   // --- Syarat lanjut tiap babak --------------------------------------------
 
@@ -407,7 +431,7 @@ export default function BaraModule() {
     rewet: rewetOnce,
     done: actDone,
   };
-  const guideSteps = BARA_GUIDE[act];
+  const guideSteps = guideScript[act];
   const guideAt = guideLevel(guideSteps, guideState, acked[act]);
   const guideStep = guideSteps[guideAt];
 
@@ -429,11 +453,11 @@ export default function BaraModule() {
 
   /** Panah lanjut: ke babak berikutnya, lalu kembali ke daftar modul pada babak terakhir. */
   const advance =
-    act < BARA_ACTS.length - 1 ? (
+    act < t.acts.length - 1 ? (
       <StepAdvance
-        nextTitle={BARA_ACTS[act + 1].title}
-        label="Babak berikutnya"
-        hint={ACT_HINT[act]}
+        nextTitle={t.acts[act + 1].title}
+        label={shell.nextAct}
+        hint={t.actHint[act]}
         locked={!actDone[act]}
         onAdvance={() => goToAct(act + 1)}
       />
@@ -449,7 +473,7 @@ export default function BaraModule() {
             className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-black/30 px-3 py-1.5 text-[11px] text-white/70 transition-colors hover:text-white"
           >
             <RotateCcw size={14} />
-            Coba lagi dari awal
+            {t.text.restart}
           </button>
         )}
         <NextModuleAdvance href="/modul/bara" />
@@ -491,15 +515,15 @@ export default function BaraModule() {
     if (next.collapseX !== null && !announced.current.collapse) {
       announced.current.collapse = true;
       setCollapsed(true);
-      setMessage(SUPPRESSION_TEXT.collapse);
+      setMessage("collapse");
     }
     if (next.resurfaceX !== null && !announced.current.resurface) {
       announced.current.resurface = true;
-      setMessage(SUPPRESSION_TEXT.resurface);
+      setMessage("resurface");
     }
     if (next.rekindleX !== null && !announced.current.rekindle) {
       announced.current.rekindle = true;
-      setMessage(SUPPRESSION_TEXT.rekindle);
+      setMessage("rekindle");
     }
   }, []);
   const handleReady = useCallback(() => setReady(true), []);
@@ -531,17 +555,18 @@ export default function BaraModule() {
             onProbe={handleProbe}
             onSurfaceClick={handleSurfaceClick}
             onReady={handleReady}
+            noWebgl={t.text.noWebgl}
           />
         )}
       </div>
 
       <ModuleHook
         open={hookOpen}
-        kicker={`Modul ${MODULE.number} · ${MODULE.title}`}
-        setup={BARA_HOOK.setup}
-        question={BARA_HOOK.question}
-        cta={BARA_HOOK.cta}
-        scrollHint={BARA_HOOK.scrollHint}
+        kicker={kicker}
+        setup={t.hook.setup}
+        question={t.hook.question}
+        cta={t.hook.cta}
+        scrollHint={t.hook.scrollHint}
         onStart={() => setHookOpen(false)}
       />
 
@@ -552,7 +577,7 @@ export default function BaraModule() {
         }`}
         aria-hidden={ready}
       >
-        {!hookOpen && <p className="animate-pulse text-xs uppercase tracking-[0.25em] text-white/40">Membuka penampang gambut…</p>}
+        {!hookOpen && <p className="animate-pulse text-xs uppercase tracking-[0.25em] text-white/40">{t.text.loading}</p>}
       </div>
 
       {/* Gradasi agar teks tetap terbaca di atas model */}
@@ -580,11 +605,11 @@ export default function BaraModule() {
           terlewat tanpa penanganan. */}
       <div ref={storyRef} inert={hookOpen} className={`pointer-events-none absolute left-5 right-5 top-14 sm:left-10 sm:top-14 md:left-14 md:right-auto md:max-w-[404px] [@media(min-height:651px)]:top-16 [@media(min-height:651px)]:sm:top-20 [@media(min-height:901px)]:top-20 [@media(min-height:901px)]:sm:top-24 ${panelFade}`}>
         <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/50">
-          Modul {MODULE.number} · {MODULE.title}
+          {kicker}
         </p>
         <div ref={textRef} key={act} aria-live="polite">
           <p className="act-anim mt-2 text-[11px] uppercase tracking-[0.2em] text-[#f0a060] [@media(min-height:901px)]:mt-3">
-            Babak {current.number}
+            {shell.actNumber(current.number)}
           </p>
           <h1
             className="act-anim mt-1 font-playfair text-3xl italic leading-[1.02] text-white [@media(min-height:651px)]:text-4xl [@media(min-height:901px)]:sm:text-5xl"
@@ -720,10 +745,10 @@ export default function BaraModule() {
       {/* Navigasi babak (kiri bawah) */}
       <nav
         inert={hookOpen}
-        aria-label="Babak modul"
+        aria-label={shell.actsLabel}
         className={`absolute bottom-6 left-5 hidden gap-2 sm:left-10 md:left-14 md:flex [@media(min-height:651px)]:bottom-8 ${panelFade}`}
       >
-        {BARA_ACTS.map((a, i) => {
+        {t.acts.map((a, i) => {
           const shut = i > act && !actDone[act];
           return (
             <button
@@ -732,7 +757,7 @@ export default function BaraModule() {
               onClick={() => goToAct(i)}
               disabled={shut}
               aria-current={i === act ? "step" : undefined}
-              title={shut ? ACT_HINT[act] : a.title}
+              title={shut ? t.actHint[act] : a.title}
               className={`group flex flex-col items-start gap-2 text-left ${shut ? "cursor-not-allowed" : "cursor-pointer"}`}
             >
               <span
@@ -755,10 +780,10 @@ export default function BaraModule() {
         {/* Baru tampil pada layar lebar; di bawah itu ia menabrak panel kendali. */}
         <div className="pointer-events-none hidden items-center gap-4 pb-2 xl:flex">
           <span className="inline-flex items-center gap-1.5">
-            <Rotate3d size={14} /> Seret untuk memutar
+            <Rotate3d size={14} /> {t.text.dragRotate}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <MousePointer2 size={14} /> Arahkan ke tanah
+            <MousePointer2 size={14} /> {t.text.pointGround}
           </span>
         </div>
         <div className="hidden md:block">{advance}</div>
@@ -769,7 +794,7 @@ export default function BaraModule() {
 
       {/* Peringatan bila muka air dinaikkan melebihi jangkauan pengatur */}
       <span className="sr-only">
-        Rentang pengatur muka air tanah 0 sampai {WATER_MAX_CM} sentimeter. Tanah amblas: {collapsed ? "sudah terjadi" : "belum"}.
+        {t.text.srWater(WATER_MAX_CM, collapsed)}
       </span>
       {/* Tuntunan langkah demi langkah, sesudah layar pembuka dan pemuatan. */}
       {!hookOpen && ready && (

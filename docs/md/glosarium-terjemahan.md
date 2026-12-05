@@ -117,6 +117,28 @@ dipakai.
 | Mengapa begitu | Why this happens | Modul 05 | |
 | Skala gambar | Picture scale | Modul 04 | ⚠ alternatif "Drawing scale" |
 
+### Ditambahkan di Tahap 2c (Bagian 3: Api)
+
+| Indonesia | English | Konteks | Catatan |
+|---|---|---|---|
+| bara (puntung) | ember | Modul 06, percikan yang dijatuhkan | sesuai baris "bara": "ember" hanya untuk butir yang dijatuhkan |
+| bara (di dalam gambut) | smolder | Modul 07 | "Bara 35 cm" → "Smolder 35 cm" |
+| lahan terbuka | open land | Modul 06 | ⚠ alternatif "degraded land" |
+| kebun sawit | oil palm plantation | Modul 06 | |
+| api pembersih lahan | land-clearing fire | Modul 06 | |
+| api lolos | escaped fire | Modul 06 | |
+| batas api | firebreak | Modul 06 | |
+| Basah / Lembap / Kering | Wet / Damp / Dry | keadaan gambut Modul 06 | |
+| Tenang / Berangin | Calm / Windy | angin Modul 06 | |
+| rongga abu | ash cavity | Modul 07 | |
+| gambut hangus | charred peat | Modul 07 | |
+| gambut jenuh air | waterlogged peat | Modul 07 | |
+| pembasahan | rewetting | Modul 07 | istilah baku restorasi gambut |
+| tanah amblas / atap tanah runtuh | ground caved in / soil roof collapsed | Modul 07 | |
+| Fibrik / Hemik / Saprik | Fibric / Hemic / Sapric | lapisan gambut | sama dengan Modul Anatomi |
+| Jeda / Lambat / Sedang / Cepat | Pause / Slow / Medium / Fast | kecepatan waktu Modul 07 | |
+| Permukaan / Termal | Surface / Thermal | tampilan Modul 07 | |
+
 ## Kerangka situs dan modul
 
 | Indonesia | English | Konteks | Catatan |
@@ -198,6 +220,8 @@ nomor tidak berubah antarbahasa.
 
 - 5 Desember 2026, pengguna: semua kalimat ⚠ Tahap 1 dan Tahap 2a disetujui;
   pembuka Modul 01 "always sound far away" diganti "often sound far away".
+
+- 5 Desember 2026, pengguna: semua kalimat ⚠ Tahap 2b disetujui.
 
 ## Satuan dan format (dikerjakan Intl, lib/i18n/format.ts)
 

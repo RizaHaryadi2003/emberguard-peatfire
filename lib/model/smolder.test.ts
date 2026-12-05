@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { BARA_DICT } from "@/config/i18n/modul/bara";
 import {
   CELL_ASH,
   CELL_INTACT,
@@ -7,8 +8,6 @@ import {
   CELL_W,
   DOUSE_DECAY_HOURS,
   DOUSE_DEPTH,
-  formatDay,
-  formatElapsed,
   GRID_COLS,
   GRID_ROWS,
   MEASURED_SPREAD_CM_PER_HOUR,
@@ -726,7 +725,12 @@ describe("pemeriksaan titik dan format waktu", () => {
     expect(sim.probe(0, GRID_ROWS - 1).temperature).toBeLessThan(200);
   });
 
-  it("memberi label hari dan lama berjalan dalam Bahasa Indonesia", () => {
+  it("memberi label hari dan lama berjalan dalam dua bahasa", () => {
+    const { day: formatDay, elapsed: formatElapsed } = BARA_DICT.id.controls;
+    const en = BARA_DICT.en.controls;
+    expect(en.day(30)).toBe("Day 2");
+    expect(en.elapsed(25)).toBe("1 day 1 hour");
+    expect(en.elapsed(54)).toBe("2 days 6 hours");
     expect(formatDay(0)).toBe("Hari ke-1");
     expect(formatDay(30)).toBe("Hari ke-2");
     expect(formatElapsed(6)).toBe("6 jam");

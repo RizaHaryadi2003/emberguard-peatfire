@@ -327,10 +327,10 @@ export default function CutBlock({ sim, stateRef, hint, field, subsidence, quali
   const paintHint = ({ target, x, y }: ActiveHint) => {
     let content;
     if ("layer" in target) {
-      content = describeLayer(target.layer);
+      content = describeLayer(target.layer, stateRef.current.text.hint);
     } else {
       const cell = sim.probe(target.col, target.row);
-      content = describeCell(cell.state, cell.layer);
+      content = describeCell(cell.state, cell.layer, stateRef.current.text.hint);
     }
     hint.current?.show(content, x, y);
   };

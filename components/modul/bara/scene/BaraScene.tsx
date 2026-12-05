@@ -215,6 +215,8 @@ type Props = {
   onReady: () => void;
   /** Perangkat tetap kewalahan pada resolusi terendah. */
   onOverload: () => void;
+  /** Pesan bila peramban tidak mendukung WebGL, dalam bahasa aktif. */
+  noWebgl: string;
 };
 
 export default memo(BaraScene);
@@ -230,6 +232,7 @@ function BaraScene({
   onSurfaceClick,
   onReady,
   onOverload,
+  noWebgl,
 }: Props) {
   // Tekstur data hasil simulasi: satu piksel per sel penampang. Dua penyangga,
   // karena perataan 3 × 3 tidak dapat dikerjakan di tempat — `raw` menampung
@@ -264,9 +267,7 @@ function BaraScene({
         gl.toneMappingExposure = DIORAMA_EXPOSURE;
       }}
       fallback={
-        <p className="p-6 text-sm text-white/70">
-          Peramban Anda tidak mendukung WebGL, jadi penampang gambut tidak dapat ditampilkan.
-        </p>
+        <p className="p-6 text-sm text-white/70">{noWebgl}</p>
       }
     >
       <SkyLighting stateRef={stateRef} quality={quality} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BURNS, BURN_SITES, CASE_IGNITION } from "@/lib/model/ignition";
-import { CASE_FIRE, CASE_LAST_DAY, FLOOR_FROM, FORENSIK_GUIDE, guideLevel, type GuideState } from "@/config/modul/forensik-api";
+import { CASE_FIRE, CASE_LAST_DAY, FLOOR_FROM, FORENSIK_GUIDE_RULES as FORENSIK_GUIDE, guideLevel, type GuideState } from "@/config/modul/forensik-api";
 import { BURN_MS_PER_DAY, burnAnimMs, burnsAt, cellIndex, fireAt } from "./fireView";
 
 const ESCAPED = BURNS.findIndex((b) => b.escaped);

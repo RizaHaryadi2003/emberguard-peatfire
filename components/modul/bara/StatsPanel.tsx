@@ -1,13 +1,16 @@
 "use client";
 
 import { ArrowDownToLine, ChevronsDown, Cloud, Flame, MoveHorizontal, type LucideIcon } from "lucide-react";
-import { LEGEND_ITEMS, type BaraAct } from "@/config/modul/bara";
+import { LEGEND_COLORS } from "@/config/modul/bara";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { BARA_DICT } from "@/config/i18n/modul/bara";
+import type { BaraDict } from "@/config/i18n/id/modul/bara";
 import type { SmolderStats } from "@/lib/model/smolder";
 
 type Props = {
   stats: SmolderStats;
   /** Angka kunci babak yang sedang berjalan. */
-  fact: BaraAct["fact"];
+  fact: BaraDict["acts"][number]["fact"];
   /**
    * Lepas keterangan warna selama pesan kejadian tampil di bawah panel ini.
    * Tanpa ini tumpukannya menjulur sampai ke arahan panah lanjut di kanan bawah.
@@ -29,12 +32,14 @@ type Props = {
  * ditambatkan ke tepi atas sendiri dan tidak berebut ruang dengan apa pun.
  */
 export default function StatsPanel({ stats, fact, compact }: Props) {
+  const t = useModuleDict(BARA_DICT);
+  const x = t.stats;
   const rows: [LucideIcon, string, string][] = [
-    [ArrowDownToLine, "Kedalaman bara", stats.frontDepth > 0 ? `${(stats.frontDepth * 100).toFixed(0)} cm` : "—"],
-    [MoveHorizontal, "Laju rambat", stats.spreadCmPerDay > 0 ? `${stats.spreadCmPerDay.toFixed(0)} cm/hari` : "—"],
-    [Flame, "Gambut habis", `${(stats.consumed * 100).toFixed(1)} %`],
-    [ChevronsDown, "Permukaan turun (model)", stats.maxSubsidence > 0 ? `${(stats.maxSubsidence * 100).toFixed(0)} cm` : "—"],
-    [Cloud, "Asap di permukaan", stats.surfaceSmoke > 0.02 ? `${Math.round(stats.surfaceSmoke * 100)} %` : "tidak terlihat"],
+    [ArrowDownToLine, x.depth, stats.frontDepth > 0 ? x.cm(stats.frontDepth * 100) : x.none],
+    [MoveHorizontal, x.spread, stats.spreadCmPerDay > 0 ? x.cmPerDay(stats.spreadCmPerDay) : x.none],
+    [Flame, x.consumed, x.percent(stats.consumed * 100, 1)],
+    [ChevronsDown, x.subsidence, stats.maxSubsidence > 0 ? x.cm(stats.maxSubsidence * 100) : x.none],
+    [Cloud, x.smoke, stats.surfaceSmoke > 0.02 ? x.percent(Math.round(stats.surfaceSmoke * 100)) : x.noSmoke],
   ];
 
   return (
@@ -72,11 +77,12 @@ export default function StatsPanel({ stats, fact, compact }: Props) {
           penjelasan penuhnya tetap terbaca saat kursor berhenti di sana. */}
       {!compact && (
       <div className="mt-3 space-y-1.5 border-t border-white/10 pt-2.5 [@media(min-height:769px)]:mt-4 [@media(min-height:769px)]:space-y-2 [@media(min-height:769px)]:pt-3">
-        {LEGEND_ITEMS.map((item) => (
+        {t.legend.map((item, i) => (
+          // Warna dari LEGEND_COLORS, urutannya sama dengan kamus.
           <div key={item.label} className="flex items-start gap-2" title={`${item.label} — ${item.note}`}>
             <span
               className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-white/20"
-              style={{ backgroundColor: item.color }}
+              style={{ backgroundColor: LEGEND_COLORS[i] }}
               aria-hidden="true"
             />
             <span className="text-[10px] leading-snug text-white/60">

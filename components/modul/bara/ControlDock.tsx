@@ -1,8 +1,9 @@
 "use client";
 
 import { Clock, Droplets, FastForward, Pause } from "lucide-react";
-import { SUPPRESSION_TEXT, TIME_SPEEDS, VIEW_TEXT, type ViewMode } from "@/config/modul/bara";
-import { formatDay, formatElapsed } from "@/lib/model/smolder";
+import { TIME_SPEEDS, VIEW_MODES, type ViewMode } from "@/config/modul/bara";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { BARA_DICT } from "@/config/i18n/modul/bara";
 
 /** Batas pengatur muka air tanah pada antarmuka (cm). */
 export const WATER_MIN_CM = 0;
@@ -58,6 +59,8 @@ export default function ControlDock({
   onView,
   urgeThermal,
 }: Props) {
+  const t = useModuleDict(BARA_DICT);
+  const c = t.controls;
   const valuePct = ((waterCm - WATER_MIN_CM) / (WATER_MAX_CM - WATER_MIN_CM)) * 100;
   const limitPct = ((40 - WATER_MIN_CM) / (WATER_MAX_CM - WATER_MIN_CM)) * 100;
 
@@ -67,29 +70,29 @@ export default function ControlDock({
       <div className="flex items-center justify-between gap-3">
         <p className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">
           <Clock size={12} aria-hidden="true" />
-          Waktu
+          {c.time}
         </p>
         <div data-guide="time" className="flex shrink-0 gap-1 rounded-full border border-white/15 bg-black/30 p-1">
           {TIME_SPEEDS.map((speed, i) => (
             <button
-              key={speed.label}
+              key={i}
               type="button"
               onClick={() => onSpeed(i)}
               aria-pressed={speedIndex === i}
-              title={speed.hoursPerSecond === 0 ? "Hentikan waktu" : `${speed.hoursPerSecond} jam simulasi per detik`}
+              title={speed.hoursPerSecond === 0 ? c.pauseTitle : c.speedTitle(speed.hoursPerSecond)}
               className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                 speedIndex === i ? "bg-white text-black" : "text-white/70 hover:bg-white/10 hover:text-white"
               }`}
             >
               {i === 0 ? <Pause size={12} className="inline" /> : i === TIME_SPEEDS.length - 1 ? <FastForward size={12} className="inline" /> : null}
-              <span className={i === 0 ? "sr-only sm:not-sr-only sm:ml-1" : "ml-1"}>{speed.label}</span>
+              <span className={i === 0 ? "sr-only sm:not-sr-only sm:ml-1" : "ml-1"}>{t.speeds[i]}</span>
             </button>
           ))}
         </div>
       </div>
       <p className="mt-1 whitespace-nowrap font-playfair text-xl italic leading-none text-white [@media(min-height:901px)]:text-2xl">
-        {formatDay(hours)}
-        <span className="ml-2 font-sans text-[11px] not-italic text-white/50">{formatElapsed(hours)}</span>
+        {c.day(hours)}
+        <span className="ml-2 font-sans text-[11px] not-italic text-white/50">{c.elapsed(hours)}</span>
       </p>
 
       {/* Muka air tanah */}
@@ -100,7 +103,7 @@ export default function ControlDock({
         <div className="flex items-baseline justify-between">
           <label htmlFor="bara-water" className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">
             <Droplets size={12} aria-hidden="true" />
-            Muka air tanah
+            {c.water}
           </label>
           <span className="font-playfair text-xl italic text-white tabular-nums">
             {waterCm === 0 ? "" : "−"}
@@ -124,17 +127,17 @@ export default function ControlDock({
             step={1}
             value={Math.round(waterCm)}
             onChange={(e) => onWater(Number(e.target.value))}
-            aria-valuetext={`${Math.round(waterCm)} sentimeter di bawah permukaan`}
+            aria-valuetext={c.waterValueText(waterCm)}
             className="water-slider relative z-10 w-full"
           />
           <div className="relative mt-1 h-4 text-[10px] tabular-nums text-white/40">
-            <span className="absolute left-0" title="Muka air di permukaan">
+            <span className="absolute left-0" title={c.waterAtSurface}>
               <Droplets size={10} />
             </span>
             <span className="absolute -translate-x-1/2 whitespace-nowrap text-white/70" style={{ left: `${limitPct}%` }}>
-              batas 40 cm
+              {c.limit(40)}
             </span>
-            <span className="absolute right-0">{WATER_MAX_CM} cm</span>
+            <span className="absolute right-0">{c.max(WATER_MAX_CM)}</span>
           </div>
         </div>
       </div>
@@ -148,7 +151,7 @@ export default function ControlDock({
       {showDouse && (
         <div className={`mt-2 border-t border-white/10 pt-2 [@media(min-height:651px)]:mt-3 [@media(min-height:651px)]:pt-3 [@media(min-height:901px)]:mt-5 [@media(min-height:901px)]:pt-4 ${showRewet ? "max-md:hidden" : ""}`}>
           <div data-guide="view" className="flex gap-1 rounded-full border border-white/15 bg-black/30 p-1">
-            {(Object.keys(VIEW_TEXT) as ViewMode[]).map((mode) => {
+            {VIEW_MODES.map((mode) => {
               const urge = urgeThermal && mode === "termal";
               return (
                 <button
@@ -156,7 +159,7 @@ export default function ControlDock({
                   type="button"
                   onClick={() => onView(mode)}
                   aria-pressed={view === mode}
-                  title={VIEW_TEXT[mode].hint}
+                  title={t.view[mode].hint}
                   className={`flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-[11px] font-medium transition-colors ${
                     view === mode
                       ? "bg-white text-black"
@@ -165,7 +168,7 @@ export default function ControlDock({
                         : "text-white/70 hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  {VIEW_TEXT[mode].label}
+                  {t.view[mode].label}
                 </button>
               );
             })}
@@ -174,7 +177,7 @@ export default function ControlDock({
               sama dengan atribut title kedua tombol di atasnya, jadi masih
               terbaca saat kursor berhenti di sana. */}
           <p className="mt-2 hidden text-[10px] leading-snug text-white/45 max-md:!hidden [@media(min-height:701px)]:block">
-            {VIEW_TEXT[view].hint}
+            {t.view[view].hint}
           </p>
         </div>
       )}
@@ -190,7 +193,7 @@ export default function ControlDock({
               disabled={dousing}
               className={`btn-mono ${showRewet ? "max-md:hidden" : ""}`}
             >
-              {dousing ? SUPPRESSION_TEXT.douse.running : SUPPRESSION_TEXT.douse.label}
+              {dousing ? t.suppression.douse.running : t.suppression.douse.label}
             </button>
           )}
           {showRewet && (
@@ -200,7 +203,7 @@ export default function ControlDock({
               onClick={onRewet}
               className="btn-mono"
             >
-              {SUPPRESSION_TEXT.rewet.label}
+              {t.suppression.rewet.label}
             </button>
           )}
         </div>

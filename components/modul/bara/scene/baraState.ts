@@ -1,6 +1,7 @@
 import { BLOCK_WIDTH } from "@/components/modul/shared/scene/dioramaConstants";
 import { CELL_W, GRID_COLS, type SmolderSim } from "@/lib/model/smolder";
 import type { ViewMode } from "@/config/modul/bara";
+import type { BaraDict } from "@/config/i18n/id/modul/bara";
 
 // Ukuran diorama & arah matahari dipakai bersama dengan Modul Anatomi supaya
 // bongkahan gambut pada kedua modul benar-benar sama.
@@ -63,13 +64,15 @@ export type BaraState = {
   /** Nilai yang dihaluskan oleh adegan sendiri. */
   thermal: number;
   danger: number;
+  /** Kamus bahasa aktif, dibaca label 3D dan keterangan kursor tiap bingkai. */
+  text: BaraDict;
 };
 
 /** Seretan dianggap putaran, bukan klik, setelah melewati jarak ini (piksel). */
 export const DRAG_THRESHOLD = 5;
 
 /** Keadaan awal modul. */
-export function createBaraState(waterM: number): BaraState {
+export function createBaraState(waterM: number, text: BaraDict): BaraState {
   return {
     act: 0,
     view: "permukaan",
@@ -88,6 +91,7 @@ export function createBaraState(waterM: number): BaraState {
     labelBand: null,
     thermal: 0,
     danger: 0,
+    text,
   };
 }
 

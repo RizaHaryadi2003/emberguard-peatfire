@@ -5,7 +5,8 @@ import * as THREE from "three";
 import { Canvas, useThree } from "@react-three/fiber";
 import { PEAT_MAX_YEARS, PEAT_THICKNESS } from "@/lib/model/peat";
 import type { SparkResult, Wetness, Wind } from "@/lib/model/ignition";
-import { FORENSIK_TEXT, type InspectPart } from "@/config/modul/forensik-api";
+import type { InspectPart } from "@/config/modul/forensik-api";
+import type { ForensikApiDict } from "@/config/i18n/id/modul/forensik-api";
 import type { SceneState } from "@/components/modul/anatomi/scene/sceneState";
 import SkyLighting from "@/components/modul/shared/scene/SkyLighting";
 import Backdrop from "@/components/modul/shared/scene/Backdrop";
@@ -79,6 +80,8 @@ export type ForensikSceneProps = {
   onInspect: (part: InspectPart) => void;
   quality: Quality;
   onOverload: () => void;
+  /** Kamus bahasa aktif (petunjuk, label peta, pesan tanpa WebGL). */
+  t: ForensikApiDict;
 };
 
 /**
@@ -166,7 +169,7 @@ export default function ForensikScene(props: ForensikSceneProps) {
         data-guide={stage === "map" ? "map" : "plot"}
         role="slider"
         tabIndex={0}
-        aria-label={stage === "map" ? "Putar peta lanskap" : "Putar petak gambut"}
+        aria-label={stage === "map" ? props.t.text.rotateMap : props.t.text.rotatePlot}
         aria-valuemin={Math.round((-MAX_ROTATION * 180) / Math.PI)}
         aria-valuemax={Math.round((MAX_ROTATION * 180) / Math.PI)}
         aria-valuenow={degrees}
@@ -237,7 +240,7 @@ export default function ForensikScene(props: ForensikSceneProps) {
       >
         {stage === "map" && !(turned && props.inspect) && (
           <p className="pointer-events-none absolute inset-x-0 bottom-1 text-center text-[11px] text-white/55 [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
-            ↔ {FORENSIK_TEXT.dragHint}
+            ↔ {props.t.text.dragHint}
           </p>
         )}
       </div>
@@ -255,7 +258,7 @@ export default function ForensikScene(props: ForensikSceneProps) {
             gl.toneMapping = THREE.ACESFilmicToneMapping;
             gl.toneMappingExposure = DIORAMA_EXPOSURE;
           }}
-          fallback={<p className="p-6 text-sm text-white/70">Peramban Anda tidak mendukung WebGL, jadi diorama tidak dapat ditampilkan.</p>}
+          fallback={<p className="p-6 text-sm text-white/70">{props.t.text.noWebgl}</p>}
         >
           <CameraRig anchorRef={anchorRef} stage={stage} />
           <PerformanceGuard maxDpr={profile.maxDpr} onOverload={props.onOverload} />
@@ -285,6 +288,7 @@ export default function ForensikScene(props: ForensikSceneProps) {
                 highlightStrength={props.inspect ? 1 : 0.45}
                 quality={props.quality}
                 reducedMotion={reducedMotion}
+                t={props.t}
               />
             )}
           </Suspense>

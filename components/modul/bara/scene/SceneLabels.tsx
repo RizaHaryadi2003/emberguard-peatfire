@@ -163,6 +163,9 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
     // sehingga teksnya diringkas dan label muka air dipindah ke dalam
     // bongkahan — di luar tepi kanan sudah tidak ada ruang tersisa.
     const narrow = state.size.width < 768;
+    const t = s.text.labels;
+    /** Pilih teks ringkas untuk layar sempit, teks lengkap untuk layar lebar. */
+    const pick = (l: { short: string; full: string }) => (narrow ? l.short : l.full);
     const stats = sim.stats;
     const drop = subsidence.fn;
     /** Ketinggian sebenarnya satu titik penampang, setelah tanahnya melesak. */
@@ -202,7 +205,7 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
         id: "permukaan",
         x: bounds.left + (bounds.right - bounds.left) * 0.32,
         y: surfaceRelief(0, 0) + (narrow ? 0.16 : 0.34),
-        text: narrow ? "Klik untuk menyulut" : "Permukaan gambut — klik untuk menyulut",
+        text: pick(t.surface),
         tone: "plain",
       });
     }
@@ -216,7 +219,7 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
         id: "air",
         x: narrow ? bounds.right - 0.15 : bounds.right - 0.85,
         y: -water,
-        text: narrow ? `Muka air −${Math.round(water * 100)} cm` : `Muka air tanah −${Math.round(water * 100)} cm`,
+        text: (narrow ? t.water.short : t.water.full)(water * 100),
         tone: "water",
         pinned: true,
       });
@@ -234,11 +237,9 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
         // bahwa yang padam hanya bagian atas.
         text: doused
           ? narrow
-            ? "Masih membara di bawah"
-            : `Masih membara di bawah · ${Math.round(stats.frontDepth * 100)} cm`
-          : narrow
-            ? `Bara ${Math.round(stats.frontDepth * 100)} cm`
-            : `Bara sedalam ${Math.round(stats.frontDepth * 100)} cm`,
+            ? t.stillBurning.short
+            : t.stillBurning.full(stats.frontDepth * 100)
+          : (narrow ? t.ember.short : t.ember.full)(stats.frontDepth * 100),
         tone: "ember",
       });
     }
@@ -255,7 +256,7 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
         x,
         // Sedikit di atas titik beratnya, menjauh dari label bara di bawahnya.
         y: yAt(d, x) + 0.24,
-        text: narrow ? "Rongga abu" : "Rongga abu — gambut sudah habis",
+        text: pick(t.ash),
         tone: "ash",
       });
     }
@@ -267,7 +268,7 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
         id: "runtuh",
         x: stats.collapseX,
         y: yAt(0, stats.collapseX) + 0.22,
-        text: narrow ? "Tanah amblas" : "Atap tanah runtuh",
+        text: pick(t.collapse),
         tone: "ash",
       });
     }
@@ -277,7 +278,7 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
         id: "nyala",
         x: stats.rekindleX,
         y: yAt(0, stats.rekindleX) + 0.5,
-        text: narrow ? "Menyala lagi" : "Menyala lagi dari bawah",
+        text: pick(t.rekindle),
         tone: "ember",
       });
     }
@@ -290,7 +291,7 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
         id: "muncul",
         x: stats.resurfaceX,
         y: yAt(0, stats.resurfaceX) + 0.5,
-        text: narrow ? "Muncul lagi" : "Bara muncul lagi di sini",
+        text: pick(t.resurface),
         tone: "ember",
       });
     }
@@ -304,7 +305,7 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
         x,
         y: yAt(wetDepth, x),
         // Tanpa angka: kedalaman resapan siraman tidak dilaporkan oleh acuan.
-        text: narrow ? "Batas siraman" : "Air siraman berhenti di sini",
+        text: pick(t.douse),
         tone: "water",
       });
     }
@@ -320,7 +321,7 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
         id: "petunjuk",
         x,
         y: yAt(HOVER_PROMPT_DEPTH, x),
-        text: touch ? "Ketuk tanah untuk nama lapisannya" : "Arahkan kursor ke tanah",
+        text: touch ? t.pointTouch : t.pointMouse,
         tone: "plain",
         pinned: true,
       });
@@ -332,7 +333,7 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
         id: "lebar",
         x: (bounds.left + bounds.right) / 2,
         y: -PROFILE_DEPTH - 0.4,
-        text: `${BLOCK_WIDTH.toLocaleString("id-ID")} m`,
+        text: t.metres(BLOCK_WIDTH),
         tone: "depth",
         pinned: true,
       });
@@ -347,7 +348,7 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
           id: `d${metre}`,
           x,
           y: yAt(metre, x),
-          text: `${metre} m`,
+          text: t.metres(metre),
           tone: "depth",
           pinned: true,
         });
@@ -359,7 +360,7 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
         id: "padam",
         x: 0,
         y: yAt(Math.max(0.3, stats.frontDepth), 0),
-        text: narrow ? "Bara padam" : "Bara padam — gambut di sekelilingnya jenuh air",
+        text: pick(t.out),
         tone: "water",
       });
     }

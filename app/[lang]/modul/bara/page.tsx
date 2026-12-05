@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { langOf, pageMetadata } from "@/config/i18n/pages";
 import BaraModule from "@/components/modul/bara/BaraModule";
-import { BARA_HOOK } from "@/config/modul/bara";
+import { BARA_DICT } from "@/config/i18n/modul/bara";
 import PageTransition from "@/components/layout/PageTransition";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/modul/bara">): Promise<Metadata> {
-  return pageMetadata("/modul/bara", await langOf(params), `${BARA_HOOK.setup} ${BARA_HOOK.question}`);
+  const lang = await langOf(params);
+  const hook = BARA_DICT[lang].hook;
+  return pageMetadata("/modul/bara", lang, `${hook.setup} ${hook.question}`);
 }
 
 // Halaman Modul Bara: satu layar penuh, tanpa gulir.

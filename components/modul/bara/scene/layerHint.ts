@@ -1,4 +1,4 @@
-import { CELL_STATE_TEXT } from "@/config/modul/bara";
+import type { BaraDict } from "@/config/i18n/id/modul/bara";
 import type { PeatLayerId } from "@/lib/model/peat";
 import { CELL_ASH, CELL_QUENCHED, CELL_SMOLDER, type CellState } from "@/lib/model/smolder";
 
@@ -20,25 +20,12 @@ export type LayerHintHandle = {
   hide: () => void;
 };
 
-/** Nama singkat tiap lapisan, dipakai saat keadaan selnya yang lebih penting. */
-const LAYER_NAME: Record<PeatLayerId, string> = {
-  fibrik: "Fibrik",
-  hemik: "Hemik",
-  saprik: "Saprik",
-  mineral: "Tanah mineral",
-};
-
-/** Isi tiap lapisan dengan kata yang singkat. */
-const LAYER_CONTENT: Record<PeatLayerId, string> = {
-  fibrik: "serat & akar masih utuh",
-  hemik: "sisa tumbuhan setengah terurai",
-  saprik: "halus, serat hampir hilang",
-  mineral: "pasir & kerikil",
-};
+/** Teks keterangan dari kamus bahasa aktif (nama lapisan, isi, keadaan sel). */
+export type HintText = BaraDict["hint"];
 
 /** Keterangan sebuah lapisan yang belum tersentuh bara. */
-export function describeLayer(layer: PeatLayerId): Hint {
-  return { text: `${LAYER_NAME[layer]} · ${LAYER_CONTENT[layer]}`, tone: "plain" };
+export function describeLayer(layer: PeatLayerId, t: HintText): Hint {
+  return { text: `${t.layerName[layer]} · ${t.layerContent[layer]}`, tone: "plain" };
 }
 
 /**
@@ -47,12 +34,12 @@ export function describeLayer(layer: PeatLayerId): Hint {
  * Keadaan sel didahulukan daripada nama lapisannya: menyebut "Saprik" pada
  * bagian yang gambutnya sudah habis terbakar akan menyesatkan pembaca.
  */
-export function describeCell(state: CellState, layer: PeatLayerId): Hint {
-  const label = CELL_STATE_TEXT[state].label;
-  if (state === CELL_SMOLDER) return { text: `${label} · lapisan ${LAYER_NAME[layer]}`, tone: "ember" };
-  if (state === CELL_ASH) return { text: `${label} · gambut sudah habis`, tone: "ash" };
-  if (state === CELL_QUENCHED) return { text: `${label} · lapisan ${LAYER_NAME[layer]}`, tone: "ash" };
-  return describeLayer(layer);
+export function describeCell(state: CellState, layer: PeatLayerId, t: HintText): Hint {
+  const label = t.cellState[state];
+  if (state === CELL_SMOLDER) return { text: `${label} · ${t.inLayer(t.layerName[layer])}`, tone: "ember" };
+  if (state === CELL_ASH) return { text: `${label} · ${t.ashGone}`, tone: "ash" };
+  if (state === CELL_QUENCHED) return { text: `${label} · ${t.inLayer(t.layerName[layer])}`, tone: "ash" };
+  return describeLayer(layer, t);
 }
 
 /** Jarak keterangan dari ujung kursor (piksel). */

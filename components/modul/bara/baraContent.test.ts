@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { BARA_ACTS } from "@/config/modul/bara";
+import { BARA_DICT } from "@/config/i18n/modul/bara";
+
+// Diuji pada kedua bahasa: teks Inggris pun harus muat di kolom yang sama.
+const BARA_ACTS = [...BARA_DICT.id.acts, ...BARA_DICT.en.acts];
 
 describe("penjelasan singkat tiap babak", () => {
   it("tersedia pada semua babak", () => {

@@ -18,6 +18,10 @@ import { ANATOMI_GUIDE_RULES } from "@/config/modul/anatomi";
 import { HUTAN_GUIDE_RULES } from "@/config/modul/hutan-rawa";
 import { KANAL_GUIDE_RULES } from "@/config/modul/kanal";
 import { MUSIM_GUIDE_RULES } from "@/config/modul/musim-api";
+import { FORENSIK_DICT } from "@/config/i18n/modul/forensik-api";
+import { FORENSIK_GUIDE_RULES } from "@/config/modul/forensik-api";
+import { BARA_DICT } from "@/config/i18n/modul/bara";
+import { BARA_GUIDE_RULES } from "@/config/modul/bara";
 import { LANGS } from "./locales";
 
 const ROOT = join(__dirname, "..", "..");
@@ -64,6 +68,8 @@ const MODULE_DICTS = [
   { name: "hutan-rawa", pair: HUTAN_DICT, rules: HUTAN_GUIDE_RULES },
   { name: "kanal", pair: KANAL_DICT, rules: KANAL_GUIDE_RULES },
   { name: "musim-api", pair: MUSIM_DICT, rules: MUSIM_GUIDE_RULES },
+  { name: "forensik-api", pair: FORENSIK_DICT, rules: FORENSIK_GUIDE_RULES },
+  { name: "bara", pair: BARA_DICT, rules: BARA_GUIDE_RULES },
 ] as const;
 
 describe("kamus per modul", () => {
@@ -117,7 +123,7 @@ describe("tautan internal tidak melompat bahasa", () => {
 // Bila angkanya turun, turunkan BASELINE ke angka baru (uji gagal dengan
 // pesan yang menyebutkan angkanya). Bila naik, pindahkan teks baru ke kamus.
 // Sasaran akhir Tahap 3: 0.
-const BASELINE = 93;
+const BASELINE = 38;
 
 function stripComments(s: string): string {
   return s

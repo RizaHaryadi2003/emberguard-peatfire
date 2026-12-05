@@ -9,7 +9,9 @@ import { MUSIM_DICT } from "@/config/i18n/modul/musim-api";
 import { KANAL_GUIDE_RULES as KANAL_GUIDE } from "@/config/modul/kanal";
 import { KANAL_DICT } from "@/config/i18n/modul/kanal";
 import { ANATOMI_GUIDE_RULES as ANATOMI_GUIDE, ANATOMI_STEP_COUNT } from "@/config/modul/anatomi";
-import { BARA_ACTS, BARA_GUIDE } from "@/config/modul/bara";
+import { BARA_GUIDE_RULES as BARA_GUIDE } from "@/config/modul/bara";
+import { BARA_DICT } from "@/config/i18n/modul/bara";
+const BARA_ACTS = BARA_DICT.id.acts;
 import { KARBON_ACTS, KARBON_GUIDE } from "@/config/modul/karbon";
 
 describe("naskah tuntunan tiap modul", () => {
