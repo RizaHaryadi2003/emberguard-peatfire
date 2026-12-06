@@ -387,7 +387,7 @@ export const kuis: KuisDict = {
     },
     "C-KER-03": {
       concept: "Drained peat disappears into the air without any fire.",
-      stem: "The surface of peatland drained by canals sinks a few centimeters every year, even though the land has never burned. Where does that peat go?",
+      stem: "The surface of peatland drained by canals sinks a few centimeters every year, even though the land hasn't burned. Where does that peat go?",
       options: [
         {
           text: "It dissolves in rainwater and seeps into the mineral soil below.",

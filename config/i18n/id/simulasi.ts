@@ -55,7 +55,7 @@ export const simulasi = {
       label: "Riwayat lahan",
       hint: "Di bekas kebakaran, pohon sulit kembali. Yang tumbuh pakis, dan pakis cepat kering.",
       options: {
-        no: { label: "Belum pernah terbakar", body: "Hutan dan semak masih utuh." },
+        no: { label: "Tidak terbakar", body: "Hutan dan semak masih utuh." },
         yes: { label: "Pernah terbakar", body: "Pojok timur laut terbakar tahun lalu." },
       },
     },
@@ -73,7 +73,7 @@ export const simulasi = {
       [
         c.year === "elnino" ? "Tahun El Niño" : "Tahun biasa",
         `kanal ${canalOptions[c.canal].label.toLowerCase()}`,
-        c.burnedBefore ? "pernah terbakar" : "belum pernah terbakar",
+        c.burnedBefore ? "pernah terbakar" : "tidak terbakar",
         c.wind === "tenang" ? "angin tenang" : c.wind === "tenggara" ? "angin dari tenggara" : "angin dari barat laut",
       ].join(" · "),
     names: { year: "tahun", canal: "kanal", burnedBefore: "riwayat lahan", wind: "angin" } satisfies Record<keyof Conditions, string>,

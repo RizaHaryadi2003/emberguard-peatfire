@@ -79,7 +79,7 @@ baru muncul tepat 1.230 dan 36 kali.
 | ± 2 m | about 2 m |
 | Riwayat lahan | Land history |
 | Di bekas kebakaran, pohon sulit kembali. Yang tumbuh pakis, dan pakis cepat kering. | On burned land, trees struggle to come back. Ferns grow instead, and ferns dry out quickly. ✔ DIUBAH (dulu "pohon tidak kembali"). Catatan konteks: di simulasi lahan ini baru SEKALI terbakar (tahun lalu), bukan berulang. Yeager dkk. (2003): sekali terbakar masih bisa pulih dalam beberapa dekade, jadi "sulit kembali" berlaku dalam rentang satu-dua tahun ini; pakis yang mendominasi sesudah kebakaran sesuai acuan Suksesi Gagal. |
-| Belum pernah terbakar | Never burned ✔ Disetujui: pilihan skenario simulasi, bukan klaim tentang hutan sungguhan. |
+| Tidak terbakar | Unburned ✔ direvisi 6 Des 2026 (dulu "Belum pernah terbakar" / "Never burned"), selaras dengan Suksesi Gagal. |
 | Hutan dan semak masih utuh. | The forest and shrubs are still intact. |
 | Pernah terbakar | Burned before |
 | Pojok timur laut terbakar tahun lalu. | The northeast corner burned last year. |
@@ -91,7 +91,7 @@ baru muncul tepat 1.230 dan 36 kali.
 | Bertiup ke arah kota, sesuai prakiraan BMKG untuk kemarau 2026. | Blows toward the city, as BMKG forecast for the 2026 dry season. ✔ DIUBAH (dulu "seperti biasanya di musim kemarau"). Sumber: BMKG Supadio lewat RRI Pontianak, 5 Agustus 2026. |
 | Dari barat laut | From the northwest |
 | Bertiup menjauhi kota. | Blows away from the city. |
-| Tahun El Niño · kanal sedang · belum pernah terbakar · angin dari tenggara | El Niño year · medium canal · never burned · wind from the southeast |
+| Tahun El Niño · kanal sedang · tidak terbakar · angin dari tenggara | El Niño year · medium canal · unburned · wind from the southeast |
 | tahun | year |
 | kanal | canal |
 | riwayat lahan | land history |

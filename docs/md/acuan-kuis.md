@@ -785,7 +785,7 @@ sebanding dengan hujan yang hilang.
 **Konsep:** gambut yang dikeringkan hilang ke udara tanpa api (lesak).
 
 **Soal:** Permukaan lahan gambut yang dikeringkan kanal turun beberapa
-sentimeter setiap tahun, padahal lahan itu tidak pernah terbakar. Ke mana
+sentimeter setiap tahun, padahal lahan itu tidak terbakar. Ke mana
 perginya gambut itu?
 
 - A. Larut oleh air hujan lalu meresap ke tanah mineral di bawahnya.

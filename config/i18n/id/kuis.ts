@@ -405,7 +405,7 @@ export const kuis = {
     },
     "C-KER-03": {
       concept: "Gambut yang dikeringkan hilang ke udara tanpa api.",
-      stem: "Permukaan lahan gambut yang dikeringkan kanal turun beberapa sentimeter setiap tahun, padahal lahan itu tidak pernah terbakar. Ke mana perginya gambut itu?",
+      stem: "Permukaan lahan gambut yang dikeringkan kanal turun beberapa sentimeter setiap tahun, padahal lahan itu tidak terbakar. Ke mana perginya gambut itu?",
       options: [
         {
           text: "Larut oleh air hujan lalu meresap ke tanah mineral di bawahnya.",

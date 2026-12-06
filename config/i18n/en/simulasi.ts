@@ -48,7 +48,7 @@ export const simulasi: SimulasiDict = {
       label: "Land history",
       hint: "On burned land, trees struggle to come back. Ferns grow instead, and ferns dry out quickly.",
       options: {
-        no: { label: "Never burned", body: "The forest and shrubs are still intact." },
+        no: { label: "Unburned", body: "The forest and shrubs are still intact." },
         yes: { label: "Burned before", body: "The northeast corner burned last year." },
       },
     },
@@ -65,7 +65,7 @@ export const simulasi: SimulasiDict = {
       [
         c.year === "elnino" ? "El Niño year" : "Normal year",
         `${canalOptions[c.canal].label.toLowerCase()} canal`,
-        c.burnedBefore ? "burned before" : "never burned",
+        c.burnedBefore ? "burned before" : "unburned",
         c.wind === "tenang" ? "calm wind" : c.wind === "tenggara" ? "wind from the southeast" : "wind from the northwest",
       ].join(" · "),
     names: { year: "year", canal: "canal", burnedBefore: "land history", wind: "wind" },
