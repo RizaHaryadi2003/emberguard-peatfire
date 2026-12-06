@@ -47,7 +47,7 @@ export const musimApi: MusimApiDict = {
     {
       number: "03",
       title: "El Niño year",
-      body: "El Niño doesn't start fires. It cuts the August–October rain sharply, so the August dry spell stretches on into October. 2026 is an El Niño year: September rain in West Kalimantan fell to about a third of normal.",
+      body: "El Niño doesn't start fires. It cuts the August–October rain sharply, so the August dry spell stretches on into October. 2026 is an El Niño year: at BMKG's climatology station in West Kalimantan, September rainfall was only about 40 percent of normal.",
       task: "Pick El Niño year, then drag Calendar to December. See how long the fire lasts.",
       observe: `With almost three months of too little rain, the water drops far below ${BURN_CM} cm and stays there for two months. The fire only dies down once the November rains refill the peat. That's why the worst haze usually comes in August–October.`,
       term: { word: "El Niño", meaning: "a warming of the Pacific Ocean that brings less rain to Indonesia." },

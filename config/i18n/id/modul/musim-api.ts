@@ -50,7 +50,7 @@ export const musimApi = {
     {
       number: "03",
       title: "Tahun El Niño",
-      body: "El Niño tidak menyalakan api. Ia membuat hujan Agustus–Oktober jauh berkurang, sehingga kemarau Agustus tersambung sampai Oktober. Tahun 2026 adalah tahun El Niño: hujan September di Kalbar tinggal sekitar sepertiga dari biasanya.",
+      body: "El Niño tidak menyalakan api. Ia membuat hujan Agustus–Oktober jauh berkurang, sehingga kemarau Agustus tersambung sampai Oktober. Tahun 2026 adalah tahun El Niño: di Stasiun Klimatologi BMKG Kalimantan Barat, hujan September hanya sekitar 40 persen dari biasanya.",
       task: "Pilih Tahun El Niño, lalu geser Kalender sampai Desember. Lihat sampai kapan apinya bertahan.",
       observe: `Hampir tiga bulan tanpa cukup hujan, air turun jauh di bawah ${BURN_CM} cm dan tinggal di sana dua bulan. Api baru reda setelah hujan November mengisi gambut lagi. Itulah sebabnya asap besar biasanya datang Agustus–Oktober.`,
       term: { word: "El Niño", meaning: "menghangatnya laut Pasifik yang membuat hujan di Indonesia berkurang." },
