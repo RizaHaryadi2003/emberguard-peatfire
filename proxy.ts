@@ -21,7 +21,11 @@ export function proxy(request: NextRequest) {
 
   if (prefixed) {
     // /id/... adalah alamat internal: arahkan ke bentuk kanonik tanpa awalan.
-    if (lang === DEFAULT_LANG) return NextResponse.redirect(new URL(path + search, request.url), 308);
+    // Kecuali gambar pratinjau tautan: Next menulis alamatnya dengan awalan
+    // /id di tag og:image, jadi gambar itu dilayani langsung tanpa pengalihan.
+    if (lang === DEFAULT_LANG && !path.includes("/opengraph-image")) {
+      return NextResponse.redirect(new URL(path + search, request.url), 308);
+    }
     return NextResponse.next();
   }
 

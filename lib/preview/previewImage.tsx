@@ -8,6 +8,7 @@ import { localizeModule, moduleAt } from "@/config/modules-content";
 import { dictFor } from "@/config/i18n";
 import type { Lang } from "@/lib/i18n/locales";
 import { PREVIEW_FONTS } from "./fonts";
+import { keepLastWordsTogether } from "./text";
 
 const PREVIEW_SIZE = { width: 1200, height: 630 };
 
@@ -46,8 +47,8 @@ export function previewImage({ kicker, setup, question, lang }: Preview): ImageR
           {`EMBERGUARD · ${kicker.toUpperCase()}`}
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ ...DISPLAY, fontSize: 50, lineHeight: 1.15, color: "rgba(255,255,255,0.85)" }}>{setup}</div>
-          <div style={{ ...DISPLAY, marginTop: 18, fontSize: 92, lineHeight: 1.02, color: "#f0a060" }}>{question}</div>
+          <div style={{ ...DISPLAY, fontSize: 50, lineHeight: 1.15, color: "rgba(255,255,255,0.85)" }}>{keepLastWordsTogether(setup)}</div>
+          <div style={{ ...DISPLAY, marginTop: 18, fontSize: 92, lineHeight: 1.02, color: "#f0a060" }}>{keepLastWordsTogether(question)}</div>
         </div>
         <div style={{ display: "flex", fontSize: 24, color: "rgba(255,255,255,0.6)" }}>
           {dictFor(lang).common.meta.ogFooter}
