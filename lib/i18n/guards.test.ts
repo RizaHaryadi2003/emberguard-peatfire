@@ -167,8 +167,8 @@ describe("tautan internal tidak melompat bahasa", () => {
 //
 // Bila angkanya turun, turunkan BASELINE ke angka baru (uji gagal dengan
 // pesan yang menyebutkan angkanya). Bila naik, pindahkan teks baru ke kamus.
-// Sasaran akhir Tahap 3: 0.
-const BASELINE = 13;
+// Sasaran akhir Tahap 3 tercapai: 0. Teks baru di komponen langsung menggagalkan uji.
+const BASELINE = 0;
 
 function stripComments(s: string): string {
   return s
@@ -197,6 +197,28 @@ function looksLikeText(t: string): boolean {
   return true;
 }
 
+/**
+ * Potongan yang tertangkap pola di atas tetapi bukan teks untuk diterjemahkan:
+ * - satuan ukur, sendiri atau bersama angka ("cm", "0 cm");
+ * - kode shader GLSL ("#include <common>");
+ * - potongan objek di antara dua literal (", tone:", ", width:");
+ * - daftar properti CSS ("transform, opacity") dan nilai rel tautan;
+ * - nama tempat, yang ditulis sama di kedua bahasa.
+ */
+const UNIT = /^[\d.,\s]*(cm|mm|m|km|km²|ha|kg|g|°C|%)$/;
+const CSS_PROPS = new Set(["transform", "opacity", "filter", "clip-path", "background-color", "color", "width", "height", "top", "left"]);
+const REL = /^(noopener|noreferrer|nofollow)(\s+(noopener|noreferrer|nofollow))*$/;
+const PLACE_NAMES = new Set(["Pontianak", "Kalimantan Barat", "Kubu Raya", "Kapuas"]);
+
+export function isNotText(raw: string): boolean {
+  const t = raw.trim();
+  if (UNIT.test(t) || REL.test(t) || PLACE_NAMES.has(t)) return true;
+  if (t.includes("#include")) return true;
+  if (/^[,\s]*[A-Za-z]\w*:$/.test(t)) return true;
+  const parts = t.split(/\s*,\s*/);
+  return parts.length > 1 && parts.every((x) => CSS_PROPS.has(x));
+}
+
 export function hardcodedTexts(): string[] {
   const dirs = [join(ROOT, "components"), join(ROOT, "lib")];
   const hits: string[] = [];
@@ -206,7 +228,9 @@ export function hardcodedTexts(): string[] {
     const s = stripComments(readFileSync(file, "utf8"))
       .replace(/^import .*$/gm, "")
       .replace(/(throw new Error|console\.\w+)\([^)]*\)/g, "");
-    const add = (t: string) => hits.push(`${rel}: ${t.trim().slice(0, 60)}`);
+    const add = (t: string) => {
+      if (!isNotText(t)) hits.push(`${rel}: ${t.trim().slice(0, 60)}`);
+    };
     if (file.endsWith(".tsx")) {
       for (const m of s.matchAll(/>([^<>{}]*[A-Za-zÀ-ÿ]{2}[^<>{}]*)</g)) if (looksLikeText(m[1])) add(m[1]);
       // Teks yang menempel pada ungkapan JSX, mis. "Bagian {n}" atau "{n} modul".
@@ -224,6 +248,17 @@ export function hardcodedTexts(): string[] {
   }
   return [...new Set(hits)];
 }
+
+describe("penyaring bukan-teks pada ratchet", () => {
+  it("melewatkan satuan, kode shader, potongan objek, properti CSS, rel, dan nama tempat", () => {
+    for (const t of ["cm", "0 cm", "#include", '", "#include', ", tone:", ", top:", "transform, opacity", "noopener noreferrer", "Pontianak"])
+      expect(isNotText(t), t).toBe(true);
+  });
+  it("tetap menghitung kalimat dan label biasa", () => {
+    for (const t of ["Tarik napas", "Lanjut", "Muka air tanah", "Kota Pontianak", "Pontianak terbakar", "cm per hari", "Top score:"])
+      expect(isNotText(t), t).toBe(false);
+  });
+});
 
 describe("ratchet teks tertulis langsung (komponen dan lib)", () => {
   it("jumlahnya tidak bertambah dan BASELINE selalu mengikuti hitungan terbaru", () => {
