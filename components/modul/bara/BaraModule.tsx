@@ -21,6 +21,7 @@ import LayerHint from "./LayerHint";
 import ModuleHook from "@/components/modul/shared/ModuleHook";
 import StepAdvance from "@/components/modul/shared/StepAdvance";
 import NextModuleAdvance from "@/components/modul/shared/NextModuleAdvance";
+import PartCheckButton from "@/components/kuis/PartCheckButton";
 import GuideLayer from "@/components/modul/shared/GuideLayer";
 import { guideLevel, guideTarget, withGuideText } from "@/lib/guide";
 import { createBaraState, MAX_ROTATION, type BaraState, type Quality } from "./scene/baraState";
@@ -464,19 +465,23 @@ export default function BaraModule() {
     ) : (
       // Kartu ringkasan yang dulu memuat tombol ulang sudah dihapus, jadi
       // tombol "Coba lagi dari awal" kini duduk di samping panah terakhir,
-      // sama seperti Modul Anatomi.
-      <div className="flex items-end gap-2">
-        {actDone[act] && (
-          <button
-            type="button"
-            onClick={handleReset}
-            className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-black/30 px-3 py-1.5 text-[11px] text-white/70 transition-colors hover:text-white"
-          >
-            <RotateCcw size={14} />
-            {t.text.restart}
-          </button>
-        )}
-        <NextModuleAdvance href="/modul/bara" />
+      // sama seperti Modul Anatomi. Cek singkat bagian Api muncul di atasnya
+      // setelah tugas terakhir selesai, sama dengan modul ber-ActModuleShell.
+      <div className="flex flex-col items-end gap-2">
+        {actDone[act] && <PartCheckButton href="/modul/bara" />}
+        <div className="flex items-end gap-2">
+          {actDone[act] && (
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-black/30 px-3 py-1.5 text-[11px] text-white/70 transition-colors hover:text-white"
+            >
+              <RotateCcw size={14} />
+              {t.text.restart}
+            </button>
+          )}
+          <NextModuleAdvance href="/modul/bara" />
+        </div>
       </div>
     );
 

@@ -12,6 +12,7 @@
 //   `act`      — babak/tahap modul yang membahasnya.
 
 import { formatterFor } from "@/lib/i18n/format";
+import { PM10_UM, PM25_PER_HAIR, PM25_UM } from "@/lib/model/haze";
 
 const f = formatterFor("id");
 
@@ -424,6 +425,142 @@ export const kuis = {
       core: "Gambut yang kering kehilangan air yang menopang porinya, sehingga mengempis. Lalu, setelah bersentuhan dengan udara, sisa tumbuhan yang ribuan tahun terawetkan mulai terurai menjadi gas karbon. Permukaannya turun beberapa sentimeter setiap tahun, sekitar 7 cm untuk tiap satu meter muka air diturunkan, selama drainasenya dijaga.",
       takeaway: "Gambut kering habis perlahan walau tanpa api.",
       act: "Babak 03",
+    },
+
+    // ---- Cek singkat · Api (Forensik Api) ----
+    "C-API-01": {
+      concept: "Gambut tidak menyala sendiri: kemarau mengeringkannya, percikannya datang dari manusia.",
+      stem: "Sebuah unggahan berbunyi: “Kemarau panjang bikin gambut terbakar sendiri karena terik matahari.” Penilaian mana yang paling tepat?",
+      options: [
+        {
+          text: "Tepat, karena gambut kering yang terjemur terik siang bisa memanas sampai menyala sendiri.",
+          note: "Siang kemarau memang sangat panas, jadi wajar mengira tanah bisa menyala. Tetapi gambut baru menyala pada ratusan derajat. Terik matahari hanya mengeringkannya.",
+        },
+        { text: "Keliru, karena kemarau hanya mengeringkan gambut, sedangkan percikannya datang dari manusia." },
+        {
+          text: "Keliru, karena gambut tidak bisa terbakar selama di dalamnya masih ada air.",
+          note: "Kesimpulannya benar, alasannya tidak. Gambut lembap yang masih berair pun bisa tersulut bila angin meniup baranya. Yang membantah unggahan itu adalah asal apinya.",
+        },
+        {
+          text: "Keliru, karena gambut hanya bisa tersulut oleh api besar seperti pembakaran lahan.",
+          note: "Kesimpulannya benar, alasannya tidak. Satu bara seukuran puntung sudah cukup menyulut gambut kering. Justru karena percikan sekecil itu cukup, gambut kering berbahaya.",
+        },
+      ],
+      core: `Gambut tidak bisa menyalakan dirinya sendiri. Arang gambut baru menyala sekitar ${f.unit(340, "°C")}, jauh di atas panas terik siang. Kemarau membuat gambut kering, dan gambut kering mudah tersulut: satu bara seukuran puntung sudah cukup, walau udara tenang. Percikan itu hampir selalu datang dari manusia: api pembuka lahan, sisa bakar sampah, atau puntung.`,
+      takeaway: "Kemarau menyiapkan bahan bakarnya, manusia membawa apinya.",
+      act: "Babak 01",
+    },
+    "C-API-02": {
+      concept: "Kebakaran hutan gambut umumnya berawal di lahan terbuka di luarnya.",
+      stem: "Sebuah berita menulis: “Ratusan hektare hutan gambut terbakar.” Peneliti menelusuri titik api satelit mundur sampai hari pertama. Di mana titik sulutnya paling mungkin ditemukan?",
+      options: [
+        {
+          text: "Di tengah hutan, karena di sanalah bahan bakar paling banyak menumpuk.",
+          note: "Hutan memang penuh kayu. Tetapi di bawah tajuk yang rapat gambutnya lembap dan sedikit orang datang. Untuk luas yang sama, hutan sepuluh kali lebih jarang menjadi titik sulut.",
+        },
+        {
+          text: "Di kampung terdekat, karena di sanalah orang paling banyak berkegiatan.",
+          note: `Orang memang pembawa percikan. Tetapi di dekat rumah api biasanya kecil dan dijaga: hanya sekitar 1 dari 10 titik sulut berada dalam ${f.unit(5, "km")} dari kampung.`,
+        },
+        {
+          text: "Tidak dapat ditemukan, karena api yang meluas menghapus jejak titik awalnya.",
+          note: "Api memang menutupi lahan yang luas. Tetapi satelit mencatat hari demi hari, jadi kotak yang paling awal menyala tetap bisa ditemukan.",
+        },
+        { text: "Di lahan terbuka bekas tebangan di tepi hutan, karena kering dan sering didatangi orang." },
+      ],
+      core: `Satelit mencatat kotak panas setiap hari, jadi kebakaran bisa diputar mundur sampai kotak pertama. Dari ribuan kebakaran di lahan gambut Kalimantan, sekitar ${f.number(71)} % lahir di lahan terbuka dan hanya sekitar ${f.number(9)} % di hutan. Lebih dari separuh kebakaran besar di hutan berawal dari lahan terbuka di luarnya.`,
+      takeaway: "Hutan biasanya terbakar oleh api yang datang dari luar.",
+      act: "Babak 02",
+    },
+    "C-API-03": {
+      concept: "Bahaya api pembersih lahan ada pada sedikit api yang lolos.",
+      stem: "Seseorang berkata: “Membakar untuk membuka lahan itu aman. Delapan dari sepuluh api padam sendiri dalam sehari.” Penilaian mana yang paling tepat?",
+      options: [
+        { text: "Keliru, karena satu api yang lolos menyala berhari-hari dan bisa menjadi kebakaran hutan." },
+        {
+          text: "Tepat, karena dengan delapan dari sepuluh api padam, kebakaran besar jarang terjadi.",
+          note: "Wajar menilai dari kebanyakan api. Tetapi kebakaran besar justru lahir dari sedikit api yang lolos, bukan dari yang padam.",
+        },
+        {
+          text: "Tepat, asalkan apinya dinyalakan saat udara tenang tanpa angin.",
+          note: "Angin memang mempercepat api. Tetapi bara di gambut kering tetap masuk dan membara walau udara tenang, jadi udara tenang tidak membuatnya aman.",
+        },
+        {
+          text: "Keliru, karena delapan api yang padam itu membakar lahan lebih luas daripada satu api yang lolos.",
+          note: "Kebalikannya. Api yang padam dalam sehari hanya membakar petaknya sendiri. Api yang lolos menyala berhari-hari dan menyeberang ke hutan.",
+        },
+      ],
+      core: "Angka delapan dari sepuluh itu benar, tetapi bukan ukuran bahayanya. Sesekali satu api lolos dari petaknya. Api yang lolos menyala sekitar 7 hari, yang tidak lolos sekitar 2 hari, dan ia bisa menyeberang ke hutan. Lebih dari separuh kebakaran besar di hutan berawal dari api di lahan terbuka. Karena itu membuka lahan dengan membakar dilarang di Pontianak.",
+      takeaway: "Yang berbahaya bukan api yang padam, tetapi satu yang lolos.",
+      act: "Babak 03",
+    },
+
+    // ---- Cek singkat · Dampak (Kabut Asap, Suksesi Gagal) ----
+    "C-DAM-01": {
+      concept: "Masker melindungi bila bahannya menyaring dan tepinya rapat.",
+      stem: "ISPU menunjukkan Berbahaya, tetapi kamu terpaksa keluar rumah sebentar. Pilihan mana yang paling banyak menahan asap yang kamu hirup?",
+      options: [
+        {
+          text: "Masker kain, karena seratnya menahan butir asap yang terlihat.",
+          note: "Masker kain memang menahan debu yang terlihat. Tetapi butir asap terlalu kecil untuk serat kain yang renggang: sekitar 70 dari 100 butir menembusnya.",
+        },
+        {
+          text: "Masker medis, karena bahannya memang dibuat untuk menyaring.",
+          note: "Bahannya memang menyaring dengan baik. Tetapi masker medis tidak rapat ke wajah, jadi udara mengambil jalan pintas lewat celah dan sekitar separuh butir tetap terhirup.",
+        },
+        { text: "N95 yang rapat ke wajah, karena bahan dan tepinya sama-sama menahan butir." },
+        {
+          text: "Tanpa masker, asalkan bernapas lewat hidung yang menyaring debu.",
+          note: "Hidung memang menahan debu kasar. Tetapi butir asap terhalus terlalu kecil untuk saringan hidung dan masuk jauh ke paru-paru.",
+        },
+      ],
+      core: `Masker bekerja dengan dua cara: bahannya menyaring, dan tepinya harus rapat. Masker kain meloloskan sekitar ${f.number(70)} % butir asap. Bahan masker medis menyaring dengan baik, tetapi tepinya renggang, jadi sekitar separuh butir tetap terhirup lewat celah. N95 yang rapat menahan sekitar ${f.number(94)} %. Anjuran utamanya tetap: saat ISPU Berbahaya, tinggal di dalam ruangan.`,
+      takeaway: "Masker sebaik bahannya dan serapat tepinya.",
+      act: "Babak 03",
+    },
+    "C-DAM-02": {
+      concept: "Butir asap terkecil paling berisiko karena lolos dari saringan tubuh.",
+      stem: `Butir asap PM2.5 sangat kecil: ${f.number(PM25_PER_HAIR)} butir berjajar baru selebar sehelai rambut. Mengapa justru butir sekecil ini yang paling berisiko bagi kesehatan?`,
+      options: [
+        { text: "Butir sekecil itu lolos dari saringan hidung dan tenggorokan, lalu masuk jauh ke paru-paru." },
+        {
+          text: "Butir kecil lebih panas, karena baru saja keluar dari api yang membakar gambut.",
+          note: "Asap memang datang dari api. Tetapi yang membuat butir ini berisiko adalah ukurannya: cukup kecil untuk masuk jauh ke paru-paru.",
+        },
+        {
+          text: "Butir kecil lebih berat, sehingga cepat mengendap di dalam paru-paru.",
+          note: "Kebalikannya. Butir kecil justru ringan, sehingga melayang lama di udara dan terbawa napas sampai jauh ke dalam.",
+        },
+        {
+          text: "Butir kecil berbau lebih tajam, sehingga membuat napas terasa sesak.",
+          note: "Bau asap memang mengganggu. Tetapi bau tidak menunjukkan bahayanya. Yang menentukan adalah ukuran butir: makin kecil, makin dalam ia masuk.",
+        },
+      ],
+      core: `PM2.5 adalah butir yang lebarnya ${f.number(PM25_UM, { decimals: 1 })} mikrometer atau kurang. Hidung dan tenggorokan tidak cukup halus untuk menahan butir sekecil ini. Butir di bawah ${f.number(PM10_UM)} mikrometer bisa masuk jauh ke paru-paru, dan yang di bawah ${f.number(PM25_UM, { decimals: 1 })} mikrometer paling berisiko bagi kesehatan. Karena itu stasiun pemantau mengukur PM2.5 untuk menghitung ISPU.`,
+      takeaway: "Yang paling berbahaya justru yang tidak terlihat.",
+      act: "Babak 01",
+    },
+    "C-DAM-03": {
+      concept: "Sekali terbakar hutan masih bisa pulih; api yang datang lagi membuatnya gagal.",
+      stem: "Dua petak hutan rawa gambut terbakar pada kemarau yang sama. Petak P lalu dijaga bebas api. Petak Q terbakar lagi beberapa tahun kemudian. Mana yang masih bisa kembali menjadi hutan?",
+      options: [
+        {
+          text: "Q, karena abu dari dua kali kebakaran membuat tanahnya lebih subur.",
+          note: "Abu memang sering dianggap pupuk. Tetapi di lahan yang terbakar dua kali hanya sekitar satu dari dua puluh pohon tersisa, dan biji di dalam gambut ikut terbakar.",
+        },
+        { text: "P, karena sebagian pohonnya bertahan, sedangkan api kedua membakar sisanya beserta bijinya." },
+        {
+          text: "Keduanya, karena hutan tumbuh lagi sendiri bila diberi waktu cukup lama.",
+          note: "Pohon memang bisa tumbuh lagi dari biji. Tetapi di gambut, api ikut membakar biji di dalam tanah. Lahan yang terbakar berulang berhenti di pakis dan rumput.",
+        },
+        {
+          text: "Tidak keduanya, karena sekali terbakar hutan gambut sudah tidak bisa pulih.",
+          note: "Terlalu jauh. Sesudah sekali terbakar, lebih dari sepertiga pohon bertahan, dan hutan masih bisa pulih bila tidak terbakar lagi.",
+        },
+      ],
+      core: "Sesudah sekali terbakar, lebih dari sepertiga pohon masih hidup, dan hutan masih bisa pulih dalam beberapa puluh tahun. Sesudah dua kali, tinggal sekitar satu dari dua puluh pohon. Api yang merambat di dalam gambut juga membakar biji yang tersimpan di tanah, jadi anakan pohon sedikit. Yang cepat tumbuh justru pakis, dan pakis kering mudah terbakar lagi.",
+      takeaway: "Yang membuat hutan gagal pulih adalah api yang datang lagi.",
+      act: "Babak 02–03",
     },
   } satisfies Record<string, QuizItemText>,
 };

@@ -86,11 +86,13 @@ describe("letak cek singkat", () => {
   it("hanya di modul terakhir bagian yang semua modulnya sudah ada", () => {
     expect(partCheckFor("/modul/hutan-rawa")?.part).toBe("gambut");
     expect(partCheckFor("/modul/musim-api")?.part).toBe("kering");
+    expect(partCheckFor("/modul/bara")?.part).toBe("api");
+    expect(partCheckFor("/modul/suksesi-gagal")?.part).toBe("dampak");
     // Bukan modul terakhir bagiannya.
     expect(partCheckFor("/modul/sekitarmu")).toBeNull();
     expect(partCheckFor("/modul/kanal")).toBeNull();
-    // Bagian Api sudah lengkap, tetapi soal cek singkatnya belum ditulis.
-    expect(partCheckFor("/modul/bara")).toBeNull();
+    expect(partCheckFor("/modul/forensik-api")).toBeNull();
     expect(partCheckFor("/modul/karbon")).toBeNull();
+    expect(partCheckFor("/modul/kabut-asap")).toBeNull();
   });
 });

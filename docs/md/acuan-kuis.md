@@ -1,7 +1,8 @@
 # Acuan Kuis
 
 Status: **pedoman disetujui** (23 November 2026). **Draf 1 soal** di §8: 10
-soal utama dan 6 soal cek singkat (Gambut, Kering). Validasi ahli ditiadakan
+soal utama dan 12 soal cek singkat (Gambut, Kering; Api dan Dampak ditambahkan
+7 Desember 2026). Validasi ahli ditiadakan
 (24 November 2026, lihat §6).
 Dokumen ini mengatur *cara* soal dirumuskan, sama seperti acuan modul mengatur
 isi modul.
@@ -189,8 +190,9 @@ modul yang belum ada **ditukar** setelah modul dan acuannya jadi.
 - Tampil sesudah modul terakhir sebuah bagian selesai.
 - Format dan umpan baliknya sama dengan kuis utama, **tanpa skor**.
 - Soalnya berbeda dari kuis utama, supaya kuis utama tetap menguji.
-- Ditulis hanya untuk bagian yang semua modulnya sudah ada. Saat ini baru
-  **Gambut** dan **Kering**.
+- Ditulis hanya untuk bagian yang semua modulnya sudah ada. Saat ini
+  **Gambut**, **Kering**, **Api**, dan **Dampak** (Api dan Dampak ditulis 7
+  Desember 2026). Mencegah menyusul setelah modulnya dibuat.
 - **Terpasang** (23 November 2026) di akhir Hutan Rawa (Gambut) dan Musim Api
   (Kering): tombol "Cek pemahaman" muncul di babak terakhir setelah tugasnya
   selesai, membuka lapisan berisi tiga soal. Tidak wajib. Letaknya dihitung
@@ -811,6 +813,236 @@ perlahan walau tanpa api.
 
 **Lacak:** `kanal.ts` babak 03, istilah "Lesak (subsidensi)" · Hooijer dkk.
 2012 (S = 7,06 × WD, oksidasi) (acuan Kanal).
+
+### Cek singkat · Api
+
+Tampil sesudah Bara di Bawah Tanah, modul terakhir bagian Api. Ditulis 7
+Desember 2026. Ketiga soal diambil dari Forensik Api, karena Bara sudah diuji
+tiga soal kuis utama (U-05, U-06, U-09).
+
+#### C-API-01 · Forensik Api · Mengevaluasi · konseptual
+
+**Konsep:** gambut tidak menyala sendiri; kemarau mengeringkannya, percikannya
+datang dari manusia.
+
+**Soal:** Sebuah unggahan berbunyi: "Kemarau panjang bikin gambut terbakar
+sendiri karena terik matahari." Penilaian mana yang paling tepat?
+
+- A. Tepat, karena gambut kering yang terjemur terik siang bisa memanas sampai
+  menyala sendiri.
+- **B. Keliru, karena kemarau hanya mengeringkan gambut, sedangkan percikannya
+  datang dari manusia.** ✓
+- C. Keliru, karena gambut tidak bisa terbakar selama di dalamnya masih ada
+  air.
+- D. Keliru, karena gambut hanya bisa tersulut oleh api besar seperti
+  pembakaran lahan.
+
+**Inti:** Gambut tidak bisa menyalakan dirinya sendiri. Arang gambut baru
+menyala sekitar 340 °C, jauh di atas panas terik siang. Kemarau membuat gambut
+kering, dan gambut kering mudah tersulut: satu bara seukuran puntung sudah
+cukup, walau udara tenang. Percikan itu hampir selalu datang dari manusia: api
+pembuka lahan, sisa bakar sampah, atau puntung. **Pegangan:** kemarau
+menyiapkan bahan bakarnya, manusia membawa apinya.
+→ Forensik Api · Babak 01
+
+- **Bila memilih A:** Siang kemarau memang sangat panas, jadi wajar mengira
+  tanah bisa menyala. Tetapi gambut baru menyala pada ratusan derajat. Terik
+  matahari hanya mengeringkannya.
+- **Bila memilih C:** Kesimpulannya benar, alasannya tidak. Gambut lembap yang
+  masih berair pun bisa tersulut bila angin meniup baranya. Yang membantah
+  unggahan itu adalah asal apinya.
+- **Bila memilih D:** Kesimpulannya benar, alasannya tidak. Satu bara seukuran
+  puntung sudah cukup menyulut gambut kering. Justru karena percikan sekecil
+  itu cukup, gambut kering berbahaya.
+
+**Lacak:** `forensik-api.ts` babak 01, `spark.*`, penutup tuntunan babak 03 ·
+Lin dkk. 2024 (ambang kadar air); Usup dkk. 2004 Tabel 1 (340–369 °C) (acuan
+Forensik Api, acuan Bara).
+
+#### C-API-02 · Forensik Api · Menganalisis · konseptual
+
+**Konsep:** kebakaran hutan gambut umumnya berawal di lahan terbuka di luarnya.
+
+**Soal:** Sebuah berita menulis: "Ratusan hektare hutan gambut terbakar."
+Peneliti menelusuri titik api satelit mundur sampai hari pertama. Di mana
+titik sulutnya paling mungkin ditemukan?
+
+- A. Di tengah hutan, karena di sanalah bahan bakar paling banyak menumpuk.
+- B. Di kampung terdekat, karena di sanalah orang paling banyak berkegiatan.
+- C. Tidak dapat ditemukan, karena api yang meluas menghapus jejak titik
+  awalnya.
+- **D. Di lahan terbuka bekas tebangan di tepi hutan, karena kering dan sering
+  didatangi orang.** ✓
+
+**Inti:** Satelit mencatat kotak panas setiap hari, jadi kebakaran bisa
+diputar mundur sampai kotak pertama. Dari ribuan kebakaran di lahan gambut
+Kalimantan, sekitar 71 % lahir di lahan terbuka dan hanya sekitar 9 % di hutan.
+Lebih dari separuh kebakaran besar di hutan berawal dari lahan terbuka di
+luarnya. **Pegangan:** hutan biasanya terbakar oleh api yang datang dari luar.
+→ Forensik Api · Babak 02
+
+- **Bila memilih A:** Hutan memang penuh kayu. Tetapi di bawah tajuk yang
+  rapat gambutnya lembap dan sedikit orang datang. Untuk luas yang sama, hutan
+  sepuluh kali lebih jarang menjadi titik sulut.
+- **Bila memilih B:** Orang memang pembawa percikan. Tetapi di dekat rumah api
+  biasanya kecil dan dijaga: hanya sekitar 1 dari 10 titik sulut berada dalam
+  5 km dari kampung.
+- **Bila memilih C:** Api memang menutupi lahan yang luas. Tetapi satelit
+  mencatat hari demi hari, jadi kotak yang paling awal menyala tetap bisa
+  ditemukan.
+
+**Lacak:** `forensik-api.ts` babak 02, `inspect.*` · Cattau dkk. 2016 Tabel 1
+(71,2 %, 8,8 %, 9,1 %; 0,060 vs 0,006/km²) dan Tabel 2 (56,7 %) (acuan Forensik
+Api).
+
+#### C-API-03 · Forensik Api · Mengevaluasi · konseptual
+
+**Konsep:** bahaya api pembersih lahan ada pada sedikit api yang lolos.
+
+**Soal:** Seseorang berkata: "Membakar untuk membuka lahan itu aman. Delapan
+dari sepuluh api padam sendiri dalam sehari." Penilaian mana yang paling tepat?
+
+- **A. Keliru, karena satu api yang lolos menyala berhari-hari dan bisa menjadi
+  kebakaran hutan.** ✓
+- B. Tepat, karena dengan delapan dari sepuluh api padam, kebakaran besar
+  jarang terjadi.
+- C. Tepat, asalkan apinya dinyalakan saat udara tenang tanpa angin.
+- D. Keliru, karena delapan api yang padam itu membakar lahan lebih luas
+  daripada satu api yang lolos.
+
+**Inti:** Angka delapan dari sepuluh itu benar, tetapi bukan ukuran bahayanya.
+Sesekali satu api lolos dari petaknya. Api yang lolos menyala sekitar 7 hari,
+yang tidak lolos sekitar 2 hari, dan ia bisa menyeberang ke hutan. Lebih dari
+separuh kebakaran besar di hutan berawal dari api di lahan terbuka. Karena itu
+membuka lahan dengan membakar dilarang di Pontianak. **Pegangan:** yang
+berbahaya bukan api yang padam, tetapi satu yang lolos.
+→ Forensik Api · Babak 03
+
+- **Bila memilih B:** Wajar menilai dari kebanyakan api. Tetapi kebakaran besar
+  justru lahir dari sedikit api yang lolos, bukan dari yang padam.
+- **Bila memilih C:** Angin memang mempercepat api. Tetapi bara di gambut
+  kering tetap masuk dan membara walau udara tenang, jadi udara tenang tidak
+  membuatnya aman.
+- **Bila memilih D:** Kebalikannya. Api yang padam dalam sehari hanya membakar
+  petaknya sendiri. Api yang lolos menyala berhari-hari dan menyeberang ke
+  hutan.
+
+**Lacak:** `forensik-api.ts` babak 03, `text.burnWhy`, penutup tuntunan · Cattau
+dkk. 2016 §3.1 (80 % padam sehari), Tabel 2 (56,7 %), Tabel 4 (6,7 vs 1,6 hari);
+Lin dkk. 2024; Perwa Pontianak 55/2018 (acuan Forensik Api).
+
+### Cek singkat · Dampak
+
+Tampil sesudah Suksesi Gagal, modul terakhir bagian Dampak. Ditulis 7 Desember
+2026. Karbon tidak masuk karena sudah diuji dua soal kuis utama (U-07, U-08).
+
+#### C-DAM-01 · Kabut Asap · Mengevaluasi · prosedural
+
+**Konsep:** masker melindungi bila bahannya menyaring dan tepinya rapat.
+
+**Soal:** ISPU menunjukkan Berbahaya, tetapi kamu terpaksa keluar rumah
+sebentar. Pilihan mana yang paling banyak menahan asap yang kamu hirup?
+
+- A. Masker kain, karena seratnya menahan butir asap yang terlihat.
+- B. Masker medis, karena bahannya memang dibuat untuk menyaring.
+- **C. N95 yang rapat ke wajah, karena bahan dan tepinya sama-sama menahan
+  butir.** ✓
+- D. Tanpa masker, asalkan bernapas lewat hidung yang menyaring debu.
+
+**Inti:** Masker bekerja dengan dua cara: bahannya menyaring, dan tepinya harus
+rapat. Masker kain meloloskan sekitar 70 % butir asap. Bahan masker medis
+menyaring dengan baik, tetapi tepinya renggang, jadi sekitar separuh butir
+tetap terhirup lewat celah. N95 yang rapat menahan sekitar 94 %. Anjuran
+utamanya tetap: saat ISPU Berbahaya, tinggal di dalam ruangan. **Pegangan:**
+masker sebaik bahannya dan serapat tepinya.
+→ Kabut Asap · Babak 03
+
+- **Bila memilih A:** Masker kain memang menahan debu yang terlihat. Tetapi
+  butir asap terlalu kecil untuk serat kain yang renggang: sekitar 70 dari 100
+  butir menembusnya.
+- **Bila memilih B:** Bahannya memang menyaring dengan baik. Tetapi masker
+  medis tidak rapat ke wajah, jadi udara mengambil jalan pintas lewat celah dan
+  sekitar separuh butir tetap terhirup.
+- **Bila memilih D:** Hidung memang menahan debu kasar. Tetapi butir asap
+  terhalus terlalu kecil untuk saringan hidung dan masuk jauh ke paru-paru.
+
+**Lacak:** `kabut-asap.ts` babak 03, `maskWhy.*`, penutup tuntunan · Kodros
+dkk. 2021 Tabel 1–2 (lolos = 1 ÷ faktor perlindungan: kain 71 %, medis 53 %,
+N95 6 %); Permen LHK P.14/2020 Lampiran II (acuan Kabut Asap).
+
+#### C-DAM-02 · Kabut Asap · Memahami · konseptual
+
+**Konsep:** butir asap terkecil paling berisiko karena lolos dari saringan
+tubuh.
+
+**Soal:** Butir asap PM2.5 sangat kecil: 28 butir berjajar baru selebar
+sehelai rambut. Mengapa justru butir sekecil ini yang paling berisiko bagi
+kesehatan?
+
+- **A. Butir sekecil itu lolos dari saringan hidung dan tenggorokan, lalu masuk
+  jauh ke paru-paru.** ✓
+- B. Butir kecil lebih panas, karena baru saja keluar dari api yang membakar
+  gambut.
+- C. Butir kecil lebih berat, sehingga cepat mengendap di dalam paru-paru.
+- D. Butir kecil berbau lebih tajam, sehingga membuat napas terasa sesak.
+
+**Inti:** PM2.5 adalah butir yang lebarnya 2,5 mikrometer atau kurang.
+Hidung dan tenggorokan tidak cukup halus untuk menahan butir sekecil ini.
+Butir di bawah 10 mikrometer bisa masuk jauh ke paru-paru, dan yang di bawah
+2,5 mikrometer paling berisiko bagi kesehatan. Karena itu stasiun pemantau
+mengukur PM2.5 untuk menghitung ISPU. **Pegangan:** yang paling berbahaya
+justru yang tidak terlihat.
+→ Kabut Asap · Babak 01
+
+- **Bila memilih B:** Asap memang datang dari api. Tetapi yang membuat butir
+  ini berisiko adalah ukurannya: cukup kecil untuk masuk jauh ke paru-paru.
+- **Bila memilih C:** Kebalikannya. Butir kecil justru ringan, sehingga
+  melayang lama di udara dan terbawa napas sampai jauh ke dalam.
+- **Bila memilih D:** Bau asap memang mengganggu. Tetapi bau tidak
+  menunjukkan bahayanya. Yang menentukan adalah ukuran butir: makin kecil,
+  makin dalam ia masuk.
+
+**Lacak:** `kabut-asap.ts` babak 01, `scope.*`, `PM25_PER_HAIR` · US EPA,
+*Particulate Matter (PM) Basics*; Hu dkk. 2018 (asap bertahan lama) (acuan
+Kabut Asap).
+
+#### C-DAM-03 · Suksesi Gagal · Menganalisis · konseptual
+
+**Konsep:** sekali terbakar hutan masih bisa pulih; api yang datang lagi
+membuatnya gagal.
+
+**Soal:** Dua petak hutan rawa gambut terbakar pada kemarau yang sama. Petak P
+lalu dijaga bebas api. Petak Q terbakar lagi beberapa tahun kemudian. Mana yang
+masih bisa kembali menjadi hutan?
+
+- A. Q, karena abu dari dua kali kebakaran membuat tanahnya lebih subur.
+- **B. P, karena sebagian pohonnya bertahan, sedangkan api kedua membakar
+  sisanya beserta bijinya.** ✓
+- C. Keduanya, karena hutan tumbuh lagi sendiri bila diberi waktu cukup lama.
+- D. Tidak keduanya, karena sekali terbakar hutan gambut sudah tidak bisa
+  pulih.
+
+**Inti:** Sesudah sekali terbakar, lebih dari sepertiga pohon masih hidup, dan
+hutan masih bisa pulih dalam beberapa puluh tahun. Sesudah dua kali, tinggal
+sekitar satu dari dua puluh pohon. Api yang merambat di dalam gambut juga
+membakar biji yang tersimpan di tanah, jadi anakan pohon sedikit. Yang cepat
+tumbuh justru pakis, dan pakis kering mudah terbakar lagi. **Pegangan:** yang
+membuat hutan gagal pulih adalah api yang datang lagi.
+→ Suksesi Gagal · Babak 02–03
+
+- **Bila memilih A:** Abu memang sering dianggap pupuk. Tetapi di lahan yang
+  terbakar dua kali hanya sekitar satu dari dua puluh pohon tersisa, dan biji
+  di dalam gambut ikut terbakar.
+- **Bila memilih C:** Pohon memang bisa tumbuh lagi dari biji. Tetapi di
+  gambut, api ikut membakar biji di dalam tanah. Lahan yang terbakar berulang
+  berhenti di pakis dan rumput.
+- **Bila memilih D:** Terlalu jauh. Sesudah sekali terbakar, lebih dari
+  sepertiga pohon bertahan, dan hutan masih bisa pulih bila tidak terbakar
+  lagi.
+
+**Lacak:** `suksesi-gagal.ts` babak 02–03, `firesWhy` · Yeager dkk. 2003
+hlm. 129–135 (975 → 358,3 → 53,8 pohon/ha; semai 4,48 → 1,29/m²; bank biji);
+Hoscilo dkk. 2010; Page dkk. 2008 (pakis mudah terbakar) (acuan Suksesi Gagal).
 
 ### Daftar periksa pedoman A, draf 1
 

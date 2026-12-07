@@ -76,7 +76,7 @@ export const MAIN_QUIZ_KEYS: readonly QuizKey[] = [
 
 /**
  * Cek singkat per bagian (acuan-kuis §7): tanpa skor, tampil sesudah modul
- * terakhir sebuah bagian. Baru Gambut dan Kering yang soalnya ditulis.
+ * terakhir sebuah bagian. Mencegah menyusul setelah modulnya dibuat.
  */
 export const PART_CHECK_KEYS: Readonly<Partial<Record<QuizPart, readonly QuizKey[]>>> = {
   gambut: [
@@ -88,6 +88,18 @@ export const PART_CHECK_KEYS: Readonly<Partial<Record<QuizPart, readonly QuizKey
     { id: "C-KER-01", part: "kering", process: "Memahami", answer: 3, href: "/modul/musim-api" },
     { id: "C-KER-02", part: "kering", process: "Menganalisis", answer: 1, href: "/modul/musim-api" },
     { id: "C-KER-03", part: "kering", process: "Memahami", answer: 2, href: "/modul/kanal" },
+  ],
+  // Bara sudah diuji tiga soal kuis utama (U-05, U-06, U-09), jadi cek Api memakai Forensik Api.
+  api: [
+    { id: "C-API-01", part: "api", process: "Mengevaluasi", answer: 1, href: "/modul/forensik-api" },
+    { id: "C-API-02", part: "api", process: "Menganalisis", answer: 3, href: "/modul/forensik-api" },
+    { id: "C-API-03", part: "api", process: "Mengevaluasi", answer: 0, href: "/modul/forensik-api" },
+  ],
+  // Karbon sudah diuji dua soal kuis utama (U-07, U-08).
+  dampak: [
+    { id: "C-DAM-01", part: "dampak", process: "Mengevaluasi", answer: 2, href: "/modul/kabut-asap" },
+    { id: "C-DAM-02", part: "dampak", process: "Memahami", answer: 0, href: "/modul/kabut-asap" },
+    { id: "C-DAM-03", part: "dampak", process: "Menganalisis", answer: 1, href: "/modul/suksesi-gagal" },
   ],
 };
 

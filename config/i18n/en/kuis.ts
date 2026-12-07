@@ -6,6 +6,7 @@
 
 import { formatterFor } from "@/lib/i18n/format";
 import type { KuisDict } from "../id/kuis";
+import { PM10_UM, PM25_PER_HAIR, PM25_UM } from "@/lib/model/haze";
 
 const f = formatterFor("en");
 
@@ -406,6 +407,142 @@ export const kuis: KuisDict = {
       core: "Dry peat loses the water that props up its pores, so it shrinks. Then, once it's exposed to air, plant remains preserved for thousands of years begin breaking down into carbon gas. The surface sinks a few centimeters every year, about 7 cm for every meter the water table is lowered, for as long as the land stays drained.",
       takeaway: "Dry peat slowly disappears, even without fire.",
       act: "Act 03",
+    },
+
+    // ---- Quick check · Fire (Fire Forensics) ----
+    "C-API-01": {
+      concept: "Peat doesn't catch fire by itself: the dry season dries it out, and the spark comes from people.",
+      stem: "A post says: “A long dry season makes peat burn on its own because of the blazing sun.” Which assessment is most accurate?",
+      options: [
+        {
+          text: "Right, because dry peat baking in the midday sun can heat up until it catches fire by itself.",
+          note: "Dry-season afternoons are very hot, so it's natural to think the ground could ignite. But peat only ignites at hundreds of degrees. The sun only dries it out.",
+        },
+        { text: "Wrong, because the dry season only dries the peat out, while the spark comes from people." },
+        {
+          text: "Wrong, because peat can't burn as long as there's still water inside it.",
+          note: "The conclusion is right, but the reason isn't. Damp peat that still holds water can catch fire if wind blows on the ember. What disproves the post is where the fire comes from.",
+        },
+        {
+          text: "Wrong, because peat can only be ignited by a big fire, like burning to clear land.",
+          note: "The conclusion is right, but the reason isn't. A single ember the size of a cigarette butt is enough to ignite dry peat. That's exactly why dry peat is dangerous.",
+        },
+      ],
+      core: `Peat can't set itself on fire. Peat char only starts to ignite at around ${f.unit(340, "°C")}, far above the heat of the midday sun. The dry season dries peat out, and dry peat ignites easily: one ember the size of a cigarette butt is enough, even in still air. That spark almost always comes from people: fires to clear land, leftover trash burning, or a cigarette butt.`,
+      takeaway: "The dry season prepares the fuel; people bring the fire.",
+      act: "Act 01",
+    },
+    "C-API-02": {
+      concept: "Fires in peat swamp forest usually start on open land outside it.",
+      stem: "A news story reports: “Hundreds of hectares of peat forest burned.” Researchers trace the satellite hotspots back to the first day. Where is the ignition point most likely to be found?",
+      options: [
+        {
+          text: "In the middle of the forest, because that's where the most fuel piles up.",
+          note: "The forest is full of wood. But under a dense canopy the peat stays damp and few people go there. For the same area, forest becomes an ignition point ten times less often.",
+        },
+        {
+          text: "In the nearest village, because that's where people are most active.",
+          note: `People do carry the spark. But near homes, fires are usually small and watched: only about 1 in 10 ignition points lies within ${f.unit(5, "km")} of a village.`,
+        },
+        {
+          text: "It can't be found, because a spreading fire wipes out the trace of where it began.",
+          note: "The fire does cover a large area. But satellites record it day by day, so the earliest square to light up can still be found.",
+        },
+        { text: "On open, logged-over land at the forest edge, because it's dry and people often go there." },
+      ],
+      core: `Satellites record hot squares every day, so a fire can be rewound to its first square. Out of thousands of fires on Kalimantan's peatlands, about ${f.number(71)}% started on open land and only about ${f.number(9)}% in forest. More than half of the big forest fires began on open land outside the forest.`,
+      takeaway: "Forests usually burn from fires that come in from outside.",
+      act: "Act 02",
+    },
+    "C-API-03": {
+      concept: "The danger of land-clearing fires lies in the few that escape.",
+      stem: "Someone says: “Burning to clear land is safe. Eight out of ten fires go out on their own within a day.” Which assessment is most accurate?",
+      options: [
+        { text: "Wrong, because one fire that escapes burns for days and can become a forest fire." },
+        {
+          text: "Right, because with eight out of ten fires going out, big fires rarely happen.",
+          note: "It's natural to judge by most of the fires. But big fires come from the few that escape, not from the ones that go out.",
+        },
+        {
+          text: "Right, as long as the fire is lit when the air is calm and there's no wind.",
+          note: "Wind does speed up a fire. But an ember in dry peat still gets in and smolders even in still air, so calm air doesn't make it safe.",
+        },
+        {
+          text: "Wrong, because the eight fires that went out burned more land than the one that escaped.",
+          note: "It's the other way around. A fire that goes out within a day only burns its own plot. The fire that escapes burns for days and crosses into the forest.",
+        },
+      ],
+      core: "The eight-out-of-ten figure is true, but it isn't the measure of the danger. Every so often one fire escapes its plot. An escaped fire burns for about 7 days, one that stays put for about 2, and it can cross into the forest. More than half of the big forest fires start from fires on open land. That's why clearing land by burning is banned in Pontianak.",
+      takeaway: "The danger isn't the fires that go out, but the one that gets away.",
+      act: "Act 03",
+    },
+
+    // ---- Quick check · Impact (Smoke Haze, Failed Succession) ----
+    "C-DAM-01": {
+      concept: "A mask protects when its material filters and its edges seal.",
+      stem: "The ISPU reads Hazardous, but you have to go outside for a short while. Which option stops the most smoke from being breathed in?",
+      options: [
+        {
+          text: "A cloth mask, because its fibers stop the smoke particles you can see.",
+          note: "A cloth mask does stop visible dust. But smoke particles are too small for loosely spaced cloth fibers: about 70 out of 100 particles pass through.",
+        },
+        {
+          text: "A medical mask, because its material is made for filtering.",
+          note: "Its material does filter well. But a medical mask doesn't seal to the face, so air takes a shortcut through the gaps and about half the particles are still breathed in.",
+        },
+        { text: "An N95 sealed to the face, because both its material and its edges stop the particles." },
+        {
+          text: "No mask, as long as you breathe through your nose, which filters dust.",
+          note: "Your nose does stop coarse dust. But the finest smoke particles are too small for it to filter, and they travel deep into the lungs.",
+        },
+      ],
+      core: `A mask works in two ways: its material filters, and its edges have to seal. A cloth mask lets through about ${f.number(70)}% of smoke particles. Medical mask material filters well, but its edges are loose, so about half the particles are still breathed in through the gaps. A sealed N95 stops about ${f.number(94)}%. The main advice still stands: when the ISPU is Hazardous, stay indoors.`,
+      takeaway: "A mask is only as good as its material and as tight as its edges.",
+      act: "Act 03",
+    },
+    "C-DAM-02": {
+      concept: "The smallest smoke particles carry the most risk because they get past the body's filters.",
+      stem: `PM2.5 smoke particles are tiny: ${f.number(PM25_PER_HAIR)} of them in a row are only as wide as a single hair. Why are particles this small the ones that carry the most health risk?`,
+      options: [
+        { text: "Particles that small get past the filters in your nose and throat and travel deep into the lungs." },
+        {
+          text: "Small particles are hotter, because they've only just come out of the burning peat.",
+          note: "The smoke does come from fire. But what makes these particles risky is their size: small enough to travel deep into the lungs.",
+        },
+        {
+          text: "Small particles are heavier, so they settle inside the lungs quickly.",
+          note: "It's the other way around. Small particles are light, so they float in the air for a long time and are carried deep inside with each breath.",
+        },
+        {
+          text: "Small particles smell sharper, so they make breathing feel tight.",
+          note: "The smell of smoke is unpleasant. But smell doesn't tell you how dangerous it is. What matters is particle size: the smaller it is, the deeper it gets.",
+        },
+      ],
+      core: `PM2.5 means particles ${f.number(PM25_UM, { decimals: 1 })} micrometers wide or smaller. Your nose and throat aren't fine enough to stop particles this small. Particles under ${f.number(PM10_UM)} micrometers can get deep into the lungs, and those under ${f.number(PM25_UM, { decimals: 1 })} micrometers carry the most health risk. That's why monitoring stations measure PM2.5 to calculate the ISPU.`,
+      takeaway: "The most dangerous part is the part you can't see.",
+      act: "Act 01",
+    },
+    "C-DAM-03": {
+      concept: "A forest that burns once can still recover; fire coming back is what makes it fail.",
+      stem: "Two plots of peat swamp forest burn in the same dry season. Plot P is then kept free of fire. Plot Q burns again a few years later. Which one can still become forest again?",
+      options: [
+        {
+          text: "Q, because the ash from two fires makes its soil more fertile.",
+          note: "Ash is often thought of as fertilizer. But on land that burned twice only about one in twenty trees is left, and the seeds in the peat have burned too.",
+        },
+        { text: "P, because some of its trees survive, while a second fire burns the rest along with their seeds." },
+        {
+          text: "Both, because a forest grows back on its own if given enough time.",
+          note: "Trees can grow back from seed. But in peat, fire also burns the seeds stored in the soil. Land that burns again and again gets stuck at ferns and grass.",
+        },
+        {
+          text: "Neither, because once peat forest has burned it can't recover.",
+          note: "That goes too far. After one fire, more than a third of the trees survive, and the forest can still recover if it doesn't burn again.",
+        },
+      ],
+      core: "After one fire, more than a third of the trees are still alive, and the forest can still recover over several decades. After two fires, only about one in twenty trees is left. Fire creeping through the peat also burns the seeds stored in the soil, so there are few seedlings. What grows fast instead is ferns, and dry ferns burn easily again.",
+      takeaway: "What makes a forest fail to recover is fire coming back.",
+      act: "Acts 02–03",
     },
   },
 };
