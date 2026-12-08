@@ -33,7 +33,6 @@ const KanalScene = dynamic(() => import("./scene/KanalScene"), { ssr: false });
 const MODULE = moduleAt("/modul/kanal");
 
 /** Jarak usapan ke atas yang menutup layar pembuka di layar sentuh (piksel). */
-const HOOK_SWIPE = 30;
 
 /**
  * Kecepatan waktu awal tiap babak (indeks pada TIME_SPEEDS). Nol di mana-mana.
@@ -122,30 +121,6 @@ export default function KanalModule() {
     });
   }, [act, canalDepthCm, speedIndex, blocked, reducedMotion, guess]);
 
-  // Layar pembuka tertutup oleh tombolnya, oleh gulir ke bawah, atau oleh
-  // usapan ke atas, sama dengan Modul Bara: halaman ini dikunci setinggi layar,
-  // jadi gerakannya dibaca langsung.
-  useEffect(() => {
-    if (!hookOpen) return;
-    let startY: number | null = null;
-    const onWheel = (e: WheelEvent) => {
-      if (e.deltaY > 0) setHookOpen(false);
-    };
-    const onTouchStart = (e: TouchEvent) => {
-      startY = e.touches[0].clientY;
-    };
-    const onTouchMove = (e: TouchEvent) => {
-      if (startY !== null && startY - e.touches[0].clientY > HOOK_SWIPE) setHookOpen(false);
-    };
-    window.addEventListener("wheel", onWheel, { passive: true });
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: true });
-    return () => {
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchmove", onTouchMove);
-    };
-  }, [hookOpen]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -366,6 +341,7 @@ export default function KanalModule() {
       </div>
 
       <ModuleHook
+        href="/modul/kanal"
         open={hookOpen}
         kicker={kicker}
         setup={t.hook.setup}

@@ -49,7 +49,6 @@ const BURN_TARGET_M = 0.5;
 const RECOVERY_TARGET_YEARS = 100;
 
 /** Jarak usapan ke atas yang menutup layar pembuka di layar sentuh (piksel). */
-const HOOK_SWIPE = 30;
 
 /**
  * Modul Karbon — Gudang Karbon.
@@ -107,29 +106,6 @@ export default function KarbonModule() {
     });
   }, [act, burnCm, speedIndex, reducedMotion]);
 
-  // Layar pembuka tertutup oleh tombolnya, oleh gulir ke bawah, atau oleh
-  // usapan ke atas, sama dengan Modul Kanal dan Bara.
-  useEffect(() => {
-    if (!hookOpen) return;
-    let startY: number | null = null;
-    const onWheel = (e: WheelEvent) => {
-      if (e.deltaY > 0) setHookOpen(false);
-    };
-    const onTouchStart = (e: TouchEvent) => {
-      startY = e.touches[0].clientY;
-    };
-    const onTouchMove = (e: TouchEvent) => {
-      if (startY !== null && startY - e.touches[0].clientY > HOOK_SWIPE) setHookOpen(false);
-    };
-    window.addEventListener("wheel", onWheel, { passive: true });
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: true });
-    return () => {
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchmove", onTouchMove);
-    };
-  }, [hookOpen]);
 
   // Luas tidak mengubah bentuk apa pun, hanya angkanya — jadi ia dikirim
   // langsung ke simulasi, bukan lewat keadaan bersama yang dibaca tiap bingkai.
@@ -335,6 +311,7 @@ export default function KarbonModule() {
       </div>
 
       <ModuleHook
+        href="/modul/karbon"
         open={hookOpen}
         kicker={kicker}
         setup={t.hook.setup}

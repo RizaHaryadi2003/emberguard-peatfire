@@ -222,9 +222,10 @@ export default function AnatomiModule() {
           ease: "power2.inOut",
         },
         onUpdate: (self) => {
-          // Gulir pertama hanya menutup pembuka, tidak ikut memindahkan tahap.
+          // Selama pembuka terbuka, gulir tidak memindahkan tahap: halaman
+          // ditahan di awal, dan ModuleHook sendiri yang membaca gulir itu
+          // untuk berpindah dari pemancing ke pengantar lalu ke tahap pertama.
           if (hookOpenRef.current) {
-            setHookOpen(false);
             window.scrollTo({ top: self.start, behavior: "auto" });
             return;
           }
@@ -465,6 +466,7 @@ export default function AnatomiModule() {
         </div>
 
         <ModuleHook
+          href="/modul/anatomi"
           open={hookOpen}
           kicker={kicker}
           setup={t.hook.setup}

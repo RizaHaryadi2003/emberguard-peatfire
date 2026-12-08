@@ -25,6 +25,8 @@ import { BARA_GUIDE_RULES } from "@/config/modul/bara";
 import { KUIS_DICT } from "@/config/i18n/kuis";
 import { MAIN_QUIZ_KEYS, PART_CHECK_KEYS, buildItems } from "@/config/kuis";
 import { SIM_DICT } from "@/config/i18n/simulasi";
+import { PENGANTAR_DICT } from "@/config/i18n/pengantar";
+import { MODULES } from "@/config/modules-content";
 import { SUKSESI_DICT } from "@/config/i18n/modul/suksesi-gagal";
 import { SUKSESI_GUIDE_RULES } from "@/config/modul/suksesi-gagal";
 import { KABUT_DICT } from "@/config/i18n/modul/kabut-asap";
@@ -128,6 +130,21 @@ describe("kamus Simulasi", () => {
       expect(shape(SIM_DICT[lang]), `simulasi ${lang}`).toEqual(shape(SIM_DICT.id));
       expect(JSON.stringify(SIM_DICT[lang]).match(/:""/g), `simulasi ${lang}`).toBeNull();
     }
+  });
+});
+
+// Pengantar dan penutup "Di lingkunganmu": setiap modul yang sudah dibangun
+// wajib punya keduanya, dan semua bahasa sebentuk dengan bahasa Indonesia.
+describe("kamus Pengantar dan penutup modul", () => {
+  it("semua bahasa sebentuk dengan bahasa Indonesia, tanpa teks kosong", () => {
+    for (const lang of LANGS) {
+      expect(shape(PENGANTAR_DICT[lang]), `pengantar ${lang}`).toEqual(shape(PENGANTAR_DICT.id));
+      expect(JSON.stringify(PENGANTAR_DICT[lang]).match(/:""/g), `pengantar ${lang}`).toBeNull();
+    }
+  });
+  it("setiap modul yang tersedia punya pengantar dan penutup", () => {
+    const built = MODULES.filter((m) => m.href).map((m) => m.href as string);
+    expect(Object.keys(PENGANTAR_DICT.id.modules).sort()).toEqual([...built].sort());
   });
 });
 

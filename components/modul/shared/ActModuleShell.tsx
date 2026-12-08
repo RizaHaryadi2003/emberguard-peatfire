@@ -1,18 +1,17 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import Link from "@/components/i18n/LocaleLink";
-import { ArrowRight, Check, Lock, MousePointerClick, RotateCcw } from "lucide-react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { Check, Lock, MousePointerClick, RotateCcw } from "lucide-react";
 import ModuleHook from "@/components/modul/shared/ModuleHook";
 import StepAdvance from "@/components/modul/shared/StepAdvance";
+import NextModuleAdvance from "@/components/modul/shared/NextModuleAdvance";
 import PartCheck from "@/components/kuis/PartCheck";
-import { BACK_TO_LIST_HREF, localizeModule, moduleAt, nextAvailableModule } from "@/config/modules-content";
+import { localizeModule, moduleAt } from "@/config/modules-content";
 import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { KUIS_DICT } from "@/config/i18n/kuis";
 import { partCheckFor } from "@/lib/quiz";
 
 /** Jarak usapan ke atas yang menutup layar pembuka di layar sentuh (piksel). */
-const HOOK_SWIPE = 30;
 
 /** Isi satu babak, sama bentuknya di semua modul yang memakai kerangka ini. */
 export type ShellAct = {
@@ -89,8 +88,6 @@ export default function ActModuleShell({
 }: Props) {
   const modulesDict = useDict().modules;
   const meta = localizeModule(moduleAt(href), modulesDict);
-  const source = nextAvailableModule(href);
-  const next = source && localizeModule(source, modulesDict);
   const t = useDict().common.moduleShell;
   const checkText = useModuleDict(KUIS_DICT).check;
   const [hookOpen, setHookOpen] = useState(true);
@@ -98,24 +95,6 @@ export default function ActModuleShell({
   // Cek singkat bagian, bila modul ini modul terakhir bagian yang sudah lengkap.
   const check = partCheckFor(href);
 
-  // Layar pembuka tertutup oleh tombolnya, oleh gulir, atau oleh usapan ke atas.
-  useEffect(() => {
-    if (!hookOpen) return;
-    let startY: number | null = null;
-    const onWheel = (e: WheelEvent) => e.deltaY > 0 && setHookOpen(false);
-    const onTouchStart = (e: TouchEvent) => (startY = e.touches[0].clientY);
-    const onTouchMove = (e: TouchEvent) => {
-      if (startY !== null && startY - e.touches[0].clientY > HOOK_SWIPE) setHookOpen(false);
-    };
-    window.addEventListener("wheel", onWheel, { passive: true });
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: true });
-    return () => {
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchmove", onTouchMove);
-    };
-  }, [hookOpen]);
 
   const current = acts[act];
   const isLast = act === acts.length - 1;
@@ -142,12 +121,10 @@ export default function ActModuleShell({
       </button>
     ) : null;
 
+  // Babak terakhir: panah membuka penutup "Di lingkunganmu" (bila ada),
+  // yang memuat tautan ke modul berikutnya.
   const advance = isLast ? (
-    next?.href ? (
-      <StepAdvance nextTitle={t.kicker(next.number, next.title)} label={t.nextModule} href={next.href} forward />
-    ) : (
-      <StepAdvance {...t.backToList} href={BACK_TO_LIST_HREF} />
-    )
+    <NextModuleAdvance href={href} />
   ) : (
     <StepAdvance nextTitle={acts[act + 1].title} label={t.nextAct} hint={current.hint} locked={!done} onAdvance={() => goToAct(act + 1)} />
   );
@@ -170,6 +147,7 @@ export default function ActModuleShell({
       </div>
 
       <ModuleHook
+        href={href}
         open={hookOpen}
         kicker={t.kicker(meta.number, meta.title)}
         setup={hook.setup}
@@ -336,20 +314,11 @@ export default function ActModuleShell({
                   {checkText.open}
                 </button>
               )}
-              {/* Bila ada ajakan cek, tautan lanjut menyusut jadi panah supaya
+              {/* Bila ada ajakan cek, panah lanjut menyusut jadi bulatan supaya
                   keduanya muat di samping penanda babak. */}
-              {next?.href && (
-                <Link
-                  href={next.href}
-                  data-guide="next"
-                  aria-label={t.nextModule}
-                  className={`inline-flex items-center justify-center whitespace-nowrap rounded-full border border-white/25 bg-black/60 text-xs font-medium text-white ${
-                    check ? "h-8 w-8" : "px-4 py-2"
-                  }`}
-                >
-                  {check ? <ArrowRight size={14} /> : t.nextModule}
-                </Link>
-              )}
+              <span data-guide="next">
+                <NextModuleAdvance href={href} compact={check ? "arrow" : "pill"} />
+              </span>
             </span>
           ) : (
             <button

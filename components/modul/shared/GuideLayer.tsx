@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, Eye, Hand, MousePointerClick } from "lucide-react";
 import { useDict } from "@/components/i18n/LocaleProvider";
+import { SURFACE_AREA, placeBubble, preferredSides, type Obstacles, type Rect } from "@/lib/guidePlacement";
 
 /**
  * Lapisan arahan: cincin berdenyut di sekeliling satu bagian layar dan
@@ -48,7 +49,48 @@ const GAP = 14;
 /** Target selebar ini dianggap "gambar": ditunjuk dengan tangan, bukan cincin. */
 const LARGE_TARGET = 480;
 
-type Box = { left: number; top: number; width: number; height: number };
+type Box = Rect;
+
+const CONTROL_SELECTOR = 'button, a[href], input, select, textarea, [role="slider"], [role="button"]';
+const TEXT_SELECTOR = "h1, h2, h3, p, li";
+/** Di dalam gambar, kendali seluas ini (px²) adalah permukaan diorama, bukan titik kecil. */
+const FIGURE_SURFACE_AREA = 20_000;
+
+/** Benar-benar tampil: berukuran, tidak tersembunyi, dan tidak transparan. */
+function isShown(el: Element): boolean {
+  const r = el.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return false;
+  const check = (el as HTMLElement).checkVisibility;
+  return check ? check.call(el, { checkOpacity: true, checkVisibilityCSS: true, opacityProperty: true, visibilityProperty: true } as CheckVisibilityOptions) : true;
+}
+
+/**
+ * Kendali dan teks yang sedang tampil di layar, sebagai halangan bagi
+ * gelembung. Bagian di dalam target dan di dalam lapisan tuntunan sendiri
+ * tidak dihitung.
+ */
+function collectObstacles(targetEl: HTMLElement | null): Obstacles {
+  const pick = (selector: string, keep: (el: Element) => boolean = () => true) =>
+    [...document.querySelectorAll(selector)]
+      .filter((el) => keep(el) && !el.closest("[data-guide-layer]") && !(targetEl && (targetEl === el || targetEl.contains(el))) && isShown(el))
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, top: r.top, width: r.width, height: r.height };
+      });
+  // Kendali di dalam gambar (titik di peta, label diorama) boleh sedikit
+  // tertutup, sama seperti teks; permukaan gambar yang bisa diklik (kanvas)
+  // tidak dihitung sama sekali. Yang benar-benar dihindari adalah tombol dan
+  // penggeser di panel.
+  const inFigure = (el: Element) => Boolean(el.closest('[data-guide="figure"]')) || Boolean(el.querySelector("canvas"));
+  const controls = pick(CONTROL_SELECTOR, (el) => !inFigure(el));
+  const figureBits = pick(CONTROL_SELECTOR, (el) => inFigure(el) && !el.querySelector("canvas")).filter(
+    (r) => r.width * r.height < FIGURE_SURFACE_AREA,
+  );
+  return { controls: controls.filter((r) => r.width * r.height < SURFACE_AREA), texts: [...pick(TEXT_SELECTOR), ...figureBits] };
+}
+
+const obstacleKey = (o: Obstacles) =>
+  [...o.controls, ...o.texts].map((r) => `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`).join(";");
 
 function findVisible(target: string): HTMLElement | null {
   const all = document.querySelectorAll<HTMLElement>(`[data-guide="${target}"]`);
@@ -112,11 +154,24 @@ export default function GuideLayer({ target, text, index, total, onAuto, delayMs
   }, [shown, isLast, text]);
 
   // Ukur letak target tiap bingkai; state hanya diperbarui bila berubah.
+  const [obstacles, setObstacles] = useState<Obstacles>({ controls: [], texts: [] });
+  const lastObstacles = useRef("");
   useEffect(() => {
     let frame = 0;
+    let count = 0;
     const tick = () => {
       frame = requestAnimationFrame(tick);
       const el = findVisible(target);
+      // Halangan diukur lebih jarang (±6 kali per detik): panel di sekitarnya
+      // bisa sedang muncul bergerak, tetapi tidak perlu dibaca tiap bingkai.
+      if (count++ % 10 === 0) {
+        const o = collectObstacles(el);
+        const k = obstacleKey(o);
+        if (k !== lastObstacles.current) {
+          lastObstacles.current = k;
+          setObstacles(o);
+        }
+      }
       if (!el) {
         if (last.current !== "") {
           last.current = "";
@@ -145,44 +200,20 @@ export default function GuideLayer({ target, text, index, total, onAuto, delayMs
   const cx = box.left + box.width / 2;
   const cy = box.top + box.height / 2;
 
-  // Sisi gelembung: menjauh dari tepi layar terdekat. Target di kiri →
-  // gelembung di kanannya; di kanan → di kirinya; gambar besar → di atas
-  // tengahnya; di ponsel (sempit) di atas atau di bawah. Bila sisi itu tidak
-  // muat, pindah ke sisi seberangnya.
+  // Letak gelembung: calon letak di keempat sisi dinilai menurut seberapa
+  // banyak target, kendali, dan teks yang tertutup (lib/guidePlacement.ts).
+  // Untuk gambar besar, yang ditunjuk adalah tangan di tengahnya.
   const M = 12;
-  const narrow = vw < 768;
-  let side: "right" | "left" | "top" | "bottom" = large
-    ? "top"
-    : narrow
-      ? box.top > vh / 2
-        ? "top"
-        : "bottom"
-      : cx < vw * 0.45
-        ? "right"
-        : cx > vw * 0.55
-          ? "left"
-          : "top";
-  const fits = {
-    right: box.left + box.width + GAP + BUBBLE_W <= vw - M,
-    left: box.left - GAP - BUBBLE_W >= M,
-    top: (large ? cy - 36 : box.top) - GAP - bubbleH >= M,
-    bottom: box.top + box.height + GAP + bubbleH <= vh - M,
-  };
-  const opposite = { right: "left", left: "right", top: "bottom", bottom: "top" } as const;
-  if (!fits[side] && fits[opposite[side]]) side = opposite[side];
-  else if (!fits[side]) side = fits.top ? "top" : fits.bottom ? "bottom" : side;
-
-  // Letak pojok kiri atas gelembung, dijepit seluruhnya di dalam layar.
-  const clampX = (x: number) => Math.min(vw - BUBBLE_W - M, Math.max(M, x));
-  const clampY = (y: number) => Math.min(vh - bubbleH - M, Math.max(M, y));
-  const bx =
-    side === "right" ? clampX(box.left + box.width + GAP) : side === "left" ? clampX(box.left - GAP - BUBBLE_W) : clampX(cx - BUBBLE_W / 2);
-  const by =
-    side === "right" || side === "left"
-      ? clampY(cy - bubbleH / 2)
-      : side === "top"
-        ? clampY((large ? cy - 36 : box.top) - GAP - bubbleH)
-        : clampY(box.top + box.height + GAP);
+  const anchor: Rect = large ? { left: cx - 26, top: cy - 26, width: 52, height: 52 } : box;
+  const { left: bx, top: by, side } = placeBubble({
+    target: anchor,
+    bubble: { width: BUBBLE_W, height: bubbleH },
+    viewport: { width: vw, height: vh },
+    prefer: preferredSides(box, { width: vw, height: vh }, large),
+    obstacles,
+    gap: GAP,
+    margin: M,
+  });
   const bubbleStyle: React.CSSProperties = { left: bx, top: by };
 
   // Panah kecil di tepi gelembung yang menghadap target, mengikuti letak
@@ -203,7 +234,7 @@ export default function GuideLayer({ target, text, index, total, onAuto, delayMs
   const label = kind === "next" ? guideKind.next : kind === "look" ? guideKind.look : guideKind.do;
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-40" aria-live="polite">
+    <div data-guide-layer className="pointer-events-none fixed inset-0 z-40" aria-live="polite">
       {large ? (
         // Gambar 3D: tangan berdenyut di tengahnya, dengan riak yang memancar.
         <span className="absolute" style={{ left: cx - 26, top: cy - 26 }}>

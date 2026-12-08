@@ -62,7 +62,6 @@ const FIRST_PAUSE_HOURS = 48;
 const DOUSE_PAUSE_MS = 4000;
 
 /** Jarak usapan ke atas yang menutup layar pembuka di layar sentuh (piksel). */
-const HOOK_SWIPE = 30;
 
 /**
  * Pesan kejadian disimpan sebagai kuncinya, bukan kalimatnya, supaya pesan
@@ -157,29 +156,6 @@ export default function BaraModule() {
     });
   }, [act, view, speedIndex, waterCm, reducedMotion, hookOpen, t]);
 
-  // Halaman ini dikunci setinggi layar, jadi tidak ada gulir sungguhan yang
-  // bisa ditangkap seperti di Modul Anatomi. Gerakannya dibaca langsung.
-  useEffect(() => {
-    if (!hookOpen) return;
-    let startY: number | null = null;
-    const onWheel = (e: WheelEvent) => {
-      if (e.deltaY > 0) setHookOpen(false);
-    };
-    const onTouchStart = (e: TouchEvent) => {
-      startY = e.touches[0].clientY;
-    };
-    const onTouchMove = (e: TouchEvent) => {
-      if (startY !== null && startY - e.touches[0].clientY > HOOK_SWIPE) setHookOpen(false);
-    };
-    window.addEventListener("wheel", onWheel, { passive: true });
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchmove", onTouchMove, { passive: true });
-    return () => {
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchmove", onTouchMove);
-    };
-  }, [hookOpen]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -566,6 +542,7 @@ export default function BaraModule() {
       </div>
 
       <ModuleHook
+        href="/modul/bara"
         open={hookOpen}
         kicker={kicker}
         setup={t.hook.setup}
