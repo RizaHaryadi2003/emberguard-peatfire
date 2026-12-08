@@ -6,7 +6,7 @@
 import { formatterFor } from "@/lib/i18n/format";
 import type { YearKind } from "@/lib/model/fireSeason";
 import type { IspuCategory } from "@/lib/model/haze";
-import { REPORT_DELAY_DAYS, type Action, type CanalDepth, type Conditions, type Wind } from "@/lib/model/seasonSim";
+import { REPORT_DELAY_DAYS, type Action, type CanalDepth, type Conditions, type Land, type Wind } from "@/lib/model/seasonSim";
 
 const f = formatterFor("id");
 
@@ -39,7 +39,27 @@ export const simulasi = {
     lead: "Kemarau 2026 datang bersama El Niño yang sangat kuat. Di Stasiun Klimatologi BMKG Kalimantan Barat, hujan September hanya sekitar 40 persen dari biasanya.",
     question: "Kalau kamu diberi satu musim untuk menjaga lahan gambut desamu, apa yang akan kamu lakukan?",
     start: "Mulai",
+    /** Penjelasan simulasi ini tentang apa dan peran pembaca (masukan dosen). */
+    what: "Simulasi ini memperlihatkan bagaimana kebakaran gambut terjadi: air gambut surut di musim kemarau, satu percikan menyalakan bara, lalu asapnya sampai ke kota. Kamu berperan sebagai warga desa gambut di dekat Pontianak yang berusaha mencegah dan menangani api itu.",
+    stepsTitle: "Cara kerjanya",
+    steps: [
+      { title: "Atur kondisi", body: "Pilih tahun, kedalaman kanal, riwayat lahan, dan arah angin." },
+      { title: "Bersiap", body: "Sebelum kemarau, pilih empat tindakan pencegahan di peta, misalnya menyekat kanal atau membuat sumur bor." },
+      { title: "Musim berjalan", body: "Kemarau tiba dan air gambut turun. Saat asap muncul, kamu memutuskan: lapor, padamkan, atau siram." },
+      { title: "Hasil", body: "Lihat berapa lahan terbakar dan berapa hari kota berasap, lalu coba lagi dengan keputusan lain." },
+    ],
     laptopHint: "Peta lebih lega di laptop. Di ponsel semuanya tetap bisa dicoba.",
+  },
+
+  /** Penanda tahap di kepala setiap layar; urutannya sama dengan intro.steps. */
+  stepper: {
+    labels: ["Kondisi", "Bersiap", "Musim", "Hasil"],
+    aria: (n: number, total: number, name: string) => `Tahap ${f.number(n)} dari ${f.number(total)}: ${name}`,
+    goal: {
+      prepare: "Tujuan: siapkan lahan sebelum kemarau, supaya gambut tetap basah dan api tidak punya tempat untuk bermula.",
+      season: "Tujuan: tangani asap yang muncul. Pilih cara yang benar-benar memadamkan bara, bukan hanya nyalanya.",
+      result: "Lihat akibat keputusanmu, lalu coba lagi dengan satu perubahan.",
+    },
   },
 
   conditions: {
@@ -92,11 +112,13 @@ export const simulasi = {
   prepare: {
     phase: "Bersiap",
     months: "Juni – Juli",
-    lead: "Ini lahan desamu: kebun, sisa hutan, satu kanal, dan rumah-rumah di tepinya. Kemarau tinggal sebulan. Warga desa sanggup bergotong royong di empat tempat.",
-    leadShort: "Kemarau tinggal sebulan. Warga sanggup bergotong royong di empat tempat.",
     task: "Taruh 4 jatah gotong royong di peta. Warna peta menunjukkan lahan yang akan mudah terbakar di puncak kemarau.",
     remaining: (n: number, total: number) => `Sisa jatah: ${f.number(n)} dari ${f.number(total)}`,
     mapHint: "Lingkaran berdenyut adalah tempat yang bisa kamu pilih. Ketuk lagi untuk membatalkan.",
+    /** Daftar tindakan di panel Bersiap. */
+    actionsTitle: "Tindakan yang bisa kamu pilih",
+    whyLabel: "Untuk apa",
+    whoLabel: "Siapa yang membuat",
     start: "Mulai musim kemarau",
     startLocked: (n: number) => `Taruh ${f.number(n)} jatah lagi`,
     missing: {
@@ -111,27 +133,34 @@ export const simulasi = {
       title: "Sekat kanal",
       body: "Menahan air supaya tidak mengalir keluar lewat kanal.",
       placed: "Air tertahan. Gambut di kiri-kanan kanal ikut basah sampai ratusan meter.",
+      why: "Kanal terus menguras air gambut. Sekat menjaga muka air tetap tinggi selama kemarau, supaya gambut tidak kering dan sulit terbakar.",
+      who: "Dibangun bersama oleh kelompok warga, Masyarakat Peduli Api, dan Badan Restorasi Gambut dan Mangrove.",
     },
     well: {
       title: "Sumur bor",
       body: "Mengambil air dari dalam tanah untuk membasahi lahan, dan bisa dipakai memadamkan api.",
       placed: "Lahan di sekitar sumur lebih basah, dan sekarang ada air di dekatnya.",
+      why: "Menyediakan air di dekat lahan. Saat api muncul, air bisa langsung dipompa untuk membasahi tanah sampai ke dalam, tanpa menunggu bantuan.",
+      who: "Dibangun Badan Restorasi Gambut dan Mangrove bersama warga, lalu dipakai Masyarakat Peduli Api saat memadamkan.",
     },
     firebreak: {
       title: "Sekat bakar",
       body: "Membersihkan satu jalur dari semak supaya nyala api di permukaan berhenti di sana.",
       placed: "Jalur sudah bersih. Nyala api akan tertahan di sini, selama gambut di bawahnya tidak terlalu kering.",
+      why: "Memutus bahan bakar di permukaan, supaya nyala api tidak menjalar ke kebun atau hutan. Bara di dalam gambut yang kering tetap bisa lewat di bawahnya.",
+      who: "Dibuat warga dan regu pemadam dengan menebas semak di sepanjang satu jalur.",
     },
     neighbor: {
       title: "Ajak tetangga tidak membakar",
       body: "Bantu tetangga membuka lahan dengan menebas dan membiarkan sisa tanaman membusuk.",
       placed: (name: string) => `${name} setuju tidak membakar. Kerjanya lebih berat, tetapi tidak ada api di ladangnya.`,
+      why: "Sebagian besar api di lahan gambut bermula dari pembakaran untuk membuka lahan. Tanpa pembakaran, sumber api terbesar hilang.",
+      who: "Tetangga, kelompok tani, dan perangkat desa. Di Pontianak membakar lahan memang dilarang.",
     },
   },
 
   board: {
     city: "Kota Pontianak",
-    step: (n: number) => `Tahap ${f.number(n)} dari 3`,
     places: {
       sungai: "Sungai",
       jalan: "Jalan desa",
@@ -162,10 +191,22 @@ export const simulasi = {
     baratLaut: "Angin dari barat laut",
   },
 
+  /** Penjelasan tempat saat petaknya diketuk: apa itu, dan kaitannya dengan api. */
+  placeInfo: {
+    kanal: { title: "Kanal", body: "Kanal digali untuk mengeringkan lahan agar bisa ditanami. Yang membuat bisa perusahaan perkebunan, proyek pemerintah, atau warga sendiri. Masalahnya, kanal terus menguras air gambut di kiri-kanannya, bahkan saat kemarau." },
+    kebun: { title: "Kebun warga", body: "Agar tanaman tidak tergenang, kebun di gambut dikeringkan dengan parit. Saat kemarau gambutnya lebih cepat kering daripada hutan, dan sisa tebasannya sering dibersihkan dengan api." },
+    hutan: { title: "Hutan", body: "Sisa hutan rawa gambut. Tajuknya meneduhi tanah, jadi gambut di bawahnya paling lama tetap basah. Api jarang bermula di sini, tetapi bisa masuk dari lahan terbuka di sebelahnya." },
+    semak: { title: "Semak dan lahan terbuka", body: "Terkena matahari langsung, cepat kering, dan sering didatangi orang. Di lahan seperti inilah sebagian besar api di gambut bermula." },
+    pakis: { title: "Bekas terbakar", body: "Lahan ini terbakar tahun lalu. Pohonnya belum kembali; yang tumbuh pakis. Pakis cepat kering saat kemarau, jadi lahan ini paling cepat terbakar lagi." },
+    kampung: { title: "Kampung", body: "Rumah warga di tepi sungai. Di simulasi ini kampung tidak terbakar, tetapi asap dari lahan di sekitarnya dihirup warganya setiap hari." },
+    jalan: { title: "Jalan desa", body: "Orang lewat di sini setiap hari. Puntung rokok yang dibuang sembarangan bisa jatuh ke semak di tepinya." },
+    sungai: { title: "Sungai", body: "Air terbuka tidak terbakar dan menjadi batas api. Airnya juga bisa dipakai memadamkan api di lahan yang dekat." },
+  } satisfies Record<Land, { title: string; body: string }>,
+
   profile: {
     title: "Penampang petak ini",
     close: "Tutup penampang",
-    hint: "Ketuk petak mana saja di peta untuk melihat penampang tanahnya.",
+    hint: "Ketuk petak mana saja di peta, misalnya kanal, kebun, atau hutan, untuk tahu apa itu dan melihat penampang tanahnya.",
     water: (cm: number) => `Muka air ${f.number(cm)} cm di bawah permukaan`,
     line: "batas aman 40 cm",
     wet: "Gambut di atas air masih lembap.",

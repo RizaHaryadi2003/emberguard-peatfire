@@ -8,6 +8,8 @@ import { FIRE_ASH, FIRE_BURNING, FIRE_HIDDEN, FIRE_OUT, burnable, type Land } fr
 
 type Props = {
   land: Land;
+  /** Penjelasan tempat ini (apa itu dan kaitannya dengan api); tampil di atas penampang. */
+  info?: { title: string; body: string };
   /** Kedalaman muka air (cm). */
   depthCm: number;
   /** Keadaan api petak (0 bila musim belum berjalan). */
@@ -19,7 +21,7 @@ type Props = {
  * (Taufik dkk., 2022), dan bara bila ada. Sama dengan cara Modul Anatomi dan
  * Kanal menggambar air di dalam gambut, hanya diperkecil.
  */
-export default function CrossSection({ land, depthCm, fire }: Props) {
+export default function CrossSection({ land, info, depthCm, fire }: Props) {
   const T = useModuleDict(SIM_DICT).profile;
   const W = 220;
   const H = 120;
@@ -36,7 +38,13 @@ export default function CrossSection({ land, depthCm, fire }: Props) {
   const note = !peat ? T.notPeat : ember ? T.ember : burnt ? T.burnt : depthCm >= HIGH_DANGER_CM ? T.dry : T.wet;
 
   return (
-    <div className="w-[240px] rounded-xl border border-white/15 bg-black/55 p-3 text-white">
+    <div className="w-[260px] rounded-xl border border-white/15 bg-black/70 p-3 text-white">
+      {info && (
+        <div className="mb-2.5 border-b border-white/10 pb-2.5 pr-5">
+          <p className="text-[13.5px] font-medium text-white">{info.title}</p>
+          <p className="mt-1 text-[12px] leading-snug text-white/80">{info.body}</p>
+        </div>
+      )}
       <p className="text-[11px] uppercase tracking-wide text-white/70">{T.title}</p>
       {peat && (
         <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" role="img" aria-label={T.water(Math.round(depthCm))}>

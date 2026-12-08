@@ -32,7 +32,25 @@ export const simulasi: SimulasiDict = {
     lead: "The 2026 dry season arrived with a very strong El Niño. At BMKG's climatology station in West Kalimantan, September rainfall was only about 40 percent of normal.",
     question: "If you had one season to look after your village's peatland, what would you do?",
     start: "Start",
+    what: "This simulation shows how a peat fire happens: the peat's water drops in the dry season, one spark lights a smoldering fire, and the smoke reaches the city. You play a resident of a peatland village near Pontianak trying to prevent that fire and deal with it.",
+    stepsTitle: "How it works",
+    steps: [
+      { title: "Set conditions", body: "Choose the year, the canal depth, the land's history, and the wind direction." },
+      { title: "Prepare", body: "Before the dry season, choose four prevention actions on the map, like blocking the canal or building a bore well." },
+      { title: "The season", body: "The dry season arrives and the peat's water drops. When smoke appears, you decide: report it, put it out, or spray it." },
+      { title: "Results", body: "See how much land burned and how many days the city had smoke, then try again with different choices." },
+    ],
     laptopHint: "The map has more room on a laptop. Everything still works on a phone.",
+  },
+
+  stepper: {
+    labels: ["Conditions", "Prepare", "Season", "Results"],
+    aria: (n, total, name) => `Step ${f.number(n)} of ${f.number(total)}: ${name}`,
+    goal: {
+      prepare: "Goal: get the land ready before the dry season, so the peat stays wet and fire has nowhere to start.",
+      season: "Goal: deal with the smoke that appears. Pick the response that really puts out the smoldering fire, not just the flames.",
+      result: "See what your choices led to, then try again with one change.",
+    },
   },
 
   conditions: {
@@ -84,11 +102,12 @@ export const simulasi: SimulasiDict = {
   prepare: {
     phase: "Get ready",
     months: "June – July",
-    lead: "This is your village's land: gardens, what's left of the forest, one canal, and the houses along it. The dry season is a month away. The villagers can work together at four places.",
-    leadShort: "The dry season is a month away. The villagers can work together at four places.",
     task: "Place 4 community work slots on the map. The map colors show land that will burn easily at the height of the dry season.",
     remaining: (n, total) => `Slots left: ${f.number(n)} of ${f.number(total)}`,
     mapHint: "Pulsing circles are places you can choose. Tap again to undo.",
+    actionsTitle: "Actions you can choose",
+    whyLabel: "What it's for",
+    whoLabel: "Who builds it",
     start: "Start the dry season",
     startLocked: (n) => `Place ${f.count(n, { one: "more slot", other: "more slots" })}`,
     missing: {
@@ -103,27 +122,34 @@ export const simulasi: SimulasiDict = {
       title: "Canal block",
       body: "Holds water back so it doesn't drain out through the canal.",
       placed: "The water is held back. The peat on both sides of the canal stays wet for hundreds of meters.",
+      why: "A canal keeps draining water out of the peat. A block keeps the water table high through the dry season, so the peat doesn't dry out and is hard to burn.",
+      who: "Built together by community groups, volunteer fire-care groups, and the Peatland and Mangrove Restoration Agency.",
     },
     well: {
       title: "Bore well",
       body: "Draws water from underground to wet the land, and can be used to put out fires.",
       placed: "The land around the well is wetter, and now there's water close by.",
+      why: "Puts water right next to the land. When a fire starts, water can be pumped straight away to soak the ground deep down, without waiting for help.",
+      who: "Built by the Peatland and Mangrove Restoration Agency with local people, then used by volunteer fire-care groups to fight fires.",
     },
     firebreak: {
       title: "Firebreak",
       body: "Clears a strip of shrubs so flames on the surface stop there.",
       placed: "The strip is clear. Flames will be held here, as long as the peat underneath isn't too dry.",
+      why: "Cuts off the fuel on the surface, so flames don't spread into gardens or forest. A smoldering fire in dry peat can still pass underneath.",
+      who: "Made by residents and firefighting crews by cutting the shrubs along one strip.",
     },
     neighbor: {
       title: "Ask a neighbor not to burn",
       body: "Help neighbors clear land by slashing and leaving the plant waste to rot.",
       placed: (name) => `${name} agrees not to burn. It's harder work, but there's no fire in their field.`,
+      why: "Most fires on peatland start with burning to clear land. Without the burning, the biggest source of fire is gone.",
+      who: "Neighbors, farmer groups, and village officials. Burning land is banned in Pontianak.",
     },
   },
 
   board: {
     city: "City of Pontianak",
-    step: (n) => `Stage ${f.number(n)} of 3`,
     places: {
       sungai: "River",
       jalan: "Village road",
@@ -153,10 +179,21 @@ export const simulasi: SimulasiDict = {
     baratLaut: "Wind from the northwest",
   },
 
+  placeInfo: {
+    kanal: { title: "Canal", body: "Canals are dug to drain land so it can be farmed. They can be built by plantation companies, government projects, or residents themselves. The problem is that a canal keeps draining water from the peat on both sides, even in the dry season." },
+    kebun: { title: "Village gardens", body: "So the crops don't sit in water, gardens on peat are drained with ditches. In the dry season this peat dries faster than forest, and cut brush is often cleared with fire." },
+    hutan: { title: "Forest", body: "What's left of the peat swamp forest. The canopy shades the ground, so the peat underneath stays wet the longest. Fires rarely start here, but they can come in from the open land next to it." },
+    semak: { title: "Shrubs and open land", body: "In full sun, quick to dry out, and often visited by people. Land like this is where most peat fires start." },
+    pakis: { title: "Burned last year", body: "This land burned last year. The trees haven't come back; ferns grew instead. Ferns dry out fast in the dry season, so this land is the quickest to burn again." },
+    kampung: { title: "Village", body: "Homes along the river. In this simulation the village doesn't burn, but its residents breathe the smoke from the land around it every day." },
+    jalan: { title: "Village road", body: "People pass here every day. A carelessly tossed cigarette can land in the shrubs at the edge." },
+    sungai: { title: "River", body: "Open water doesn't burn and stops the fire. Its water can also be used to put out fires on land nearby." },
+  },
+
   profile: {
     title: "Cross-section of this plot",
     close: "Close cross-section",
-    hint: "Tap any plot on the map to see a cross-section of its soil.",
+    hint: "Tap any plot on the map, like the canal, a garden, or the forest, to learn what it is and see a cross-section of its soil.",
     water: (cm) => `Water table ${f.number(cm)} cm below the surface`,
     line: "40 cm safe limit",
     wet: "The peat above the water is still damp.",

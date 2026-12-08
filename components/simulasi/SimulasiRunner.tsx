@@ -55,6 +55,8 @@ const FEED_LINES = 3;
 const ACTION_ORDER: readonly Action[] = ["lapor", "padamkan", "siram"];
 
 const SITE_KEY: Record<SiteKind, keyof Plan> = { block: "blocks", well: "wells", neighbor: "neighbors", firebreak: "firebreaks" };
+/** Urutan tindakan di daftar panel Bersiap. */
+const ACTION_KINDS: readonly SiteKind[] = ["block", "well", "firebreak", "neighbor"];
 
 function dayText(T: Dict, day: number): string {
   const { month, date } = dateOfDay(day);
@@ -147,8 +149,8 @@ function Frame({ panel, map, below }: { panel: React.ReactNode; map: React.React
   return (
     <main className="relative isolate min-h-[100dvh] px-4 pb-8 pt-20 text-white sm:px-8 lg:h-[100dvh] lg:overflow-hidden lg:pb-5 lg:pt-[84px]">
       <div className="mx-auto grid h-full w-full max-w-[1400px] gap-5 lg:grid-cols-[340px_1fr] lg:gap-8">
-        <div className="order-2 flex min-h-0 flex-col justify-center lg:order-1">{panel}</div>
-        <div className="order-1 flex min-h-0 flex-col items-center justify-center lg:order-2">
+        <div className="order-2 flex min-h-0 min-w-0 flex-col justify-center lg:order-1">{panel}</div>
+        <div className="order-1 flex min-h-0 min-w-0 flex-col items-center justify-center lg:order-2">
           {map}
           {below}
         </div>
@@ -206,16 +208,45 @@ function Legend({ fern = false, className = "" }: { fern?: boolean; className?: 
   );
 }
 
-/** Kepala panel yang sama di tiap tahap. */
-function PanelHead({ step, months, title, cond }: { step: number; months: string; title: string; cond: Conditions }) {
+/**
+ * Penanda tahap: empat langkah simulasi berurutan, yang sedang berjalan
+ * disorot. Ditambahkan atas masukan dosen agar pembaca selalu tahu sedang di
+ * tahap mana dan apa yang menunggu sesudahnya.
+ */
+function Stepper({ current }: { current: number }) {
+  const T = useSimText();
+  const labels = T.stepper.labels;
+  return (
+    <ol className="flex flex-wrap items-center gap-x-1 gap-y-1 text-[11px]" aria-label={T.stepper.aria(current + 1, labels.length, labels[current])}>
+      {labels.map((label, i) => (
+        <li key={label} className="flex items-center gap-1.5">
+          <span
+            aria-current={i === current ? "step" : undefined}
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 ${
+              i === current ? "bg-[#f1ede4] font-medium text-black" : i < current ? "text-white/75" : "text-white/40"
+            }`}
+          >
+            <span className="tabular-nums">{i + 1}</span>
+            {label}
+          </span>
+          {i < labels.length - 1 && <span className="text-white/25">›</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Kepala panel yang sama di tiap tahap: penanda tahap, judul, bulan, dan tujuan tahap. */
+function PanelHead({ step, months, title, goal, cond }: { step: number; months: string; title: string; goal: string; cond: Conditions }) {
   const T = useSimText();
   return (
     <div>
-      <p className="type-eyebrow text-white/70">
-        {T.board.step(step)} · {months}
-      </p>
-      <h1 className="type-title mt-2 text-[#f1f1f1]">{title}</h1>
-      <p className="mt-2 text-[12px] leading-snug text-white/60">{T.conditions.summary(cond)}</p>
+      <Stepper current={step} />
+      <h1 className="type-title mt-3 text-[#f1f1f1]">
+        {title} <span className="text-[0.55em] font-normal text-white/55">· {months}</span>
+      </h1>
+      <p className="mt-1.5 text-[13px] font-medium leading-snug text-[#f0c58f]">{goal}</p>
+      <p className="mt-1.5 text-[12px] leading-snug text-white/55">{T.conditions.summary(cond)}</p>
     </div>
   );
 }
@@ -244,6 +275,7 @@ function useProfile(cond: Conditions, depth: Float32Array, fire: Uint8Array | nu
         <X size={14} />
       </button>
       <CrossSection
+        info={T.placeInfo[landAt(picked.x, picked.y, cond.burnedBefore)]}
         land={landAt(picked.x, picked.y, cond.burnedBefore)}
         depthCm={depth[idx(picked.x, picked.y)]}
         fire={fire?.[idx(picked.x, picked.y)] ?? 0}
@@ -264,8 +296,9 @@ function windLabel(T: Dict, cond: Conditions): string | null {
 function Intro({ onStart }: { onStart: () => void }) {
   const T = useSimText();
   return (
-    <main className="relative isolate flex min-h-[100dvh] items-center px-5 text-white sm:px-10">
-      <div className="mx-auto w-full max-w-3xl">
+    <main className="relative isolate flex min-h-[100dvh] items-center px-5 pb-10 pt-20 text-white sm:px-10">
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-10 lg:grid-cols-[1fr_minmax(320px,440px)]">
+      <div>
         <p className="hero-anim hero-fade type-eyebrow text-white/80" style={{ animationDelay: "0.1s" }}>
           {T.eyebrow}
         </p>
@@ -284,6 +317,22 @@ function Intro({ onStart }: { onStart: () => void }) {
           </button>
         </div>
         <p className="mt-6 text-xs text-white/55 lg:hidden">{T.intro.laptopHint}</p>
+      </div>
+      {/* Simulasi ini tentang apa, peran pembaca, dan tahap-tahapnya. */}
+      <div className="hero-anim hero-fade rounded-3xl border border-white/[0.13] bg-black/35 p-5 sm:p-6" style={{ animationDelay: "0.7s" }}>
+        <p className="text-[13.5px] leading-relaxed text-white/90">{T.intro.what}</p>
+        <p className="mt-5 text-[11px] font-medium uppercase tracking-[0.2em] text-white/55">{T.intro.stepsTitle}</p>
+        <ol className="mt-3 flex flex-col gap-3">
+          {T.intro.steps.map((st, i) => (
+            <li key={st.title} className="flex gap-3">
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#f1ede4] text-[12px] font-semibold text-black tabular-nums">{i + 1}</span>
+              <span className="text-[13px] leading-snug text-white/75">
+                <span className="font-medium text-white">{st.title}.</span> {st.body}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
       </div>
     </main>
   );
@@ -334,7 +383,7 @@ function ConditionsPick({ initial, onDone }: { initial: Conditions; onDone: (c: 
   return (
     <main className="relative isolate flex min-h-[100dvh] items-center px-5 pb-10 pt-20 text-white sm:px-10">
       <div className="stage-in mx-auto w-full max-w-4xl">
-        <p className="type-eyebrow text-white/80">{T.eyebrow}</p>
+        <Stepper current={0} />
         <h1 className="type-title mt-3 text-[#f1f1f1]">{C.title}</h1>
         <p className="type-lead mt-2 max-w-2xl text-white/85">{C.lead}</p>
         <div className="mt-6 flex flex-col gap-5">
@@ -380,7 +429,10 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
     else setPlaced(k === "neighbor" ? T.actions.neighbor.placed(T.neighborNames[id]) : T.actions[k].placed);
   };
 
-  const card = focus ? T.actions[focus.kind] : null;
+  // Tindakan yang penjelasannya terbuka: yang sedang disorot di peta, atau
+  // yang terakhir diklik di daftar.
+  const [openKind, setOpenKind] = useState<SiteKind | null>(null);
+  const shownKind = focus?.kind ?? openKind;
   const missing = [
     plan.blocks.length === 0 && T.prepare.missing.blocks,
     plan.wells.length === 0 && T.prepare.missing.wells,
@@ -389,9 +441,7 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
 
   const panel = (
     <div className="stage-kids flex flex-col">
-      <PanelHead step={1} months={T.prepare.months} title={T.prepare.phase} cond={cond} />
-      <p className="type-lead mt-4 hidden text-white/90 sm:block">{T.prepare.lead}</p>
-      <p className="type-lead mt-4 text-white/90 sm:hidden">{T.prepare.leadShort}</p>
+      <PanelHead step={1} months={T.prepare.months} title={T.prepare.phase} goal={T.stepper.goal.prepare} cond={cond} />
 
       <div className="mt-4 rounded-2xl border border-white/[0.13] bg-white/[0.04] p-4">
         <p className="text-[13.5px] font-medium leading-snug text-white">{T.prepare.task}</p>
@@ -403,15 +453,44 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
             ))}
           </span>
         </div>
-        <p className="mt-3 min-h-[3.4em] text-[13px] leading-snug text-white/80" aria-live="polite">
-          {card ? (
-            <>
-              <span className="font-medium text-white">{card.title}.</span> {card.body}
-            </>
-          ) : (
-            (placed ?? T.prepare.mapHint)
-          )}
+        <p className="mt-3 text-[13px] leading-snug text-white/80" aria-live="polite">
+          {placed ?? T.prepare.mapHint}
         </p>
+      </div>
+
+      {/* Empat tindakan dan kegunaannya. Menyorot tempat di peta membuka
+          penjelasan tindakan itu; baris juga bisa diklik sendiri. */}
+      <div className="mt-3">
+        <p className="text-[11px] uppercase tracking-wide text-white/55">{T.prepare.actionsTitle}</p>
+        <ul className="mt-1.5 divide-y divide-white/10 border-y border-white/10">
+          {ACTION_KINDS.map((k) => {
+            const a = T.actions[k];
+            const open = shownKind === k;
+            return (
+              <li key={k}>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setOpenKind(open ? null : k)}
+                  className="flex w-full cursor-pointer items-baseline gap-2 py-1.5 text-left text-[12.5px] leading-snug text-white/75 hover:text-white"
+                >
+                  <span className={`shrink-0 font-medium ${open ? "text-[#f0c58f]" : "text-white"}`}>{a.title}</span>
+                  <span className="truncate text-white/55">{a.body}</span>
+                </button>
+                {open && (
+                  <div className="space-y-1 pb-2 text-[12px] leading-snug text-white/80">
+                    <p>
+                      <span className="font-medium text-white">{T.prepare.whyLabel}:</span> {a.why}
+                    </p>
+                    <p>
+                      <span className="font-medium text-white">{T.prepare.whoLabel}:</span> {a.who}
+                    </p>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </div>
 
       {missing.length > 0 && used > 0 && (
@@ -549,7 +628,7 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
   const stat = "rounded-xl border border-white/[0.13] bg-white/[0.04] px-3 py-2";
   const panel = (
     <div className="flex flex-col">
-      <PanelHead step={2} months={T.season.months} title={T.season.phase} cond={cond} />
+      <PanelHead step={2} months={T.season.months} title={T.season.phase} goal={T.stepper.goal.season} cond={cond} />
 
       <div className="mt-4 grid grid-cols-3 gap-2 text-white">
         <div className={stat}>
@@ -732,8 +811,9 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
     <main className="relative isolate min-h-[100dvh] px-5 pb-10 pt-20 text-white sm:px-10 lg:pt-24">
       <div className="mx-auto grid w-full max-w-6xl items-start gap-8 lg:grid-cols-[1fr_minmax(300px,420px)] lg:gap-12">
       <div className="stage-kids flex flex-col">
-        <p className="type-eyebrow text-white/75">{T.eyebrow}</p>
+        <Stepper current={3} />
         <h1 className="type-title mt-3 text-[#f1f1f1]">{T.result.title(T.result.yearName[r.conditions.year])}</h1>
+        <p className="mt-1.5 text-[13px] font-medium leading-snug text-[#f0c58f]">{T.stepper.goal.result}</p>
         <p className="mt-2 text-[12px] text-white/65">{T.conditions.summary(r.conditions)}</p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-3">

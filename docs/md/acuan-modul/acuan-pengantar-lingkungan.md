@@ -65,3 +65,28 @@ teks layar tanpa kutipan; sumber tiap klaim dicatat di sini.
 - Gejala "batuk terus-menerus, sesak napas, nyeri dada" adalah gejala umum
   ISPA. Kemenkes 2026 hanya menyebut "segera berobat saat gejala awal muncul"
   tanpa daftar gejala.
+
+## 4. Simulasi "Satu Musim Kemarau" (masukan dosen, 8 Desember 2026)
+
+Dosen bingung simulasi ini tentang apa dan untuk apa tiap tindakannya.
+Konsep simulasi tidak diubah (keputusan pengguna); yang ditambahkan:
+
+- **Pengantar** (`intro.what`, `intro.steps`): simulasi ini memperlihatkan
+  bagaimana kebakaran gambut terjadi (air surut → percikan → bara → asap ke
+  kota) dan pembaca berperan sebagai warga yang mencegah dan menanganinya.
+  Ada empat tahap: Kondisi, Bersiap, Musim, dan Hasil.
+- **Penanda tahap** (`Stepper` di `SimulasiRunner.tsx`) dan **tujuan tiap
+  tahap** (`stepper.goal`) di kepala setiap layar.
+- **Tindakan** (`actions.*.why`, `actions.*.who`): untuk apa, dan siapa yang
+  membuat atau melakukannya. Sumber: baris sekat kanal/sumur bor/MPA/BRGM di §2.
+  Sekat bakar mengikuti Lin dkk. 2021 (acuan-simulasi.md §10). Larangan
+  membakar di Pontianak mengikuti Perwa 55/2018. "Sebagian besar api bermula
+  dari pembakaran untuk membuka lahan" mengikuti Cattau dkk. 2016
+  (acuan-modul-forensik-api.md).
+- **Info tempat** (`placeInfo`): saat petak diketuk, penampang tanah kini
+  didahului penjelasan tempat itu. Untuk kanal: kenapa digali dan siapa
+  pembuatnya (§2, baris kanal). Kebun, hutan, semak, dan bekas terbakar
+  mengikuti acuan Modul Kanal, Forensik Api, dan Suksesi Gagal.
+- Paragraf pembuka panel Bersiap ("Ini lahan desamu…") dihapus agar panel
+  tetap muat tanpa gulir di laptop 1440×900. Isinya sudah tercakup di tujuan
+  dan tugas.
