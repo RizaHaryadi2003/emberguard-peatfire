@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowRight, Eye, Hand, MousePointerClick } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ArrowRight, ArrowUp, Eye, Hand, MousePointerClick } from "lucide-react";
 import { useDict } from "@/components/i18n/LocaleProvider";
-import { SURFACE_AREA, placeBubble, preferredSides, type Obstacles, type Rect } from "@/lib/guidePlacement";
+import { SURFACE_AREA, overlapArea, placeBubble, preferredSides, type Obstacles, type Rect } from "@/lib/guidePlacement";
 
 /**
  * Lapisan arahan: cincin berdenyut di sekeliling satu bagian layar dan
@@ -89,8 +90,56 @@ function collectObstacles(targetEl: HTMLElement | null): Obstacles {
   return { controls: controls.filter((r) => r.width * r.height < SURFACE_AREA), texts: [...pick(TEXT_SELECTOR), ...figureBits] };
 }
 
+/** Warna aksen tiap jenis arahan: jingga = lakukan, biru muda = perhatikan, hijau = lanjut. */
+const ACCENT = { do: "#f0a35e", look: "#9cc9e0", next: "#8fd3a8" } as const;
+
+/** Garis tengah tangan penunjuk gambar 3D (px). */
+const HAND = 44;
+
+/**
+ * Letak tangan penunjuk di atas gambar besar. Semula selalu tepat di tengah,
+ * sehingga kadang menutupi label gambar (mis. nama kecamatan di peta). Kini
+ * beberapa calon letak di sekitar tengah dicoba, dan dipilih yang paling
+ * sedikit menutupi teks atau label; bila semuanya bersih, yang terdekat ke
+ * tengah.
+ */
+function pickHandSpot(box: Rect, texts: Rect[]): { x: number; y: number } {
+  const cx = box.left + box.width / 2;
+  const cy = box.top + box.height / 2;
+  const offsets = [
+    [0, 0], [0, -80], [0, 80], [-90, 0], [90, 0],
+    [-70, -70], [70, -70], [-70, 70], [70, 70], [0, -150], [0, 150], [-160, 0], [160, 0],
+  ];
+  let best = { x: cx, y: cy, score: Infinity };
+  offsets.forEach(([dx, dy], rank) => {
+    const x = Math.min(box.left + box.width - HAND, Math.max(box.left + HAND, cx + dx));
+    const y = Math.min(box.top + box.height - HAND, Math.max(box.top + HAND, cy + dy));
+    const r = { left: x - HAND / 2 - 8, top: y - HAND / 2 - 8, width: HAND + 16, height: HAND + 16 };
+    const score = texts.reduce((sum, t) => sum + overlapArea(r, t), 0) * 10 + rank;
+    if (score < best.score) best = { x, y, score };
+  });
+  return best;
+}
+
 const obstacleKey = (o: Obstacles) =>
   [...o.controls, ...o.texts].map((r) => `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`).join(";");
+
+/** Lebar layar mulai dari mana arahan duduk di tempat tetap (kolom kanan). */
+const DOCK_MIN_WIDTH = 1024;
+
+/**
+ * Tempat tetap arahan di layar lebar: elemen `data-guide-dock` yang dipasang
+ * tiap modul di puncak kolom kanannya. Elemen itu kosong (dan tersembunyi)
+ * sampai arahan masuk, jadi yang diperiksa adalah kolom induknya.
+ */
+function findDock(): HTMLElement | null {
+  if (window.innerWidth < DOCK_MIN_WIDTH) return null;
+  for (const el of document.querySelectorAll<HTMLElement>("[data-guide-dock]")) {
+    const host = el.parentElement;
+    if (host && host.getBoundingClientRect().width > 0 && (!host.checkVisibility || host.checkVisibility())) return el;
+  }
+  return null;
+}
 
 function findVisible(target: string): HTMLElement | null {
   const all = document.querySelectorAll<HTMLElement>(`[data-guide="${target}"]`);
@@ -156,15 +205,26 @@ export default function GuideLayer({ target, text, index, total, onAuto, delayMs
   // Ukur letak target tiap bingkai; state hanya diperbarui bila berubah.
   const [obstacles, setObstacles] = useState<Obstacles>({ controls: [], texts: [] });
   const lastObstacles = useRef("");
+  const [dock, setDock] = useState<HTMLElement | null>(null);
+  const dockRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     let frame = 0;
     let count = 0;
     const tick = () => {
       frame = requestAnimationFrame(tick);
       const el = findVisible(target);
-      // Halangan diukur lebih jarang (±6 kali per detik): panel di sekitarnya
-      // bisa sedang muncul bergerak, tetapi tidak perlu dibaca tiap bingkai.
+      // Tempat tetap dan halangan diperiksa lebih jarang (±6 kali per detik):
+      // panel di sekitarnya bisa sedang muncul bergerak, tetapi tidak perlu
+      // dibaca tiap bingkai. Halangan dipakai gelembung melayang dan juga
+      // untuk menaruh tangan penunjuk agar tidak menutupi label gambar.
       if (count++ % 10 === 0) {
+        const d = findDock();
+        if (d !== dockRef.current) {
+          dockRef.current = d;
+          setDock(d);
+        }
+      }
+      if (count % 10 === 1) {
         const o = collectObstacles(el);
         const k = obstacleKey(o);
         if (k !== lastObstacles.current) {
@@ -191,6 +251,9 @@ export default function GuideLayer({ target, text, index, total, onAuto, delayMs
   }, [target]);
 
   if (!box || !shown) return null;
+
+  const kind: "do" | "look" | "next" = isLast ? "next" : onAuto ? "look" : "do";
+  const label = kind === "next" ? guideKind.next : kind === "look" ? guideKind.look : guideKind.do;
 
   const vw = typeof window === "undefined" ? 1440 : window.innerWidth;
   const vh = typeof window === "undefined" ? 900 : window.innerHeight;
@@ -229,20 +292,108 @@ export default function GuideLayer({ target, text, index, total, onAuto, delayMs
           ? { bottom: -5, left: arrowX }
           : { top: -5, left: arrowX };
 
-  const kind: "do" | "look" | "next" = isLast ? "next" : onAuto ? "look" : "do";
   const Icon = kind === "next" ? ArrowRight : kind === "look" ? Eye : large ? Hand : MousePointerClick;
-  const label = kind === "next" ? guideKind.next : kind === "look" ? guideKind.look : guideKind.do;
+
+  const accent = ACCENT[kind];
+
+  // Penanda di layar: tangan untuk gambar 3D, letaknya dipilih agar tidak
+  // menutupi label. Untuk kendali, di mode melayang dipakai cincin lama;
+  // di mode tetap dipakai garis tepi diam berwarna aksen (tanpa animasi,
+  // sesuai keputusan menghapus denyut biru).
+  const hand = large ? pickHandSpot(box, obstacles.texts) : null;
+  const marker = hand ? (
+    <span className="absolute" style={{ left: hand.x - HAND / 2, top: hand.y - HAND / 2 }}>
+      <span
+        className="guide-hand relative grid place-items-center rounded-full bg-white text-black shadow-lg shadow-black/40"
+        style={{ width: HAND, height: HAND, boxShadow: `0 0 0 4px ${accent}40, 0 10px 24px rgba(0,0,0,0.45)` }}
+      >
+        <Hand size={19} />
+      </span>
+    </span>
+  ) : null;
+  const outline = (
+    <span
+      className="absolute rounded-2xl transition-all duration-300"
+      style={{
+        left: box.left - 5,
+        top: box.top - 5,
+        width: box.width + 10,
+        height: box.height + 10,
+        boxShadow: `0 0 0 1.5px ${accent}d9, 0 0 0 5px ${accent}1f`,
+      }}
+    />
+  );
+
+  // Layar lebar: arahan duduk di tempat tetap di puncak kolom kanan, sehingga
+  // tidak pernah menimpa gambar atau panel. Yang ditunjuk tetap ditandai di
+  // tempatnya, dan panah kecil di kartu mengarah ke sana.
+  if (dock) {
+    const d = dock.getBoundingClientRect();
+    const tx = hand ? hand.x : cx;
+    const ty = hand ? hand.y : cy;
+    const deg = (Math.atan2(ty - (d.top + 40), tx - (d.left + d.width / 2)) * 180) / Math.PI + 90;
+    return (
+      <>
+        <div data-guide-layer className="pointer-events-none fixed inset-0 z-40">
+          {marker ?? outline}
+        </div>
+        {createPortal(
+          <div
+            data-guide-layer
+            key={`${target}-${text}`}
+            role="status"
+            aria-live="polite"
+            className="stage-in pointer-events-none relative overflow-hidden rounded-[20px] border border-white/10 bg-[linear-gradient(160deg,rgba(30,34,37,0.94),rgba(10,13,15,0.94))] p-4 text-white shadow-[0_18px_40px_-14px_rgba(0,0,0,0.75)] [@media(max-height:820px)]:p-3.5"
+          >
+            {/* Kilau tipis berwarna aksen di tepi atas. */}
+            <span aria-hidden className="absolute inset-x-5 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${accent}, transparent)` }} />
+            <div className="flex items-center gap-2.5">
+              <span
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full"
+                style={{ background: `${accent}1f`, color: accent, boxShadow: `inset 0 0 0 1px ${accent}55` }}
+              >
+                <Icon size={15} />
+              </span>
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.22em]" style={{ color: accent }}>
+                  {label}
+                </p>
+                <p className="mt-0.5 text-[10.5px] tabular-nums text-white/45">{guideProgress(index, total)}</p>
+              </div>
+              {/* Kompas kecil: menunjuk arah bagian yang harus dilihat atau ditekan. */}
+              <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/[0.06] text-white/75 ring-1 ring-white/10">
+                <ArrowUp size={13} className="transition-transform duration-500" style={{ transform: `rotate(${Math.round(deg)}deg)` }} />
+              </span>
+            </div>
+            <p className="mt-3 text-[14px] font-medium leading-[1.42] text-white [@media(max-height:820px)]:mt-2.5 [@media(max-height:820px)]:text-[13px]">{text}</p>
+            {/* Kemajuan tuntunan babak ini: satu ruas per arahan. Ruas arahan
+                "Perhatikan" terisi mengikuti waktu bacanya. */}
+            <div className="mt-3.5 flex gap-1 [@media(max-height:820px)]:mt-3" aria-hidden>
+              {Array.from({ length: total }, (_, i) => {
+                const n = i + 1;
+                return (
+                  <span key={i} className="relative h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
+                    {n < index && <span className="absolute inset-0 rounded-full" style={{ background: accent, opacity: 0.45 }} />}
+                    {n === index &&
+                      (kind === "look" ? (
+                        <span className="guide-timer absolute inset-y-0 left-0 rounded-full" style={{ background: accent, animationDuration: `${autoMs}ms` }} />
+                      ) : (
+                        <span className="absolute inset-0 rounded-full" style={{ background: accent }} />
+                      ))}
+                  </span>
+                );
+              })}
+            </div>
+          </div>,
+          dock,
+        )}
+      </>
+    );
+  }
 
   return (
     <div data-guide-layer className="pointer-events-none fixed inset-0 z-40" aria-live="polite">
-      {large ? (
-        // Gambar 3D: tangan berdenyut di tengahnya, dengan riak yang memancar.
-        <span className="absolute" style={{ left: cx - 26, top: cy - 26 }}>
-          <span className="guide-hand relative grid h-[52px] w-[52px] place-items-center rounded-full bg-white text-black shadow-lg shadow-black/40">
-            <Hand size={22} />
-          </span>
-        </span>
-      ) : (
+      {marker ?? (
         <span
           className="guide-spot absolute rounded-2xl"
           style={{ left: box.left - 6, top: box.top - 6, width: box.width + 12, height: box.height + 12 }}

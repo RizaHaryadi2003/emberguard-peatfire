@@ -620,6 +620,8 @@ export default function KanalModule() {
         style={stageBase(1.15)}
         className={`${stageKids} absolute bottom-6 right-5 top-14 hidden w-[236px] flex-col gap-3 lg:flex xl:right-10 [@media(min-height:801px)]:top-24 ${panelFade}`}
       >
+        {/* Tempat tetap arahan (tuntunan) di layar lebar; diisi GuideLayer. */}
+        <div data-guide-dock className="shrink-0 empty:hidden [@media(max-height:800px)]:mt-2.5" />
         {/* Grafik satu kilometer. Ditempatkan di atas angka-angkanya, bukan di
             bawah, karena inilah yang menjawab pertanyaan babak 02 — angka
             "jangkauan rawan" di bawahnya hanya membacakan ulang satu titik

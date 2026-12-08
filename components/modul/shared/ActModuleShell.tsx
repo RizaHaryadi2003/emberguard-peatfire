@@ -339,6 +339,8 @@ export default function ActModuleShell({
           inert={hookOpen}
           className={`absolute bottom-6 right-5 top-14 z-20 hidden w-[272px] flex-col gap-3 lg:flex xl:right-10 [@media(max-height:820px)]:gap-2 [@media(min-height:801px)]:top-24 ${panelFade}`}
         >
+          {/* Tempat tetap arahan (tuntunan) di layar lebar; diisi GuideLayer. */}
+          <div data-guide-dock className="shrink-0 empty:hidden [@media(max-height:800px)]:mt-2.5" />
           {/* Lantai kolom kanan diatur modulnya sendiri: modul dengan
               tuntunan memunculkannya satu per satu mengikuti aksi pembaca. */}
           <div key={stageKey} className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden [@media(max-height:820px)]:gap-2">

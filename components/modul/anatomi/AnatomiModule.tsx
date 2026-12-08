@@ -562,20 +562,26 @@ export default function AnatomiModule() {
           })}
         </nav>
 
-        {/* Penggaris kedalaman (kanan) */}
-        <div
-          className={`absolute bottom-[18%] right-10 top-[22%] hidden transition-opacity duration-700 lg:block xl:right-14 ${
-            step === GROWTH_STEP ? "pointer-events-none opacity-0" : "opacity-100"
-          }`}
-          inert={step === GROWTH_STEP}
-        >
-          <DepthLegend
-            waterCm={waterCm}
-            hovered={hovered}
-            focused={focusedLayer?.id ?? null}
-            onHover={setHovered}
-            onSelect={step === EXPLODE_STEP ? selectLayer : undefined}
-          />
+        {/* Kolom kanan: tempat tetap arahan (tuntunan) di puncak, lalu
+            penggaris kedalaman. Penggaris dirapatkan ke bawah sehingga tanpa
+            arahan letaknya tetap seperti semula (22% dari atas); bila arahan
+            tampil, penggaris memendek agar keduanya tidak bertumpuk. */}
+        <div className="pointer-events-none absolute bottom-[18%] right-10 top-24 z-20 hidden w-[272px] flex-col justify-end gap-4 lg:flex xl:right-14">
+          <div data-guide-dock className="shrink-0 empty:hidden" />
+          <div
+            className={`pointer-events-auto flex h-[60vh] min-h-0 shrink justify-end transition-opacity duration-700 ${
+              step === GROWTH_STEP ? "pointer-events-none opacity-0" : "opacity-100"
+            }`}
+            inert={step === GROWTH_STEP}
+          >
+            <DepthLegend
+              waterCm={waterCm}
+              hovered={hovered}
+              focused={focusedLayer?.id ?? null}
+              onHover={setHovered}
+              onSelect={step === EXPLODE_STEP ? selectLayer : undefined}
+            />
+          </div>
         </div>
 
         {/* Info lapisan yang disentuh (layar kecil, tanpa penggaris) */}

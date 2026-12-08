@@ -25,12 +25,20 @@ teks layar tanpa kutipan; sumber tiap klaim dicatat di sini.
   dibuka oleh panah lanjut di babak terakhir (tombol "Penutup"). Isinya
   pertanyaan sehari-hari yang dibuka satu per satu, bukan kartu, sehingga layar
   tidak perlu digulir. Tautan ke modul berikutnya ada di dalam penutup.
-- **Tuntunan** (`lib/guidePlacement.ts`, `GuideLayer.tsx`): calon letak
-  gelembung di keempat sisi target dinilai menurut luas yang tertutup. Bobot
-  per px²: target 60, tombol/penggeser 40, teks 1. Isi gambar (diorama) tidak
-  dihitung sebagai tombol. Diuji di `lib/guidePlacement.test.ts`, lalu diukur
-  di WebKit 1440×900 dan 390×800 untuk kesepuluh modul. Hasilnya tidak ada
-  tombol panel yang tertutup gelembung.
+- **Tuntunan** (`GuideLayer.tsx`):
+  - *Laptop (lebar ≥ 1024 px)*: kartu arahan duduk di satu tempat tetap, yaitu
+    puncak kolom kanan tiap modul (`data-guide-dock`), sehingga tidak pernah
+    menimpa gambar atau panel. Isi kartu: jenis arahan berwarna (jingga =
+    lakukan, biru muda = perhatikan, hijau = lanjut), urutan arahan, panah
+    kecil yang menunjuk arah bagian yang dimaksud, teks, dan ruas kemajuan
+    (ruas "Perhatikan" terisi mengikuti waktu baca). Yang ditunjuk ditandai
+    garis tepi diam berwarna aksen (tanpa denyut biru, yang sudah dihapus
+    sebelumnya) atau tangan. Letak tangan dipilih agar tidak menutupi label
+    gambar. Di Anatomi, penggaris kedalaman memendek bila arahan tampil.
+  - *Ponsel/tablet*: gelembung melayang dengan letak berskor
+    (`lib/guidePlacement.ts`; bobot per px²: target 60, tombol 40, teks 1).
+  - Diukur di WebKit 1440×900 dan 1280×800: tidak ada teks, tombol, atau
+    panel yang bertumpuk atau terpotong.
 
 ## 2. Sumber klaim
 

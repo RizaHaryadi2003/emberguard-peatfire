@@ -714,6 +714,8 @@ export default function BaraModule() {
           satu tumpukan, keduanya tidak mungkin lagi saling menindih, dan
           pesannya pun kini muncul berdampingan dengan angka yang dibahasnya. */}
       <div key={stageKey} style={stageBase(1.1)} inert={hookOpen} className={`${stageKids} absolute right-5 top-32 hidden w-[236px] flex-col gap-3 lg:flex xl:right-10 ${panelFade}`}>
+        {/* Tempat tetap arahan (tuntunan) di layar lebar; diisi GuideLayer. */}
+        <div data-guide-dock className="shrink-0 empty:hidden" />
         <div data-guide="stats">
           <StatsPanel stats={stats} fact={current.fact} compact={message !== null} />
         </div>

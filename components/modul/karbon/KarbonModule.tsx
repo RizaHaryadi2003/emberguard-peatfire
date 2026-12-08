@@ -559,6 +559,8 @@ export default function KarbonModule() {
       {/* Kolom kanan: angka hidup dan keterangan. Tingginya dibatasi sejak
           awal, jadi ia tidak pernah dapat menjulur melewati tepi layar. */}
       <div key={stageKey} style={stageBase(1.15)} inert={hookOpen} className={`${stageKids} absolute bottom-24 right-5 top-32 hidden w-[236px] flex-col gap-3 overflow-y-auto lg:flex xl:right-10 [&>*]:shrink-0 ${panelFade}`}>
+        {/* Tempat tetap arahan (tuntunan) di layar lebar; diisi GuideLayer. */}
+        <div data-guide-dock className="shrink-0 empty:hidden" />
         {/* Angka kunci babak */}
         <div className="rounded-3xl border border-white/10 bg-black/45 p-3.5 backdrop-blur-xl [@media(min-height:769px)]:p-4">
           <p className="font-playfair text-2xl italic leading-none text-[#e0a265]">{factValue}</p>
