@@ -59,6 +59,10 @@ next-env.d.ts
 /docs/*
 !/docs/md/
 !/docs/screenshots/
+# Gambar acuan pihak ketiga (berhak cipta) tetap disimpan lokal sebagai
+# acuan desain, tetapi tidak dipublikasikan.
+/docs/md/simulasi/Roomget_theme-*.png
+/docs/screenshots/Screenshot 2026-11-28 at 10.46.47.png
 
 # Berkas sementara Microsoft Word (mis. "~$nama.docx")
 ~$*
