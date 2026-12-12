@@ -14,13 +14,11 @@ export const home: HomeDict = {
   summary: "Learn through interactive animations: why peatland burns, and what you can do about it.",
   actions: { primary: "Start the Modules", secondary: "Try the Simulation" },
   urgent: "Seeing fire or smoke? Open the guide",
-  story: {
-    label: "Introduction",
-    opening: "The Art and Science of Breathwork",
-    quote: { text: "We have art in order not to die of the truth.", author: "Friedrich Nietzsche" },
-    paragraph:
-      "Forest and land fires never have just one cause. A fire may start from a single spark, but it grows because of many things at once: land that has been drained, dry seasons that drag on, weak rules, and knowledge that hasn't reached people yet. To prevent them, we need to see the whole picture.",
-    bridge: ["Why do these fires keep happening?", "It's never just one thing.", "Here's what's behind them:"],
+  why: {
+    title: "What you see is only part of it",
+    body: "On peatland, surface flames can go out while embers keep creeping underground. Here you can see that hidden part, then try ways to prevent it.",
+    link: "See embers underground",
+    alt: "Line drawing of a cross-section of peat soil. On the surface are a small tree and thin smoke. Inside the peat layer, beneath that smoke, orange embers are creeping. Further down is the water table line, and the peat below it is wet.",
+    labels: { surface: "Surface", ember: "Embers", water: "Water table" },
   },
-  factors: ["Economy", "Politics", "Education", "Law", "Climate", "Canals & Drainage", "Burning Practices", "Land Disputes"],
 };

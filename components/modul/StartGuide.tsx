@@ -8,7 +8,7 @@ import { START_PATHS } from "@/config/start-paths";
 /**
  * "Mulai dari mana?": enam kebutuhan pengunjung, masing-masing langsung menuju
  * halaman yang menjawabnya. Dipakai di daftar modul (latar langit gelap) dan di
- * bawah Beranda (latar krem, menyambung layar penutup roda faktor).
+ * bawah Beranda (latar krem, sesudah bagian "Kenapa ini penting").
  */
 export default function StartGuide({ tone = "dark" }: { tone?: "dark" | "cream" }) {
   const t = useDict().modules.start;

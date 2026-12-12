@@ -23,8 +23,5 @@ export const NAV_LINKS = [
 /** Alamat dua tombol di bawah judul; labelnya di kamus (config/i18n/<bahasa>/home.ts). */
 export const HERO_HREFS = { primary: "/modul", secondary: "/simulasi", urgent: "/panduan" } as const;
 
-/**
- * Roda faktor karhutla (teksnya di kamus, home.factors): faktor yang
- * diperbesar di akhir urutan gulir, sebagai indeks (2 = Edukasi).
- */
-export const FACTOR_FOCUS = 2;
+/** Alamat tautan di bagian "Kenapa ini penting"; teksnya di kamus (home.why). */
+export const WHY_HREF = "/modul/bara";

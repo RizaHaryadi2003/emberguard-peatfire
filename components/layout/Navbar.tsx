@@ -82,8 +82,7 @@ export default function Navbar() {
           aria-label={t.nav.home(t.brand)}
           className="absolute left-1/2 -translate-x-1/2 transition-transform duration-500 hover:rotate-45"
         >
-          {/* data-ring-logo: titik awal lingkaran faktor di beranda (useHeroScroll). */}
-          <RingLogo className="h-[30px] w-[30px]" data-ring-logo />
+          <RingLogo className="h-[30px] w-[30px]" />
         </Link>
 
         <div className="flex items-center gap-3 md:gap-3.5">
