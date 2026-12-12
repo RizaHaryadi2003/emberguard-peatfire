@@ -13,10 +13,6 @@ export const panduan: PanduanDict = {
     avoid: "Avoid",
     why: "Why it matters",
     module: "Learn the reason",
-    contactTitle: "Numbers for reporting",
-    contactHint: "Describe the location as clearly as you can: street name, neighborhood, and the nearest landmark.",
-    whatsapp: "West Kalimantan disaster agency (BPBD) on WhatsApp",
-    police: "Police",
     teaserTitle: "Seeing fire, smoke, or a tossed cigarette?",
     teaserBody: "Open the step-by-step guide for everyday situations.",
     teaserAction: "Open the Guide",
@@ -66,7 +62,7 @@ export const panduan: PanduanDict = {
         "Remind them that burning land is banned in Pontianak. Burned land can be sealed off and can't be used for years.",
         "Offer another way: cut the brush, pile it up, and let it rot into compost.",
         "Ask the neighborhood head or the volunteer fire-care group to help talk to them.",
-        "If the burning goes ahead anyway, report it to the local office or the police at 110.",
+        "If the burning goes ahead anyway, report it to the local office.",
       ],
       avoid: [
         "Facing someone who's already angry on your own.",
@@ -81,7 +77,6 @@ export const panduan: PanduanDict = {
         "Check the water in the ditch. If it's more than 40 cm below the ground surface, the peat above it is dry enough to burn.",
         "Tell your family and neighbors: no open fires and no cigarettes on that land.",
         "Let the neighborhood head or the volunteer fire-care group know, so the water can be held back with a canal block.",
-        "Save the numbers for reporting a fire in your phone.",
       ],
       avoid: [
         "Deepening the ditch to drain water.",
@@ -95,7 +90,7 @@ export const panduan: PanduanDict = {
       steps: [
         "Move to a safe place that's out of the smoke.",
         "Tell the nearest adult and the village or neighborhood officials.",
-        "Report it to the disaster agency or the police, and describe the location as clearly as you can.",
+        "When you report it, describe the location as clearly as you can: street name, neighborhood, and the nearest landmark.",
         "Keep other people away, especially children, until help arrives.",
       ],
       avoid: [

@@ -11,6 +11,11 @@ Dibuat 12 Desember 2026, menindaklanjuti masukan atas UX situs:
    berisi sembilan keadaan dalam tiga tahap. Tiap keadaan memuat sikap,
    langkah, larangan, alasan, dan modul terkait.
 
+13 Desember 2026: atas permintaan pengguna, kotak nomor pengaduan (WhatsApp
+BPBD Kalbar dan polisi 110) dihapus dari halaman, begitu juga sebutan BPBD,
+polisi, dan nomor di langkah-langkah. Halaman hanya berisi panduan sikap dan
+langkah; melapor diarahkan ke RT/RW, desa, atau kelurahan.
+
 Teks layar tanpa kutipan. Tidak ada pencarian sumber baru untuk halaman ini:
 isinya disusun dari klaim yang sudah bersumber di dokumen acuan lain.
 

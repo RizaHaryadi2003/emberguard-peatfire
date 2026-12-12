@@ -45,9 +45,3 @@ export function situationFromHash(hash: string): SituationEntry {
   const id = hash.replace(/^#/, "");
   return SITUATIONS.find((s) => s.id === id) ?? SITUATIONS[0];
 }
-
-/** Nomor pengaduan; sumbernya di acuan-pengantar-lingkungan.md §2. */
-export const CONTACTS = {
-  whatsapp: { display: "0812-6667-6795", href: "https://wa.me/6281266676795" },
-  police: { display: "110", href: "tel:110" },
-} as const;

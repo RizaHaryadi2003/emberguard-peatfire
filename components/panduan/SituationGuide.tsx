@@ -5,40 +5,13 @@ import { ArrowUpRight, Check, ChevronRight, X } from "lucide-react";
 import Link from "@/components/i18n/LocaleLink";
 import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { PANDUAN_DICT } from "@/config/i18n/panduan";
-import { CONTACTS, SITUATION_PHASES, situationFromHash, type SituationEntry } from "@/config/panduan";
+import { SITUATION_PHASES, situationFromHash, type SituationEntry } from "@/config/panduan";
 import { localizeModule, moduleAt } from "@/config/modules-content";
 
 const subscribeHash = (fn: () => void) => {
   window.addEventListener("hashchange", fn);
   return () => window.removeEventListener("hashchange", fn);
 };
-
-/** Dua nomor pengaduan, selalu tampil supaya tidak perlu dicari saat darurat. */
-function Contacts() {
-  const { ui } = useModuleDict(PANDUAN_DICT);
-  const rows = [
-    { label: ui.whatsapp, ...CONTACTS.whatsapp },
-    { label: ui.police, ...CONTACTS.police },
-  ];
-  return (
-    <aside className="rounded-lg border border-[#f0a35e]/50 bg-[#f0a35e]/[0.08] p-5">
-      <h2 className="type-label font-medium text-white">{ui.contactTitle}</h2>
-      <dl className="mt-3 flex flex-wrap gap-x-10 gap-y-3">
-        {rows.map((r) => (
-          <div key={r.href}>
-            <dt className="text-[12px] text-white/75">{r.label}</dt>
-            <dd>
-              <a href={r.href} className="text-lg font-medium tabular-nums text-[#f0c090] underline-offset-4 hover:underline">
-                {r.display}
-              </a>
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-3 text-[13px] leading-relaxed text-white/75">{ui.contactHint}</p>
-    </aside>
-  );
-}
 
 /** Isi satu keadaan: sikap, langkah, larangan, alasan, dan modul terkait. */
 function SituationDetail({ entry }: { entry: SituationEntry }) {
@@ -126,10 +99,6 @@ export default function SituationGuide() {
       <p className="type-eyebrow font-marcellus text-white/80">{ui.eyebrow}</p>
       <h1 className="type-display mt-4 text-[#f1f1f1]">{ui.title}</h1>
       <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-white/85">{ui.lead}</p>
-      <div className="mt-8">
-        <Contacts />
-      </div>
-
       <div className="mt-10 grid gap-10 lg:grid-cols-[340px_minmax(0,1fr)]">
         <nav aria-label={ui.listLabel} className="space-y-7">
           {SITUATION_PHASES.map((phase) => (

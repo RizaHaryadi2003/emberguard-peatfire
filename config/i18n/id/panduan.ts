@@ -32,10 +32,6 @@ export const panduan = {
     avoid: "Hindari",
     why: "Kenapa begitu",
     module: "Pelajari alasannya",
-    contactTitle: "Nomor untuk melapor",
-    contactHint: "Sebutkan lokasi sejelas mungkin: nama jalan, RT/RW, dan patokan terdekat.",
-    whatsapp: "WhatsApp BPBD Kalimantan Barat",
-    police: "Polisi",
     /** Ajakan ke halaman ini dari daftar modul dan penutup modul. */
     teaserTitle: "Melihat api, asap, atau puntung rokok?",
     teaserBody: "Buka panduan langkah demi langkah untuk keadaan sehari-hari.",
@@ -86,7 +82,7 @@ export const panduan = {
         "Ingatkan bahwa di Pontianak membakar lahan dilarang. Lahan yang terbakar bisa disegel dan tidak boleh dipakai bertahun-tahun.",
         "Tawarkan cara lain: semak ditebas, ditumpuk, lalu dibiarkan membusuk menjadi kompos.",
         "Minta bantuan ketua RT atau kelompok Masyarakat Peduli Api untuk ikut bicara.",
-        "Bila pembakaran tetap dilakukan, laporkan ke kelurahan atau polisi 110.",
+        "Bila pembakaran tetap dilakukan, laporkan ke kelurahan.",
       ],
       avoid: [
         "Menghadapi sendirian orang yang sudah marah.",
@@ -101,7 +97,6 @@ export const panduan = {
         "Lihat air di parit. Bila lebih dari 40 cm di bawah permukaan tanah, gambut di atasnya cukup kering untuk terbakar.",
         "Beri tahu keluarga dan tetangga: tidak ada api terbuka dan tidak ada puntung di lahan itu.",
         "Sampaikan ke RT atau kelompok Masyarakat Peduli Api, agar airnya bisa ditahan dengan sekat kanal.",
-        "Simpan nomor pengaduan kebakaran di ponselmu.",
       ],
       avoid: [
         "Memperdalam parit untuk membuang air.",
@@ -115,7 +110,7 @@ export const panduan = {
       steps: [
         "Menjauh ke tempat yang aman dan tidak dilewati asap.",
         "Beri tahu orang dewasa terdekat dan petugas desa, RT, atau RW.",
-        "Laporkan ke BPBD atau polisi, dan sebutkan lokasinya sejelas mungkin.",
+        "Saat melapor, sebutkan lokasinya sejelas mungkin: nama jalan, RT/RW, dan patokan terdekat.",
         "Jauhkan orang lain, terutama anak-anak, sampai petugas datang.",
       ],
       avoid: [
