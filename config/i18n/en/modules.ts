@@ -15,6 +15,18 @@ export const modules: ModulesDict = {
     title: "Learning from the ground up",
     lead: "From the peat beneath our feet, to how it dries out and burns, what we all pay for it, and what we can do. Pick any module, or follow them in order from the start.",
   },
+  start: {
+    title: "Where should I start?",
+    lead: "Pick what you most want to know. If you're not sure, start with the first one.",
+    options: {
+      dasar: { need: "I don't know what peat is", gain: "Get to know the ground under Pontianak, from scratch.", action: "Peat Around You module" },
+      penyebab: { need: "Where do land fires come from?", gain: "Trace a fire back to its very first spark.", action: "Fire Forensics module" },
+      padam: { need: "Why are they so hard to put out?", gain: "See the fire that spreads inside the ground.", action: "Smoldering Underground module" },
+      kesehatan: { need: "What does the smoke do to me?", gain: "Read the ISPU number and pick the right mask.", action: "The Haze module" },
+      bertindak: { need: "I see fire, smoke, or a tossed cigarette. What now?", gain: "Follow clear steps for everyday situations.", action: "Guide" },
+      mencoba: { need: "I want to try preventing it", gain: "Protect one village's land through a dry season.", action: "Simulation" },
+    },
+  },
   parts: {
     gambut: { title: "Peat", lead: "What kind of ground are we standing on, and why does it hold so much water?" },
     kering: { title: "Drying", lead: "How wet ground turns into fuel." },

@@ -13,7 +13,11 @@ export const home = {
   eyebrow: { prefix: "Saatnya", words: ["memahami", "mencegah", "bertindak"] },
   heading: { line1: "Sebelum bara", line2: "menjadi bencana" },
   /** Dua tombol di bawah judul: utama (padat) dan kedua (bergaris tepi). */
+  /** Satu kalimat di bawah judul: situs ini tentang apa. */
+  summary: "Belajar lewat animasi interaktif: kenapa lahan gambut terbakar, dan apa yang bisa kamu lakukan.",
   actions: { primary: "Mulai Modul", secondary: "Coba Simulasi" },
+  /** Tautan ke Panduan di bawah kedua tombol, untuk keadaan mendesak. */
+  urgent: "Melihat api atau asap? Buka panduannya",
   /**
    * Urutan teks saat beranda digulir: kalimat pembuka → kutipan → satu
    * paragraf → kalimat jembatan menuju roda faktor.

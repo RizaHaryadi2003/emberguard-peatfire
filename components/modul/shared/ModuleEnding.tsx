@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { ArrowLeft, Plus } from "lucide-react";
 import Link from "@/components/i18n/LocaleLink";
 import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
+import { PANDUAN_HREF } from "@/config/panduan";
+import { PANDUAN_DICT } from "@/config/i18n/panduan";
 import { PENGANTAR_DICT, extrasFor } from "@/config/i18n/pengantar";
 import { BACK_TO_LIST_HREF, localizeModule, moduleAt, nextAvailableModule } from "@/config/modules-content";
 
@@ -25,6 +27,7 @@ export default function ModuleEnding({ href, onClose }: Props) {
   const dict = useDict();
   const shell = dict.common.moduleShell;
   const text = useModuleDict(PENGANTAR_DICT);
+  const guide = useModuleDict(PANDUAN_DICT).ui;
   const items = extrasFor(text, href)?.nearby ?? [];
   const [openIndex, setOpenIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -97,6 +100,9 @@ export default function ModuleEnding({ href, onClose }: Props) {
             className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-black transition-colors hover:bg-white/85"
           >
             {next?.href ? `${shell.nextModule} · ${next.title}` : shell.backToList.label}
+          </Link>
+          <Link href={PANDUAN_HREF} className="text-sm text-[#f0c090] underline-offset-4 hover:underline">
+            {guide.teaserAction}
           </Link>
           <button
             type="button"

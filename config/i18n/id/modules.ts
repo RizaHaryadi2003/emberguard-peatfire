@@ -16,6 +16,19 @@ export const modules = {
     title: "Belajar dari tanahnya",
     lead: "Dari tanah gambut di sekitar kita, bagaimana ia mengering dan terbakar, apa yang ditanggung, sampai yang bisa kita lakukan. Pilih modul mana pun, atau ikuti urutannya dari awal.",
   },
+  /** "Mulai dari mana?": kebutuhan pengunjung, yang didapat, dan tujuannya (config/start-paths.ts). */
+  start: {
+    title: "Mulai dari mana?",
+    lead: "Pilih yang paling sesuai dengan yang ingin kamu ketahui. Kalau ragu, mulai dari yang pertama.",
+    options: {
+      dasar: { need: "Aku belum tahu apa itu gambut", gain: "Kenali tanah di bawah Kota Pontianak, dari nol.", action: "Modul Gambut di Sekitarmu" },
+      penyebab: { need: "Dari mana api lahan berasal?", gain: "Telusuri api mundur sampai ke percikan pertamanya.", action: "Modul Forensik Api" },
+      padam: { need: "Kenapa apinya sulit padam?", gain: "Lihat bara yang merambat di dalam tanah.", action: "Modul Bara di Bawah Tanah" },
+      kesehatan: { need: "Apa bahaya asapnya bagiku?", gain: "Baca angka ISPU dan pilih masker yang tepat.", action: "Modul Kabut Asap" },
+      bertindak: { need: "Aku melihat api, asap, atau puntung. Harus apa?", gain: "Ikuti langkah yang jelas untuk keadaan sehari-hari.", action: "Panduan" },
+      mencoba: { need: "Aku ingin mencoba mencegahnya", gain: "Jaga satu lahan desa selama satu musim kemarau.", action: "Simulasi" },
+    },
+  },
   /** Bagian materi: judul dan satu kalimat pertanyaan yang dijawabnya. */
   parts: {
     gambut: { title: "Gambut", lead: "Tanah apa yang kita pijak, dan mengapa ia menyimpan begitu banyak air." },

@@ -15,12 +15,13 @@ export const BRAND_NAME = "Emberguard";
 export const NAV_LINKS = [
   { key: "home", href: "/" },
   { key: "modules", href: "/modul" },
+  { key: "guide", href: "/panduan" },
   { key: "simulation", href: "/simulasi" },
   { key: "quiz", href: "/kuis" },
 ] as const;
 
 /** Alamat dua tombol di bawah judul; labelnya di kamus (config/i18n/<bahasa>/home.ts). */
-export const HERO_HREFS = { primary: "/modul", secondary: "/simulasi" } as const;
+export const HERO_HREFS = { primary: "/modul", secondary: "/simulasi", urgent: "/panduan" } as const;
 
 /**
  * Roda faktor karhutla (teksnya di kamus, home.factors): faktor yang

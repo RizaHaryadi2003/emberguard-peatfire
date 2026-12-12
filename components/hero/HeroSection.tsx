@@ -139,6 +139,13 @@ export default function HeroSection() {
             <span className="block">{t.heading.line2}</span>
           </h1>
 
+          <p
+            className="hero-anim hero-fade mt-4 max-w-[34rem] text-[15px] leading-relaxed text-[#f1f1f1]/90"
+            style={{ animationDelay: "0.4s" }}
+          >
+            {t.summary}
+          </p>
+
           <div
             className="hero-anim hero-fade mt-7 flex w-full max-w-[320px] flex-col gap-2.5 sm:w-auto sm:max-w-none sm:flex-row"
             style={{ animationDelay: "0.5s" }}
@@ -156,6 +163,13 @@ export default function HeroSection() {
               {t.actions.secondary}
             </Link>
           </div>
+          <Link
+            href={HERO_HREFS.urgent}
+            className="hero-anim hero-fade mt-5 text-[13.5px] text-[#f1f1f1]/90 underline decoration-[#f0a35e] underline-offset-[6px] hover:text-white"
+            style={{ animationDelay: "0.6s" }}
+          >
+            {t.urgent}
+          </Link>
         </div>
 
         {/* Urutan teks gulir: tersembunyi sampai digerakkan useHeroScroll. */}

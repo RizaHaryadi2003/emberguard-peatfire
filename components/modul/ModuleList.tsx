@@ -8,7 +8,10 @@ import Link from "@/components/i18n/LocaleLink";
 import { ArrowUpRight, Lock } from "lucide-react";
 import { MODULE_PARTS, MODULES, localizeModule, localizePart, type NumberedModule } from "@/config/modules-content";
 import { afterOpening } from "@/components/modul/opening/openingDom";
-import { useDict } from "@/components/i18n/LocaleProvider";
+import StartGuide from "@/components/modul/StartGuide";
+import { PANDUAN_HREF } from "@/config/panduan";
+import { PANDUAN_DICT } from "@/config/i18n/panduan";
+import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -69,6 +72,7 @@ function ModuleCard({ m }: { m: NumberedModule }) {
 export default function ModuleList() {
   const rootRef = useRef<HTMLDivElement>(null);
   const d = useDict().modules;
+  const guide = useModuleDict(PANDUAN_DICT).ui;
 
   // Judul dan kartu muncul bertahap saat masuk layar, per bagian.
   useGSAP(
@@ -108,6 +112,10 @@ export default function ModuleList() {
           <p className="intro-anim type-lead font-marcellus text-white/90">{d.intro.lead}</p>
         </div>
 
+        <div className="intro-anim mt-14">
+          <StartGuide />
+        </div>
+
         {MODULE_PARTS.map((sourcePart, p) => {
           const part = localizePart(sourcePart, d);
           const modules = MODULES.filter((m) => m.partNumber === String(p + 1).padStart(2, "0")).map((m) => localizeModule(m, d));
@@ -124,6 +132,21 @@ export default function ModuleList() {
                 </div>
                 <p className="part-anim type-lead font-marcellus text-white/85">{part.lead}</p>
               </div>
+              {/* Modul Mencegah belum tersedia: Panduan menjawab "harus apa" lebih dulu. */}
+              {part.id === "mencegah" && (
+                <Link
+                  href={PANDUAN_HREF}
+                  className="part-anim group mt-8 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#f0a35e]/50 bg-[#f0a35e]/[0.08] p-5 transition-colors hover:border-[#f0a35e]"
+                >
+                  <span>
+                    <span className="block font-marcellus text-[18px] leading-snug">{guide.teaserTitle}</span>
+                    <span className="mt-1 block text-[13.5px] text-white/80">{guide.teaserBody}</span>
+                  </span>
+                  <span className="flex items-center gap-1.5 text-[13px] font-medium text-[#f0c090]">
+                    {guide.teaserAction} <ArrowUpRight size={16} aria-hidden />
+                  </span>
+                </Link>
+              )}
               <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {modules.map((m) => (
                   <ModuleCard key={m.number} m={m} />

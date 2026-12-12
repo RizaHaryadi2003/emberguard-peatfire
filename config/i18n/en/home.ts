@@ -11,7 +11,9 @@ export const home: HomeDict = {
   },
   eyebrow: { prefix: "Time to", words: ["understand", "prevent", "act"] },
   heading: { line1: "Before the embers", line2: "become a disaster" },
+  summary: "Learn through interactive animations: why peatland burns, and what you can do about it.",
   actions: { primary: "Start the Modules", secondary: "Try the Simulation" },
+  urgent: "Seeing fire or smoke? Open the guide",
   story: {
     label: "Introduction",
     opening: "The Art and Science of Breathwork",

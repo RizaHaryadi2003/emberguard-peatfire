@@ -23,7 +23,7 @@ export const common = {
     /** Akhiran judul tab tiap halaman, mis. "Modul — Emberguard". */
     titleSuffix: (title: string) => `${title} — Emberguard`,
     /** Judul tab halaman utama (tanpa akhiran). */
-    pages: { modules: "Modul", quiz: "Kuis", simulation: "Satu Musim Kemarau" },
+    pages: { modules: "Modul", guide: "Panduan", quiz: "Kuis", simulation: "Satu Musim Kemarau" },
     /** Simulasi memakai judulnya sendiri, mis. "Satu Musim Kemarau — Simulasi Emberguard". */
     simulationTitle: (title: string) => `${title} — Simulasi Emberguard`,
   },
@@ -33,7 +33,7 @@ export const common = {
     home: (brand: string) => `${brand} — Beranda`,
     menu: "Menu",
     close: "Tutup",
-    links: { home: "Beranda", modules: "Modul", simulation: "Simulasi", quiz: "Kuis" },
+    links: { home: "Beranda", modules: "Modul", guide: "Panduan", simulation: "Simulasi", quiz: "Kuis" },
   },
 
   language: {

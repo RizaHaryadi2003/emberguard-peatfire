@@ -14,6 +14,7 @@ export function pageTitle(path: string, lang: Lang): string | null {
   const c = d.common.meta;
   if (path === "/") return c.siteTitle;
   if (path === "/modul") return c.titleSuffix(c.pages.modules);
+  if (path === "/panduan") return c.titleSuffix(c.pages.guide);
   if (path === "/kuis") return c.titleSuffix(c.pages.quiz);
   if (path === "/simulasi") return c.simulationTitle(c.pages.simulation);
   if (path.startsWith("/modul/")) {

@@ -17,7 +17,7 @@ export const common: CommonDict = {
     siteDescription:
       "Interactive lessons on preventing forest and land fires in West Kalimantan, Indonesia.",
     titleSuffix: (title) => `${title} — Emberguard`,
-    pages: { modules: "Modules", quiz: "Quiz", simulation: "One Dry Season" },
+    pages: { modules: "Modules", guide: "Guide", quiz: "Quiz", simulation: "One Dry Season" },
     simulationTitle: (title) => `${title} — Emberguard Simulation`,
   },
 
@@ -26,7 +26,7 @@ export const common: CommonDict = {
     home: (brand) => `${brand} — Home`,
     menu: "Menu",
     close: "Close",
-    links: { home: "Home", modules: "Modules", simulation: "Simulation", quiz: "Quiz" },
+    links: { home: "Home", modules: "Modules", guide: "Guide", simulation: "Simulation", quiz: "Quiz" },
   },
 
   language: {
