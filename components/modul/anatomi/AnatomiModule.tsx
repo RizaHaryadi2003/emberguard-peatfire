@@ -13,7 +13,7 @@ import GuideLayer from "@/components/modul/shared/GuideLayer";
 import { guideLevel, guideTarget, withGuideText } from "@/lib/guide";
 import { localizeModule, moduleAt } from "@/config/modules-content";
 import { getFireDanger, PEAT_LAYERS, PEAT_MAX_YEARS, type PeatLayerId } from "@/lib/model/peat";
-import ModuleAudio from "@/components/modul/shared/ModuleAudio";
+import ModuleAudio, { NarratorToggle } from "@/components/modul/shared/ModuleAudio";
 import { peatForestMix } from "@/lib/sound/soundscapes";
 import { narrationClip } from "@/lib/narration";
 import { ANATOMI_NARRATION_READY } from "@/config/narasi/anatomi";
@@ -438,10 +438,7 @@ export default function AnatomiModule() {
       {/* Suara: narator membacakan pertanyaan pembuka, penjelasan tiap tahap,
           lalu arahannya; suara alam hidup saat gambut basah, sunyi dan
           berderak saat kering. */}
-      <ModuleAudio
-        getMix={() => peatForestMix(getFireDanger(waterCm))}
-        narration={ANATOMI_NARRATION_READY ? { modul: "anatomi", ...narrationClip(hookOpen, step, guideAt) } : undefined}
-      />
+      <ModuleAudio getMix={() => peatForestMix(getFireDanger(waterCm))} />
       <div ref={stageRef} className="sticky top-0 h-[100dvh] w-full overflow-hidden bg-[#050505]">
         {/* Lapisan 3D */}
         <div
@@ -498,9 +495,19 @@ export default function AnatomiModule() {
             hookOpen ? "opacity-0" : "opacity-100"
           }`}
         >
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/50">
-            {kicker}
-          </p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/50">
+              {kicker}
+            </p>
+            {/* Tombol narator di dekat teks yang dibacakannya. Pemutarnya
+                tetap hidup selama layar pembuka, hanya tombolnya yang belum
+                bisa dijangkau. Belum tampil selama naskah belum siap. */}
+            {ANATOMI_NARRATION_READY && (
+              <span className="pointer-events-auto shrink-0" inert={hookOpen}>
+                <NarratorToggle modul="anatomi" {...narrationClip(hookOpen, step, guideAt)} />
+              </span>
+            )}
+          </div>
           <div ref={textRef} key={step} aria-live="polite">
             <h3
               className="step-anim mt-4 font-playfair text-4xl italic leading-[1.02] text-white sm:text-5xl md:text-6xl [@media(max-height:880px)]:mt-2 [@media(max-height:880px)]:!text-4xl"

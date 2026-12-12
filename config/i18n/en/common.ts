@@ -40,12 +40,6 @@ export const common: CommonDict = {
     turnOn: "Turn sound on",
   },
 
-  ambient: {
-    label: "Nature sounds",
-    turnOff: "Turn nature sounds off",
-    turnOn: "Turn nature sounds on",
-  },
-
   narrator: {
     label: "Narrator",
     toggle: (on) => `Turn narrator ${on ? "off" : "on"} · voice by ElevenLabs`,

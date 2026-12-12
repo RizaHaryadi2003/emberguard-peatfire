@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Mic, MicOff } from "lucide-react";
-import AmbientSoundToggle, { AUDIO_BUTTON, audioButtonState } from "./AmbientSoundToggle";
+import ModuleSoundEngine from "./ModuleSoundEngine";
 import { NARRATION_EVENT, narratorPreference } from "@/lib/sound/preference";
 import { useDict } from "@/components/i18n/LocaleProvider";
 import type { AmbientMix } from "@/lib/sound/soundscapes";
@@ -31,7 +31,7 @@ const announce = (speaking: boolean) => window.dispatchEvent(new CustomEvent(NAR
  * diputar pada sentuhan pertama. Datang dari halaman lain di situs ini
  * (sudah pernah menekan), layar pembuka langsung bersuara.
  */
-function NarratorToggle({ modul, clip, interrupt }: Narration) {
+export function NarratorToggle({ modul, clip, interrupt }: Narration) {
   const on = useSyncExternalStore(narratorPreference.subscribe, narratorPreference.getSnapshot, narratorPreference.getServerSnapshot);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   /** Arahan yang menunggu klip sekarang selesai. */
@@ -131,23 +131,21 @@ function NarratorToggle({ modul, clip, interrupt }: Narration) {
       aria-label={t.label}
       // Paket gratis ElevenLabs mewajibkan kredit sumber suara.
       title={t.toggle(on)}
-      className={`${AUDIO_BUTTON} ${audioButtonState(on)}`}
+      className={`inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors ${
+        on ? "border-white/40 bg-white/15 text-white" : "border-white/25 bg-black/55 text-white/75 hover:text-white"
+      }`}
     >
       {on ? <Mic size={16} /> : <MicOff size={16} />}
-      <span className="hidden lg:inline">{t.label}</span>
+      <span>{t.label}</span>
     </button>
   );
 }
 
 /**
- * Kendali suara modul di pojok kanan atas, di samping navigasi: narator
- * (bila modulnya sudah punya naskah) dan suara alam.
+ * Suara alam modul. Tidak bertombol: tombol "Suara" di navigasi yang
+ * mengendalikannya. Tombol narator (hanya Anatomi) dipasang modulnya sendiri
+ * di dekat teks cerita lewat `NarratorToggle`.
  */
-export default function ModuleAudio({ getMix, narration }: { getMix: () => AmbientMix; narration?: Narration }) {
-  return (
-    <div className="fixed right-12 top-2 z-[100] flex items-center gap-2 md:right-16 md:top-[21px]">
-      {narration && <NarratorToggle {...narration} />}
-      <AmbientSoundToggle getMix={getMix} />
-    </div>
-  );
+export default function ModuleAudio({ getMix }: { getMix: () => AmbientMix }) {
+  return <ModuleSoundEngine getMix={getMix} />;
 }

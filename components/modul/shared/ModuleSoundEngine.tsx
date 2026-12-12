@@ -1,17 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { Volume2, VolumeX } from "lucide-react";
 import { AmbientEngine } from "@/lib/sound/ambientEngine";
-import { useDict } from "@/components/i18n/LocaleProvider";
-import { ambientPreference, NARRATION_EVENT } from "@/lib/sound/preference";
+import { NARRATION_EVENT, soundPreference } from "@/lib/sound/preference";
+import { registerModuleSound } from "@/lib/sound/moduleSound";
 import type { AmbientMix } from "@/lib/sound/soundscapes";
-
-/** Gaya tombol suara (suara alam dan narator) di pojok kanan atas. */
-export const AUDIO_BUTTON =
-  "inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors lg:px-4";
-export const audioButtonState = (on: boolean) =>
-  on ? "border-white/40 bg-white/15 text-white" : "border-white/25 bg-black/55 text-white/75 hover:text-white";
 
 /** Selang membaca keadaan modul untuk racikan suara (milidetik). */
 const POLL_MS = 250;
@@ -25,15 +18,18 @@ type Props = {
 };
 
 /**
- * Tombol "Suara alam" dan mesin suaranya. Diletakkan oleh `ModuleAudio`.
+ * Mesin suara alam modul, tanpa tombol sendiri. Diletakkan oleh `ModuleAudio`.
  *
- * Suara mati pada kunjungan pertama karena peramban hanya mengizinkan audio
- * setelah pembaca menekan sesuatu. Begitu dinyalakan, pilihannya diingat
- * selama sesi, jadi modul berikutnya langsung bersuara. Suara berhenti saat
- * tab disembunyikan dan meredam selama narator bicara.
+ * Yang menyalakan dan mematikannya adalah tombol "Suara" di navigasi: modul
+ * ini mendaftarkan diri (lib/sound/moduleSound.ts) selama terbuka, sehingga
+ * tombol itu tahu sedang mengendalikan suara alam modul. Suara mati pada
+ * kunjungan pertama karena peramban hanya mengizinkan audio setelah pembaca
+ * menekan sesuatu; begitu dinyalakan, pilihannya diingat selama sesi. Suara
+ * berhenti saat tab disembunyikan atau modul ditutup, dan meredam selama
+ * narator bicara.
  */
-export default function AmbientSoundToggle({ getMix }: Props) {
-  const on = useSyncExternalStore(ambientPreference.subscribe, ambientPreference.getSnapshot, ambientPreference.getServerSnapshot);
+export default function ModuleSoundEngine({ getMix }: Props) {
+  const on = useSyncExternalStore(soundPreference.subscribe, soundPreference.getSnapshot, soundPreference.getServerSnapshot);
   const engineRef = useRef<AmbientEngine | null>(null);
   const duckedRef = useRef(false);
   const getMixRef = useRef(getMix);
@@ -72,6 +68,9 @@ export default function AmbientSoundToggle({ getMix }: Props) {
     };
   }, [on]);
 
+  // Selama modul terbuka, tombol "Suara" di navigasi mengendalikan mesin ini.
+  useEffect(() => registerModuleSound(), []);
+
   // Dibuang saat modul ditutup, dan rujukannya dikosongkan: mesin yang sudah
   // dibuang tidak boleh dipakai ulang (mode ketat React memasang komponen dua
   // kali di pengembangan, dan pemasangan kedua harus membuat mesin baru).
@@ -83,18 +82,5 @@ export default function AmbientSoundToggle({ getMix }: Props) {
     [],
   );
 
-  const t = useDict().common.ambient;
-  return (
-    <button
-      type="button"
-      onClick={() => ambientPreference.set(!on)}
-      aria-pressed={on}
-      aria-label={t.label}
-      title={on ? t.turnOff : t.turnOn}
-      className={`${AUDIO_BUTTON} ${audioButtonState(on)}`}
-    >
-      {on ? <Volume2 size={16} /> : <VolumeX size={16} />}
-      <span className="hidden lg:inline">{t.label}</span>
-    </button>
-  );
+  return null;
 }

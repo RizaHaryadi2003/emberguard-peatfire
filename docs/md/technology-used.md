@@ -298,10 +298,14 @@ berkas suara, dan tersedia di ketujuh modul (21 November 2026):
   mengikuti curah hujan hari itu; burung dan katak diam saat asap menebal;
   di Karbon makhluknya kembali bersama tumbuhnya tumbuhan. Takarannya
   ilustratif, bukan hasil pengukuran bunyi.
-- `components/modul/shared/AmbientSoundToggle.tsx`: satu tombol "Suara alam"
-  di pojok kanan atas semua modul. Suara mati secara bawaan (peramban
-  mewajibkan sentuhan pembaca); sekali dinyalakan, pilihannya diingat selama
-  sesi dan berhenti saat tab disembunyikan.
+- `components/modul/shared/ModuleSoundEngine.tsx`: mesin suara alam modul,
+  tanpa tombol sendiri. Yang mengendalikannya adalah satu tombol "Suara" di
+  navigasi (`components/layout/SiteSoundButton.tsx`): di dalam modul ia
+  menyalakan suara alam modul itu, di halaman biasa memutar suara latar
+  `SITE_SOUND` bila berkasnya diisi, dan disembunyikan bila tidak ada yang
+  bisa dibunyikan (`lib/sound/moduleSound.ts`). Suara mati secara bawaan
+  (peramban mewajibkan sentuhan pembaca); pilihannya diingat selama sesi dan
+  berhenti saat tab disembunyikan atau modul ditutup.
 
 **Narator** (dimatikan sementara, 21 November 2026; klip audio dihapus, kode dan naskah disimpan):
 

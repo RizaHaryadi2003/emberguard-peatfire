@@ -48,12 +48,6 @@ export const common = {
     turnOn: "Nyalakan suara",
   },
 
-  ambient: {
-    label: "Suara alam",
-    turnOff: "Matikan suara alam",
-    turnOn: "Nyalakan suara alam",
-  },
-
   narrator: {
     label: "Narator",
     /** Paket gratis ElevenLabs mewajibkan kredit sumber suara. */

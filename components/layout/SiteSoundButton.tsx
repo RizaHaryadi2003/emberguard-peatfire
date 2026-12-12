@@ -3,7 +3,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { SITE_SOUND } from "@/config/assets";
 import { useDict } from "@/components/i18n/LocaleProvider";
-import { siteSoundPreference } from "@/lib/sound/preference";
+import { soundPreference } from "@/lib/sound/preference";
+import { moduleSoundStore, soundSource } from "@/lib/sound/moduleSound";
 
 /** Kekerasan suara latar (0–1); dibuat pelan supaya tidak menutupi narator modul. */
 const VOLUME = 0.45;
@@ -34,20 +35,25 @@ let sharedAudio: HTMLAudioElement | null = null;
 let pendingPause: ReturnType<typeof setTimeout> | undefined;
 
 /**
- * Tombol "Suara" di navigasi. Memutar suara latar dari `SITE_SOUND` secara
- * berulang. Pilihannya diingat selama sesi; suara berhenti saat tab
- * disembunyikan. Bila berkas suara belum diisi, tombol hanya berganti ikon.
+ * Tombol "Suara" di navigasi, satu-satunya tombol suara di situs.
+ *
+ * Di dalam modul ia menyalakan dan mematikan suara alam modul itu (mesinnya di
+ * ModuleSoundEngine, yang mendaftar selama modul terbuka). Di halaman biasa ia
+ * memutar suara latar `SITE_SOUND` secara berulang, bila berkasnya sudah
+ * diisi; bila belum, tombolnya tidak tampil. Suara latar tidak pernah berbunyi
+ * bersama suara alam modul. Pilihannya satu, diingat selama sesi, dan mati
+ * secara bawaan; suara berhenti saat tab disembunyikan.
  */
 export default function SiteSoundButton() {
-  const on = useSyncExternalStore(
-    siteSoundPreference.subscribe,
-    siteSoundPreference.getSnapshot,
-    siteSoundPreference.getServerSnapshot,
-  );
+  const on = useSyncExternalStore(soundPreference.subscribe, soundPreference.getSnapshot, soundPreference.getServerSnapshot);
+  const moduleOpen = useSyncExternalStore(moduleSoundStore.subscribe, moduleSoundStore.getSnapshot, moduleSoundStore.getServerSnapshot);
+  const source = soundSource(moduleOpen, SITE_SOUND);
+
+  // Suara latar situs: hanya di halaman tanpa modul bersuara.
+  const siteOn = on && source === "site";
   useEffect(() => {
     clearTimeout(pendingPause);
-    if (!SITE_SOUND) return;
-    if (!on) {
+    if (!siteOn) {
       sharedAudio?.pause();
       return;
     }
@@ -60,7 +66,7 @@ export default function SiteSoundButton() {
     apply();
     document.addEventListener("visibilitychange", apply);
     return () => document.removeEventListener("visibilitychange", apply);
-  }, [on]);
+  }, [siteOn]);
 
   useEffect(
     () => () => {
@@ -70,10 +76,13 @@ export default function SiteSoundButton() {
   );
 
   const t = useDict().common.sound;
+  // Tidak ada yang bisa dibunyikan: ruangnya tetap diisi supaya Menu tetap di
+  // kanan kartu (kartu memakai justify-between, logonya diletakkan absolut).
+  if (source === null) return <span aria-hidden className="h-[22px] w-[22px]" />;
   return (
     <button
       type="button"
-      onClick={() => siteSoundPreference.set(!on)}
+      onClick={() => soundPreference.set(!on)}
       aria-pressed={on}
       aria-label={on ? t.turnOff : t.turnOn}
       className="flex cursor-pointer items-center gap-2 text-[#474747] transition-opacity hover:opacity-70"

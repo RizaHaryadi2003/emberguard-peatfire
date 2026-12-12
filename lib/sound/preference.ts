@@ -45,14 +45,14 @@ export function createPreference(key: string, defaultOn: boolean): Preference {
   };
 }
 
-/** Suara alam: mati secara bawaan. */
-export const ambientPreference = createPreference("emberguard-suara", false);
+/**
+ * Tombol "Suara" di navigasi: satu pilihan untuk suara alam modul dan suara
+ * latar situs. Mati secara bawaan.
+ */
+export const soundPreference = createPreference("emberguard-suara", false);
 
 /** Narator: menyala secara bawaan; tetap menunggu izin peramban untuk bersuara. */
 export const narratorPreference = createPreference("emberguard-narator", true);
 
 /** Nama peristiwa jendela saat narator mulai/berhenti bicara (untuk meredam suara alam). */
 export const NARRATION_EVENT = "emberguard:narasi";
-
-/** Suara latar situs (tombol "Suara" di navigasi): mati secara bawaan. */
-export const siteSoundPreference = createPreference("emberguard-suara-situs", false);

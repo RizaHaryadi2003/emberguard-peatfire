@@ -219,7 +219,7 @@ dipakai.
 | Kuis | Quiz | | |
 | Cek singkat | Quick check | kuis kecil di akhir modul | |
 | Pembahasan | Explanation | sesudah jawaban salah | |
-| Suara / Suara alam / Narator | Sound / Nature sounds / Narrator | tombol | |
+| Suara / Narator | Sound / Narrator | tombol | |
 | Buka di laptop … | Open on a laptop … | ajakan di ponsel | |
 
 ## Judul modul (usulan, nada ilmiah-investigatif)
