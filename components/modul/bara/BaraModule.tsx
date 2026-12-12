@@ -18,6 +18,7 @@ import ControlDock, { WATER_MAX_CM } from "./ControlDock";
 import StatsPanel from "./StatsPanel";
 import ProbeCard, { type ProbeResult } from "./ProbeCard";
 import LayerHint from "./LayerHint";
+import LegendToggle from "./LegendToggle";
 import ModuleHook from "@/components/modul/shared/ModuleHook";
 import StepAdvance from "@/components/modul/shared/StepAdvance";
 import NextModuleAdvance from "@/components/modul/shared/NextModuleAdvance";
@@ -137,6 +138,9 @@ export default function BaraModule() {
   const handleOverload = useCallback(() => setQuality("low"), []);
   // Arahan "Perhatikan" yang waktu bacanya sudah habis, per babak (tuntunan).
   const [acked, setAcked] = useState<readonly number[]>([0, 0, 0, 0]);
+  // Arahan yang kartunya sedang tidak tampil (mis. kartu terakhir yang sudah
+  // memudar): selama itu baris tugas di panel cerita menggantikannya.
+  const [guideHiddenKey, setGuideHiddenKey] = useState<string | null>(null);
 
   const stateRef = useRef<BaraState>(createBaraState(START_WATER_CM / 100, t));
   const hintRef = useRef<LayerHintHandle>(null);
@@ -411,6 +415,26 @@ export default function BaraModule() {
   const guideSteps = guideScript[act];
   const guideAt = guideLevel(guideSteps, guideState, acked[act]);
   const guideStep = guideSteps[guideAt];
+  const guideKey = `${act}-${guideAt}`;
+  /**
+   * Perintah utama hanya ada di kartu arahan (ditambah satu penanda di
+   * tanah). Baris tugas di panel cerita baru tampil bila kartu itu tidak
+   * tampil, supaya perintah yang sama tidak terbaca dua kali.
+   */
+  const guideHidden = guideHiddenKey === guideKey;
+  // Babak yang sudah tuntas tidak butuh baris tugas lagi: tombol lanjutnya
+  // sendiri yang terbuka dan menyebut tujuannya.
+  const taskFallback = guideHidden && !actDone[act];
+  /**
+   * Di ponsel kartu arahan terakhir tinggal di panel cerita sampai waktu
+   * bacanya habis. Selama itu tombol cek pemahaman dan ulang di atas panel
+   * kendali ditahan dulu, supaya panel cerita dan tumpukan tombol tidak
+   * bertemu di layar sependek 740 piksel.
+   */
+  const lastCardShowing = guideAt === guideSteps.length - 1 && !guideHidden;
+  const onGuideHidden = useCallback((hidden: boolean) => {
+    setGuideHiddenKey((prev) => (hidden ? guideKey : prev === guideKey ? null : prev));
+  }, [guideKey]);
 
   /**
    * Pesan kejadian yang ditampilkan di panel cerita pada ponsel. Pada babak 01
@@ -429,13 +453,14 @@ export default function BaraModule() {
   };
 
   /** Panah lanjut: ke babak berikutnya, lalu kembali ke daftar modul pada babak terakhir. */
-  const advance =
-    act < t.acts.length - 1 ? (
+  const renderAdvance = (holdExtras: boolean) => {
+    return act < t.acts.length - 1 ? (
       <StepAdvance
         nextTitle={t.acts[act + 1].title}
         label={shell.nextAct}
         hint={t.actHint[act]}
         locked={!actDone[act]}
+        hintOnDemand
         onAdvance={() => goToAct(act + 1)}
       />
     ) : (
@@ -443,10 +468,12 @@ export default function BaraModule() {
       // tombol "Coba lagi dari awal" kini duduk di samping panah terakhir,
       // sama seperti Modul Anatomi. Cek singkat bagian Api muncul di atasnya
       // setelah tugas terakhir selesai, sama dengan modul ber-ActModuleShell.
-      <div className="flex flex-col items-end gap-2">
-        {actDone[act] && <PartCheckButton href="/modul/bara" />}
+      // Mulai md tombolnya berjajar mendatar, supaya gugus kanan bawah tidak
+      // menjulang sampai ke kolom angka di atasnya pada laptop yang pendek.
+      <div className="flex flex-col items-end gap-2 md:flex-row md:items-end">
+        {actDone[act] && !holdExtras && <PartCheckButton href="/modul/bara" />}
         <div className="flex items-end gap-2">
-          {actDone[act] && (
+          {actDone[act] && !holdExtras && (
             <button
               type="button"
               onClick={handleReset}
@@ -460,6 +487,7 @@ export default function BaraModule() {
         </div>
       </div>
     );
+  };
 
   // Seret mendatar untuk memutar diorama, sama dengan Modul Anatomi. Jarak tempuhnya
   // disimpan agar penangan klik di dalam adegan dapat membedakan seretan dari
@@ -585,7 +613,7 @@ export default function BaraModule() {
           adalah "tampilkan bila layarnya cukup tinggi", sehingga keadaan
           sempit menjadi keadaan dasar dan tidak ada rentang tinggi yang
           terlewat tanpa penanganan. */}
-      <div ref={storyRef} inert={hookOpen} className={`pointer-events-none absolute left-5 right-5 top-14 sm:left-10 sm:top-14 md:left-14 md:right-auto md:max-w-[404px] [@media(min-height:651px)]:top-16 [@media(min-height:651px)]:sm:top-20 [@media(min-height:901px)]:top-20 [@media(min-height:901px)]:sm:top-24 ${panelFade}`}>
+      <div ref={storyRef} data-label-avoid inert={hookOpen} className={`pointer-events-none absolute left-5 right-5 top-14 sm:left-10 sm:top-14 md:left-14 md:right-auto md:max-w-[404px] [@media(min-height:651px)]:top-16 [@media(min-height:651px)]:sm:top-20 [@media(min-height:901px)]:top-20 [@media(min-height:901px)]:sm:top-24 ${panelFade}`}>
         <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/50">
           {kicker}
         </p>
@@ -633,14 +661,17 @@ export default function BaraModule() {
           {phoneMessage && (
             <p className="mt-2 border-l-2 border-[#e8702a]/70 pl-3 text-sm leading-snug text-white/90 sm:hidden">{message}</p>
           )}
-          <p
-            className={`act-anim mt-2 inline-flex items-start gap-2 text-xs leading-relaxed text-white/90 [@media(min-height:901px)]:mt-3 ${
-              dense ? "[@media(max-height:860px)]:sm:hidden" : ""
-            } ${phoneMessage ? "max-sm:!hidden" : ""}`}
-          >
-            <MousePointerClick size={14} className="mt-0.5 shrink-0 text-[#f0a060]" />
-            {current.task}
-          </p>
+          {/* Baris tugas: pengganti kartu arahan bila kartu itu tidak tampil. */}
+          {taskFallback && (
+            <p
+              className={`mt-2 inline-flex items-start gap-2 text-xs leading-relaxed text-white/90 [@media(min-height:901px)]:mt-3 ${
+                dense ? "[@media(max-height:860px)]:sm:hidden" : ""
+              } ${phoneMessage ? "max-sm:!hidden" : ""}`}
+            >
+              <MousePointerClick size={14} className="mt-0.5 shrink-0 text-[#f0a060]" />
+              {current.task}
+            </p>
+          )}
           {/* Angka kunci, hanya untuk lebar di bawah lg.
               Mulai lg ia tampil di panel angka sebelah kanan, yang punya
               ruang tegaknya sendiri — di sanalah ia sekarang benar-benar
@@ -665,6 +696,9 @@ export default function BaraModule() {
             <span className="text-[11px] leading-relaxed text-white/55">{current.fact.caption}</span>
           </div>
         </div>
+        {/* Tempat kartu arahan di bawah lg (ponsel dan tablet): di panel
+            cerita, bukan melayang di atas penampang. Diisi GuideLayer. */}
+        <div data-guide-dock-narrow className="mt-3 empty:hidden lg:hidden" />
       </div>
 
       {/* Panel kendali (kiri bawah) */}
@@ -672,15 +706,19 @@ export default function BaraModule() {
           berakhir di 54 px dari dasar, jadi 56 px masih bersih tanpa saling
           menindih. Di layar sempit navigasi itu tidak ada, jadi panelnya turun
           dan panah lanjut duduk di atasnya, sama dengan Modul Anatomi. */}
-      <div ref={dockRef} inert={hookOpen} className={`absolute bottom-6 left-5 right-5 z-30 sm:left-10 md:bottom-14 md:left-14 md:right-auto md:w-[404px] [@media(min-height:651px)]:md:bottom-20 ${panelFade}`}>
+      <div ref={dockRef} data-label-avoid inert={hookOpen} className={`absolute bottom-6 left-5 right-5 z-30 sm:left-10 md:bottom-14 md:left-14 md:right-auto md:w-[404px] [@media(min-height:651px)]:md:bottom-20 ${panelFade}`}>
         <div key={stageKey} className={stageIn} style={stageDelay(0.9)}>
-        <div ref={dockStackRef} className="pointer-events-none absolute bottom-full left-0 right-0 mb-3 flex flex-col items-end gap-2">
+        <div ref={dockStackRef} data-label-avoid-part className="pointer-events-none absolute bottom-full left-0 right-0 mb-3 flex flex-col items-end gap-2">
           {/* Kolom kanan tidak ada di bawah lg, jadi pesannya tampil di sini.
               Di ponsel pesannya sudah pindah ke panel cerita di atas. */}
           {message && (
             <p className="hidden w-full rounded-2xl border border-[#e8702a]/30 bg-black/80 p-3 text-xs leading-relaxed text-white/85 sm:block lg:hidden">{message}</p>
           )}
-          <div className="pointer-events-auto md:hidden">{advance}</div>
+          {/* "Arti warna" di bawah lg; mulai lg tombolnya ada di panel angka. */}
+          <div className="flex w-full flex-wrap items-end justify-between gap-2 lg:hidden">
+            <LegendToggle variant="popup" />
+            <div className="pointer-events-auto md:hidden">{renderAdvance(lastCardShowing)}</div>
+          </div>
         </div>
         {probe ? (
           <ProbeCard probe={probe} onClose={() => setProbe(null)} />
@@ -713,11 +751,11 @@ export default function BaraModule() {
           angka di tengah — pada 1280×600 keduanya bertindih 136 px. Dengan
           satu tumpukan, keduanya tidak mungkin lagi saling menindih, dan
           pesannya pun kini muncul berdampingan dengan angka yang dibahasnya. */}
-      <div key={stageKey} style={stageBase(1.1)} inert={hookOpen} className={`${stageKids} absolute right-5 top-32 hidden w-[236px] flex-col gap-3 lg:flex xl:right-10 ${panelFade}`}>
+      <div key={stageKey} data-label-avoid style={stageBase(1.1)} inert={hookOpen} className={`${stageKids} absolute right-5 top-32 hidden w-[236px] flex-col gap-3 lg:flex xl:right-10 [@media(max-height:820px)]:top-[88px] ${panelFade}`}>
         {/* Tempat tetap arahan (tuntunan) di layar lebar; diisi GuideLayer. */}
         <div data-guide-dock className="shrink-0 empty:hidden" />
         <div data-guide="stats">
-          <StatsPanel stats={stats} fact={current.fact} compact={message !== null} />
+          <StatsPanel stats={stats} fact={current.fact} showRows={ignited} legend={message === null} />
         </div>
         {message && (
           <div className="pointer-events-none rounded-2xl border border-[#e8702a]/30 bg-black/60 p-3.5 backdrop-blur-xl">
@@ -728,6 +766,7 @@ export default function BaraModule() {
 
       {/* Navigasi babak (kiri bawah) */}
       <nav
+        data-label-avoid
         inert={hookOpen}
         aria-label={shell.actsLabel}
         className={`absolute bottom-6 left-5 hidden gap-2 sm:left-10 md:left-14 md:flex [@media(min-height:651px)]:bottom-8 ${panelFade}`}
@@ -758,6 +797,7 @@ export default function BaraModule() {
       {/* Kanan bawah: petunjuk interaksi, tombol suara, dan panah lanjut */}
       <div
         data-guide="next"
+        data-label-avoid
         inert={hookOpen}
         className={`absolute bottom-6 right-5 flex items-end gap-4 text-[11px] text-white/60 sm:bottom-8 sm:right-10 xl:right-14 ${panelFade}`}
       >
@@ -770,7 +810,7 @@ export default function BaraModule() {
             <MousePointer2 size={14} /> {t.text.pointGround}
           </span>
         </div>
-        <div className="hidden md:block">{advance}</div>
+        <div className="hidden md:block">{renderAdvance(false)}</div>
       </div>
 
       {/* Ditaruh paling akhir agar tidak ikut tergelapkan peredup di atas kanvas. */}
@@ -783,13 +823,14 @@ export default function BaraModule() {
       {/* Tuntunan langkah demi langkah, sesudah layar pembuka dan pemuatan. */}
       {!hookOpen && ready && (
         <GuideLayer
-          key={`${act}-${guideAt}`}
+          key={guideKey}
           target={guideTarget(guideStep, guideState)}
           text={guideStep.text}
           index={guideAt + 1}
           total={guideSteps.length}
           onAuto={guideAt < guideSteps.length - 1 && !guideStep.done ? () => setAcked((a) => a.map((v, i) => (i === act ? Math.max(v, guideAt + 1) : v))) : undefined}
           delayMs={guideAt === 0 ? 1500 : 350}
+          onHiddenChange={onGuideHidden}
         />
       )}
     </div>

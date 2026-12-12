@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useId, useState } from "react";
 import Link from "@/components/i18n/LocaleLink";
 import { ArrowLeft, ArrowRight, Lock } from "lucide-react";
 import { useDict } from "@/components/i18n/LocaleProvider";
@@ -23,7 +24,18 @@ type Props = {
    */
   forward?: boolean;
   className?: string;
+  /**
+   * Alasan terkunci hanya tampil saat tombol disorot, difokus, atau ditekan
+   * (dipakai Modul Bara, yang perintahnya sudah ada di kartu arahan). Tombolnya
+   * memakai aria-disabled, bukan disabled, supaya tetap bisa difokus dengan
+   * papan ketik dan diketuk di ponsel; alasannya selalu terhubung ke tombol
+   * lewat aria-describedby sehingga tetap dibacakan pembaca layar.
+   */
+  hintOnDemand?: boolean;
 };
+
+/** Lama alasan terkunci tetap tampil sesudah tombol diketuk (ms). */
+const PRESS_HINT_MS = 3500;
 
 /**
  * Panah lanjut yang dipakai bersama semua modul, beserta satu baris
@@ -48,8 +60,20 @@ export default function StepAdvance({
   href,
   forward = false,
   className = "",
+  hintOnDemand = false,
 }: Props) {
   const t = useDict().common.moduleShell;
+  const hintId = useId();
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  // Alasan yang muncul karena ketukan hilang sendiri setelah sempat dibaca.
+  useEffect(() => {
+    if (!pressed) return;
+    const timer = window.setTimeout(() => setPressed(false), PRESS_HINT_MS);
+    return () => window.clearTimeout(timer);
+  }, [pressed]);
+  const onDemand = hintOnDemand && locked && !href;
   const title = locked ? hint : href ? label : t.continueTo(nextTitle);
   // Tautan tidak mengenal keadaan "mati", jadi panahnya bergeser pada tiap
   // sorotan; tombol hanya bergeser selama ia memang dapat diklik.
@@ -68,6 +92,45 @@ export default function StepAdvance({
   // Tombol monokrom bersama (.btn-mono): hover hanya mengubah warna.
   const pill = `btn-mono bg-black/40 ${urgent && locked ? "!border-white/60" : ""}`;
 
+  if (onDemand) {
+    const reveal = hover || focus || pressed;
+    return (
+      <div className={`relative flex flex-col items-end ${className}`}>
+        {/* Selalu ada di DOM untuk pembaca layar; tampil di atas tombol tanpa
+            mendorong tata letak di sekitarnya. */}
+        <p
+          id={hintId}
+          data-label-avoid-part
+          className={
+            reveal
+              ? "absolute bottom-full right-0 mb-2 w-max max-w-[min(260px,calc(100vw-40px))] rounded-2xl bg-black/80 px-3 py-1.5 text-right text-[11px] leading-snug text-white/85 shadow-lg shadow-black/40"
+              : "sr-only"
+          }
+        >
+          {hint}
+        </p>
+        <button
+          type="button"
+          aria-disabled="true"
+          aria-describedby={hintId}
+          onClick={() => setPressed(true)}
+          onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)}
+          onPointerLeave={() => setHover(false)}
+          // Hanya fokus dari papan ketik yang menahan alasan tetap tampil;
+          // fokus karena ketukan sudah ditangani `pressed` yang hilang sendiri.
+          onFocus={(e) => setFocus(e.currentTarget.matches(":focus-visible"))}
+          onBlur={() => {
+            setFocus(false);
+            setPressed(false);
+          }}
+          className={pill}
+        >
+          {body}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className={`flex flex-col items-end gap-2 ${className}`}>
       {/* Di layar sempit arahan ini jatuh tepat di atas diorama, jadi ia
@@ -78,7 +141,9 @@ export default function StepAdvance({
           teksnya dibuat satu baris agar kotaknya pas mengikuti tulisan. */}
       <p
         aria-live="polite"
-        className={`max-w-[210px] rounded-2xl bg-black/55 px-3 py-1.5 text-right text-[11px] leading-snug transition-colors duration-300 max-md:max-w-none max-md:whitespace-nowrap md:max-w-[260px] md:rounded-none md:bg-transparent md:p-0 ${
+        // Mode Bara: di ponsel nama tujuan tidak ditulis di atas tombol (ruang
+        // tegaknya dibutuhkan penampang); nama itu tetap ada pada title tombol.
+        className={`${hintOnDemand ? "max-md:hidden " : ""}max-w-[210px] rounded-2xl bg-black/55 px-3 py-1.5 text-right text-[11px] leading-snug transition-colors duration-300 max-md:max-w-none max-md:whitespace-nowrap md:max-w-[260px] md:rounded-none md:bg-transparent md:p-0 ${
           locked ? (urgent ? "text-amber-200" : "text-white/55") : "text-white/45"
         }`}
       >

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DIORAMA_CAMERA_POSES } from "@/components/modul/shared/scene/dioramaConstants";
-import { fitView, readingArea } from "./viewFit";
+import { fitBand, fitView, readingArea } from "./viewFit";
 
 const SCREENS: [number, number][] = [
   [1280, 720],
@@ -48,5 +48,24 @@ describe("fitView", () => {
       expect(Number.isFinite(fit.offsetX)).toBe(true);
       expect(Number.isFinite(fit.offsetY)).toBe(true);
     }
+  });
+});
+
+describe("fitBand (ponsel)", () => {
+  it("tidak menjauhkan kamera bila tanahnya sudah muat di pita", () => {
+    expect(fitBand(0, 390, 844, { top: 220, bottom: 640 }, 1.7).zoom).toBe(1.7);
+  });
+
+  it("menjauhkan kamera secukupnya bila pitanya sempit, tetapi tidak melebihi batas", () => {
+    const narrow = fitBand(0, 360, 740, { top: 330, bottom: 520 }, 1.7);
+    expect(narrow.zoom).toBeGreaterThan(1.7);
+    expect(narrow.zoom).toBeLessThanOrEqual(2.6);
+  });
+
+  it("pita yang turun menggeser gambar ke bawah", () => {
+    const high = fitBand(0, 390, 844, { top: 200, bottom: 640 }, 1.7);
+    const low = fitBand(0, 390, 844, { top: 280, bottom: 640 }, 1.7);
+    // offsetY negatif = gambar turun.
+    expect(low.offsetY).toBeLessThan(high.offsetY);
   });
 });

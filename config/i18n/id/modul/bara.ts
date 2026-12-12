@@ -91,8 +91,6 @@ export const bara = {
     title: "Cara api membakar",
     ignited: "Panasnya sudah masuk ke gambut. Setelah nyala ini habis, baranya tetap hidup.",
     fizzled: "Titik panasnya hilang sendiri. Coba api yang bertahan lebih lama.",
-    selected: "Sekarang klik permukaan gambut untuk menyulut di titik yang kamu pilih.",
-    idle: "Pilih salah satu cara di atas.",
   },
   /** Label kecepatan waktu, urutannya sama dengan TIME_SPEEDS. */
   speeds: ["Jeda", "Lambat", "Sedang", "Cepat"],
@@ -176,6 +174,7 @@ export const bara = {
     restart: "Coba lagi dari awal",
     dragRotate: "Seret untuk memutar",
     pointGround: "Arahkan ke tanah",
+    legendToggle: "Arti warna",
     srWater: (maxCm: number, collapsed: boolean) =>
       `Rentang pengatur muka air tanah 0 sampai ${f.number(maxCm)} sentimeter. Tanah amblas: ${collapsed ? "sudah terjadi" : "belum"}.`,
     noWebgl: "Peramban Anda tidak mendukung WebGL, jadi penampang gambut tidak dapat ditampilkan.",

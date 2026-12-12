@@ -39,6 +39,12 @@ type Props = {
   onAuto?: () => void;
   /** Jeda sebelum arahan muncul (ms), memberi waktu kotaknya tampil dulu. */
   delayMs?: number;
+  /**
+   * Dipanggil saat kartu arahan yang sudah muncul tidak lagi tampil (memudar,
+   * atau bagian yang ditunjuk hilang), dan saat ia tampil lagi. Modul memakai
+   * ini untuk memunculkan baris tugas sebagai pengganti.
+   */
+  onHiddenChange?: (hidden: boolean) => void;
 };
 
 /** Lebar gelembung (px) dan jaraknya dari target. */
@@ -131,10 +137,14 @@ const DOCK_MIN_WIDTH = 1024;
  * Tempat tetap arahan di layar lebar: elemen `data-guide-dock` yang dipasang
  * tiap modul di puncak kolom kanannya. Elemen itu kosong (dan tersembunyi)
  * sampai arahan masuk, jadi yang diperiksa adalah kolom induknya.
+ *
+ * Di bawah lebar itu, modul boleh memasang `data-guide-dock-narrow` (sejauh
+ * ini hanya Modul Bara, di panel ceritanya) agar kartu arahan tidak melayang
+ * di atas gambar. Modul tanpa tempat itu tetap memakai gelembung melayang.
  */
 function findDock(): HTMLElement | null {
-  if (window.innerWidth < DOCK_MIN_WIDTH) return null;
-  for (const el of document.querySelectorAll<HTMLElement>("[data-guide-dock]")) {
+  const selector = window.innerWidth < DOCK_MIN_WIDTH ? "[data-guide-dock-narrow]" : "[data-guide-dock]";
+  for (const el of document.querySelectorAll<HTMLElement>(selector)) {
     const host = el.parentElement;
     if (host && host.getBoundingClientRect().width > 0 && (!host.checkVisibility || host.checkVisibility())) return el;
   }
@@ -150,7 +160,7 @@ function findVisible(target: string): HTMLElement | null {
   return null;
 }
 
-export default function GuideLayer({ target, text, index, total, onAuto, delayMs = 250 }: Props) {
+export default function GuideLayer({ target, text, index, total, onAuto, delayMs = 250, onHiddenChange }: Props) {
   const { guideProgress, guideKind } = useDict().common.moduleShell;
   const [box, setBox] = useState<Box | null>(null);
   const [shown, setShown] = useState(false);
@@ -250,7 +260,56 @@ export default function GuideLayer({ target, text, index, total, onAuto, delayMs
     return () => cancelAnimationFrame(frame);
   }, [target]);
 
-  if (!box || !shown) return null;
+  // Tambatan layar sempit duduk di panel cerita; kartu terakhirnya dilepas
+  // setelah waktu bacanya habis (sama dengan gelembung melayang yang memudar),
+  // supaya ruangnya kembali untuk tombol penutup babak.
+  const narrowDock = dock !== null && typeof window !== "undefined" && window.innerWidth < DOCK_MIN_WIDTH;
+  return (
+    <>
+      <HiddenReport hidden={shown && (dock ? narrowDock && faded : !box || faded)} onChange={onHiddenChange} />
+      {/* Di tempat tetap kartu tetap tampil walau bagian yang ditunjuk tidak
+          ada di layar ini (mis. panel angka yang hanya ada di laptop). */}
+      {shown && (box || dock) && !(narrowDock && faded) ? <GuideCard {...{ box: box ?? NO_BOX, pointed: box !== null, dock, obstacles, faded, bubbleRef, bubbleH, target, text, index, total, isLast, onAuto, autoMs, guideKind, guideProgress }} /> : null}
+    </>
+  );
+}
+
+/** Laporkan perubahan tampil-tidaknya kartu ke modul (lihat `onHiddenChange`). */
+function HiddenReport({ hidden, onChange }: { hidden: boolean; onChange?: (hidden: boolean) => void }) {
+  const ref = useRef(onChange);
+  useEffect(() => {
+    ref.current = onChange;
+  });
+  useEffect(() => {
+    ref.current?.(hidden);
+  }, [hidden]);
+  return null;
+}
+
+/** Pengganti kotak target yang sedang tidak tampil (hanya untuk mode tetap). */
+const NO_BOX: Box = { left: 0, top: 0, width: 0, height: 0 };
+
+type CardProps = {
+  box: Box;
+  /** Target benar-benar ada di layar; bila tidak, tidak ada yang ditandai. */
+  pointed: boolean;
+  dock: HTMLElement | null;
+  obstacles: Obstacles;
+  faded: boolean;
+  bubbleRef: React.RefObject<HTMLDivElement | null>;
+  bubbleH: number;
+  target: string;
+  text: string;
+  index: number;
+  total: number;
+  isLast: boolean;
+  onAuto?: () => void;
+  autoMs: number;
+  guideKind: { do: string; look: string; next: string };
+  guideProgress: (index: number, total: number) => string;
+};
+
+function GuideCard({ box, pointed, dock, obstacles, faded, bubbleRef, bubbleH, target, text, index, total, isLast, onAuto, autoMs, guideKind, guideProgress }: CardProps) {
 
   const kind: "do" | "look" | "next" = isLast ? "next" : onAuto ? "look" : "do";
   const label = kind === "next" ? guideKind.next : kind === "look" ? guideKind.look : guideKind.do;
@@ -332,10 +391,65 @@ export default function GuideLayer({ target, text, index, total, onAuto, delayMs
     const tx = hand ? hand.x : cx;
     const ty = hand ? hand.y : cy;
     const deg = (Math.atan2(ty - (d.top + 40), tx - (d.left + d.width / 2)) * 180) / Math.PI + 90;
+    // Tambatan layar sempit duduk di panel cerita: kartunya dibuat rapat
+    // (nama jenis dan urutan satu baris di samping ikon, tanpa kompas) supaya
+    // tidak mendorong panel cerita sampai menutupi permukaan tanah. Ukuran
+    // tulisannya tidak dikecilkan.
+    if (vw < DOCK_MIN_WIDTH) {
+      return (
+        <>
+          <div data-guide-layer className="pointer-events-none fixed inset-0 z-40">
+            {pointed ? (marker ?? outline) : null}
+          </div>
+          {createPortal(
+            <div
+              data-guide-layer
+              key={`${target}-${text}`}
+              role="status"
+              aria-live="polite"
+              className="stage-in pointer-events-none relative overflow-hidden rounded-2xl border border-white/10 bg-[linear-gradient(160deg,rgba(30,34,37,0.94),rgba(10,13,15,0.94))] px-3 pb-2.5 pt-2.5 text-white shadow-[0_14px_32px_-14px_rgba(0,0,0,0.75)]"
+            >
+              <span aria-hidden className="absolute inset-x-5 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${accent}, transparent)` }} />
+              <div className="flex gap-2.5">
+                <span
+                  className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full"
+                  style={{ background: `${accent}1f`, color: accent, boxShadow: `inset 0 0 0 1px ${accent}55` }}
+                >
+                  <Icon size={14} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: accent }}>
+                    {label} <span className="font-normal normal-case tracking-normal text-white/45">· {guideProgress(index, total)}</span>
+                  </p>
+                  <p className="mt-0.5 text-[13px] font-medium leading-snug text-white">{text}</p>
+                </div>
+              </div>
+              <div className="mt-2 flex gap-1 pl-[38px]" aria-hidden>
+                {Array.from({ length: total }, (_, i) => {
+                  const n = i + 1;
+                  return (
+                    <span key={i} className="relative h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
+                      {n < index && <span className="absolute inset-0 rounded-full" style={{ background: accent, opacity: 0.45 }} />}
+                      {n === index &&
+                        (kind === "look" ? (
+                          <span className="guide-timer absolute inset-y-0 left-0 rounded-full" style={{ background: accent, animationDuration: `${autoMs}ms` }} />
+                        ) : (
+                          <span className="absolute inset-0 rounded-full" style={{ background: accent }} />
+                        ))}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>,
+            dock,
+          )}
+        </>
+      );
+    }
     return (
       <>
         <div data-guide-layer className="pointer-events-none fixed inset-0 z-40">
-          {marker ?? outline}
+          {pointed ? (marker ?? outline) : null}
         </div>
         {createPortal(
           <div

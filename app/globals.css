@@ -652,7 +652,7 @@ body {
   transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 /* Hover tidak berlaku pada tombol terpilih, supaya putihnya tidak tertimpa. */
-.btn-mono:hover:not(:disabled):not([aria-pressed="true"]):not([aria-checked="true"]):not(.is-on) {
+.btn-mono:hover:not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]):not([aria-checked="true"]):not(.is-on) {
   border-color: rgb(255 255 255 / 0.5);
   color: #fff;
 }
@@ -663,7 +663,8 @@ body {
   background: #fff;
   color: #0a0a0a;
 }
-.btn-mono:disabled {
+.btn-mono:disabled,
+.btn-mono[aria-disabled="true"] {
   opacity: 0.4;
   cursor: not-allowed;
 }

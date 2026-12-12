@@ -478,7 +478,23 @@ export default function CutBlock({ sim, stateRef, hint, field, subsidence, quali
         // Irisan kering dan basah satu lapisan sama-sama menyebut lapisan itu.
         const hintEvents = {
           userData: { layer: layer.id },
-          onClick: (e: ThreeEvent<MouseEvent>) => flashHint(e, { layer: layer.id }),
+          onClick: (e: ThreeEvent<MouseEvent>) => {
+            // Babak 01: klik pada dinding yang masih dekat tepi permukaan
+            // menyulut titik permukaan terdekat. Di luar batas itu, dan pada
+            // babak lain, klik tetap membuka nama lapisannya.
+            const s = stateRef.current;
+            if (s?.act === 0 && (s.dragMoved ?? 0) <= DRAG_THRESHOLD) {
+              const touch = e.nativeEvent instanceof PointerEvent ? e.nativeEvent.pointerType === "touch" : isTouchOnly();
+              const fraction = s.nearSurface?.(e.clientX, e.clientY, touch || isTouchOnly()) ?? null;
+              if (fraction !== null) {
+                // Satu klik hanya menyulut sekali: tidak diteruskan ke benda lain.
+                e.stopPropagation();
+                onIgnite(fraction);
+                return;
+              }
+            }
+            flashHint(e, { layer: layer.id });
+          },
         };
         return (
           <group key={layer.id}>

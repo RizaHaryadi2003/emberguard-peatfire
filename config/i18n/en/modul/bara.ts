@@ -78,8 +78,6 @@ export const bara: BaraDict = {
     title: "How the fire burns",
     ignited: "The heat has sunk into the peat. After these flames die out, the smoldering fire stays alive.",
     fizzled: "The hot spot faded on its own. Try a fire that lasts longer.",
-    selected: "Now click the peat surface to ignite it where you choose.",
-    idle: "Pick one of the options above.",
   },
   speeds: ["Pause", "Slow", "Medium", "Fast"],
   view: {
@@ -159,6 +157,7 @@ export const bara: BaraDict = {
     restart: "Start over",
     dragRotate: "Drag to rotate",
     pointGround: "Point at the soil",
+    legendToggle: "Color key",
     srWater: (maxCm, collapsed) =>
       `The water table control ranges from 0 to ${f.number(maxCm)} centimeters. Ground collapse: ${collapsed ? "has happened" : "not yet"}.`,
     noWebgl: "Your browser doesn't support WebGL, so the peat cross-section can't be shown.",

@@ -61,6 +61,12 @@ export type BaraState = {
    * atas kanvas), diukur langsung dari tata letak DOM. Kosong sebelum diukur.
    */
   labelBand: { top: number; bottom: number } | null;
+  /**
+   * Titik permukaan terdekat dengan sebuah klik (posisi sulut 0–1), atau null
+   * bila klik terlalu jauh dari permukaan. Dipasang adegan 3D (NearSurface di
+   * BaraScene) karena perlu kamera dan putaran bongkahan saat itu.
+   */
+  nearSurface: ((clientX: number, clientY: number, touch: boolean) => number | null) | null;
   /** Nilai yang dihaluskan oleh adegan sendiri. */
   thermal: number;
   danger: number;
@@ -89,6 +95,7 @@ export function createBaraState(waterM: number, text: BaraDict): BaraState {
     hookOpen: false,
     layerHinted: false,
     labelBand: null,
+    nearSurface: null,
     thermal: 0,
     danger: 0,
     text,

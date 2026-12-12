@@ -16,18 +16,22 @@ import CutBlock from "./CutBlock";
 import SurfaceCover from "./SurfaceCover";
 import WallDetails from "./WallDetails";
 import SurfaceFlame from "./SurfaceFlame";
-import { CAMERA_FOV, fitView, type ViewFit } from "./viewFit";
+import { CAMERA_FOV, fitBand, fitView, type ViewFit } from "./viewFit";
 import SmokePlumes from "./SmokePlumes";
 import WaterSpray from "./WaterSpray";
 import SceneLabels from "./SceneLabels";
-import type { LayerHintHandle } from "./layerHint";
+import { NEAR_SURFACE_PX, nearestWithin, surfaceSamples, type ScreenPoint } from "./nearSurface";
+import { surfaceYAt } from "./crossSection";
+import { isTouchOnly, type LayerHintHandle } from "./layerHint";
 import {
   createSubsidence,
   DIORAMA_BASE_YAW,
+  DRAG_THRESHOLD,
   DIORAMA_Y,
   QUALITY_PROFILE,
   type BaraState,
   type Quality,
+  type Subsidence,
 } from "./baraState";
 
 // Kanvas 3D Modul Bara. Kamera, cahaya, dan gerak bongkahannya sama dengan Modul
@@ -51,6 +55,41 @@ function Turntable({ stateRef, children }: { stateRef: RefObject<BaraState>; chi
   return <group ref={ref}>{children}</group>;
 }
 
+/**
+ * Pengukur klik di dekat permukaan (Babak 01). Ditaruh di dalam meja putar,
+ * jadi letak titik-titik permukaannya ikut putaran bongkahan. Fungsinya
+ * diserahkan lewat `stateRef.nearSurface`; yang memanggil adalah penangan klik
+ * yang meleset (kanvas) dan klik pada dinding bongkahan (CutBlock).
+ */
+function NearSurface({ stateRef, subsidence }: { stateRef: RefObject<BaraState>; subsidence: Subsidence }) {
+  const ref = useRef<THREE.Group>(null);
+  const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
+  const samples = useMemo(() => surfaceSamples(), []);
+  useEffect(() => {
+    const s = stateRef.current;
+    if (!s) return;
+    const v = new THREE.Vector3();
+    s.nearSurface = (clientX, clientY, touch) => {
+      const g = ref.current;
+      if (!g) return null;
+      const rect = gl.domElement.getBoundingClientRect();
+      g.updateWorldMatrix(true, false);
+      const pts: ScreenPoint[] = [];
+      for (const p of samples) {
+        v.set(p.x, surfaceYAt(p.x, p.z, subsidence.fn), p.z).applyMatrix4(g.matrixWorld).project(camera);
+        if (v.z > 1) continue;
+        pts.push({ x: rect.left + (v.x * 0.5 + 0.5) * rect.width, y: rect.top + (-v.y * 0.5 + 0.5) * rect.height, fraction: p.fraction });
+      }
+      return nearestWithin(pts, clientX, clientY, touch ? NEAR_SURFACE_PX.touch : NEAR_SURFACE_PX.mouse);
+    };
+    return () => {
+      s.nearSurface = null;
+    };
+  }, [stateRef, camera, gl, samples, subsidence]);
+  return <group ref={ref} />;
+}
+
 function CameraRig({ stateRef }: { stateRef: RefObject<BaraState> }) {
   const camera = useThree((s) => s.camera);
   const look = useRef(new THREE.Vector3(...CAMERA_POSES[0].target));
@@ -59,6 +98,9 @@ function CameraRig({ stateRef }: { stateRef: RefObject<BaraState> }) {
   const offset = useRef({ x: 0, y: 0 });
   // Ukuran dihitung sekali per ukuran layar, bukan tiap bingkai.
   const fits = useRef<{ key: string; list: (ViewFit | null)[] }>({ key: "", list: [] });
+  // Letak di ponsel bergantung pada pita kosong yang terukur, jadi disimpan
+  // terpisah dan dihitung ulang hanya bila pitanya atau babaknya berubah.
+  const bandFit = useRef<{ key: string; fit: ViewFit | null }>({ key: "", fit: null });
 
   useFrame((state, delta) => {
     const s = stateRef.current;
@@ -71,11 +113,21 @@ function CameraRig({ stateRef }: { stateRef: RefObject<BaraState> }) {
     if (fits.current.key !== key) {
       fits.current = { key, list: CAMERA_POSES.map((_, i) => fitView(i, width, height)) };
     }
-    const fit = fits.current.list[s.act] ?? fits.current.list[0];
+    const aspect = width / Math.max(1, height);
+    let fit = fits.current.list[s.act] ?? fits.current.list[0];
+    // Ponsel: tanah ditaruh di pita di antara panel cerita (beserta kartu
+    // arahannya) dan panel kendali, supaya keduanya tidak menutupi permukaan.
+    const band = width < 768 ? s.labelBand : null;
+    if (!fit && band && band.bottom > band.top) {
+      const bandKey = `${key}|${s.act}|${Math.round(band.top)}|${Math.round(band.bottom)}`;
+      if (bandFit.current.key !== bandKey) {
+        bandFit.current = { key: bandKey, fit: fitBand(s.act, width, height, band, aspect < 0.8 ? 1.7 : 1.25) };
+      }
+      fit = bandFit.current.fit;
+    }
 
     // Layar lebar memakai ukuran terbesar yang tidak menyentuh teks; layar
     // sempit butuh kamera lebih jauh agar penampang utuh terlihat.
-    const aspect = width / Math.max(1, height);
     const zoom = fit ? fit.zoom : aspect < 0.8 ? 1.7 : aspect < 1.3 ? 1.25 : 1;
 
     wantTarget.set(...pose.target);
@@ -269,6 +321,16 @@ function BaraScene({
       fallback={
         <p className="p-6 text-sm text-white/70">{noWebgl}</p>
       }
+      // Klik yang tidak mengenai apa pun: pada Babak 01, bila jatuhnya masih
+      // dekat tepi permukaan, titik permukaan terdekat yang disulut.
+      onPointerMissed={(e) => {
+        const s = stateRef.current;
+        if (!s || s.act !== 0 || s.hookOpen) return;
+        if (s.dragMoved > DRAG_THRESHOLD) return;
+        const touch = (e as PointerEvent).pointerType === "touch" || isTouchOnly();
+        const fraction = s.nearSurface?.(e.clientX, e.clientY, touch) ?? null;
+        if (fraction !== null) onSurfaceClick(fraction);
+      }}
     >
       <SkyLighting stateRef={stateRef} quality={quality} />
       <hemisphereLight args={DIORAMA_HEMISPHERE} />
@@ -322,6 +384,7 @@ function BaraScene({
             <SmokePlumes sim={sim} stateRef={stateRef} quality={quality} />
             <WaterSpray stateRef={stateRef} subsidence={subsidence} />
             <SceneLabels sim={sim} stateRef={stateRef} subsidence={subsidence} />
+            <NearSurface stateRef={stateRef} subsidence={subsidence} />
           </Turntable>
         </group>
         <ReadySignal onReady={onReady} />

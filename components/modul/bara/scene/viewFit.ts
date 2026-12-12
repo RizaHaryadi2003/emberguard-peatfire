@@ -85,7 +85,7 @@ const camera = new THREE.PerspectiveCamera(CAMERA_FOV, 1, 0.1, 400);
 const probe = new THREE.Vector3();
 
 /** Kotak pembatas diorama di layar (piksel) pada faktor jarak `zoom`. */
-function screenBounds(zoom: number, poseIndex: number, width: number, height: number) {
+function screenBounds(zoom: number, poseIndex: number, width: number, height: number, withTrees = true) {
   const pose = DIORAMA_CAMERA_POSES[poseIndex];
   const target = new THREE.Vector3(...pose.target);
   camera.aspect = width / height;
@@ -112,8 +112,46 @@ function screenBounds(zoom: number, poseIndex: number, width: number, height: nu
     }
   };
   measure(SOIL_OUTLINE, SOIL_YAWS);
-  measure(TREE_OUTLINE, REST_YAWS);
+  if (withTrees) measure(TREE_OUTLINE, REST_YAWS);
   return { left, right, top, bottom };
+}
+
+/** Ruang di atas permukaan tanah untuk label ajakan menyulut (piksel). */
+const SURFACE_LABEL_ROOM = 40;
+/** Batas jarak kamera di ponsel: lebih jauh dari ini bongkahan terlalu kecil dibaca. */
+const MAX_PHONE_ZOOM = 2.6;
+
+/**
+ * Letak bongkahan di ponsel: tanahnya (tanpa tajuk pohon, yang boleh terpotong
+ * di balik teks cerita) ditaruh di pita kosong di antara panel cerita, yang
+ * memuat kartu arahan, dan panel kendali. Jarak kamera dimulai dari `baseZoom`
+ * dan hanya dijauhkan bila tanahnya tidak muat. Bila pada jarak terjauh pun
+ * belum muat, permukaannya yang diutamakan tetap terlihat, karena di sanalah
+ * pembaca harus mengetuk.
+ */
+export function fitBand(poseIndex: number, width: number, height: number, band: { top: number; bottom: number }, baseZoom: number): ViewFit {
+  const top = band.top + SURFACE_LABEL_ROOM;
+  const room = band.bottom - top;
+  const fits = (z: number) => {
+    const b = screenBounds(z, poseIndex, width, height, false);
+    return b.bottom - b.top <= room && b.right - b.left <= width - 16;
+  };
+  let zoom = baseZoom;
+  if (!fits(zoom)) {
+    let near = baseZoom;
+    let far = MAX_PHONE_ZOOM;
+    if (fits(far)) {
+      for (let i = 0; i < 12; i++) {
+        const mid = (near + far) / 2;
+        if (fits(mid)) far = mid;
+        else near = mid;
+      }
+    }
+    zoom = far;
+  }
+  const b = screenBounds(zoom, poseIndex, width, height, false);
+  const offsetY = b.bottom - b.top <= room ? (b.top + b.bottom) / 2 - (top + band.bottom) / 2 : b.top - top;
+  return { zoom, offsetX: 0, offsetY };
 }
 
 /**

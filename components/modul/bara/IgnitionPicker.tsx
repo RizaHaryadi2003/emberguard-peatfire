@@ -49,15 +49,13 @@ export default function IgnitionPicker({ selected, onSelect, ignited, fizzled }:
           );
         })}
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-white/70">
-        {ignited
-          ? p.ignited
-          : fizzled
-            ? p.fizzled
-          : selected
-            ? p.selected
-            : p.idle}
-      </p>
+      {/* Hasil percobaan saja. Perintah memilih dan mengklik sudah ada di
+          kartu arahan, jadi tidak diulang di sini. */}
+      {(ignited || fizzled) && (
+        <p aria-live="polite" className="mt-3 text-xs leading-relaxed text-white/70">
+          {ignited ? p.ignited : p.fizzled}
+        </p>
+      )}
     </div>
   );
 }

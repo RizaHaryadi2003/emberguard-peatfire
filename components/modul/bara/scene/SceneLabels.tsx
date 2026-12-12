@@ -10,6 +10,7 @@ import { faceBounds, profileY, sinkAt, surfaceRelief, FACE_Z } from "./crossSect
 import { BLOCK_WIDTH, type BaraState, type Subsidence } from "./baraState";
 import { isTouchOnly } from "./layerHint";
 import { readingArea } from "./viewFit";
+import { rankLabels } from "./labelRank";
 
 // Keterangan yang menempel pada bendanya di dalam adegan.
 //
@@ -46,27 +47,12 @@ const MIN_GAP = 0.36;
 /** Dua label dianggap bertumpuk bila jarak mendatarnya kurang dari ini (m). */
 const NEAR_X = 1.4;
 
-/**
- * Urutan kepentingan. Bila dua keterangan tetap bertabrakan di layar setelah
- * saling didorong, yang di bawah dalam daftar inilah yang disembunyikan —
- * lebih baik satu keterangan hilang daripada dua-duanya tidak terbaca.
+/*
+ * Urutan kepentingan ada di `labelRank.ts`: label yang dibutuhkan langkah
+ * babak didahulukan, lalu kejadian yang baru terjadi. Bila dua keterangan tetap
+ * bertabrakan di layar setelah saling didorong, yang di belakang urutan itulah
+ * yang disembunyikan, dan ia tampil lagi begitu ruangnya ada.
  */
-const PRIORITY = [
-  "bara",
-  "nyala",
-  "muncul",
-  "runtuh",
-  "abu",
-  "air",
-  "siram",
-  "padam",
-  "permukaan",
-  "petunjuk",
-  "lebar",
-  "d1",
-  "d2",
-  "d3",
-];
 
 /** Letak petunjuk keterangan lapisan: lebar bidang potong (0–1) dan kedalaman (m). */
 const HOVER_PROMPT_AT = 0.5;
@@ -140,6 +126,8 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
   const faceNormal = useMemo(() => new THREE.Vector3(), []);
   const toCamera = useMemo(() => new THREE.Vector3(), []);
   const center = useMemo(() => new THREE.Vector3(), []);
+  /** Saat tiap label pertama muncul (detik jam adegan), untuk mendahulukan kejadian baru. */
+  const bornAt = useRef(new Map<string, number>());
 
   useFrame((state, delta) => {
     const s = stateRef.current;
@@ -315,7 +303,9 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
     // setelah dipakai sekali. Di layar sentuh ia menunggu sampai bara tersulut,
     // sebab pada babak pertama ketukan pada tanah berarti menyulut.
     const touch = isTouchOnly();
-    if (!s.layerHinted && s.thermal < 0.5 && (!touch || s.act > 0)) {
+    // Pada babak pertama satu-satunya penanda di tanah adalah ajakan menyulut,
+    // jadi petunjuk ini baru muncul sesudah tanahnya tersulut.
+    if (!s.layerHinted && s.thermal < 0.5 && (s.act > 0 || (!touch && emberN > 0))) {
       const x = bounds.left + (bounds.right - bounds.left) * HOVER_PROMPT_AT;
       list.push({
         id: "petunjuk",
@@ -413,9 +403,25 @@ export default function SceneLabels({ sim, stateRef, subsidence }: Props) {
     const minY = area ? area.top : band ? band.top : size.height * (narrow ? 0.38 : 0.1);
     const maxY = area ? area.bottom : band ? band.bottom : size.height * (narrow ? 0.62 : 0.84);
 
+    // Panel, kartu arahan, dan tombol yang menandai diri `data-label-avoid`
+    // dihitung sebagai tempat yang sudah terisi, jadi label tidak pernah
+    // jatuh di atas panel mana pun, juga yang ukurannya berubah (pesan baru,
+    // "Arti warna" dibuka, alasan tombol terkunci).
+    const canvasRect = state.gl.domElement.getBoundingClientRect();
     const taken: { l: number; r: number; t: number; b: number }[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>("[data-label-avoid]")) {
+      for (const r of [el.getBoundingClientRect(), ...[...el.querySelectorAll<HTMLElement>("[data-label-avoid-part]")].map((c) => c.getBoundingClientRect())]) {
+        if (r.width < 1 || r.height < 1) continue;
+        taken.push({ l: r.left - canvasRect.left, r: r.right - canvasRect.left, t: r.top - canvasRect.top, b: r.bottom - canvasRect.top });
+      }
+    }
     const visible: Marker[] = [];
-    const ranked = [...list].sort((a, b) => PRIORITY.indexOf(a.id) - PRIORITY.indexOf(b.id));
+    const now = state.clock.elapsedTime;
+    const born = bornAt.current;
+    for (const id of [...born.keys()]) if (!list.some((m) => m.id === id)) born.delete(id);
+    for (const m of list) if (!born.has(m.id)) born.set(m.id, now);
+    const order = rankLabels(list.map((m) => m.id), s.act, born, now);
+    const ranked = order.map((id) => list.find((m) => m.id === id)!);
 
     for (const m of ranked) {
       probe.set(m.x, m.y, LABEL_Z);
