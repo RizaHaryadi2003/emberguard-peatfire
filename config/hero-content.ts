@@ -20,8 +20,12 @@ export const NAV_LINKS = [
   { key: "quiz", href: "/kuis" },
 ] as const;
 
-/** Alamat dua tombol di bawah judul; labelnya di kamus (config/i18n/<bahasa>/home.ts). */
-export const HERO_HREFS = { primary: "/modul", secondary: "/simulasi", urgent: "/panduan" } as const;
+/**
+ * Alamat dua tombol di bawah judul dan tautan mendesak di bawahnya; labelnya
+ * di kamus (config/i18n/<bahasa>/home.ts). Tautan mendesak ("Melihat api atau
+ * asap?") langsung membuka keadaan "Ada api kecil di lahan kosong" di Panduan.
+ */
+export const HERO_HREFS = { primary: "/modul", secondary: "/simulasi", urgent: "/panduan#api-kecil" } as const;
 
 /** Alamat tautan di bagian "Kenapa ini penting"; teksnya di kamus (home.why). */
 export const WHY_HREF = "/modul/bara";

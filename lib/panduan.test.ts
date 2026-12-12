@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { PANDUAN_DICT } from "@/config/i18n/panduan";
 import { SITUATIONS, situationFromHash } from "@/config/panduan";
 import { START_PATHS } from "@/config/start-paths";
+import { HERO_HREFS } from "@/config/hero-content";
 import { moduleAt } from "@/config/modules-content";
 import { modules } from "@/config/i18n/id/modules";
 
@@ -23,6 +24,12 @@ describe("Panduan", () => {
     expect(situationFromHash("#tanah-berasap").id).toBe("tanah-berasap");
     expect(situationFromHash("#tidak-ada").id).toBe(SITUATIONS[0].id);
     expect(situationFromHash("").id).toBe(SITUATIONS[0].id);
+  });
+  it("tautan mendesak di Beranda membuka keadaan api kecil", () => {
+    const [path, hash] = HERO_HREFS.urgent.split("#");
+    expect(path).toBe("/panduan");
+    expect(situationFromHash(`#${hash}`).id).toBe("api-kecil");
+    expect(SITUATIONS.some((s) => s.id === hash)).toBe(true);
   });
 });
 
