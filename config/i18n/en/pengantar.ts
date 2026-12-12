@@ -3,9 +3,6 @@
 
 import type { PengantarDict } from "../id/pengantar";
 
-/** Reporting numbers used in several answers. */
-const REPORT = "the West Kalimantan disaster agency (BPBD) on WhatsApp at 0812-6667-6795, or the police at 110";
-
 export const pengantar: PengantarDict = {
   ui: {
     eyebrow: "Introduction",
@@ -45,7 +42,7 @@ export const pengantar: PengantarDict = {
           a: [
             "Don't burn trash, leaves, or cut brush on bare ground, especially in the dry season. A small fire can get into the soil and spread where you can't see it.",
             "Put cigarettes all the way out before throwing them away.",
-            `Save the numbers for reporting a fire: ${REPORT}.`,
+            "Save the numbers of your neighborhood head and your nearest neighbors on your phone.",
           ],
         },
       ],
@@ -105,7 +102,7 @@ export const pengantar: PengantarDict = {
           q: "What can I do?",
           a: [
             "Don't light fires or drop cigarettes in or at the edge of the forest, for example when fishing or camping.",
-            `If you see burning or smoke in a forest area, don't go in alone. Report it to ${REPORT}.`,
+            "If you see burning or smoke in a forest area, don't go in alone. Tell the people nearby and your neighborhood head or the village office.",
           ],
         },
       ],
@@ -165,7 +162,7 @@ export const pengantar: PengantarDict = {
           a: [
             "Don't clear land with fire, and remind your family and neighbors.",
             "Have masks ready for your family. Children, older people, and pregnant women should stay indoors more when the smoke comes.",
-            `Save the numbers for reporting a fire: ${REPORT}.`,
+            "Save the numbers of your neighborhood head and your nearest neighbors on your phone.",
           ],
         },
       ],
@@ -188,14 +185,14 @@ export const pengantar: PengantarDict = {
           a: [
             "Remind them politely that burning land is banned in Pontianak. Burned land can be sealed off and can't be used for years.",
             "Land can be cleared without fire: cut the brush, then pile the rest up and let it rot into compost.",
-            "If the burning goes ahead anyway, report it to the neighborhood head, the local office, or the police at 110.",
+            "If the burning goes ahead anyway, report it to the neighborhood head or the local office.",
           ],
         },
         {
           q: "I see a small fire on an empty lot. What do I do?",
           a: [
             "Tell the nearest adult and the village or neighborhood officials right away. A fire is easiest to put out while it's still small.",
-            `Also report it to ${REPORT}, and describe the location as clearly as you can.`,
+            "Describe the location as clearly as you can: the street name, the neighborhood, and the nearest landmark.",
             "Don't try to put it out alone. On peat, ground that has burned from the inside can collapse.",
           ],
         },
@@ -219,7 +216,7 @@ export const pengantar: PengantarDict = {
           q: "Smoke is coming out of the ground, but there's no fire. What do I do?",
           a: [
             "That's a sign of a smoldering fire underground. Don't go near it and don't step on it: the ground above can collapse, and underneath is a very hot hollow.",
-            `Keep children and pets away, then report it to ${REPORT}.`,
+            "Keep children and pets away, then tell your neighborhood head or the village office.",
           ],
         },
         {

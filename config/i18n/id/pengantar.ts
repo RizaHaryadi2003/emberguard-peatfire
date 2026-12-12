@@ -28,9 +28,6 @@ export type NearbyItem = {
 
 export type ModuleExtras = { intro: ModuleIntro; nearby: NearbyItem[] };
 
-/** Nomor pengaduan yang dipakai di beberapa jawaban. */
-const REPORT = "WhatsApp BPBD Kalimantan Barat 0812-6667-6795 atau polisi 110";
-
 export const pengantar = {
   ui: {
     /** Penanda di atas layar pengantar. */
@@ -72,7 +69,7 @@ export const pengantar = {
           a: [
             "Jangan membakar sampah, daun, atau sisa tebasan di tanah terbuka, terutama saat kemarau. Api kecil bisa masuk ke dalam tanah dan menjalar tanpa terlihat.",
             "Matikan puntung rokok sampai benar-benar padam sebelum dibuang.",
-            `Simpan nomor pengaduan kebakaran: ${REPORT}.`,
+            "Simpan nomor ketua RT/RW dan tetangga terdekat di ponselmu.",
           ],
         },
       ],
@@ -132,7 +129,7 @@ export const pengantar = {
           q: "Apa yang bisa kulakukan?",
           a: [
             "Jangan membuat api atau membuang puntung di dalam atau di tepi hutan, misalnya saat memancing atau berkemah.",
-            `Bila melihat pembakaran atau asap di kawasan hutan, jangan masuk sendiri. Laporkan ke ${REPORT}.`,
+            "Bila melihat pembakaran atau asap di kawasan hutan, jangan masuk sendiri. Beri tahu warga sekitar dan ketua RT/RW atau kantor desa.",
           ],
         },
       ],
@@ -192,7 +189,7 @@ export const pengantar = {
           a: [
             "Jangan membersihkan lahan dengan api, dan ingatkan keluarga serta tetangga.",
             "Siapkan masker untuk keluarga. Anak, lansia, dan ibu hamil sebaiknya lebih banyak di dalam rumah saat asap datang.",
-            `Simpan nomor pengaduan kebakaran: ${REPORT}.`,
+            "Simpan nomor ketua RT/RW dan tetangga terdekat di ponselmu.",
           ],
         },
       ],
@@ -215,14 +212,14 @@ export const pengantar = {
           a: [
             "Ingatkan dengan baik bahwa di Pontianak membakar lahan dilarang. Lahan yang terbakar bisa disegel dan tidak boleh dipakai bertahun-tahun.",
             "Lahan bisa dibersihkan tanpa api: semak ditebas, lalu sisanya ditumpuk dan dibiarkan membusuk menjadi kompos.",
-            "Bila pembakaran tetap terjadi, laporkan ke RT, kelurahan, atau polisi 110.",
+            "Bila pembakaran tetap terjadi, laporkan ke RT atau kelurahan.",
           ],
         },
         {
           q: "Aku melihat api kecil di lahan kosong. Apa yang kulakukan?",
           a: [
             "Segera beri tahu orang dewasa terdekat dan petugas desa, RT, atau RW. Api paling mudah dipadamkan selagi masih kecil.",
-            `Laporkan juga ke ${REPORT}, dan sebutkan lokasinya sejelas mungkin.`,
+            "Sebutkan lokasinya sejelas mungkin: nama jalan, RT/RW, dan patokan terdekat.",
             "Jangan memadamkannya sendirian. Di lahan gambut, tanah yang sudah terbakar dari dalam bisa ambles.",
           ],
         },
@@ -246,7 +243,7 @@ export const pengantar = {
           q: "Ada asap keluar dari tanah, tapi tidak ada api. Aku harus apa?",
           a: [
             "Itu tanda bara di bawah tanah. Jangan mendekat dan jangan menginjaknya: tanah di atas bara bisa ambles, dan di bawahnya ada rongga yang sangat panas.",
-            `Jauhkan anak-anak dan hewan peliharaan, lalu laporkan ke ${REPORT}.`,
+            "Jauhkan anak-anak dan hewan peliharaan, lalu beri tahu ketua RT/RW atau kantor desa.",
           ],
         },
         {
