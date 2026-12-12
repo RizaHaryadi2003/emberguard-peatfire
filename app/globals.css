@@ -763,6 +763,19 @@ html.intro-playing {
   overflow: hidden;
 }
 
+/* Beranda (app/[lang]/page.tsx): isi di bawah hero bergulir di atas video
+   yang menempel. Selubung gelap ini ikut bergulir bersama isi, jadi video
+   makin redup saat teks datang tanpa JavaScript dan tanpa blur. Bagian
+   atasnya bening agar peralihan dari hero tidak bergaris. */
+.home-veil {
+  background: linear-gradient(
+    to bottom,
+    rgb(8 9 7 / 0) 0,
+    rgb(8 9 7 / 0.52) 12rem,
+    rgb(8 9 7 / 0.6) 100%
+  );
+}
+
 /* Bara pada gambar "Kenapa ini penting" (components/hero/WhySection.tsx):
    denyut halus, mati bila pengguna meminta gerak dikurangi. */
 @keyframes whyEmber {

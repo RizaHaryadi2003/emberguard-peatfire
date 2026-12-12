@@ -1,70 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "@/components/i18n/LocaleLink";
-import { HERO_POSTER, HERO_VIDEOS } from "@/config/assets";
 import { HERO_HREFS } from "@/config/hero-content";
 import { useDict } from "@/components/i18n/LocaleProvider";
 import EyebrowRotator from "./EyebrowRotator";
 import HeroLines from "./HeroLines";
-import HeroVideo from "./HeroVideo";
-import { skyDrive } from "@/lib/sky/drive";
-
-/** Video muncul setelah garis selesai melebar (lihat HeroLines: jeda 0,5 s + 1,9 s). */
-const VIDEO_REVEAL_MS = 2100;
 
 /**
- * Hero layar penuh beranda.
- * Urutan lapisan (z-index): langit berbintang situs (di belakang halaman) →
- * video (0) → peredup (10) → garis lingkaran (20) → label, judul, dan tombol (50).
- * Navigasi ada di atas semuanya.
+ * Hero layar penuh beranda: garis lingkaran (z 20), lalu label, judul, dan
+ * tombol (z 50). Navigasi ada di atas semuanya.
  *
- * Hero tembus pandang: sebelum video tampil (dan tanpa video) latarnya langit
- * berbintang. Garis lingkaran selalu terang, di langit maupun di atas video.
- * Begitu video tampil, peredup menjaga teks tetap terbaca dan langit berhenti
- * digambar karena tertutup (skyDrive.covered); saat keluar dari Beranda, video
- * memudar bersama isi halaman dan memperlihatkan langit di bawahnya.
- *
- * Hero tidak ditahan saat digulir: halaman bergulir biasa ke bagian berikutnya
- * (app/[lang]/page.tsx). Teksnya ada di kamus per bahasa
+ * Hero tembus pandang: videonya ada di panggung Beranda (HomeStage) yang
+ * menempel di layar, jadi saat digulir hanya teks dan garis yang bergerak
+ * naik, sedangkan video tetap di tempat. Teksnya ada di kamus per bahasa
  * (config/i18n/<bahasa>/home.ts).
  */
 export default function HeroSection() {
-  const hasVideo = HERO_VIDEOS.length > 0;
   const t = useDict().home;
-  const [videoShown, setVideoShown] = useState(false);
-
-  // Selama video menutupi layar, langit tidak perlu digambar (bingkai terakhirnya tetap).
-  useEffect(() => {
-    skyDrive.covered = videoShown;
-    return () => {
-      skyDrive.covered = false;
-    };
-  }, [videoShown]);
 
   return (
     <section
       id="beranda"
       className="relative h-[100dvh] w-full overflow-clip"
     >
-      {hasVideo && (
-        <>
-          <HeroVideo
-            clips={HERO_VIDEOS}
-            poster={HERO_POSTER}
-            revealDelayMs={VIDEO_REVEAL_MS}
-            onShown={() => setVideoShown(true)}
-          />
-          {/* Peredup tipis agar teks putih tetap terbaca di atas video yang terang. */}
-          <div
-            aria-hidden
-            className={`absolute inset-0 z-10 bg-black/35 transition-opacity duration-[900ms] ${
-              videoShown ? "opacity-100" : "opacity-0"
-            }`}
-          />
-        </>
-      )}
-
       {/* Garis lingkaran kiri-kanan. */}
       <div className="pointer-events-none absolute inset-0 z-20">
         <HeroLines light />

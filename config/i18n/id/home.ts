@@ -23,12 +23,14 @@ export const home = {
    * tautan ke Modul Bara, dan gambar potongan tanah gambut berlabel.
    */
   why: {
+    /** Label kecil di atas judul. */
+    eyebrow: "Kenapa ini penting",
     title: "Yang terlihat baru sebagian",
     body: "Di lahan gambut, api di permukaan bisa padam sementara baranya masih merambat di dalam tanah. Di sini kamu bisa melihat bagian yang tidak terlihat itu, lalu mencoba cara mencegahnya.",
     link: "Lihat bara di bawah tanah",
     /** Teks alternatif gambar, dibacakan pembaca layar. */
-    alt: "Gambar garis potongan tanah gambut. Di permukaan ada pohon kecil dan asap tipis. Di dalam lapisan gambut, di bawah asap itu, titik-titik bara oranye merambat. Lebih ke bawah ada garis muka air, dan gambut di bawahnya basah.",
-    labels: { surface: "Permukaan", ember: "Bara", water: "Muka air" },
+    alt: "Gambar garis potongan tanah gambut. Di atas permukaan, bagian yang terlihat, ada pohon, perdu, rumput, dan bekas api yang sudah padam dengan asap tipis. Di bawah permukaan, bagian yang tersembunyi, bara oranye merambat menyamping di dalam lapisan gambut, tepat di bawah asap itu. Lebih ke bawah ada garis muka air, dan gambut di bawahnya basah.",
+    labels: { surface: "Permukaan", ember: "Bara", water: "Muka air", seen: "Terlihat", hidden: "Tersembunyi" },
   },
 };
 

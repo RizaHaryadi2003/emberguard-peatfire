@@ -36,7 +36,11 @@ Navigasi: **Beranda · Modul · Simulasi · Kuis**. Alurnya satu:
 
 ```
 BERANDA  "Sebelum bara menjadi bencana"
-   │     Aksi: gerakkan kursor, hutan sehat tersingkap menjadi hutan terbakar
+   │     Video hutan menempel di latar; isi bergulir di atasnya:
+   │     hero (judul, Mulai Modul, Coba Simulasi, Panduan)
+   │     → "Yang terlihat baru sebagian": potongan gambut, api di permukaan
+   │       padam, bara merambat di bawahnya, muka air; tautan ke Modul Bara
+   │     → "Mulai dari mana?": enam kebutuhan, langsung ke halaman jawabannya
    ▼
 MODUL  13 modul dalam 5 bagian
    │
@@ -78,9 +82,11 @@ yang sama: hitam, bintang halus, dan kabut hijau hutan di tepi bawah yang
 "bernapas" pelan (rinciannya di `acuan-modul/acuan-modul-opening.md`, bagian
 Latar langit). Langit dipasang sekali dan tidak ikut berpindah: saat pembaca
 berganti halaman, hanya isinya yang memudar keluar sambil naik sedikit lalu
-masuk dari sedikit di bawah (±0,4 detik); navigasi tetap diam. Hero Beranda
-memutar video hutan di atas langit; sebelum video tampil dan saat pembaca
-meninggalkan Beranda, langit terlihat di baliknya. Subhalaman modul menutupi
+masuk dari sedikit di bawah (±0,4 detik); navigasi tetap diam. Beranda
+memutar video hutan yang menempel di layar sepanjang halaman (isi Beranda
+bergulir di atasnya, selubung gelap ikut bergulir agar teks terbaca); sebelum
+video tampil dan saat pembaca meninggalkan Beranda, langit terlihat di
+baliknya. Subhalaman modul menutupi
 langit dengan latar gelapnya sendiri. Gradasi abu-abu lama (Simulasi, Kuis,
 Beranda di luar video) tidak dipakai lagi.
 
