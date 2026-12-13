@@ -501,8 +501,8 @@ function FieldContent({
   const res = useMemo(() => {
     const rand = seeded(11);
     const nBush = quality === "high" ? 70 : 45;
-    const bushGeom = new THREE.IcosahedronGeometry(1, 0);
-    const bushMat = new THREE.MeshStandardMaterial({ color: "#5f7a34", roughness: 0.9, flatShading: true });
+    const bushGeom = new THREE.IcosahedronGeometry(1, 1);
+    const bushMat = new THREE.MeshStandardMaterial({ color: "#4f6b2c", roughness: 0.9, flatShading: true });
     const bushes = new THREE.InstancedMesh(bushGeom, bushMat, nBush);
     const stumpGeom = new THREE.CylinderGeometry(0.18, 0.24, 0.6, 6);
     stumpGeom.translate(0, 0.3, 0);
@@ -629,7 +629,7 @@ function FieldContent({
         {BEDS.map((z) => (
           <mesh key={z} position={[0, 0.4, z]} castShadow receiveShadow>
             <boxGeometry args={[BED_W, 0.8, BED_D]} />
-            <meshStandardMaterial color="#3a2a1c" roughness={0.95} />
+            <meshStandardMaterial color="#5a4030" roughness={1} />
           </mesh>
         ))}
       </group>
