@@ -71,6 +71,9 @@ export const common = {
     /** Judul kotak tugas babak; berganti setelah tugasnya selesai. */
     task: "Tugasmu",
     taskDone: "Berhasil · perhatikan",
+    /** Tombol penjelasan lanjutan babak dan penutupnya. */
+    more: "Selengkapnya",
+    moreClose: "Tutup penjelasan",
     allModules: "Semua modul",
     soonModule: (number: string) => `Modul ${number} · segera hadir`,
     backToList: { nextTitle: "Daftar modul", label: "Kembali ke daftar modul" },

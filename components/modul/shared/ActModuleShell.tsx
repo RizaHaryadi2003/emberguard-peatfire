@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
-import { Check, Lock, MousePointerClick, RotateCcw } from "lucide-react";
+import { cloneElement, isValidElement, useCallback, useEffect, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
+import { Check, ChevronRight, Lock, MousePointerClick, RotateCcw, X } from "lucide-react";
 import ModuleHook from "@/components/modul/shared/ModuleHook";
 import StepAdvance from "@/components/modul/shared/StepAdvance";
 import NextModuleAdvance from "@/components/modul/shared/NextModuleAdvance";
@@ -10,8 +10,6 @@ import { localizeModule, moduleAt } from "@/config/modules-content";
 import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { KUIS_DICT } from "@/config/i18n/kuis";
 import { partCheckFor } from "@/lib/quiz";
-
-/** Jarak usapan ke atas yang menutup layar pembuka di layar sentuh (piksel). */
 
 /** Isi satu babak, sama bentuknya di semua modul yang memakai kerangka ini. */
 export type ShellAct = {
@@ -23,6 +21,16 @@ export type ShellAct = {
   term: { word: string; meaning: string };
   hint: string;
   fact: { value: string; caption: string };
+  /**
+   * Penjelasan lanjutan yang tidak tampil sejak awal: dibuka lewat tombol
+   * "Selengkapnya". Paragraf di layar sengaja dibatasi ±30 kata; sisanya
+   * (yang semuanya hasil acuan, tidak ada yang dibuang) pindah ke sini.
+   */
+  more?: string;
+  /** Penjelasan lanjutan sesudah tugas selesai (pelengkap `observe`). */
+  observeMore?: string;
+  /** Keterangan lengkap angka kunci; keterangan di layar diringkas ±15 kata. */
+  factMore?: string;
 };
 
 export type ShellHook = { setup: string; question: string; cta: string; scrollHint: string };
@@ -92,6 +100,25 @@ export default function ActModuleShell({
   const checkText = useModuleDict(KUIS_DICT).check;
   const [hookOpen, setHookOpen] = useState(true);
   const [checkOpen, setCheckOpen] = useState(false);
+  // "Selengkapnya" dicatat per babak, jadi otomatis tertutup saat babak berganti.
+  const [moreAct, setMoreAct] = useState<number | null>(null);
+  const moreOpen = moreAct === act;
+  const setMoreOpen = (open: boolean | ((o: boolean) => boolean)) =>
+    setMoreAct((prev) => ((typeof open === "function" ? open(prev === act) : open) ? act : null));
+  /**
+   * Satu tempat perintah: selama kartu arahan (GuideLayer) tampil, kalimat
+   * tugas di kotak "Tugasmu" tidak ditulis lagi, sama seperti Modul Bara.
+   * Kotaknya tetap ada untuk baris kemajuan; kalimat tugas kembali sebagai
+   * pengganti bila kartu arahan tidak tampil (memudar atau tidak dipasang).
+   */
+  const [guideHidden, setGuideHidden] = useState(false);
+  const onGuideHidden = useCallback((hidden: boolean) => setGuideHidden(hidden), []);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMoreAct(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [moreOpen]);
   // Cek singkat bagian, bila modul ini modul terakhir bagian yang sudah lengkap.
   const check = partCheckFor(href);
 
@@ -107,6 +134,11 @@ export default function ActModuleShell({
   const stageKey = `${act}-${hookOpen ? "pembuka" : "buka"}`;
   const stage = (delaySec: number) => (hookOpen ? undefined : ({ "--stage-delay": `${delaySec}s` } as CSSProperties));
   const stageClass = hookOpen ? "" : "stage-in";
+  const guideShowing = !hookOpen && isValidElement(guide) && !guideHidden;
+  const guideEl = isValidElement(guide)
+    ? cloneElement(guide as ReactElement<{ onHiddenChange?: (hidden: boolean) => void }>, { onHiddenChange: onGuideHidden })
+    : guide;
+  const hasMore = Boolean(current.more || (done && current.observeMore) || current.factMore);
   const goToAct = (i: number) => {
     if (i > act && !done) return;
     onAct(i);
@@ -126,7 +158,7 @@ export default function ActModuleShell({
   const advance = isLast ? (
     <NextModuleAdvance href={href} />
   ) : (
-    <StepAdvance nextTitle={acts[act + 1].title} label={t.nextAct} hint={current.hint} locked={!done} onAdvance={() => goToAct(act + 1)} />
+    <StepAdvance nextTitle={acts[act + 1].title} label={t.nextAct} hint={current.hint} locked={!done} hintOnDemand onAdvance={() => goToAct(act + 1)} />
   );
 
   return (
@@ -224,6 +256,19 @@ export default function ActModuleShell({
             <p className={`mt-2 hidden text-sm leading-relaxed text-white/80 sm:block [@media(max-height:820px)]:text-[13px] [@media(max-height:820px)]:leading-snug ${stageClass}`} style={stage(0.35)}>
               {current.body}
             </p>
+            {hasMore && (
+              <button
+                type="button"
+                onClick={() => setMoreOpen((o) => !o)}
+                aria-expanded={moreOpen}
+                aria-controls="babak-selengkapnya"
+                className={`pointer-events-auto mt-1.5 inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-[#f0a35e] hover:text-[#ffc08a] ${stageClass}`}
+                style={stage(0.45)}
+              >
+                {moreOpen ? t.moreClose : t.more}
+                <ChevronRight size={12} className={`transition-transform ${moreOpen ? "rotate-90" : ""}`} />
+              </button>
+            )}
             <p className={`mt-2.5 text-[11px] leading-snug text-white/60 md:rounded-xl md:bg-white/[0.06] md:px-3 md:py-2 ${stageClass}`} style={stage(0.6)}>
               <span className="font-medium text-white/85">{current.term.word}:</span> {current.term.meaning}
             </p>
@@ -237,14 +282,18 @@ export default function ActModuleShell({
                 {done ? <Check size={12} /> : <MousePointerClick size={12} />}
                 {done ? t.taskDone : t.task}
               </p>
-              <p className="mt-1.5 text-[13px] leading-snug text-white [@media(max-height:820px)]:text-[12.5px]">{done ? current.observe : current.task}</p>
+              {(done || !guideShowing) && (
+                <p className="mt-1.5 text-[13px] leading-snug text-white [@media(max-height:820px)]:text-[12.5px]">{done ? current.observe : current.task}</p>
+              )}
               {!done && <p className="mt-1.5 text-[11px] tabular-nums text-white/55">{progress}</p>}
               {taskExtra}
             </div>
             {/* Angka kunci babak. Sumbernya dicatat di dokumen acuan modul. */}
             <div className={`mt-3 hidden items-baseline gap-3 border-t border-white/10 pt-3 [@media(min-height:760px)]:sm:flex ${stageClass}`} style={stage(1.05)}>
               <span className="shrink-0 font-playfair text-2xl italic text-[#f0a35e]">{current.fact.value}</span>
-              <span className="text-[11px] leading-snug text-white/60">{current.fact.caption}</span>
+              <span className="text-[11px] leading-snug text-white/60" title={current.factMore}>
+                {current.fact.caption}
+              </span>
             </div>
           </div>
         </div>
@@ -364,7 +413,42 @@ export default function ActModuleShell({
         {advance}
       </div>
 
-      {!hookOpen && guide}
+      {/* "Selengkapnya": penjelasan lanjutan babak, di kartu terpisah di
+          samping panel cerita (layar lebar) atau di atas panel (ponsel), supaya
+          panel cerita tidak pernah memanjang atau bergulir. Dibuka dan ditutup
+          oleh pembaca sendiri. */}
+      {moreOpen && !hookOpen && (
+        <div
+          id="babak-selengkapnya"
+          role="region"
+          aria-label={t.more}
+          className="absolute left-4 right-4 top-14 z-30 rounded-3xl border border-white/12 bg-[#0a0d0f]/95 p-4 text-white shadow-2xl shadow-black/50 md:left-[476px] md:right-auto md:top-20 md:w-[340px] [@media(min-height:901px)]:md:top-24"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-white/50">{t.more}</p>
+            <button
+              type="button"
+              onClick={() => setMoreOpen(false)}
+              aria-label={t.moreClose}
+              className="-mr-1 -mt-1 grid h-7 w-7 cursor-pointer place-items-center rounded-full text-white/60 hover:bg-white/10 hover:text-white"
+            >
+              <X size={14} />
+            </button>
+          </div>
+          {/* Di ponsel paragraf inti tidak tampil di panel cerita, jadi ia ikut di sini. */}
+          <p className="mt-2 text-[13px] leading-relaxed text-white/85 sm:hidden">{current.body}</p>
+          {current.more && <p className="mt-2 text-[13px] leading-relaxed text-white/85">{current.more}</p>}
+          {done && current.observeMore && <p className="mt-2 text-[13px] leading-relaxed text-white/85">{current.observeMore}</p>}
+          {current.factMore && (
+            <p className="mt-3 flex items-baseline gap-2 border-t border-white/10 pt-3 text-[12px] leading-snug text-white/65">
+              <span className="shrink-0 font-playfair text-lg italic text-[#f0a35e]">{current.fact.value}</span>
+              {current.factMore}
+            </p>
+          )}
+        </div>
+      )}
+
+      {!hookOpen && guideEl}
 
       {checkOpen && check && <PartCheck href={href} partTitle={modulesDict.parts[check.part].title} items={check.items} onClose={() => setCheckOpen(false)} />}
     </div>

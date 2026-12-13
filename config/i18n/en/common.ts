@@ -58,6 +58,8 @@ export const common: CommonDict = {
     restart: "Start over",
     task: "Your task",
     taskDone: "Done · now look closely",
+    more: "Read more",
+    moreClose: "Close",
     allModules: "All modules",
     soonModule: (number) => `Module ${number} · coming soon`,
     backToList: { nextTitle: "Module list", label: "Back to the module list" },
