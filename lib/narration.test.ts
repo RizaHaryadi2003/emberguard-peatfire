@@ -1,33 +1,70 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { narrationClip, narrationKeys } from "./narration";
-import { ANATOMI_GUIDE_RULES as ANATOMI_GUIDE } from "@/config/modul/anatomi";
-import { ANATOMI_NARRATION, ANATOMI_NARRATION_READY } from "@/config/narasi/anatomi";
+import { actClipKey, actClipKeys, clipSrc, isCalm, isSpeakable } from "./narration";
+import { NARRATIONS } from "@/config/narasi";
+import { NARRATION_VOICE } from "@/config/narasi/suara";
+import { anatomi } from "@/config/i18n/id/modul/anatomi";
+import { bara } from "@/config/i18n/id/modul/bara";
+import { forensikApi } from "@/config/i18n/id/modul/forensik-api";
+import { hutanRawa } from "@/config/i18n/id/modul/hutan-rawa";
+import { kabutAsap } from "@/config/i18n/id/modul/kabut-asap";
+import { kanal } from "@/config/i18n/id/modul/kanal";
+import { karbon } from "@/config/i18n/id/modul/karbon";
+import { musimApi } from "@/config/i18n/id/modul/musim-api";
+import { sekitarmu } from "@/config/i18n/id/modul/sekitarmu";
+import { suksesiGagal } from "@/config/i18n/id/modul/suksesi-gagal";
 
-describe("pemilihan klip narator", () => {
-  it("layar pembuka dan penjelasan memotong, arahan menunggu", () => {
-    expect(narrationClip(true, 2, 1)).toEqual({ clip: "hook", interrupt: true });
-    expect(narrationClip(false, 1, 0)).toEqual({ clip: "t1", interrupt: true });
-    expect(narrationClip(false, 3, 2)).toEqual({ clip: "t3-g2", interrupt: false });
+/** Jumlah babak tiap modul, dibaca dari kamus layarnya. */
+const ACT_COUNT: Record<string, number> = {
+  anatomi: anatomi.steps.length,
+  bara: bara.acts.length,
+  "forensik-api": forensikApi.acts.length,
+  "hutan-rawa": hutanRawa.acts.length,
+  "kabut-asap": kabutAsap.acts.length,
+  kanal: kanal.acts.length,
+  karbon: karbon.acts.length,
+  "musim-api": musimApi.acts.length,
+  sekitarmu: sekitarmu.acts.length,
+  "suksesi-gagal": suksesiGagal.acts.length,
+};
+
+describe("kunci klip narator", () => {
+  it("satu klip per babak, bernomor dua digit", () => {
+    expect(actClipKey(0)).toBe("babak-01");
+    expect(actClipKeys(3)).toEqual(["babak-01", "babak-02", "babak-03"]);
+    expect(clipSrc("bara", 1)).toBe("/audio/narasi/bara/babak-02.mp3");
+  });
+
+  it("naskah yang dapat diucapkan: tanpa angka, satuan singkat, atau penanda emosi", () => {
+    expect(isSpeakable("empat puluh sentimeter")).toBe(true);
+    expect(isSpeakable("40 sentimeter")).toBe(false);
+    expect(isSpeakable("[excited] Sekarang")).toBe(false);
+    expect(isCalm("Eh, coba lihat")).toBe(false);
   });
 });
 
-describe("naskah dan audio Modul Anatomi", () => {
-  const keys = narrationKeys(ANATOMI_GUIDE.map((g) => g.length));
-
-  it("setiap klip yang dapat diminta punya naskah, dan tidak ada naskah yatim", () => {
-    expect(Object.keys(ANATOMI_NARRATION).sort()).toEqual([...keys].sort());
+describe("naskah narator semua modul", () => {
+  it("setiap modul terdaftar", () => {
+    expect(Object.keys(NARRATIONS).sort()).toEqual(Object.keys(ACT_COUNT).sort());
   });
 
-  it.runIf(ANATOMI_NARRATION_READY)("setiap klip sudah dibangkitkan menjadi berkas audio", () => {
-    for (const k of keys) expect(existsSync(join(process.cwd(), "public/audio/narasi/anatomi", `${k}.mp3`)), k).toBe(true);
-  });
+  for (const [modul, { ready, clips }] of Object.entries(NARRATIONS)) {
+    it(`${modul}: satu klip untuk setiap babak, tanpa klip yatim`, () => {
+      expect(Object.keys(clips)).toEqual(actClipKeys(ACT_COUNT[modul]));
+    });
 
-  it("naskah ucapan tidak memuat angka atau singkatan satuan yang salah dibaca", () => {
-    for (const { text, direction } of Object.values(ANATOMI_NARRATION)) {
-      expect(text).not.toMatch(/\d|\bcm\b|\bkg\b|%/);
-      expect(direction.length).toBeGreaterThan(0);
-    }
-  });
+    it(`${modul}: gaya dokumenter, angka dan satuan dieja`, () => {
+      for (const [k, { text, direction }] of Object.entries(clips)) {
+        expect(isSpeakable(text), `${modul} ${k}`).toBe(true);
+        expect(isCalm(text), `${modul} ${k}`).toBe(true);
+        expect(direction.length).toBeGreaterThan(0);
+      }
+    });
+
+    it.runIf(ready)(`${modul}: audio sudah dibangkitkan dan suaranya sudah dipilih`, () => {
+      expect(NARRATION_VOICE).not.toBeNull();
+      for (const k of Object.keys(clips)) expect(existsSync(join(process.cwd(), "public/audio/narasi", modul, `${k}.mp3`)), k).toBe(true);
+    });
+  }
 });

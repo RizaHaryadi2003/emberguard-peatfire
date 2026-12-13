@@ -2,6 +2,10 @@
 // lewat ElevenLabs (model eleven_v3, Bahasa Indonesia).
 //
 //   node scripts/build-narration.mts anatomi
+//   node scripts/build-narration.mts --hitung   (jumlah huruf semua modul, tanpa memanggil ElevenLabs)
+//
+// Satu klip per babak (babak-01, babak-02, …), dibacakan saat pembaca menekan
+// "Dengarkan". Suaranya satu untuk semua modul: config/narasi/suara.ts.
 //
 // Kunci API dibaca dari ELEVENLABS_API_KEY di .env.local (tidak ikut
 // di-commit). Hasilnya public/audio/narasi/<modul>/<kunci>.mp3, ikut
@@ -19,6 +23,21 @@ const MODEL = "eleven_v3";
 const FORMAT = "mp3_44100_64";
 
 const modul = process.argv[2];
+
+// Perkiraan kuota: jumlah huruf naskah semua modul (model v3: ±1 kredit per huruf).
+if (modul === "--hitung") {
+  let all = 0;
+  for (const f of readdirSync(join(process.cwd(), "config/narasi")).filter((f) => f.endsWith(".ts") && f !== "index.ts" && f !== "suara.ts").sort()) {
+    const m: Record<string, unknown> = await import(join(process.cwd(), "config/narasi", f));
+    const clips = Object.entries(m).find(([n]) => n.endsWith("_NARRATION"))?.[1] as Record<string, { text: string }>;
+    const n = Object.values(clips).reduce((s, c) => s + c.text.length, 0);
+    all += n;
+    console.log(`${f.replace(".ts", "")}\t${Object.keys(clips).length} klip\t${n} huruf`);
+  }
+  console.log(`Jumlah\t${all} huruf`);
+  process.exit(0);
+}
+
 if (!modul || !/^[a-z-]+$/.test(modul)) {
   console.error("Pakai: node scripts/build-narration.mts <modul>, mis. anatomi");
   process.exit(1);
@@ -32,9 +51,14 @@ if (!key) {
 }
 
 const naskah: Record<string, unknown> = await import(join(process.cwd(), "config/narasi", `${modul}.ts`));
-const pick = (suffix: string) => Object.entries(naskah).find(([name]) => name.endsWith(suffix))?.[1];
-const clips = pick("_NARRATION") as Record<string, { text: string }>;
-const voice = pick("_VOICE") as { name: string; id: string };
+const clips = Object.entries(naskah).find(([name]) => name.endsWith("_NARRATION"))?.[1] as Record<string, { text: string }>;
+const { NARRATION_VOICE: voice } = (await import(join(process.cwd(), "config/narasi/suara.ts"))) as {
+  NARRATION_VOICE: { name: string; id: string } | null;
+};
+if (!voice) {
+  console.error("Suara belum dipilih: isi NARRATION_VOICE di config/narasi/suara.ts.");
+  process.exit(1);
+}
 
 const outDir = join(process.cwd(), "public/audio/narasi", modul);
 mkdirSync(outDir, { recursive: true });

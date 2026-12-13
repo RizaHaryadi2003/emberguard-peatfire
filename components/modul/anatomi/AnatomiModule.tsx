@@ -13,10 +13,8 @@ import GuideLayer from "@/components/modul/shared/GuideLayer";
 import { guideLevel, guideTarget, withGuideText } from "@/lib/guide";
 import { localizeModule, moduleAt } from "@/config/modules-content";
 import { getFireDanger, PEAT_LAYERS, PEAT_MAX_YEARS, type PeatLayerId } from "@/lib/model/peat";
-import ModuleAudio, { NarratorToggle } from "@/components/modul/shared/ModuleAudio";
+import ModuleAudio, { ListenButton } from "@/components/modul/shared/ModuleAudio";
 import { peatForestMix } from "@/lib/sound/soundscapes";
-import { narrationClip } from "@/lib/narration";
-import { ANATOMI_NARRATION_READY } from "@/config/narasi/anatomi";
 import DepthLegend from "./DepthLegend";
 import GrowthControl from "./GrowthControl";
 import LayerDetail from "./LayerDetail";
@@ -500,14 +498,11 @@ export default function AnatomiModule() {
             <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/50">
               {kicker}
             </p>
-            {/* Tombol narator di dekat teks yang dibacakannya. Pemutarnya
-                tetap hidup selama layar pembuka, hanya tombolnya yang belum
-                bisa dijangkau. Belum tampil selama naskah belum siap. */}
-            {ANATOMI_NARRATION_READY && (
-              <span className="pointer-events-auto shrink-0" inert={hookOpen}>
-                <NarratorToggle modul="anatomi" {...narrationClip(hookOpen, step, guideAt)} />
-              </span>
-            )}
+            {/* Tombol narator di dekat teks yang dibacakannya; tidak tampil
+                sebelum audionya ada (config/narasi). */}
+            <span inert={hookOpen}>
+              <ListenButton modul="anatomi" act={step} />
+            </span>
           </div>
           <div ref={textRef} key={step} aria-live="polite">
             <h3

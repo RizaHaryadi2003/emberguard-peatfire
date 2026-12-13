@@ -3,6 +3,7 @@
 import { cloneElement, isValidElement, useCallback, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { Check, Lock, MousePointerClick, RotateCcw } from "lucide-react";
 import ActMore from "@/components/modul/shared/ActMore";
+import { ListenButton } from "@/components/modul/shared/ModuleAudio";
 import ModuleHook from "@/components/modul/shared/ModuleHook";
 import StepAdvance from "@/components/modul/shared/StepAdvance";
 import NextModuleAdvance from "@/components/modul/shared/NextModuleAdvance";
@@ -233,9 +234,13 @@ export default function ActModuleShell({
           </div>
 
           <div key={stageKey} aria-live="polite">
-            <p className={`mt-3 text-[11px] uppercase tracking-[0.2em] text-white/45 ${stageClass}`} style={stage(0.05)}>
-              {t.actNumber(current.number)} <span className="text-white/30">/ {acts[acts.length - 1].number}</span>
-            </p>
+            <div className={`mt-3 flex items-center justify-between gap-3 text-[11px] uppercase tracking-[0.2em] text-white/45 ${stageClass}`} style={stage(0.05)}>
+              <span>
+                {t.actNumber(current.number)} <span className="text-white/30">/ {acts[acts.length - 1].number}</span>
+              </span>
+              {/* Narator babak ini; tidak tampil sebelum audionya ada (config/narasi). */}
+              <ListenButton modul={href.split("/").pop() ?? ""} act={act} className="normal-case tracking-normal" />
+            </div>
             <h1
               className={`mt-1 font-playfair text-3xl italic leading-[1.02] text-white [@media(min-height:821px)]:text-4xl ${stageClass}`}
               style={{ letterSpacing: "-0.03em", ...stage(0.15) }}

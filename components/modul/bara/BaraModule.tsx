@@ -12,7 +12,7 @@ import { BARA_DICT } from "@/config/i18n/modul/bara";
 import type { BaraDict } from "@/config/i18n/id/modul/bara";
 import { resurfacingSettled, SmolderSim, type SmolderStats } from "@/lib/model/smolder";
 import { autoPause, FIRST_PAUSE_HOURS, REKINDLE_ACT } from "@/lib/baraPause";
-import ModuleAudio from "@/components/modul/shared/ModuleAudio";
+import ModuleAudio, { ListenButton } from "@/components/modul/shared/ModuleAudio";
 import { peatForestMix } from "@/lib/sound/soundscapes";
 import IgnitionPicker from "./IgnitionPicker";
 import ControlDock, { WATER_MAX_CM } from "./ControlDock";
@@ -712,9 +712,10 @@ export default function BaraModule() {
           {kicker}
         </p>
         <div ref={textRef} key={act} aria-live="polite">
-          <p className="act-anim mt-2 text-[11px] uppercase tracking-[0.2em] text-[#f0a060] [@media(min-height:901px)]:mt-3">
-            {shell.actNumber(current.number)}
-          </p>
+          <div className="flex items-center justify-between gap-3 act-anim mt-2 text-[11px] uppercase tracking-[0.2em] text-[#f0a060] [@media(min-height:901px)]:mt-3">
+            <span>{shell.actNumber(current.number)}</span>
+            <ListenButton modul="bara" act={act} className="normal-case tracking-normal" />
+          </div>
           <h1
             className="act-anim mt-1 font-playfair text-3xl italic leading-[1.02] text-white [@media(min-height:651px)]:text-4xl [@media(min-height:901px)]:sm:text-5xl"
             style={{ letterSpacing: "-0.03em" }}

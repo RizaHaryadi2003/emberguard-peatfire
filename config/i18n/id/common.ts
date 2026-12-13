@@ -48,10 +48,12 @@ export const common = {
     turnOn: "Nyalakan suara",
   },
 
-  narrator: {
-    label: "Narator",
-    /** Paket gratis ElevenLabs mewajibkan kredit sumber suara. */
-    toggle: (on: boolean) => `${on ? "Matikan" : "Nyalakan"} narator · suara oleh ElevenLabs`,
+  /** Tombol narator di kartu babak (hanya Bahasa Indonesia). */
+  listen: {
+    play: "Dengarkan",
+    stop: "Hentikan",
+    /** Paket ElevenLabs mewajibkan kredit sumber suara. */
+    credit: "Narasi penjelasan babak ini · suara oleh ElevenLabs",
   },
 
   moduleShell: {

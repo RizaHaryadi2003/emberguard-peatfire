@@ -40,9 +40,11 @@ export const common: CommonDict = {
     turnOn: "Turn sound on",
   },
 
-  narrator: {
-    label: "Narrator",
-    toggle: (on) => `Turn narrator ${on ? "off" : "on"} · voice by ElevenLabs`,
+  // Not shown in English (narration is Indonesian only); kept for the same shape.
+  listen: {
+    play: "Listen",
+    stop: "Stop",
+    credit: "Narration of this act · voice by ElevenLabs",
   },
 
   moduleShell: {

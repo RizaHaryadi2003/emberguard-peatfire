@@ -11,7 +11,7 @@ import ModuleHook from "@/components/modul/shared/ModuleHook";
 import SliderTrack from "@/components/modul/shared/SliderTrack";
 import GuideLayer from "@/components/modul/shared/GuideLayer";
 import NextModuleAdvance from "@/components/modul/shared/NextModuleAdvance";
-import ModuleAudio from "@/components/modul/shared/ModuleAudio";
+import ModuleAudio, { ListenButton } from "@/components/modul/shared/ModuleAudio";
 import { karbonMix } from "@/lib/sound/soundscapes";
 import { guideLevel, guideTarget, withGuideText } from "@/lib/guide";
 import {
@@ -352,9 +352,10 @@ export default function KarbonModule() {
           {kicker}
         </p>
         <div key={stageKey} aria-live="polite" className={stageKids} style={stageBase(0.05)}>
-          <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-[#e0a265] [@media(min-height:901px)]:mt-3">
-            {shell.actNumber(current.number)}
-          </p>
+          <div className="flex items-center justify-between gap-3 mt-2 text-[11px] uppercase tracking-[0.2em] text-[#e0a265] [@media(min-height:901px)]:mt-3">
+            <span>{shell.actNumber(current.number)}</span>
+            <ListenButton modul="karbon" act={act} className="normal-case tracking-normal" />
+          </div>
           <h1
             className="mt-1 font-playfair text-3xl italic leading-[1.02] text-white [@media(min-height:651px)]:text-4xl [@media(min-height:901px)]:sm:text-5xl"
             style={{ letterSpacing: "-0.03em" }}
