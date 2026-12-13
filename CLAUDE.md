@@ -11,8 +11,14 @@ rancangan. Jangan mengasumsikan apa pun dari isi proyek sebelumnya.
 - Proyek memakai git sejak 30 September 2026. Sebelum mengubah banyak berkas,
   pastikan pohon kerja bersih agar perubahan mudah ditinjau dan dibatalkan.
 - Dua cabang: kerjakan, commit, dan push ke `dev` (Vercel membuat deploy
-  pratinjau). `main` adalah produksi dan otomatis ter-deploy ke Vercel, jadi
-  `dev` digabung ke `main` hanya setelah pengguna menyatakan final.
+  pratinjau). `main` adalah produksi dan otomatis ter-deploy ke Vercel.
+- Commit kecil dan sering. Setiap perubahan kecil yang sudah utuh (satu
+  perbaikan, atau satu bagian dari fitur) langsung di-commit dan di-push ke
+  `dev`, sesudah lolos tsc, eslint, dan vitest. Jangan menumpuk banyak
+  perubahan lalu commit dan push sekaligus di akhir.
+- Uji berat (next build, skenario browser panjang) tidak perlu di setiap
+  commit. Jalankan sebelum merge ke `main`, atau bila diminta.
+- `dev` digabung ke `main` hanya setelah Riza menyatakan puas dan final.
 - Dokumen skripsi, berkas administrasi, dan arsip pihak ketiga di dalam docs/
   tidak diikutsertakan ke repositori. Jangan mendaftarkannya secara paksa.
 
