@@ -118,29 +118,48 @@ function screenBounds(zoom: number, poseIndex: number, width: number, height: nu
 
 /** Ruang di atas permukaan tanah untuk label ajakan menyulut (piksel). */
 const SURFACE_LABEL_ROOM = 40;
-/** Batas jarak kamera di ponsel: lebih jauh dari ini bongkahan terlalu kecil dibaca. */
-const MAX_PHONE_ZOOM = 2.6;
+/** Jarak tajuk pohon dari tepi bawah panel cerita beserta kartu arahannya (piksel). */
+const TREE_GAP = 8;
+/**
+ * Batas jarak kamera di ponsel: lebih jauh dari ini bongkahan terlalu kecil
+ * dibaca dan diketuk. Dinaikkan dari 2,6 supaya di ponsel yang pendek
+ * (375×667) bongkahan utuh muat di antara kartu arahan dan panel kendali.
+ */
+const MAX_PHONE_ZOOM = 3.2;
+
+/** Hasil penempatan di ponsel; `clear` = seluruh diorama, tajuk pohon juga, berada di bawah kartu. */
+export type BandFit = ViewFit & { clear: boolean };
 
 /**
- * Letak bongkahan di ponsel: tanahnya (tanpa tajuk pohon, yang boleh terpotong
- * di balik teks cerita) ditaruh di pita kosong di antara panel cerita, yang
- * memuat kartu arahan, dan panel kendali. Jarak kamera dimulai dari `baseZoom`
- * dan hanya dijauhkan bila tanahnya tidak muat. Bila pada jarak terjauh pun
- * belum muat, permukaannya yang diutamakan tetap terlihat, karena di sanalah
- * pembaca harus mengetuk.
+ * Letak bongkahan di ponsel, di pita kosong di antara panel cerita (yang
+ * memuat kartu arahan) dan panel kendali.
+ *
+ * Seluruh diorama, tajuk pohon juga, ditaruh di bawah kartu arahan, dan di
+ * atas permukaan tanah disisakan ruang untuk label "Klik untuk menyulut".
+ * Dahulu hanya tanahnya yang dihitung, sehingga tanaman dan label tertutup
+ * kartu. Jarak kamera dimulai dari `baseZoom` dan hanya dijauhkan bila
+ * diorama tidak muat. Bila pada jarak terjauh pun belum muat, permukaan
+ * tanahnya yang diutamakan tetap terlihat, karena di sanalah pembaca harus
+ * mengetuk; tajuk pohon saja yang boleh terpotong.
  */
-export function fitBand(poseIndex: number, width: number, height: number, band: { top: number; bottom: number }, baseZoom: number): ViewFit {
-  const top = band.top + SURFACE_LABEL_ROOM;
-  const room = band.bottom - top;
+export function fitBand(poseIndex: number, width: number, height: number, band: { top: number; bottom: number }, baseZoom: number): BandFit {
+  const soilTop = band.top + SURFACE_LABEL_ROOM;
+  const treeTop = band.top + TREE_GAP;
   const fits = (z: number) => {
-    const b = screenBounds(z, poseIndex, width, height, false);
-    return b.bottom - b.top <= room && b.right - b.left <= width - 16;
+    const soil = screenBounds(z, poseIndex, width, height, false);
+    const all = screenBounds(z, poseIndex, width, height, true);
+    // Tanah muat di bawah ruang label, dan seluruh diorama muat di bawah kartu.
+    const soilFits = soil.bottom - soil.top <= band.bottom - soilTop;
+    const allFits = soil.bottom - Math.min(all.top, soil.top - SURFACE_LABEL_ROOM + TREE_GAP) <= band.bottom - treeTop;
+    return soilFits && allFits && all.right - all.left <= width - 16;
   };
   let zoom = baseZoom;
-  if (!fits(zoom)) {
+  let clear = fits(zoom);
+  if (!clear) {
     let near = baseZoom;
     let far = MAX_PHONE_ZOOM;
-    if (fits(far)) {
+    clear = fits(far);
+    if (clear) {
       for (let i = 0; i < 12; i++) {
         const mid = (near + far) / 2;
         if (fits(mid)) far = mid;
@@ -149,9 +168,15 @@ export function fitBand(poseIndex: number, width: number, height: number, band: 
     }
     zoom = far;
   }
-  const b = screenBounds(zoom, poseIndex, width, height, false);
-  const offsetY = b.bottom - b.top <= room ? (b.top + b.bottom) / 2 - (top + band.bottom) / 2 : b.top - top;
-  return { zoom, offsetX: 0, offsetY };
+  const soil = screenBounds(zoom, poseIndex, width, height, false);
+  if (!clear) return { zoom, offsetX: 0, offsetY: soil.top - soilTop, clear };
+  // Diorama di tengah pita; bila tanahnya jadi terlalu dekat ke kartu (pohon
+  // pendek), digeser turun sampai ruang labelnya cukup.
+  const all = screenBounds(zoom, poseIndex, width, height, true);
+  const top = Math.min(all.top, soil.top - SURFACE_LABEL_ROOM + TREE_GAP);
+  const centred = (top + soil.bottom) / 2 - (treeTop + band.bottom) / 2;
+  const offsetY = Math.min(centred, soil.top - soilTop);
+  return { zoom, offsetX: 0, offsetY, clear };
 }
 
 /**

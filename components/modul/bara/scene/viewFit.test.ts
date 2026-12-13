@@ -59,7 +59,18 @@ describe("fitBand (ponsel)", () => {
   it("menjauhkan kamera secukupnya bila pitanya sempit, tetapi tidak melebihi batas", () => {
     const narrow = fitBand(0, 360, 740, { top: 330, bottom: 520 }, 1.7);
     expect(narrow.zoom).toBeGreaterThan(1.7);
-    expect(narrow.zoom).toBeLessThanOrEqual(2.6);
+    expect(narrow.zoom).toBeLessThanOrEqual(3.2);
+  });
+
+  it("tajuk pohon ikut diletakkan di bawah kartu arahan bila pitanya cukup", () => {
+    // Pita 390×844 sesudah kartu arahan babak 01 (diukur di WebKit).
+    expect(fitBand(0, 390, 844, { top: 318, bottom: 612 }, 1.7).clear).toBe(true);
+  });
+
+  it("pita yang terlalu sempit tetap mengutamakan permukaan tanah", () => {
+    const tight = fitBand(0, 375, 667, { top: 330, bottom: 380 }, 1.7);
+    expect(tight.clear).toBe(false);
+    expect(tight.zoom).toBe(3.2);
   });
 
   it("pita yang turun menggeser gambar ke bawah", () => {

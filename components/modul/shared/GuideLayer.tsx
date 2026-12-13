@@ -441,14 +441,14 @@ function GuideCard({ box, pointed, dock, obstacles, faded, bubbleRef, bubbleH, t
                   <Icon size={14} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: accent }}>
+                  <p data-guide-head className="text-[10px] font-semibold uppercase tracking-[0.2em]" style={{ color: accent }}>
                     {label} <span className="font-normal normal-case tracking-normal text-white/45">· {guideProgress(index, total)}</span>
                   </p>
-                  <p className="mt-0.5 text-[13px] font-medium leading-snug text-white">{text}</p>
+                  <p data-guide-text className="mt-0.5 text-[13px] font-medium leading-snug text-white">{text}</p>
                   {action && <ActionButton action={action} className="mt-2" />}
                 </div>
               </div>
-              <div className="mt-2 flex gap-1 pl-[38px]" aria-hidden>
+              <div data-guide-progress className="mt-2 flex gap-1 pl-[38px]" aria-hidden>
                 {Array.from({ length: total }, (_, i) => {
                   const n = i + 1;
                   return (

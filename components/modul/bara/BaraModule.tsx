@@ -705,7 +705,10 @@ export default function BaraModule() {
           sempit menjadi keadaan dasar dan tidak ada rentang tinggi yang
           terlewat tanpa penanganan. */}
       <div ref={storyRef} data-label-avoid inert={hookOpen} className={`pointer-events-none absolute left-5 right-5 top-14 sm:left-10 sm:top-14 md:left-14 md:right-auto md:max-w-[404px] [@media(min-height:651px)]:top-16 [@media(min-height:651px)]:sm:top-20 [@media(min-height:901px)]:top-20 [@media(min-height:901px)]:sm:top-24 ${panelFade}`}>
-        <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/50">
+        {/* Penanda nama modul dilepas di ponsel yang pendek (mis. iPhone SE,
+            375×667): di sana setiap baris di panel cerita mengurangi pita
+            tempat penampang berada. Judul babak dan isinya tetap. */}
+        <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/50 [@media(max-width:767px)_and_(max-height:700px)]:hidden">
           {kicker}
         </p>
         <div ref={textRef} key={act} aria-live="polite">
@@ -789,7 +792,12 @@ export default function BaraModule() {
         </div>
         {/* Tempat kartu arahan di bawah lg (ponsel dan tablet): di panel
             cerita, bukan melayang di atas penampang. Diisi GuideLayer. */}
-        <div data-guide-dock-narrow className="mt-3 empty:hidden lg:hidden" />
+        {/* Di ponsel yang pendek kartunya diringkas: baris jenis arahan dan
+            garis kemajuan disembunyikan, kalimat dan tombolnya tetap. */}
+        <div
+          data-guide-dock-narrow
+          className="mt-3 empty:hidden lg:hidden [@media(max-width:767px)_and_(max-height:700px)]:[&_[data-guide-head]]:hidden [@media(max-width:767px)_and_(max-height:700px)]:[&_[data-guide-progress]]:hidden [@media(max-width:767px)_and_(max-height:700px)]:[&_[data-guide-text]]:mt-0"
+        />
       </div>
 
       {/* Panel kendali (kiri bawah) */}
@@ -816,6 +824,15 @@ export default function BaraModule() {
         ) : act === 0 ? (
           <IgnitionPicker selected={source?.id ?? null} onSelect={handleSelectSource} ignited={ignited} fizzled={fizzled} />
         ) : (
+          // Di ponsel panel kendali Babak 04 disimpan pada dua keadaan, karena
+          // kendalinya tidak berguna lagi sementara panel setinggi itu menutupi
+          // penampang dan tombol di atasnya:
+          // - kartu "padam sendiri": baranya sudah padam, dan panel ini menutupi
+          //   tombol "Ulangi Babak 03" di layar sependek 667 piksel. Panelnya
+          //   kembali sesudah Babak 03 diulang.
+          // - Babak 04 tuntas: tombol penutup modul bertumpuk di atas panel dan
+          //   menutupi hampir seluruh penampang. "Coba lagi dari awal" tetap ada.
+          <div className={burnedOutCard || (act === 3 && actDone[3]) ? "max-md:hidden" : undefined}>
           <ControlDock
             hours={stats.hours}
             speedIndex={speedIndex}
@@ -831,6 +848,7 @@ export default function BaraModule() {
             onView={handleView}
             urgeThermal={dousedOnce && !thermalSeen}
           />
+          </div>
         )}
               </div>
       </div>
