@@ -186,14 +186,15 @@ export default function TanpaApiModule() {
   const responseControls = (
     <div data-guide="responses">
       <p className={label}>{t.text.responseLabel}</p>
-      <div className="mt-2 grid gap-1.5">
+      {/* Berdampingan, bukan bertumpuk: panel kiri harus muat di layar 720 px tanpa gulir. */}
+      <div className="mt-2 grid grid-cols-3 gap-1.5">
         {NEIGHBOR_RESPONSES.map((r) => (
           <button
             key={r}
             type="button"
             onClick={() => respond(r)}
             aria-pressed={response?.value === r}
-            className={`btn-mono w-full justify-center ${response?.value === r ? "is-on" : ""}`}
+            className={`btn-mono h-auto min-h-9 w-full justify-center whitespace-normal rounded-2xl px-2 py-1 text-center leading-tight ${response?.value === r ? "is-on" : ""}`}
           >
             {t.text.responses[r]}
           </button>
