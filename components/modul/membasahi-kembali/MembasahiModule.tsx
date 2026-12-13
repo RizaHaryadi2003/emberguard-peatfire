@@ -352,7 +352,8 @@ export default function MembasahiModule() {
         background="#0b1410"
         figure={
           <div className="flex h-full flex-col gap-3">
-            {wide && (
+            {/* Babak 04 membandingkan dua peta, jadi penampangnya disimpan. */}
+            {wide && act !== 3 && (
               <div data-guide="section" className="relative min-h-0 flex-1 overflow-hidden rounded-3xl border border-white/10 bg-black/30">
                 <KanalScene
                   sim={sim}
@@ -375,7 +376,7 @@ export default function MembasahiModule() {
               <p className="mb-1.5 hidden text-[10px] uppercase tracking-[0.16em] text-white/55 sm:block">{t.text.mapTitle}</p>
               <div data-guide="map" className="min-h-0 flex-1">
                 {act === 3 ? (
-                  <div className="grid h-full grid-cols-2 gap-2 md:gap-3">
+                  <div className="grid h-full grid-cols-2 gap-2 md:grid-cols-1 md:grid-rows-2 md:gap-3">
                     {(["unrestored", "restored"] as const).map((k) => {
                       const spots = k === "restored" ? compare.restored.slice(0, shownRestored) : compare.unrestored.slice(0, shownUnrestored);
                       return (
