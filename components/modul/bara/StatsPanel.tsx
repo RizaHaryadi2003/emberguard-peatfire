@@ -26,6 +26,15 @@ type Props = {
    */
   legendOpen: boolean;
   onLegendOpen: (open: boolean) => void;
+  /**
+   * Pesan kejadian tampil atau daftar warna terbuka. Pada laptop yang pendek
+   * (tinggi ≤ 900 px) keterangan angka kunci disembunyikan selama itu, supaya
+   * kolom kanan tidak sampai ke tombol lanjut dan tidak ada yang perlu
+   * diletakkan di atas penampang. Angkanya tetap tampil, bunyi keterangannya
+   * tetap ada pada atribut title, dan keterangannya kembali begitu pesan hilang
+   * atau daftar ditutup.
+   */
+  busy: boolean;
 };
 
 /**
@@ -41,7 +50,7 @@ type Props = {
  * 03 dan 04 itulah angkanya hampir tidak pernah tampil. Kolom kanan ini
  * ditambatkan ke tepi atas sendiri dan tidak berebut ruang dengan apa pun.
  */
-export default function StatsPanel({ stats, fact, showRows, legendOpen, onLegendOpen }: Props) {
+export default function StatsPanel({ stats, fact, showRows, legendOpen, onLegendOpen, busy }: Props) {
   const t = useModuleDict(BARA_DICT);
   const x = t.stats;
   const rows: [LucideIcon, string, string][] = [
@@ -62,7 +71,7 @@ export default function StatsPanel({ stats, fact, showRows, legendOpen, onLegend
         {/* Keterangannya dilepas pada layar pendek; angkanya sendiri yang
             harus terbaca, dan bunyinya tetap ada pada atribut title. */}
         <p
-          className="mt-1.5 hidden text-[10px] leading-snug text-white/55 [@media(min-height:701px)]:block"
+          className={`mt-1.5 hidden text-[10px] leading-snug text-white/55 [@media(min-height:701px)]:block ${busy ? "[@media(max-height:900px)]:hidden" : ""}`}
           title={fact.caption}
         >
           {fact.caption}

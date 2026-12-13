@@ -485,7 +485,7 @@ function GuideCard({ box, pointed, dock, obstacles, faded, bubbleRef, bubbleH, t
           >
             {/* Kilau tipis berwarna aksen di tepi atas. */}
             <span aria-hidden className="absolute inset-x-5 top-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${accent}, transparent)` }} />
-            <div className="flex items-center gap-2.5">
+            <div data-guide-head className="flex items-center gap-2.5">
               <span
                 className="grid h-8 w-8 shrink-0 place-items-center rounded-full"
                 style={{ background: `${accent}1f`, color: accent, boxShadow: `inset 0 0 0 1px ${accent}55` }}
@@ -503,11 +503,11 @@ function GuideCard({ box, pointed, dock, obstacles, faded, bubbleRef, bubbleH, t
                 <ArrowUp size={13} className="transition-transform duration-500" style={{ transform: `rotate(${Math.round(deg)}deg)` }} />
               </span>
             </div>
-            <p className="mt-3 text-[14px] font-medium leading-[1.42] text-white [@media(max-height:820px)]:mt-2.5 [@media(max-height:820px)]:text-[13px]">{text}</p>
+            <p data-guide-text className="mt-3 text-[14px] font-medium leading-[1.42] text-white [@media(max-height:820px)]:mt-2.5 [@media(max-height:820px)]:text-[13px]">{text}</p>
             {action && <ActionButton action={action} className="mt-3" />}
             {/* Kemajuan tuntunan babak ini: satu ruas per arahan. Ruas arahan
                 "Perhatikan" terisi mengikuti waktu bacanya. */}
-            <div className="mt-3.5 flex gap-1 [@media(max-height:820px)]:mt-3" aria-hidden>
+            <div data-guide-progress className="mt-3.5 flex gap-1 [@media(max-height:820px)]:mt-3" aria-hidden>
               {Array.from({ length: total }, (_, i) => {
                 const n = i + 1;
                 return (

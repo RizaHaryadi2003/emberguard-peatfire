@@ -562,6 +562,16 @@ export default function BaraModule() {
   }, []);
   const handleReady = useCallback(() => setReady(true), []);
 
+  /**
+   * Kolom kanan di layar lebar: kartu arahan, panel angka (dengan "Arti
+   * warna"), lalu pesan kejadian, semuanya bertumpuk di kanan dan tidak pernah
+   * diletakkan di atas penampang. Daftar warna yang terbuka memakai tempat
+   * pesan, jadi selama itu pesannya disimpan dulu dan tampil lagi begitu
+   * daftar ditutup. Pada laptop yang pendek, selama pesan tampil atau daftar
+   * terbuka, tumpukannya diringkas (lihat `columnBusy`).
+   */
+  const showMessage = message !== null && !legendOpen;
+  const columnBusy = showMessage || legendOpen;
 
   /**
    * "Ulangi Babak 03": simulasi dijalankan ulang dari awal dengan titik sulut,
@@ -833,15 +843,25 @@ export default function BaraModule() {
           satu tumpukan, keduanya tidak mungkin lagi saling menindih, dan
           pesannya pun kini muncul berdampingan dengan angka yang dibahasnya. */}
       <div key={stageKey} data-label-avoid style={stageBase(1.1)} inert={hookOpen} className={`${stageKids} absolute right-5 top-32 hidden w-[236px] flex-col gap-3 lg:flex xl:right-10 [@media(max-height:820px)]:top-[88px] ${panelFade}`}>
-        {/* Tempat tetap arahan (tuntunan) di layar lebar; diisi GuideLayer. */}
-        <div data-guide-dock className="shrink-0 empty:hidden" />
+        {/* Tempat tetap arahan (tuntunan) di layar lebar; diisi GuideLayer.
+            Pada laptop yang pendek, selama kolom ini sibuk, kartunya diringkas:
+            baris jenis arahan, kompas, dan garis kemajuan disembunyikan,
+            kalimatnya tetap. Kartu "padam sendiri" paling panjang: selama daftar
+            warna terbuka kalimatnya ikut disimpan, tombol "Ulangi Babak 03"
+            tetap tampil, dan kalimatnya kembali begitu daftar ditutup. */}
+        <div
+          data-guide-dock
+          className={`shrink-0 empty:hidden ${
+            columnBusy
+              ? "[@media(max-height:900px)]:[&_[data-guide-head]]:hidden [@media(max-height:900px)]:[&_[data-guide-progress]]:hidden [@media(max-height:900px)]:[&_[data-guide-text]]:mt-0"
+              : ""
+          } ${burnedOutCard && legendOpen ? "[@media(max-height:900px)]:[&_[data-guide-text]]:hidden" : ""}`}
+        />
         <div data-guide="stats">
-          <StatsPanel stats={stats} fact={current.fact} showRows={ignited} legendOpen={legendOpen} onLegendOpen={setLegendOpen} />
+          <StatsPanel stats={stats} fact={current.fact} showRows={ignited} legendOpen={legendOpen} onLegendOpen={setLegendOpen} busy={columnBusy} />
         </div>
-        {/* Selama daftar "Arti warna" terbuka, pesan kejadian disimpan dulu
-            supaya tumpukan ini tidak menjulur sampai ke tombol lanjut; begitu
-            daftar ditutup pesannya tampil lagi. Kolom ini hanya ada mulai lg. */}
-        {message && !legendOpen && (
+        {/* Pesan kejadian di bawah panel angka. Kolom ini hanya ada mulai lg. */}
+        {showMessage && (
           <div className="pointer-events-none rounded-2xl border border-[#e8702a]/30 bg-black/60 p-3.5 backdrop-blur-xl">
             <p className="text-xs leading-relaxed text-white/85">{message}</p>
           </div>
