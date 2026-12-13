@@ -68,6 +68,16 @@ type Props = {
    * ditutup, supaya arahan pertama muncul saat pembaca mulai membaca.
    */
   guide?: ReactNode;
+  /**
+   * Panah ke penutup di babak terakhir ikut terkunci sampai tugas babak itu
+   * selesai. Bawaannya tidak terkunci, seperti modul lain.
+   */
+  lockEnding?: boolean;
+  /**
+   * Gambar selebar layar di belakang seluruh panel, seperti kanvas 3D Modul
+   * Kanal. Dipakai bila gambarnya tidak boleh dikurung dalam kotak `figure`.
+   */
+  scene?: ReactNode;
 };
 
 /**
@@ -94,6 +104,8 @@ export default function ActModuleShell({
   onReset,
   background = "#0b1a24",
   aside,
+  lockEnding = false,
+  scene,
   guide,
 }: Props) {
   const modulesDict = useDict().modules;
@@ -146,7 +158,7 @@ export default function ActModuleShell({
   // Babak terakhir: panah membuka penutup "Di lingkunganmu" (bila ada),
   // yang memuat tautan ke modul berikutnya.
   const advance = isLast ? (
-    <NextModuleAdvance href={href} />
+    <NextModuleAdvance href={href} locked={lockEnding && !done} hint={current.hint} />
   ) : (
     <StepAdvance nextTitle={acts[act + 1].title} label={t.nextAct} hint={current.hint} locked={!done} hintOnDemand onAdvance={() => goToAct(act + 1)} />
   );
@@ -159,6 +171,7 @@ export default function ActModuleShell({
           seluruh tampilan bergeser. `clip` memotong tanpa membuka gulir. */}
       {/* Gambar: di layar lebar mengisi ruang di kanan panel cerita, di layar
           sempit pita di antara panel cerita dan panel kendali. */}
+      {scene && <div className="absolute inset-0">{scene}</div>}
       <div
         data-guide="figure"
         className={`absolute bottom-[34%] left-4 right-4 top-[44%] md:bottom-[8%] md:left-[36%] md:right-[4%] md:top-[12%] ${
@@ -348,7 +361,7 @@ export default function ActModuleShell({
               {/* Bila ada ajakan cek, panah lanjut menyusut jadi bulatan supaya
                   keduanya muat di samping penanda babak. */}
               <span data-guide="next">
-                <NextModuleAdvance href={href} compact={check ? "arrow" : "pill"} />
+                <NextModuleAdvance href={href} compact={check ? "arrow" : "pill"} locked={lockEnding && !done} hint={current.hint} />
               </span>
             </span>
           ) : (

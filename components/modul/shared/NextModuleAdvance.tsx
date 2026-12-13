@@ -17,6 +17,10 @@ type Props = {
    * kecil bertulisan. Tanpa ini, panah lengkap beserta arahannya.
    */
   compact?: "arrow" | "pill";
+  /** Panah belum boleh dipakai (tugas babak terakhir belum selesai). */
+  locked?: boolean;
+  /** Alasan terkunci, ditampilkan seperti panah babak biasa. */
+  hint?: string;
 };
 
 /**
@@ -30,7 +34,7 @@ type Props = {
  * atau kembali ke daftar modul bila belum ada. Dipusatkan di sini karena
  * tujuannya berubah setiap kali modul baru dibuat.
  */
-export default function NextModuleAdvance({ href, className, compact }: Props) {
+export default function NextModuleAdvance({ href, className, compact, locked = false, hint }: Props) {
   const dict = useDict();
   const t = dict.common.moduleShell;
   const text = useModuleDict(PENGANTAR_DICT);
@@ -44,9 +48,10 @@ export default function NextModuleAdvance({ href, className, compact }: Props) {
           <button
             type="button"
             onClick={() => setEndingOpen(true)}
+            disabled={locked}
             aria-label={text.ui.nearbyAdvance}
-            title={text.ui.nearbyAdvance}
-            className={`inline-flex items-center justify-center whitespace-nowrap rounded-full border border-white/25 bg-black/60 text-xs font-medium text-white ${
+            title={locked ? hint : text.ui.nearbyAdvance}
+            className={`inline-flex disabled:opacity-40 items-center justify-center whitespace-nowrap rounded-full border border-white/25 bg-black/60 text-xs font-medium text-white ${
               compact === "arrow" ? "h-8 w-8" : "gap-1.5 px-4 py-2"
             } ${className ?? ""}`}
           >
@@ -54,7 +59,15 @@ export default function NextModuleAdvance({ href, className, compact }: Props) {
             <ArrowRight size={14} />
           </button>
         ) : (
-          <StepAdvance nextTitle={text.ui.nearbyAdvance} label={text.ui.nearbyLabel} onAdvance={() => setEndingOpen(true)} className={className} />
+          <StepAdvance
+            nextTitle={text.ui.nearbyAdvance}
+            label={text.ui.nearbyLabel}
+            locked={locked}
+            hint={hint}
+            hintOnDemand
+            onAdvance={() => setEndingOpen(true)}
+            className={className}
+          />
         )}
         {endingOpen && <ModuleEnding href={href} onClose={() => setEndingOpen(false)} />}
       </>

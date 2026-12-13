@@ -355,6 +355,7 @@ export default function MembasahiModule() {
         actDone={actDone}
         progress={progress}
         onReset={reset}
+        lockEnding
         background="#0b1410"
         figure={
           <div className="flex h-full flex-col gap-3">
