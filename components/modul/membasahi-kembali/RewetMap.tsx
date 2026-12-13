@@ -2,6 +2,9 @@
 
 import { useMemo } from "react";
 import {
+  EMBERS,
+  WELL_REACH_M,
+  WELL_SLOTS,
   GRID_X,
   GRID_Y,
   MAP_HALF_WIDTH_M,
@@ -32,6 +35,9 @@ const u = (m: number) => m / 10;
 export const WET_COLOR = "#5fb4e0";
 export const RISK_COLOR = "#e8702a";
 export const WEIR_COLOR = "#c9a878";
+/** Bara: jingga menyala seperti bara di Modul Bara (keputusan E). */
+export const EMBER_COLOR = "#ff6a3d";
+export const WELL_COLOR = "#9fe0ff";
 
 type Props = {
   /** Letak sekat terpasang, jarak sepanjang kanal (m). */
@@ -41,10 +47,30 @@ type Props = {
   /** Tempat sekat bisa diklik (babak 01). */
   editable: boolean;
   onToggleSlot?: (slotM: number) => void;
+  /** Babak 03: tempat sumur bor dan bara diperlihatkan. */
+  showWells?: boolean;
+  /** Tempat sumur bor yang dipilih (indeks WELL_SLOTS), atau null. */
+  well?: number | null;
+  onPickWell?: (index: number) => void;
+  /** Indeks bara yang sudah padam. */
+  quenched?: readonly number[];
+  /** Kunci yang berganti tiap kali air dipompa (memutar ulang semburannya). */
+  pumpKey?: number;
   text: MembasahiDict["text"];
 };
 
-export default function RewetMap({ weirs, condition, editable, onToggleSlot, text }: Props) {
+export default function RewetMap({
+  weirs,
+  condition,
+  editable,
+  onToggleSlot,
+  showWells = false,
+  well = null,
+  onPickWell,
+  quenched = [],
+  pumpKey = 0,
+  text,
+}: Props) {
   // Petak-petak peta. Dihitung ulang hanya bila sekat atau keadaannya berubah.
   const cells = useMemo(() => {
     const out: { x: number; y: number; risk: boolean }[] = [];
@@ -151,6 +177,75 @@ export default function RewetMap({ weirs, condition, editable, onToggleSlot, tex
             </g>
           );
         })}
+
+        {/* Babak 03: sumur bor dan bara. */}
+        {showWells && (
+          <g>
+            {well !== null && (
+              <g>
+                {/* Semburan air saat dipompa: lingkaran yang mengisi jangkauannya. */}
+                {pumpKey > 0 && (
+                  <circle
+                    key={pumpKey}
+                    cx={u(WELL_SLOTS[well].x)}
+                    cy={CY - u(WELL_SLOTS[well].y)}
+                    r={u(WELL_REACH_M)}
+                    fill={WELL_COLOR}
+                    className="rewet-spray"
+                  />
+                )}
+                <circle
+                  cx={u(WELL_SLOTS[well].x)}
+                  cy={CY - u(WELL_SLOTS[well].y)}
+                  r={u(WELL_REACH_M)}
+                  fill={WELL_COLOR}
+                  fillOpacity={pumpKey > 0 ? 0.22 : 0.06}
+                  stroke={WELL_COLOR}
+                  strokeOpacity={0.8}
+                  strokeWidth={0.5}
+                  strokeDasharray="1.6 1.2"
+                />
+              </g>
+            )}
+            {EMBERS.map((e, i) => {
+              const out = quenched.includes(i);
+              return (
+                <g key={`e-${i}`} transform={`translate(${u(e.x)} ${CY - u(e.y)})`}>
+                  {!out && <circle r={4.2} fill={EMBER_COLOR} fillOpacity={0.25} className="rewet-ember-glow" />}
+                  <circle r={1.8} fill={out ? "#4a4a46" : EMBER_COLOR} stroke={out ? "#8a8a84" : "#ffd2a8"} strokeWidth={0.35} />
+                </g>
+              );
+            })}
+            {WELL_SLOTS.map((w, i) => {
+              const on = well === i;
+              const name = text.wellNames[i];
+              return (
+                <g
+                  key={`ws-${i}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={text.wellPick(name)}
+                  aria-pressed={on}
+                  onClick={() => onPickWell?.(i)}
+                  onKeyDown={(ev) => {
+                    if (ev.key === "Enter" || ev.key === " ") {
+                      ev.preventDefault();
+                      onPickWell?.(i);
+                    }
+                  }}
+                  transform={`translate(${u(w.x)} ${CY - u(w.y)})`}
+                  className="cursor-pointer outline-none"
+                >
+                  <circle r={4.5} fill="white" fillOpacity={0.001} />
+                  <circle r={2.2} fill={on ? WELL_COLOR : "#0b1410"} stroke={WELL_COLOR} strokeWidth={0.6} />
+                  <text y={-3.6} fontSize={3.4} textAnchor="middle" fill="white" fillOpacity={0.85} className="pointer-events-none">
+                    {name}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        )}
 
         {/* Penggaris skala: 500 m. */}
         <g transform={`translate(4 ${H - 4})`}>

@@ -12,7 +12,7 @@
 import type { GuideRule } from "@/lib/guide";
 
 /** Bagian layar yang bisa ditunjuk arahan (atribut `data-guide`). */
-export type GuideTarget = "slots" | "section" | "map" | "legend" | "time" | "care" | "next";
+export type GuideTarget = "slots" | "section" | "map" | "legend" | "time" | "care" | "wells" | "pump" | "next";
 
 /**
  * Keadaan yang dibaca untuk memutuskan apakah satu arahan sudah dikerjakan.
@@ -28,6 +28,10 @@ export type GuideState = {
   failedSeen: boolean;
   /** Sekat sedang dirawat tiap tahun. */
   maintained: boolean;
+  /** Tempat sumur bor sudah dipilih (babak 03). */
+  wellChosen: boolean;
+  /** Air sumur sudah dipompa dan memadamkan paling sedikit satu bara. */
+  pumped: boolean;
 };
 
 export type GuideStep = GuideRule<GuideState> & { target: GuideTarget };
@@ -44,6 +48,12 @@ export const MEMBASAHI_GUIDE_RULES: readonly (readonly GuideStep[])[] = [
     { target: "time", done: (s) => s.failedSeen },
     { target: "map" },
     { target: "care", done: (s) => s.failedSeen && s.maintained },
+    { target: "next" },
+  ],
+  [
+    { target: "wells", done: (s) => s.wellChosen },
+    { target: "pump", done: (s) => s.pumped },
+    { target: "map" },
     { target: "next" },
   ],
 ];

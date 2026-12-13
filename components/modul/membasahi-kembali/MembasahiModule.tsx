@@ -12,10 +12,10 @@ import { MEMBASAHI_DICT } from "@/config/i18n/modul/membasahi-kembali";
 import { KANAL_DICT } from "@/config/i18n/modul/kanal";
 import { MEMBASAHI_GUIDE_RULES, type GuideState } from "@/config/modul/membasahi-kembali";
 import { DrainageSim } from "@/lib/model/drainage";
-import { CANAL_DEPTH_M, MAX_YEARS, WEIR_EFFECTIVE_YEARS, WEIR_SLOTS_M, weirCondition, weirsOverlap, wetShare } from "@/lib/model/rewet";
+import { CANAL_DEPTH_M, EMBERS, MAX_YEARS, WELL_SLOTS, embersQuenched, WEIR_EFFECTIVE_YEARS, WEIR_SLOTS_M, weirCondition, weirsOverlap, wetShare } from "@/lib/model/rewet";
 import SliderTrack from "@/components/modul/shared/SliderTrack";
 import { createKanalState, type KanalState, type Quality } from "@/components/modul/kanal/scene/kanalState";
-import RewetMap, { RISK_COLOR, WEIR_COLOR, WET_COLOR } from "./RewetMap";
+import RewetMap, { EMBER_COLOR, RISK_COLOR, WEIR_COLOR, WELL_COLOR, WET_COLOR } from "./RewetMap";
 
 // Penampang kanal yang sama dengan Modul Kanal, dimuat terpisah (tanpa SSR).
 const KanalScene = dynamic(() => import("@/components/modul/kanal/scene/KanalScene"), { ssr: false });
@@ -48,6 +48,10 @@ export default function MembasahiModule() {
   const [maintained, setMaintained] = useState(false);
   /** Pembaca sudah melihat sekat yang dibiarkan sampai jebol. */
   const [failedSeen, setFailedSeen] = useState(false);
+  /** Babak 03: tempat sumur bor, bara yang sudah padam, dan hitungan pemompaan. */
+  const [well, setWell] = useState<number | null>(null);
+  const [quenched, setQuenched] = useState<number[]>([]);
+  const [pumpKey, setPumpKey] = useState(0);
 
   // --- Penampang 3D ---------------------------------------------------------
   const sim = useMemo(() => new DrainageSim(), []);
@@ -86,7 +90,7 @@ export default function MembasahiModule() {
 
   // --- Syarat lulus tiap babak ---------------------------------------------
   const overlap = weirsOverlap(weirs);
-  const actDone = [overlap, failedSeen && maintained];
+  const actDone = [overlap, failedSeen && maintained, quenched.length > 0];
   const wet = useMemo(() => wetShare(weirs, condition), [weirs, condition]);
 
   const p = t.text.progress;
@@ -95,7 +99,20 @@ export default function MembasahiModule() {
   const progress = [
     weirs.length === 0 ? p.none : overlap ? p.joined : p.apart(weirs.length),
     !failedSeen ? (maintained ? p.leaveFirst : p.age(conditionName(condition))) : !maintained ? p.failed : p.cared,
+    well === null ? p.noWell : quenched.length === 0 ? p.notPumped : p.quenched(quenched.length, EMBERS.length),
   ][act];
+
+  const pump = () => {
+    if (well === null) return;
+    const hit = embersQuenched(WELL_SLOTS[well]);
+    setQuenched((q) => [...new Set([...q, ...hit])].sort());
+    setPumpKey((k) => k + 1);
+  };
+  const pickWell = (i: number) => {
+    if (act !== 2) return;
+    setWell(i);
+    setPumpKey(0);
+  };
 
   const changeYears = (y: number) => {
     setYears(y);
@@ -118,10 +135,13 @@ export default function MembasahiModule() {
     setYears(0);
     setMaintained(false);
     setFailedSeen(false);
+    setWell(null);
+    setQuenched([]);
+    setPumpKey(0);
   };
 
   // --- Tuntunan --------------------------------------------------------------
-  const guideState: GuideState = { weirs: weirs.length, overlap, failedSeen, maintained };
+  const guideState: GuideState = { weirs: weirs.length, overlap, failedSeen, maintained, wellChosen: well !== null, pumped: quenched.length > 0 };
   const guideScript = useMemo(() => withGuideText(MEMBASAHI_GUIDE_RULES, t.guide), [t]);
   const guideSteps = guideScript[act];
   const level = guideLevel(guideSteps, guideState, acked[act]);
@@ -194,6 +214,32 @@ export default function MembasahiModule() {
     </div>
   );
 
+  /** Babak 03: tempat sumur bor dan pompa. */
+  const wellControls = (
+    <div className="space-y-3">
+      <div data-guide="wells">
+        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">{t.text.wellsLabel}</p>
+        <div className="mt-2 flex gap-1.5">
+          {WELL_SLOTS.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => pickWell(i)}
+              aria-pressed={well === i}
+              aria-label={t.text.wellPick(t.text.wellNames[i])}
+              className={`btn-mono flex-1 justify-center ${well === i ? "is-on" : ""}`}
+            >
+              {t.text.wellNames[i]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <button type="button" data-guide="pump" onClick={pump} disabled={well === null} className="btn-mono w-full justify-center">
+        {t.text.pump}
+      </button>
+    </div>
+  );
+
   const stats = (
     <dl className="space-y-1.5">
       {(
@@ -201,6 +247,7 @@ export default function MembasahiModule() {
           [t.text.stats.weirs, t.text.count(weirs.length)],
           [t.text.stats.wet, t.text.percent(wet)],
           ...(act >= 1 ? [[t.text.stats.condition, conditionName(condition)]] : []),
+          ...(act === 2 ? [[t.text.stats.embers, `${t.text.count(quenched.length)} / ${t.text.count(EMBERS.length)}`]] : []),
         ] as [string, string][]
       ).map(([label, value]) => (
         <div key={label} className="flex items-baseline justify-between gap-3">
@@ -217,6 +264,12 @@ export default function MembasahiModule() {
       <LegendRow swatch={<span className="h-2.5 w-2.5 rounded-sm" style={{ background: RISK_COLOR, opacity: 0.75 }} />} label={t.text.legend.risk} />
       <LegendRow swatch={<span className="h-3 w-1 rounded-sm" style={{ background: WEIR_COLOR }} />} label={t.text.legend.weir} />
       <LegendRow swatch={<span className="h-2.5 w-2.5 rounded-full border border-dashed border-white/70" />} label={t.text.legend.reach} />
+      {act === 2 && (
+        <>
+          <LegendRow swatch={<span className="h-2.5 w-2.5 rounded-full border" style={{ borderColor: WELL_COLOR, background: `${WELL_COLOR}33` }} />} label={t.text.legend.well} />
+          <LegendRow swatch={<span className="h-2 w-2 rounded-full" style={{ background: EMBER_COLOR, boxShadow: `0 0 6px ${EMBER_COLOR}` }} />} label={t.text.legend.ember} />
+        </>
+      )}
     </ul>
   );
 
@@ -261,14 +314,25 @@ export default function MembasahiModule() {
             <div className="relative flex min-h-0 flex-[1.3] flex-col">
               <p className="mb-1.5 hidden text-[10px] uppercase tracking-[0.16em] text-white/55 sm:block">{t.text.mapTitle}</p>
               <div data-guide="map" className="min-h-0 flex-1">
-                <RewetMap weirs={weirs} condition={condition} editable={act === 0} onToggleSlot={toggleSlot} text={t.text} />
+                <RewetMap
+                  weirs={weirs}
+                  condition={condition}
+                  editable={act === 0}
+                  onToggleSlot={toggleSlot}
+                  showWells={act === 2}
+                  well={well}
+                  onPickWell={pickWell}
+                  quenched={quenched}
+                  pumpKey={pumpKey}
+                  text={t.text}
+                />
               </div>
             </div>
           </div>
         }
         controls={
           <div className="space-y-3">
-            {act === 0 ? slotButtons : ageControls}
+            {act === 0 ? slotButtons : act === 1 ? ageControls : wellControls}
             <div className="border-t border-white/10 pt-2.5 lg:hidden">{stats}</div>
           </div>
         }

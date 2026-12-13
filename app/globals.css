@@ -974,3 +974,25 @@ html.modul-opening-static .star-sky-fogwrap {
   font-family: inherit;
   will-change: opacity;
 }
+
+/* Modul Membasahi Kembali: semburan air sumur bor dan cahaya bara di peta. */
+@keyframes rewet-spray {
+  from { opacity: 0.55; transform: scale(0.2); }
+  to { opacity: 0; transform: scale(1); }
+}
+@keyframes rewet-ember {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.85; }
+}
+.rewet-spray {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rewet-spray 1.2s ease-out forwards;
+}
+.rewet-ember-glow {
+  animation: rewet-ember 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rewet-spray { animation: none; opacity: 0; }
+  .rewet-ember-glow { animation: none; }
+}
