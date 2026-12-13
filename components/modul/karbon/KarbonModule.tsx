@@ -144,6 +144,8 @@ export default function KarbonModule() {
   }, []);
 
   const handleStats = useCallback((next: CarbonStats) => setStats(next), []);
+  // Kunci arahan yang kartunya sedang tidak tampil (lihat `guideShowing`).
+  const [guideHiddenKey, setGuideHiddenKey] = useState<string | null>(null);
 
   // Seret mendatar untuk memutar bongkahan, sama dengan Modul Anatomi dan Bara.
   // Sentuhan tidak memutar, supaya menggeser layar di ponsel tetap menggulir.
@@ -209,6 +211,12 @@ export default function KarbonModule() {
   const guideState = { burnCm, areaHa, timeOn: speedIndex > 0, done: actDone };
   const guideSteps = guideScript[act];
   const guideAt = guideLevel(guideSteps, guideState, acked[act]);
+  const guideKey = `${act}-${guideAt}`;
+  const guideShowing = !hookOpen && ready && guideHiddenKey !== guideKey;
+  const onGuideHidden = useCallback(
+    (hidden: boolean) => setGuideHiddenKey((prev) => (hidden ? guideKey : prev === guideKey ? null : prev)),
+    [guideKey],
+  );
   const guideStep = guideSteps[guideAt];
 
   /**
@@ -360,10 +368,15 @@ export default function KarbonModule() {
           >
             {current.body}
           </p>
-          <p className="mt-2 inline-flex items-start gap-2 text-xs leading-relaxed text-white/90 [@media(min-height:901px)]:mt-3">
-            <MousePointerClick size={14} className="mt-0.5 shrink-0 text-[#e0a265]" />
-            {current.task}
-          </p>
+          {/* Satu tempat perintah (pola Modul Bara): baris tugas hanya tampil
+              bila kartu arahan tidak tampil, supaya perintahnya tidak terbaca
+              dua kali. */}
+          {!guideShowing && (
+            <p className="mt-2 inline-flex items-start gap-2 text-xs leading-relaxed text-white/90 [@media(min-height:901px)]:mt-3">
+              <MousePointerClick size={14} className="mt-0.5 shrink-0 text-[#e0a265]" />
+              {current.task}
+            </p>
+          )}
           <p
             className={`mt-1.5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] tabular-nums transition-colors ${
               actDone[act]
@@ -691,7 +704,8 @@ export default function KarbonModule() {
       {/* Tuntunan langkah demi langkah, sesudah layar pembuka dan pemuatan. */}
       {!hookOpen && ready && (
         <GuideLayer
-          key={`${act}-${guideAt}`}
+          key={guideKey}
+          onHiddenChange={onGuideHidden}
           target={guideTarget(guideStep, guideState)}
           text={guideStep.text}
           index={guideAt + 1}
