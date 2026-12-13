@@ -374,6 +374,34 @@ export const pengantar = {
         },
       ],
     },
+    "/modul/tanpa-api": {
+      intro: {
+        question: "Mengapa orang masih membakar?",
+        body: "Membakar itu murah dan cepat: semak dan sampah hilang dalam sehari. Di atas gambut kering, harganya dibayar kemudian, oleh tanah dan oleh tetangga. Selalu ada cara lain, walau lebih berat.",
+        steps: [
+          "Memilih cara mengurus sampah daun di halaman, dan melihat akibatnya",
+          "Membuka lahan tanpa membakar, langkah demi langkah",
+          "Menanggapi tetangga yang hendak membakar",
+        ],
+        term: { word: "Tanpa bakar", meaning: "membersihkan lahan dengan menebas, mencincang, dan menimbun sisa tumbuhan, bukan dengan api." },
+      },
+      nearby: [
+        {
+          q: "Sampah daun di halamanku menumpuk. Harus kuapakan?",
+          a: [
+            "Timbun di satu sudut halaman sampai menjadi kompos, atau serahkan ke pengangkut sampah.",
+            "Jangan membakarnya, terutama saat kemarau. Api yang tampak padam bisa meninggalkan bara di dalam tanah.",
+          ],
+        },
+        {
+          q: "Tetanggaku mau membakar lahan kosong. Apa yang kulakukan?",
+          a: [
+            "Sampaikan baik-baik bahwa membakar lahan dilarang di Pontianak, dan lahan yang terbakar bisa disegel bertahun-tahun.",
+            "Ceritakan cara lainnya: ditebas, dicincang, lalu ditimbun. Bila ia tetap akan membakar, sampaikan ke RT, RW, atau kelurahan.",
+          ],
+        },
+      ],
+    },
   } satisfies Record<string, ModuleExtras>,
 };
 

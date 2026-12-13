@@ -347,5 +347,33 @@ export const pengantar: PengantarDict = {
         },
       ],
     },
+    "/modul/tanpa-api": {
+      intro: {
+        question: "Why do people still burn?",
+        body: "Burning is cheap and fast: brush and trash are gone within a day. On dry peat, the price is paid later, by the ground and by the neighbors. There is always another way, even if it is harder.",
+        steps: [
+          "Choose how to deal with fallen leaves in the yard, and see what follows",
+          "Clear land without burning, step by step",
+          "Respond to a neighbor who is about to burn",
+        ],
+        term: { word: "Zero burning", meaning: "clearing land by slashing, chopping, and burying plant waste instead of using fire." },
+      },
+      nearby: [
+        {
+          q: "Fallen leaves are piling up in my yard. What should I do with them?",
+          a: [
+            "Bury them in a corner of the yard until they become compost, or hand them to the trash collector.",
+            "Don't burn them, especially in the dry season. A fire that looks out can leave the peat smoldering underground.",
+          ],
+        },
+        {
+          q: "My neighbor wants to burn an empty lot. What do I do?",
+          a: [
+            "Tell them kindly that burning land is banned in Pontianak, and burned land can be sealed off for years.",
+            "Describe the other way: slash, chop, then bury. If they still mean to burn, tell your RT or RW head or the kelurahan (urban village) office.",
+          ],
+        },
+      ],
+    },
   },
 };

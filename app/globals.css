@@ -1014,3 +1014,25 @@ html.modul-opening-static .star-sky-fogwrap {
 }
 .rewet-ember-glow { animation: none; }
 }
+
+/* Modul Tanpa Api, gambar ponsel: nyala bergoyang cepat, bara bernapas pelan
+   (sama iramanya dengan bara Modul Bara), keduanya diam bila gerak dikurangi. */
+@keyframes ta-flicker {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.88); }
+}
+@keyframes ta-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+.ta-flicker {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ta-flicker 0.35s ease-in-out infinite;
+}
+.ta-breathe {
+  animation: ta-breathe 3s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ta-flicker, .ta-breathe { animation: none; }
+}

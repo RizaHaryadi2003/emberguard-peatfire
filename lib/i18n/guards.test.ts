@@ -36,6 +36,8 @@ import { KARBON_DICT } from "@/config/i18n/modul/karbon";
 import { KARBON_GUIDE_RULES } from "@/config/modul/karbon";
 import { MEMBASAHI_DICT } from "@/config/i18n/modul/membasahi-kembali";
 import { MEMBASAHI_GUIDE_RULES } from "@/config/modul/membasahi-kembali";
+import { TANPA_API_DICT } from "@/config/i18n/modul/tanpa-api";
+import { TANPA_API_GUIDE_RULES } from "@/config/modul/tanpa-api";
 import { LANGS } from "./locales";
 
 const ROOT = join(__dirname, "..", "..");
@@ -88,6 +90,7 @@ const MODULE_DICTS = [
   { name: "kabut-asap", pair: KABUT_DICT, rules: KABUT_GUIDE_RULES },
   { name: "suksesi-gagal", pair: SUKSESI_DICT, rules: SUKSESI_GUIDE_RULES },
   { name: "membasahi-kembali", pair: MEMBASAHI_DICT, rules: MEMBASAHI_GUIDE_RULES },
+  { name: "tanpa-api", pair: TANPA_API_DICT, rules: TANPA_API_GUIDE_RULES },
 ] as const;
 
 describe("kamus per modul", () => {
