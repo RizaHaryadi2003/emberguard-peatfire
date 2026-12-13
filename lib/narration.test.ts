@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { actClipKey, actClipKeys, clipSrc, isCalm, isSpeakable } from "./narration";
+import { EXPRESSION_TAGS, MAX_TAGS_PER_CLIP, actClipKey, actClipKeys, audioTags, clipSrc, isCalm, isSpeakable, spokenText } from "./narration";
 import { NARRATIONS } from "@/config/narasi";
 import { NARRATION_VOICE } from "@/config/narasi/suara";
 import { anatomi } from "@/config/i18n/id/modul/anatomi";
@@ -36,11 +36,17 @@ describe("kunci klip narator", () => {
     expect(clipSrc("bara", 1)).toBe("/audio/narasi/bara/babak-02.mp3");
   });
 
-  it("naskah yang dapat diucapkan: tanpa angka, satuan singkat, atau penanda emosi", () => {
+  it("naskah yang dapat diucapkan: tanpa angka atau satuan singkat", () => {
     expect(isSpeakable("empat puluh sentimeter")).toBe(true);
     expect(isSpeakable("40 sentimeter")).toBe(false);
-    expect(isSpeakable("[excited] Sekarang")).toBe(false);
+    expect(isSpeakable("[serious] Empat puluh sentimeter.")).toBe(true);
     expect(isCalm("Eh, coba lihat")).toBe(false);
+  });
+
+  it("tag ekspresi dibaca terpisah dari kalimat yang diucapkan", () => {
+    const t = "[warmly] Bara turun. [ominous] Padahal... baranya masih hidup.";
+    expect(audioTags(t)).toEqual(["warmly", "ominous"]);
+    expect(spokenText(t)).toBe("Bara turun. Padahal baranya masih hidup.");
   });
 });
 
@@ -54,10 +60,13 @@ describe("naskah narator semua modul", () => {
       expect(Object.keys(clips)).toEqual(actClipKeys(ACT_COUNT[modul]));
     });
 
-    it(`${modul}: gaya dokumenter, angka dan satuan dieja`, () => {
+    it(`${modul}: gaya dokumenter, angka dan satuan dieja, tag ekspresi secukupnya`, () => {
       for (const [k, { text, direction }] of Object.entries(clips)) {
         expect(isSpeakable(text), `${modul} ${k}`).toBe(true);
         expect(isCalm(text), `${modul} ${k}`).toBe(true);
+        const tags = audioTags(text);
+        expect(tags.length, `${modul} ${k}: jumlah tag`).toBeLessThanOrEqual(MAX_TAGS_PER_CLIP);
+        for (const tag of tags) expect(EXPRESSION_TAGS, `${modul} ${k}: [${tag}]`).toContain(tag);
         expect(direction.length).toBeGreaterThan(0);
       }
     });
