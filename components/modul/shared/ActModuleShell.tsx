@@ -172,11 +172,14 @@ export default function ActModuleShell({
       {/* Gambar: di layar lebar mengisi ruang di kanan panel cerita, di layar
           sempit pita di antara panel cerita dan panel kendali. */}
       {scene && <div className="absolute inset-0">{typeof scene === "function" ? scene(hookOpen) : scene}</div>}
+      {/* Modul dengan adegan penuh layar menaruh gambar pita hanya untuk layar
+          sempit; pita itu disembunyikan selama pembuka agar judul tidak
+          menimpanya, sama seperti adegan 3D di layar lebar. */}
       <div
         data-guide="figure"
         className={`absolute bottom-[34%] left-4 right-4 top-[44%] md:bottom-[8%] md:left-[36%] md:right-[4%] md:top-[12%] ${
           aside ? "lg:left-[480px] lg:right-[300px] xl:right-[320px]" : ""
-        }`}
+        } ${scene ? `transition-opacity duration-700 ${hookOpen ? "max-md:opacity-0" : ""}` : ""}`}
       >
         {figure}
       </div>

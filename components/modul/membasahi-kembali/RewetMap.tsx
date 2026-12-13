@@ -76,6 +76,7 @@ export default function RewetMap({
   pumpKey = 0,
   hotspots = [],
   compact = false,
+  labelled = false,
   text,
 }: Props) {
   // Petak-petak peta. Dihitung ulang hanya bila sekat atau keadaannya berubah.
@@ -93,6 +94,39 @@ export default function RewetMap({
 
   const cw = W / GRID_X;
   const ch = H / GRID_Y;
+
+  // Letak label "basah" dan "kering": basah di pusat petak-petak basah,
+  // kering di petak rawan yang paling jauh dari petak basah mana pun.
+  const tags = useMemo(() => {
+    if (!labelled) return null;
+    const wet = cells.filter((c) => !c.risk);
+    const dry = cells.filter((c) => c.risk);
+    const center = (c: { x: number; y: number }) => ({ x: (c.x + 0.5) * cw, y: (c.y + 0.5) * ch });
+    let wetAt: { x: number; y: number } | null = null;
+    if (wet.length) {
+      // Petak basah terdekat ke rata-rata, supaya labelnya jatuh di dalam daerah basah.
+      const mx = wet.reduce((a, c) => a + c.x, 0) / wet.length;
+      const my = wet.reduce((a, c) => a + c.y, 0) / wet.length;
+      wetAt = center(wet.reduce((best, c) => (Math.hypot(c.x - mx, c.y - my) < Math.hypot(best.x - mx, best.y - my) ? c : best)));
+    }
+    let dryAt: { x: number; y: number } | null = null;
+    if (dry.length) {
+      let bestD = -1;
+      for (const c of dry) {
+        // Tidak terlalu dekat tepi peta, supaya labelnya tidak terpotong.
+        if (c.x < 6 || c.x > GRID_X - 7 || c.y < 2 || c.y > GRID_Y - 3) continue;
+        const d = wet.length ? Math.min(...wet.map((w) => Math.hypot(w.x - c.x, (w.y - c.y) * 2))) : Math.abs(c.y - GRID_Y / 4);
+        const score = wet.length ? d : -d;
+        if (score > bestD || dryAt === null) {
+          bestD = score;
+          dryAt = center(c);
+        }
+      }
+    }
+    return { wetAt, dryAt };
+  }, [labelled, cells, cw, ch]);
+  /** Ikon dibesarkan saat peta menjadi gambar utama di layar sempit. */
+  const k = labelled ? 1.5 : 1;
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={text.mapLabel} className="block h-full w-full" preserveAspectRatio="xMidYMid meet">
@@ -141,18 +175,17 @@ export default function RewetMap({
           </text>
         )}
 
-        {/* Sekat yang terpasang: batang melintang kanal. */}
+        {/* Sekat yang terpasang: ikon bendungan papan dengan tiang di kedua ujung. */}
         {weirs.map((w) => (
-          <g key={`w-${w}`}>
-            <rect x={u(w) - 0.9} y={CY - 3.2} width={1.8} height={6.4} rx={0.4} fill={WEIR_COLOR} stroke="#2a1d10" strokeWidth={0.3} />
+          <g key={`w-${w}`} transform={`translate(${u(w)} ${CY}) scale(${k})`}>
+            <rect x={-1.4} y={-4} width={2.8} height={8} rx={0.4} fill={WEIR_COLOR} stroke="#2a1d10" strokeWidth={0.35} />
+            {[-2, 0, 2].map((y) => (
+              <line key={y} x1={-1.4} x2={1.4} y1={y} y2={y} stroke="#2a1d10" strokeWidth={0.3} />
+            ))}
+            <rect x={-0.8} y={-5.4} width={1.6} height={1.6} fill="#4a3620" />
+            <rect x={-0.8} y={3.8} width={1.6} height={1.6} fill="#4a3620" />
             {/* Retak: makin jelas saat sekatnya rusak. */}
-            <path
-              d={`M ${u(w) - 0.6} ${CY - 2} l 1 1.2 l -0.8 1 l 0.9 1.3`}
-              stroke="#2a1d10"
-              strokeWidth={0.35}
-              fill="none"
-              opacity={1 - condition}
-            />
+            <path d="M -0.9 -3 l 1.2 1.4 l -1 1.2 l 1.1 1.6" stroke="#1a0f05" strokeWidth={0.45} fill="none" opacity={1 - condition} />
           </g>
         ))}
 
@@ -219,7 +252,7 @@ export default function RewetMap({
             {EMBERS.map((e, i) => {
               const out = quenched.includes(i);
               return (
-                <g key={`e-${i}`} transform={`translate(${u(e.x)} ${CY - u(e.y)})`}>
+                <g key={`e-${i}`} transform={`translate(${u(e.x)} ${CY - u(e.y)}) scale(${k})`}>
                   {!out && <circle r={4.2} fill={EMBER_COLOR} fillOpacity={0.25} className="rewet-ember-glow" />}
                   <circle r={1.8} fill={out ? "#4a4a46" : EMBER_COLOR} stroke={out ? "#8a8a84" : "#ffd2a8"} strokeWidth={0.35} />
                 </g>
@@ -245,9 +278,15 @@ export default function RewetMap({
                   transform={`translate(${u(w.x)} ${CY - u(w.y)})`}
                   className="cursor-pointer outline-none"
                 >
-                  <circle r={4.5} fill="white" fillOpacity={0.001} />
-                  <circle r={2.2} fill={on ? WELL_COLOR : "#0b1410"} stroke={WELL_COLOR} strokeWidth={0.6} />
-                  <text y={-3.6} fontSize={3.4} textAnchor="middle" fill="white" fillOpacity={0.85} className="pointer-events-none">
+                  <circle r={5 * k} fill="white" fillOpacity={0.001} />
+                  {/* Ikon sumur bor: pipa dengan kepala pompa dan pancuran. */}
+                  <g transform={`scale(${k})`} opacity={on ? 1 : 0.75}>
+                    <rect x={-0.8} y={-3.2} width={1.6} height={5.2} rx={0.5} fill={on ? WELL_COLOR : "#0b1410"} stroke={WELL_COLOR} strokeWidth={0.45} />
+                    <rect x={-1.6} y={-4.4} width={3.2} height={1.4} rx={0.3} fill={on ? "#c0392b" : "#0b1410"} stroke={WELL_COLOR} strokeWidth={0.45} />
+                    <path d="M 1.6 -3.7 h 1.4 v 1.2" stroke={WELL_COLOR} strokeWidth={0.45} fill="none" />
+                    <ellipse cx={0} cy={2.2} rx={2.2} ry={0.7} fill={WELL_COLOR} fillOpacity={0.35} />
+                  </g>
+                  <text y={-5.4 * k} fontSize={3.4 * k} textAnchor="middle" fill="white" fillOpacity={0.9} className="pointer-events-none font-semibold">
                     {name}
                   </text>
                 </g>
@@ -263,6 +302,22 @@ export default function RewetMap({
             <circle r={1.5} fill="#ff6a3d" stroke="#ffe0c2" strokeWidth={0.3} />
           </g>
         ))}
+
+        {/* Label langsung di peta (ponsel). */}
+        {tags &&
+          ([
+            [tags.wetAt, text.mapWet, "#0d3a55", WET_COLOR],
+            [tags.dryAt, text.mapDry, "#4a1f08", "#f0a35e"],
+          ] as const).map(([at, label, bg, fg]) =>
+            at ? (
+              <g key={label} transform={`translate(${at.x} ${at.y})`} className="pointer-events-none">
+                <rect x={-label.length * 2.1 - 2.5} y={-4.6} width={label.length * 4.2 + 5} height={8} rx={4} fill={bg} fillOpacity={0.85} stroke={fg} strokeOpacity={0.6} strokeWidth={0.4} />
+                <text y={1.9} fontSize={5.6} textAnchor="middle" fill={fg} className="font-semibold">
+                  {label}
+                </text>
+              </g>
+            ) : null,
+          )}
 
         {/* Penggaris skala: 500 m. */}
         <g transform={`translate(4 ${H - 4})`}>
