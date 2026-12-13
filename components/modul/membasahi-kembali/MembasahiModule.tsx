@@ -254,10 +254,10 @@ export default function MembasahiModule() {
 
   /** Babak 03: tempat sumur bor dan pompa. */
   const wellControls = (
-    <div className="space-y-3">
-      <div data-guide="wells">
-        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">{t.text.wellsLabel}</p>
-        <div className="mt-2 flex gap-1.5">
+    <div>
+      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">{t.text.wellsLabel}</p>
+      <div className="mt-2 flex gap-1.5">
+        <div data-guide="wells" className="flex flex-[1.2] gap-1.5">
           {WELL_SLOTS.map((_, i) => (
             <button
               key={i}
@@ -265,16 +265,16 @@ export default function MembasahiModule() {
               onClick={() => pickWell(i)}
               aria-pressed={well === i}
               aria-label={t.text.wellPick(t.text.wellNames[i])}
-              className={`btn-mono flex-1 justify-center ${well === i ? "is-on" : ""}`}
+              className={`btn-mono min-w-0 flex-1 justify-center ${well === i ? "is-on" : ""}`}
             >
               {t.text.wellNames[i]}
             </button>
           ))}
         </div>
+        <button type="button" data-guide="pump" onClick={pump} disabled={well === null} className="btn-mono flex-1 justify-center whitespace-nowrap">
+          {t.text.pump}
+        </button>
       </div>
-      <button type="button" data-guide="pump" onClick={pump} disabled={well === null} className="btn-mono w-full justify-center">
-        {t.text.pump}
-      </button>
     </div>
   );
 
@@ -291,29 +291,35 @@ export default function MembasahiModule() {
     </button>
   );
 
-  const stats = (
+  /** Baris angka tiap babak; `phone` menandai yang tetap tampil di layar sempit. */
+  const statRows: { label: string; value: string; phone: boolean }[] = [
+    { label: t.text.stats.weirs, value: t.text.count(weirs.length), phone: false },
+    { label: t.text.stats.wet, value: t.text.percent(wet), phone: act <= 1 },
+    ...(act >= 1 ? [{ label: t.text.stats.condition, value: conditionName(condition), phone: act === 1 }] : []),
+    ...(act === 2
+      ? [{ label: t.text.stats.embers, value: `${t.text.count(quenched.length)} / ${t.text.count(EMBERS.length)}`, phone: true }]
+      : []),
+    // Di layar sempit jumlah titik panas babak 04 sudah tertulis di atas tiap peta.
+    ...(act === 3
+      ? [
+          { label: t.text.compare.unrestored, value: t.text.hotspotCount(shownUnrestored), phone: false },
+          { label: t.text.compare.restored, value: t.text.hotspotCount(shownRestored), phone: false },
+        ]
+      : []),
+  ];
+  const renderStats = (phone: boolean) => (
     <dl className="space-y-1.5">
-      {(
-        [
-          [t.text.stats.weirs, t.text.count(weirs.length)],
-          [t.text.stats.wet, t.text.percent(wet)],
-          ...(act >= 1 ? [[t.text.stats.condition, conditionName(condition)]] : []),
-          ...(act === 2 ? [[t.text.stats.embers, `${t.text.count(quenched.length)} / ${t.text.count(EMBERS.length)}`]] : []),
-          ...(act === 3
-            ? [
-                [t.text.compare.unrestored, t.text.hotspotCount(shownUnrestored)],
-                [t.text.compare.restored, t.text.hotspotCount(shownRestored)],
-              ]
-            : []),
-        ] as [string, string][]
-      ).map(([label, value]) => (
-        <div key={label} className="flex items-baseline justify-between gap-3">
-          <dt className="text-[11px] text-white/50">{label}</dt>
-          <dd className="text-xs font-medium tabular-nums text-white">{value}</dd>
-        </div>
-      ))}
+      {statRows
+        .filter((r) => !phone || r.phone)
+        .map(({ label, value }) => (
+          <div key={label} className="flex items-baseline justify-between gap-3">
+            <dt className="text-[11px] text-white/50">{label}</dt>
+            <dd className="text-xs font-medium tabular-nums text-white">{value}</dd>
+          </div>
+        ))}
     </dl>
   );
+  const phoneHasStats = statRows.some((r) => r.phone);
 
   const legend = (
     <ul className="space-y-1.5 text-[11px] leading-snug text-white/70">
@@ -382,7 +388,7 @@ export default function MembasahiModule() {
                       return (
                         <figure key={k} className="flex min-h-0 flex-col">
                           <figcaption className="mb-1 flex items-baseline justify-between gap-2 text-[10px] text-white/70">
-                            <span className="font-medium uppercase tracking-[0.12em]">{t.text.compare[k]}</span>
+                            <span className="font-medium md:uppercase md:tracking-[0.12em]">{t.text.compare[k]}</span>
                             <span className="tabular-nums text-[#f0a35e]">{t.text.hotspotCount(spots.length)}</span>
                           </figcaption>
                           <div className="min-h-0 flex-1">
@@ -413,7 +419,7 @@ export default function MembasahiModule() {
         controls={
           <div className="space-y-3">
             {act === 0 ? slotButtons : act === 1 ? ageControls : act === 2 ? wellControls : droughtControls}
-            <div className="border-t border-white/10 pt-2.5 lg:hidden">{stats}</div>
+            {phoneHasStats && <div className="border-t border-white/10 pt-2.5 lg:hidden">{renderStats(true)}</div>}
           </div>
         }
         aside={
@@ -422,7 +428,7 @@ export default function MembasahiModule() {
               <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.18em] text-white/45">{t.text.legendTitle}</p>
               {legend}
             </section>
-            <section className={CARD}>{stats}</section>
+            <section className={CARD}>{renderStats(false)}</section>
           </>
         }
         guide={
