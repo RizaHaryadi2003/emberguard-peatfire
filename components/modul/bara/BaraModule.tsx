@@ -11,6 +11,7 @@ import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { BARA_DICT } from "@/config/i18n/modul/bara";
 import type { BaraDict } from "@/config/i18n/id/modul/bara";
 import { resurfacingSettled, SmolderSim, type SmolderStats } from "@/lib/model/smolder";
+import { autoPause } from "@/lib/baraPause";
 import ModuleAudio from "@/components/modul/shared/ModuleAudio";
 import { peatForestMix } from "@/lib/sound/soundscapes";
 import IgnitionPicker from "./IgnitionPicker";
@@ -50,9 +51,6 @@ const START_WATER_CM = 95;
  * yang lebih tinggi ia sudah padam sebelum pembaca selesai membaca babaknya.
  */
 const ACT_SPEED = [0, 1, 1, 1];
-
-/** Jam simulasi saat waktu dihentikan otomatis pada dua babak pertama. */
-const FIRST_PAUSE_HOURS = 48;
 
 /**
  * Lama waktu berhenti sesudah penyiraman (milidetik). Pada kecepatan "Lambat"
@@ -146,7 +144,8 @@ export default function BaraModule() {
 
   const stateRef = useRef<BaraState>(createBaraState(START_WATER_CM / 100, t));
   const hintRef = useRef<LayerHintHandle>(null);
-  const pausedOnce = useRef(false);
+  // Jeda otomatis yang sudah terjadi (lib/baraPause.ts).
+  const pausesDone = useRef({ first: false, rekindle: false });
   const announced = useRef({ collapse: false, resurface: false, rekindle: false });
 
   // Salurkan keadaan antarmuka ke adegan 3D (dibaca tiap bingkai).
@@ -352,7 +351,7 @@ export default function BaraModule() {
     setIgnited(false);
     setFizzled(false);
     setSpeedIndex(0);
-    pausedOnce.current = false;
+    pausesDone.current = { first: false, rekindle: false };
     announced.current = { collapse: false, resurface: false, rekindle: false };
     setWaterCm(START_WATER_CM);
     setView("permukaan");
@@ -515,12 +514,13 @@ export default function BaraModule() {
     stateRef.current.dragging = false;
   }, []);
 
-  // Sampai hari ke-2, waktu berhenti sendiri supaya pembaca sempat pindah babak
-  // selagi baranya masih hidup. Sekali saja, jadi pembaca tetap bisa melanjutkan.
+  // Waktu berhenti sendiri sampai hari ke-2 (babak 01–02) dan saat permukaan
+  // menyala lagi (babak 03), masing-masing sekali; lihat lib/baraPause.ts.
   const handleStats = useCallback((next: SmolderStats) => {
     setStats(next);
-    if (!pausedOnce.current && stateRef.current.act <= 1 && next.hours >= FIRST_PAUSE_HOURS) {
-      pausedOnce.current = true;
+    const pause = autoPause(stateRef.current.act, next.hours, next.rekindleX !== null, pausesDone.current);
+    if (pause) {
+      pausesDone.current = { ...pausesDone.current, [pause]: true };
       setSpeedIndex(0);
     }
     if (next.collapseX !== null && !announced.current.collapse) {
