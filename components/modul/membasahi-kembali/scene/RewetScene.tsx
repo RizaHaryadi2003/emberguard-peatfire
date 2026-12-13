@@ -20,7 +20,23 @@ import {
 import type { MembasahiDict } from "@/config/i18n/id/modul/membasahi-kembali";
 
 /** Teks penampang 3D: label dari kamus ditambah huruf tempat sekat. */
-export type SceneText = MembasahiDict["text"]["scene"] & { slotNames: readonly string[]; wellNames: readonly string[] };
+export type SceneText = MembasahiDict["text"]["scene"] & {
+  slotNames: readonly string[];
+  wellNames: readonly string[];
+  compare: MembasahiDict["text"]["compare"];
+  hotspotCount: (n: number) => string;
+};
+
+type Point = { x: number; y: number };
+
+/** Babak 04: dua lahan yang dibandingkan dalam kemarau yang sama. */
+export type CompareProps = {
+  weirs: readonly number[];
+  unrestored: readonly Point[];
+  restored: readonly Point[];
+  shownUnrestored: number;
+  shownRestored: number;
+};
 import {
   BASE_Y,
   BLOCK_LENGTH,
@@ -40,6 +56,7 @@ import {
 } from "./longSection";
 import Weirs from "./Weirs";
 import WellsEmbers from "./WellsEmbers";
+import Hotspots from "./Hotspots";
 
 // Kanvas 3D Modul Membasahi Kembali.
 //
@@ -50,6 +67,8 @@ import WellsEmbers from "./WellsEmbers";
 
 /** Sudut kamera, sama tingginya dengan Modul Kanal. Arahnya lebih menyamping agar sekat yang melintang kanal terlihat. PENYAJIAN. */
 const CAMERA_ELEVATION = (30 * Math.PI) / 180;
+/** Babak 04: kamera lebih tinggi supaya permukaan, tempat titik panas menyala, lebih luas terlihat. PENYAJIAN. */
+const CAMERA_ELEVATION_PAIR = (40 * Math.PI) / 180;
 const CAMERA_AZIMUTH = (30 * Math.PI) / 180;
 const CAMERA_DISTANCE = 220;
 
@@ -86,16 +105,16 @@ function freeArea(width: number): Free {
  * Sama gagasannya dengan `CameraRig` Modul Kanal, tetapi dihitung dari
  * proyeksi kotak isinya sehingga berlaku untuk satu maupun dua bongkahan.
  */
-function CameraRig({ box }: { box: THREE.Box3 }) {
+function CameraRig({ box, elevation }: { box: THREE.Box3; elevation: number }) {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
 
   useEffect(() => {
     const cam = camera as THREE.OrthographicCamera;
     const dir = new THREE.Vector3(
-      Math.sin(CAMERA_AZIMUTH) * Math.cos(CAMERA_ELEVATION),
-      Math.sin(CAMERA_ELEVATION),
-      Math.cos(CAMERA_AZIMUTH) * Math.cos(CAMERA_ELEVATION),
+      Math.sin(CAMERA_AZIMUTH) * Math.cos(elevation),
+      Math.sin(elevation),
+      Math.cos(CAMERA_AZIMUTH) * Math.cos(elevation),
     );
     const forward = dir.clone().negate();
     const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
@@ -138,7 +157,7 @@ function CameraRig({ box }: { box: THREE.Box3 }) {
     cam.up.set(0, 1, 0);
     cam.lookAt(target);
     cam.updateProjectionMatrix();
-  }, [camera, size, box]);
+  }, [camera, size, box, elevation]);
 
   return null;
 }
@@ -198,6 +217,8 @@ function LandBlock({
   labels,
   showLabels,
   reducedMotion,
+  hotspots,
+  title,
 }: {
   land: LandProps;
   tex: Textures;
@@ -205,6 +226,10 @@ function LandBlock({
   labels: SceneText;
   showLabels: boolean;
   reducedMotion: boolean;
+  /** Babak 04: titik panas yang menyala di permukaan. */
+  hotspots?: { points: readonly Point[]; shown: number };
+  /** Babak 04: nama lahan dan jumlah titik panasnya, di atas bongkahan. */
+  title?: string;
 }) {
   const res = useMemo(() => {
     const wallField = createFieldTexture();
@@ -372,15 +397,27 @@ function LandBlock({
       )}
       <mesh geometry={res.water} material={res.waterMaterial} renderOrder={2} />
       <primitive object={res.trees.group} />
-      {showLabels && <BlockLabels labels={labels} weirs={land.weirs} />}
+      {hotspots && <Hotspots points={hotspots.points} shown={hotspots.shown} reducedMotion={reducedMotion} />}
+      {showLabels && <BlockLabels labels={labels} weirs={land.weirs} minimal={Boolean(title)} />}
+      {showLabels && title && (
+        <group position={[0, 9, -LAND_DEPTH]}>
+          <Html center zIndexRange={[10, 0]}>
+            <span className="pointer-events-none hidden whitespace-nowrap rounded-full border border-white/15 bg-black/65 px-3 py-1 text-[11px] font-medium text-white md:inline">
+              {title}
+            </span>
+          </Html>
+        </group>
+      )}
     </group>
   );
 }
 
 /** Penggaris kedalaman, jarak sepanjang kanal, nama kanal, dan huruf sekat. */
-function BlockLabels({ labels, weirs }: { labels: SceneText; weirs: readonly number[] }) {
+function BlockLabels({ labels, weirs, minimal }: { labels: SceneText; weirs: readonly number[]; minimal: boolean }) {
   const L = BLOCK_LENGTH / 2;
   const chip = "pointer-events-none hidden whitespace-nowrap rounded-sm bg-black/50 px-1 text-[10px] tabular-nums leading-tight text-white/75 md:inline";
+  // Dua bongkahan kecil berdampingan: penggaris dan jarak dihilangkan agar tidak ramai.
+  if (minimal) return null;
   return (
     <group>
       {[1, 2, 3].map((d) => (
@@ -547,6 +584,8 @@ function createTrees(count: number) {
 
 type Props = {
   land: LandProps;
+  /** Babak 04: dua bongkahan berdampingan, bukan satu. */
+  compare?: CompareProps | null;
   active: boolean;
   quality: Quality;
   reducedMotion: boolean;
@@ -559,7 +598,12 @@ type Props = {
   onOverload: () => void;
 };
 
-export default function RewetScene({ land, active, quality, reducedMotion, danger, showLabels, labels, noWebgl, onReady, onOverload }: Props) {
+/** Skala tiap bongkahan saat dua bongkahan berdampingan, dan jarak antaranya. PENYAJIAN. */
+const PAIR_SCALE = 0.5;
+const PAIR_GAP = 10;
+const PAIR_OFFSET = (BLOCK_LENGTH * PAIR_SCALE + PAIR_GAP) / 2;
+
+export default function RewetScene({ land, compare, active, quality, reducedMotion, danger, showLabels, labels, noWebgl, onReady, onOverload }: Props) {
   const profile = QUALITY_PROFILE[quality];
   const maxDpr = Math.min(profile.maxDpr, quality === "high" ? 1.25 : 1);
   const atmosphere = useRef({ danger });
@@ -567,14 +611,17 @@ export default function RewetScene({ land, active, quality, reducedMotion, dange
     atmosphere.current.danger = danger;
   }, [danger]);
 
-  const box = useMemo(
-    () =>
-      new THREE.Box3(
-        new THREE.Vector3(-BLOCK_LENGTH / 2, BASE_Y, -LAND_DEPTH),
-        new THREE.Vector3(BLOCK_LENGTH / 2, 4, CANAL_WIDTH),
-      ),
-    [],
-  );
+  const paired = Boolean(compare);
+  const box = useMemo(() => {
+    if (!paired) {
+      return new THREE.Box3(new THREE.Vector3(-BLOCK_LENGTH / 2, BASE_Y, -LAND_DEPTH), new THREE.Vector3(BLOCK_LENGTH / 2, 4, CANAL_WIDTH));
+    }
+    const half = PAIR_OFFSET + (BLOCK_LENGTH * PAIR_SCALE) / 2;
+    return new THREE.Box3(
+      new THREE.Vector3(-half, BASE_Y * PAIR_SCALE, -LAND_DEPTH * PAIR_SCALE),
+      new THREE.Vector3(half, 6, CANAL_WIDTH * PAIR_SCALE),
+    );
+  }, [paired]);
 
   return (
     <Canvas
@@ -589,14 +636,14 @@ export default function RewetScene({ land, active, quality, reducedMotion, dange
       }}
       fallback={<p className="p-6 text-sm text-white/70">{noWebgl}</p>}
     >
-      <CameraRig box={box} />
+      <CameraRig box={box} elevation={paired ? CAMERA_ELEVATION_PAIR : CAMERA_ELEVATION} />
       <PerformanceGuard maxDpr={maxDpr} onOverload={onOverload} />
       <SkyLighting stateRef={atmosphere} quality={quality} worldScale={WORLD_SCALE} backgroundDim={0.3} />
       <Suspense fallback={null}>
         <Backdrop />
       </Suspense>
       <Suspense fallback={null}>
-        <Scene land={land} quality={quality} labels={labels} showLabels={showLabels} reducedMotion={reducedMotion} />
+        <Scene land={land} compare={compare ?? null} quality={quality} labels={labels} showLabels={showLabels} reducedMotion={reducedMotion} />
         <ReadySignal onReady={onReady} />
       </Suspense>
     </Canvas>
@@ -605,12 +652,14 @@ export default function RewetScene({ land, active, quality, reducedMotion, dange
 
 function Scene({
   land,
+  compare,
   quality,
   labels,
   showLabels,
   reducedMotion,
 }: {
   land: LandProps;
+  compare: CompareProps | null;
   quality: Quality;
   labels: SceneText;
   showLabels: boolean;
@@ -632,6 +681,32 @@ function Scene({
   }, [colors, normals, ground, groundNormal]);
   useEffect(() => () => tex.noise.dispose(), [tex]);
 
+  const bare = useMemo<LandProps>(() => ({ weirs: [], condition: 1 }), []);
+  const restoredLand = useMemo<LandProps>(() => ({ weirs: compare?.weirs ?? [], condition: 1 }), [compare?.weirs]);
+
+  if (compare) {
+    const common = { tex, quality, labels, showLabels, reducedMotion };
+    return (
+      <group>
+        <group position={[-PAIR_OFFSET, 0, 0]} scale={PAIR_SCALE}>
+          <LandBlock
+            {...common}
+            land={bare}
+            hotspots={{ points: compare.unrestored, shown: compare.shownUnrestored }}
+            title={`${labels.compare.unrestored} · ${labels.hotspotCount(compare.shownUnrestored)}`}
+          />
+        </group>
+        <group position={[PAIR_OFFSET, 0, 0]} scale={PAIR_SCALE}>
+          <LandBlock
+            {...common}
+            land={restoredLand}
+            hotspots={{ points: compare.restored, shown: compare.shownRestored }}
+            title={`${labels.compare.restored} · ${labels.hotspotCount(compare.shownRestored)}`}
+          />
+        </group>
+      </group>
+    );
+  }
   return <LandBlock land={land} tex={tex} quality={quality} labels={labels} showLabels={showLabels} reducedMotion={reducedMotion} />;
 }
 

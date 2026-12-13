@@ -340,7 +340,29 @@ export default function MembasahiModule() {
     </ul>
   );
 
-  const sceneLabels = useMemo(() => ({ ...t.text.scene, slotNames: t.text.slotNames, wellNames: t.text.wellNames }), [t]);
+  const sceneLabels = useMemo(
+    () => ({
+      ...t.text.scene,
+      slotNames: t.text.slotNames,
+      wellNames: t.text.wellNames,
+      compare: t.text.compare,
+      hotspotCount: t.text.hotspotCount,
+    }),
+    [t],
+  );
+  const sceneCompare = useMemo(
+    () =>
+      act === 3
+        ? {
+            weirs,
+            unrestored: compare.unrestored,
+            restored: compare.restored,
+            shownUnrestored,
+            shownRestored,
+          }
+        : null,
+    [act, weirs, compare, shownUnrestored, shownRestored],
+  );
 
   /** Peta lahan: kartu kecil di kolom kanan, gambar utama di ponsel. */
   const landMap = (phone: boolean) => (
@@ -407,6 +429,7 @@ export default function MembasahiModule() {
             <>
               <RewetScene
                 land={land}
+                compare={sceneCompare}
                 active
                 quality={quality}
                 reducedMotion={reducedMotion}
