@@ -126,6 +126,15 @@ const TREE_GAP = 8;
  * (375×667) bongkahan utuh muat di antara kartu arahan dan panel kendali.
  */
 const MAX_PHONE_ZOOM = 3.2;
+/**
+ * Tinggi tanah paling kecil di ponsel, sebagai bagian dari lebar layar. Di
+ * ponsel pendek pita kosongnya bisa hanya ±100 piksel, dan bongkahan yang
+ * dipaksa muat di sana terlalu kecil untuk melihat bara. Bongkahan tidak
+ * dikecilkan di bawah ukuran ini; bagian bawahnya (lapisan dalam) boleh masuk
+ * ke belakang panel kendali yang tembus pandang, sedangkan permukaan tanah
+ * tetap di pita kosong supaya bisa diketuk.
+ */
+const MIN_SOIL_SHARE = 0.44;
 
 /** Hasil penempatan di ponsel; `clear` = seluruh diorama, tajuk pohon juga, berada di bawah kartu. */
 export type BandFit = ViewFit & { clear: boolean };
@@ -140,7 +149,9 @@ export type BandFit = ViewFit & { clear: boolean };
  * kartu. Jarak kamera dimulai dari `baseZoom` dan hanya dijauhkan bila
  * diorama tidak muat. Bila pada jarak terjauh pun belum muat, permukaan
  * tanahnya yang diutamakan tetap terlihat, karena di sanalah pembaca harus
- * mengetuk; tajuk pohon saja yang boleh terpotong.
+ * mengetuk; tajuk pohon boleh terpotong kartu dan lapisan bawah boleh masuk
+ * ke belakang panel kendali. Jarak terjauh itu dibatasi `MIN_SOIL_SHARE`
+ * supaya bongkahan tidak menyusut sampai baranya sulit dilihat.
  */
 export function fitBand(poseIndex: number, width: number, height: number, band: { top: number; bottom: number }, baseZoom: number): BandFit {
   const soilTop = band.top + SURFACE_LABEL_ROOM;
@@ -153,11 +164,28 @@ export function fitBand(poseIndex: number, width: number, height: number, band: 
     const allFits = soil.bottom - Math.min(all.top, soil.top - SURFACE_LABEL_ROOM + TREE_GAP) <= band.bottom - treeTop;
     return soilFits && allFits && all.right - all.left <= width - 16;
   };
+  // Jarak terjauh yang masih menyisakan tanah setinggi batas minimum.
+  const minSoil = MIN_SOIL_SHARE * width;
+  const soilHeight = (z: number) => {
+    const b = screenBounds(z, poseIndex, width, height, false);
+    return b.bottom - b.top;
+  };
+  let maxZoom = MAX_PHONE_ZOOM;
+  if (soilHeight(maxZoom) < minSoil) {
+    let lo = baseZoom;
+    let hi = maxZoom;
+    for (let i = 0; i < 12; i++) {
+      const mid = (lo + hi) / 2;
+      if (soilHeight(mid) >= minSoil) lo = mid;
+      else hi = mid;
+    }
+    maxZoom = Math.max(baseZoom, lo);
+  }
   let zoom = baseZoom;
   let clear = fits(zoom);
   if (!clear) {
     let near = baseZoom;
-    let far = MAX_PHONE_ZOOM;
+    let far = maxZoom;
     clear = fits(far);
     if (clear) {
       for (let i = 0; i < 12; i++) {

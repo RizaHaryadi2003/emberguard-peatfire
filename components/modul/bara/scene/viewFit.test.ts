@@ -70,7 +70,19 @@ describe("fitBand (ponsel)", () => {
   it("pita yang terlalu sempit tetap mengutamakan permukaan tanah", () => {
     const tight = fitBand(0, 375, 667, { top: 330, bottom: 380 }, 1.7);
     expect(tight.clear).toBe(false);
-    expect(tight.zoom).toBe(3.2);
+    // Bongkahan berhenti mengecil di batas minimum, bukan di 3,2.
+    expect(tight.zoom).toBeLessThan(3.2);
+    expect(tight.zoom).toBeGreaterThan(1.7);
+  });
+
+  it("bongkahan di ponsel kecil tidak menyusut di bawah ukuran minimum", () => {
+    // Pita 360×800 sesudah api menyala: panel bawah bertambah tinggi.
+    const before = fitBand(0, 360, 800, { top: 330, bottom: 520 }, 1.7);
+    const after = fitBand(0, 360, 800, { top: 330, bottom: 440 }, 1.7);
+    // Pita yang menyempit tidak lagi memperkecil bongkahan tanpa batas.
+    // Tanah setinggi 0,44 × 360 ≈ 158 piksel tercapai di jarak ±2,6.
+    expect(after.zoom).toBeLessThanOrEqual(2.65);
+    expect(after.zoom).toBeGreaterThanOrEqual(before.zoom);
   });
 
   it("pita yang turun menggeser gambar ke bawah", () => {
