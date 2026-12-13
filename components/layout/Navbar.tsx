@@ -24,8 +24,8 @@ const CARD = "rounded-lg border border-[#474747]/35 bg-[#f2efe9] text-[#474747]"
  * kiri tombol Suara, tengah logo bulat (kembali ke beranda), kanan tombol Menu.
  * Menu membuka daftar bernomor di kartu kedua tepat di bawahnya.
  *
- * Di laptop kartu berada di tengah atas. Di ponsel kartu dibuat ringkas dan
- * diletakkan di kiri atas, karena pojok kanan atas dipakai tombol suara modul.
+ * Kartu berada di tengah atas di semua ukuran layar; di ponsel ia dibuat
+ * ringkas (196 px) supaya tidak bertemu tombol bahasa di pojok kanan atas.
  */
 export default function Navbar() {
   const pathname = usePathname();
@@ -71,7 +71,7 @@ export default function Navbar() {
       ref={rootRef}
       aria-label={t.nav.label}
       style={{ viewTransitionName: `site-nav${pathname.replace(/[^a-z0-9]+/gi, "-")}`, viewTransitionClass: "site-nav" }}
-      className="site-nav font-marcellus fixed left-2 top-2 z-[110] w-[196px] md:left-1/2 md:top-4 md:w-[300px] md:-translate-x-1/2"
+      className="site-nav font-marcellus fixed left-1/2 top-2 z-[110] w-[196px] -translate-x-1/2 md:top-4 md:w-[300px]"
     >
       {/* Kartu utama */}
       <div className={`${CARD} relative flex h-11 items-center justify-between px-3 md:h-[50px]`}>
@@ -110,7 +110,11 @@ export default function Navbar() {
       </div>
 
       {/* Kartu daftar menu: tinggi membuka mulus, lalu butir muncul bergiliran (lihat .nav-menu di globals.css) */}
-      <div id="menu-utama" inert={!open} data-open={open} data-instant={instant} className="nav-menu mt-1.5 w-[calc(100vw-1rem)] max-w-[300px] md:w-full">
+      {/* Daftar menu lebih lebar daripada kartu di ponsel, jadi ia dipusatkan
+          terhadap kartu (sama dengan tengah layar) lewat pembungkus ini;
+          .nav-menu sendiri memakai transform untuk animasinya. */}
+      <div className="relative left-1/2 mt-1.5 w-[calc(100vw-1rem)] max-w-[300px] -translate-x-1/2 md:w-full">
+      <div id="menu-utama" inert={!open} data-open={open} data-instant={instant} className="nav-menu w-full">
         <div className="min-h-0 overflow-hidden">
           <ol className={CARD}>
             {NAV_LINKS.map((link, i) => {
@@ -139,6 +143,7 @@ export default function Navbar() {
             })}
           </ol>
         </div>
+      </div>
       </div>
     </nav>
     </>
