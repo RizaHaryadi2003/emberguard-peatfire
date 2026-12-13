@@ -428,7 +428,7 @@ export default function KabutAsapModule() {
                   <section data-guide="why" className={`${CARD} stage-in`}>
                     <p className={EYEBROW}>{KABUT_TEXT.why}</p>
                     <p className="mt-1.5 text-[12px] leading-snug text-white/85">
-                      {t.acts[0].observe}
+                      {t.acts[0].observeMore}
                     </p>
                   </section>
                 )}
