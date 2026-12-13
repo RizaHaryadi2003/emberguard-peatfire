@@ -119,6 +119,16 @@ describe("lahan dipulihkan dan tidak", () => {
     }
   });
 
+  it("sekat yang dibiarkan mengering bertahap, mulai dari tepi kanal", () => {
+    const weirs = [600, 1000];
+    const shares = [1, 1.5, 2, 2.5].map((y) => wetShare(weirs, weirCondition(y, false)));
+    for (let i = 1; i < shares.length; i++) expect(shares[i]).toBeLessThan(shares[i - 1]);
+    expect(shares[2]).toBeGreaterThan(0);
+    // Sekat setengah rusak: di tepi kanal sudah rawan, jauh dari kanal masih basah.
+    expect(atRisk(waterDepthAtPoint(600, 10, weirs, 0.5))).toBe(true);
+    expect(atRisk(waterDepthAtPoint(600, 350, weirs, 0.5))).toBe(false);
+  });
+
   it("batas 40 cm sama dengan Modul Kanal", () => {
     expect(WATER_LIMIT_M).toBe(0.4);
   });

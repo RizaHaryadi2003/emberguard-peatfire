@@ -91,7 +91,7 @@ export default function MembasahiModule() {
 
   /** Keadaan sekat: babak 01 memakai sekat baru yang utuh; sesudahnya mengikuti umur dan perawatannya. */
   const condition = act === 0 ? 1 : weirCondition(years, maintained);
-  const blocked = weirs.length > 0 && condition >= 0.5;
+  const blocked = weirs.length > 0 && condition > 0.5;
 
   useEffect(() => {
     Object.assign(stateRef.current, { blocked });

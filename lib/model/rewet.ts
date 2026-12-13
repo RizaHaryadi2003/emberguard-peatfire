@@ -9,7 +9,7 @@
 // Modul Kanal), sehingga lahan yang "rawan" di sini sama artinya dengan di
 // Modul Kanal: muka air lebih dalam dari batas 40 cm.
 
-import { NATURAL_WATER_DEPTH_M, WATER_LIMIT_M, waterDepthAt } from "./drainage";
+import { WATER_LIMIT_M, waterDepthAt } from "./drainage";
 
 // ---------------------------------------------------------------------------
 //  PETA
@@ -85,18 +85,21 @@ export function drainedDepth(fromCanalM: number): number {
  * Muka air tanah di titik (x, y) peta (m di bawah permukaan).
  *
  * x diukur sepanjang kanal, y tegak lurus kanal. Di dalam jangkauan sekat,
- * air yang ditahan sekat mengembalikan muka air ke keadaan alami sebesar
- * keadaan sekatnya: sekat utuh mengembalikannya penuh, sekat yang retak
- * hanya sebagian. Bila beberapa sekat menjangkau titik yang sama, yang
- * terkuatlah yang berlaku.
+ * sekat utuh mengembalikan muka air ke keadaan alami; sekat yang retak hanya
+ * sebagian, mulai hilang dari tepi kanal. Bila beberapa sekat menjangkau
+ * titik yang sama, yang terkuatlah yang berlaku.
  */
 export function waterDepthAtPoint(x: number, y: number, weirs: readonly number[], condition: number): number {
-  const drained = drainedDepth(y);
   let restore = 0;
   for (const w of weirs) {
     if (Math.hypot(x - w, y) <= WEIR_REACH_M) restore = Math.max(restore, condition);
   }
-  return drained - (drained - NATURAL_WATER_DEPTH_M) * restore;
+  // Sekat yang bocor bekerja seperti kanal yang lebih dangkal: sekat utuh
+  // menahan air sampai permukaan, sekat jebol tidak menahan apa pun. Jadi
+  // lahan di dekat sekat bersikap seperti kanal sedalam (1 − keadaan) ×
+  // kedalaman kanal, sama dengan cara Modul Kanal (lib/model/drainage.ts)
+  // menghitung muka air. Akibatnya tepi kanal kering lebih dulu.
+  return waterDepthAt(Math.abs(y), CANAL_DEPTH_M * (1 - restore));
 }
 
 /** Titik itu rawan terbakar: muka airnya lebih dalam dari batas 40 cm (PP 57/2016). */
