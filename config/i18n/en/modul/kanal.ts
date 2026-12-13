@@ -21,38 +21,42 @@ export const kanal: KanalDict = {
     {
       number: "01",
       title: "One canal",
-      body: "Canals are dug to drain the land. Once a canal is open, the water inside the peat flows out on its own — no pumps, just gravity. The deeper the canal, the further the water table around it drops.",
+      body: "Canals are dug to drain the land. The water inside the peat flows out on its own, by gravity. The deeper the canal, the further the water table around it drops.",
+      more: "Once a canal is open, the water inside the peat flows out with no pumps: gravity alone is enough.",
       task: "Drag Canal depth in the bottom panel to 100 cm.",
       observe:
         "Look at the blue line in the picture: the water table drops deepest at the canal's edge, then slopes up away from it. The ground above that line is now dry.",
+      observeMore: undefined,
       term: { word: "Water table", meaning: "the top of the water stored in the ground. Peat below it is wet; peat above it is dry." },
       hint: "Dig the canal one meter deep to continue.",
-      fact: {
-        value: "40 cm",
-        caption: "A water table deeper than this raises the risk of peat fires, and it is now the limit set by Indonesian regulation (PP 57/2016)",
-      },
+      fact: { value: "40 cm", caption: "A water table deeper than this raises fire risk; now the PP 57/2016 limit" },
+      factMore: "A water table deeper than this raises the risk of peat fires, and it is now the limit set by Indonesian regulation (PP 57/2016)",
     },
     {
       number: "02",
       title: "Far from the edge",
       body: "The ground at the canal's edge is already dry. But water also flows into the canal from the land around it. How far from the canal does the ground dry out enough to burn easily?",
+      more: undefined,
       task: "Guess first: how far from the canal does this land dry out and become fire-prone?",
-      observe:
-        "Orange marks fire-prone land. In the big picture it already runs past the end of the plot; the land map shows how far it really goes. One canal dries out far more land than the ditch itself.",
+      observe: "Orange marks fire-prone land, and it already runs past the end of the plot. One canal dries out far more land than the ditch itself.",
+      observeMore: "In the big picture the orange already runs past the end of the plot; the land map shows how far it really goes.",
       term: { word: "Fire-prone", meaning: "the water table is deeper than 40 cm, so the peat above it is dry enough to catch fire." },
       hint: "Pick your guess to continue.",
       fact: {
         value: "1 km",
-        caption: "In Kalampangan, Central Kalimantan, the water table this far from the canal is still 40–50 cm shallower than at its edge",
+        caption: "This far from the canal, the water table is still 40–50 cm shallower than at its edge",
       },
+      factMore: "In Kalampangan, Central Kalimantan, the water table this far from the canal is still 40–50 cm shallower than at its edge",
     },
     {
       number: "03",
       title: "Year after year",
-      body: "Dry peat shrinks on its own, with no fire at all. Its surface drops a few centimeters every year, and carbon stored for thousands of years escapes into the air. You can't see it happen because it's too slow.",
+      body: "Dry peat shrinks on its own, with no fire at all. Its surface drops a few centimeters every year, and carbon stored for thousands of years escapes into the air.",
+      more: "You can't see it happen because it's too slow.",
       task: "Pick Medium or Fast under Time passing, then wait until the surface has dropped 50 cm.",
       observe:
         "The dashed line marks the original surface. The ground has sunk with no fire at all, and the carbon stored in it has escaped into the air.",
+      observeMore: undefined,
       term: {
         word: "Subsidence",
         meaning: "the peat surface sinks because dry peat shrinks and slowly breaks down into carbon gases.",
@@ -60,19 +64,23 @@ export const kanal: KanalDict = {
       hint: "Run time until the surface has dropped half a meter.",
       fact: {
         value: "7 cm/year",
-        caption: "Subsidence of drained peat forest for every meter the water table drops, and it continues as long as the drainage is kept up",
+        caption: "Subsidence of drained peat for every meter the water table drops",
       },
+      factMore: "Subsidence of drained peat forest for every meter the water table drops, and it continues as long as the drainage is kept up",
     },
     {
       number: "04",
       title: "Only the water comes back",
-      body: "A block holds the water back, the water table rises, and this land is no longer fire-prone. But ground that has already sunk doesn't rise with it. The dashed line shows how high this ground used to be. The water can be brought back; the ground can't.",
+      body: "A block holds the water back, the water table rises, and this land is no longer fire-prone. But ground that has already sunk doesn't rise with it.",
+      more: "The dashed line shows how high this ground used to be. The water can be brought back; the ground can't.",
       task: "Press Install canal block, then compare the ground surface with the dashed line.",
       observe:
         "The water table has recovered and this land is no longer fire-prone. But the surface stays where it sank to, below the dashed line. The water can be brought back; the ground can't.",
+      observeMore: undefined,
       term: { word: "Canal block", meaning: "a small dam inside a canal that holds water back so it doesn't keep draining out of the peat." },
       hint: "Install the canal block.",
-      fact: { value: "about 400 m", caption: "How far on each side of the Kalampangan canal a canal block raised the water table" },
+      fact: { value: "about 400 m", caption: "How far on each side of the canal a block raised the water table" },
+      factMore: "How far on each side of the Kalampangan canal a canal block raised the water table",
     },
   ],
   guesses: {

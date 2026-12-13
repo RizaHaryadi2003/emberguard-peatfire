@@ -11,6 +11,7 @@ import ModuleHook from "@/components/modul/shared/ModuleHook";
 import StepAdvance from "@/components/modul/shared/StepAdvance";
 import NextModuleAdvance from "@/components/modul/shared/NextModuleAdvance";
 import GuideLayer from "@/components/modul/shared/GuideLayer";
+import ActMore from "@/components/modul/shared/ActMore";
 import ModuleAudio from "@/components/modul/shared/ModuleAudio";
 import { kanalMix } from "@/lib/sound/soundscapes";
 import { guideLevel, guideTarget, withGuideText } from "@/lib/guide";
@@ -155,6 +156,8 @@ export default function KanalModule() {
   const handleStats = useCallback((next: DrainageStats) => setStats(next), []);
 
   const handleReady = useCallback(() => setReady(true), []);
+  // Kunci arahan yang kartunya sedang tidak tampil (lihat `guideShowing`).
+  const [guideHiddenKey, setGuideHiddenKey] = useState<string | null>(null);
 
   const handleReset = useCallback(() => {
     sim.reset();
@@ -297,6 +300,17 @@ export default function KanalModule() {
    * dengan arahan, atau terbuka dengan nama babak yang menunggu. Dipasang di
    * dua tempat menurut lebar layar, jadi isinya disusun sekali di sini.
    */
+  /**
+   * Satu tempat perintah (pola Modul Bara): selama kartu arahan tampil,
+   * kalimat tugas di kartu "Tugasmu" tidak ditulis ulang. Kalimat itu kembali
+   * sebagai pengganti bila kartu arahan tidak tampil.
+   */
+  const guideKey = `${act}-${guideAt}`;
+  const guideShowing = !hookOpen && ready && guideHiddenKey !== guideKey;
+  const onGuideHidden = useCallback(
+    (hidden: boolean) => setGuideHiddenKey((prev) => (hidden ? guideKey : prev === guideKey ? null : prev)),
+    [guideKey],
+  );
   const advance =
     act < t.acts.length - 1 ? (
       <StepAdvance
@@ -304,6 +318,7 @@ export default function KanalModule() {
         label={shell.nextAct}
         hint={current.hint}
         locked={!actDone[act]}
+        hintOnDemand
         onAdvance={() => goToAct(act + 1)}
       />
     ) : (
@@ -389,6 +404,7 @@ export default function KanalModule() {
           >
             {current.body}
           </p>
+          <ActMore act={act} text={current} done={actDone[act]} />
           {/* Istilah babak ini. Selalu tampil, juga di layar pendek yang
               menyembunyikan cerita di atasnya, karena tugas babak memakai
               istilah ini. */}
@@ -418,9 +434,11 @@ export default function KanalModule() {
             </p>
             {/* Di layar sempit babak 02 menyisakan kalimat perbandingan di
                 bawah saja; paragraf pengamatannya dibacakan oleh peta. */}
-            <p className={`mt-1.5 text-[13px] leading-snug text-white ${phoneMapShown ? "max-lg:hidden" : ""}`}>
-              {actDone[act] ? current.observe : current.task}
-            </p>
+            {(actDone[act] || !guideShowing) && (
+              <p className={`mt-1.5 text-[13px] leading-snug text-white ${phoneMapShown ? "max-lg:hidden" : ""}`}>
+                {actDone[act] ? current.observe : current.task}
+              </p>
+            )}
             {/* Babak 02: pilihan tebakan, lalu perbandingannya. */}
             {act === 1 && guess === null && (
               <div data-guide="guess" className={`pointer-events-auto mt-2.5 grid grid-cols-3 gap-1.5 rounded-xl ${guide(1)}`}>
@@ -661,7 +679,10 @@ export default function KanalModule() {
           <div className="min-h-0 flex-1 overflow-hidden [container-type:size]">
           <div className="mb-2 border-b border-white/10 pb-2 [@media(min-height:769px)]:mb-3 [@media(min-height:769px)]:pb-3">
             <p className="font-playfair text-2xl italic leading-none text-[#f0a35e]">{fact.value}</p>
-            <p className="mt-1.5 hidden text-[10px] leading-snug text-white/55 [@container(min-height:200px)]:block">
+            <p
+              className="mt-1.5 hidden text-[10px] leading-snug text-white/55 [@container(min-height:200px)]:block"
+              title={awaitingGuess ? undefined : current.factMore}
+            >
               {fact.caption}
             </p>
           </div>
@@ -810,7 +831,8 @@ export default function KanalModule() {
       {/* Tuntunan langkah demi langkah, sesudah layar pembuka dan tirai pemuatan. */}
       {!hookOpen && ready && (
         <GuideLayer
-          key={`${act}-${guideAt}`}
+          key={guideKey}
+          onHiddenChange={onGuideHidden}
           target={guideTarget(guideStep, guideState)}
           text={guideStep.text}
           index={guideAt + 1}

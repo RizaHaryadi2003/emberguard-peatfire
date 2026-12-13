@@ -31,13 +31,16 @@ export const kanal = {
     {
       number: "01",
       title: "Satu kanal",
-      body: "Kanal digali untuk mengeringkan lahan. Begitu terbuka, air di dalam gambut mengalir keluar sendiri — tanpa pompa, hanya gravitasi. Makin dalam kanalnya, makin dalam muka air tanah di sekitarnya turun.",
+      body: "Kanal digali untuk mengeringkan lahan. Air di dalam gambut mengalir keluar sendiri karena gravitasi. Makin dalam kanalnya, makin dalam muka air tanah di sekitarnya turun.",
+      more: "Begitu kanal terbuka, air di dalam gambut mengalir keluar tanpa pompa: gravitasi saja sudah cukup.",
       task: "Geser Kedalaman kanal di panel bawah sampai 100 cm.",
       observe:
         "Lihat garis biru di gambar: muka air tanah turun paling dalam di tepi kanal, lalu melandai menjauhinya. Tanah di atas garis itu kini kering.",
+      observeMore: undefined,
       term: { word: "Muka air tanah", meaning: "batas atas air yang tersimpan di dalam tanah. Gambut di bawahnya basah, gambut di atasnya kering." },
       hint: "Gali kanalnya sampai sedalam satu meter untuk melanjutkan.",
-      fact: { value: "40 cm", caption: "Muka air lebih dalam dari ini menaikkan risiko kebakaran gambut, dan kini menjadi batas PP 57/2016" },
+      fact: { value: "40 cm", caption: "Muka air lebih dalam dari ini menaikkan risiko kebakaran; kini batas PP 57/2016" },
+      factMore: "Muka air lebih dalam dari ini menaikkan risiko kebakaran gambut, dan kini menjadi batas PP 57/2016",
     },
     {
       number: "02",
@@ -45,12 +48,13 @@ export const kanal = {
       // Tidak menyebut jaraknya: paragraf ini terbaca sebelum pembaca menebak,
       // dan menuliskan "ratusan meter" di sini berarti memberinya jawaban.
       body: "Tanah di tepi kanal sudah kering. Tetapi air mengalir ke kanal dari tanah di sekitarnya juga. Seberapa jauh dari kanal tanah ikut mengering sampai mudah terbakar?",
+      more: undefined,
       // Tebak dulu, baru lihat. Pembaca hampir selalu mengira yang kering hanya
       // tepi kanal; jarak sebenarnya baru terasa mengejutkan bila ia sempat
       // menebak lebih dulu.
       task: "Tebak dulu: sampai sejauh mana dari kanal lahan ini ikut kering dan rawan terbakar?",
-      observe:
-        "Warna jingga menandai lahan yang rawan terbakar. Di gambar besar ia sudah melewati ujung petak; peta lahan memperlihatkan sampai mana sebenarnya. Satu kanal mengeringkan lahan jauh lebih luas daripada galiannya.",
+      observe: "Warna jingga menandai lahan yang rawan terbakar, dan ia sudah melewati ujung petak. Satu kanal mengeringkan lahan jauh lebih luas daripada galiannya.",
+      observeMore: "Di gambar besar warna jingga sudah melewati ujung petak; peta lahan memperlihatkan sampai mana sebenarnya.",
       term: { word: "Rawan terbakar", meaning: "muka air lebih dalam dari 40 cm, sehingga lapisan gambut di atasnya cukup kering untuk menyala." },
       hint: "Pilih tebakanmu untuk melanjutkan.",
       // Angka kunci babak ini sengaja bukan jarak tepi daerah rawan: jarak itu
@@ -59,16 +63,19 @@ export const kanal = {
       // sejauh itu.
       fact: {
         value: "1 km",
-        caption: "Di Kalampangan, Kalimantan Tengah, muka air sejauh ini dari kanal masih 40–50 cm lebih dangkal daripada di tepinya",
+        caption: "Sejauh ini dari kanal, muka air masih 40–50 cm lebih dangkal daripada di tepinya",
       },
+      factMore: "Di Kalampangan, Kalimantan Tengah, muka air sejauh ini dari kanal masih 40–50 cm lebih dangkal daripada di tepinya",
     },
     {
       number: "03",
       title: "Tahun demi tahun",
-      body: "Gambut kering menyusut sendiri, tanpa api sama sekali. Permukaannya turun beberapa sentimeter tiap tahun, dan karbon yang tersimpan ribuan tahun terlepas ke udara. Tidak terlihat karena terlalu lambat.",
+      body: "Gambut kering menyusut sendiri, tanpa api sama sekali. Permukaannya turun beberapa sentimeter tiap tahun, dan karbon yang tersimpan ribuan tahun terlepas ke udara.",
+      more: "Penurunan ini tidak terlihat karena terlalu lambat.",
       task: "Pilih Sedang atau Cepat pada Waktu berjalan, lalu tunggu sampai permukaan turun 50 cm.",
       observe:
         "Garis putus-putus menandai permukaan semula. Tanahnya turun tanpa api sama sekali, dan karbon yang tersimpan di dalamnya terlepas ke udara.",
+      observeMore: undefined,
       term: {
         word: "Lesak (subsidensi)",
         meaning: "permukaan gambut turun karena gambut yang kering mengempis dan perlahan terurai menjadi gas karbon.",
@@ -76,19 +83,23 @@ export const kanal = {
       hint: "Jalankan waktu sampai permukaannya turun setengah meter.",
       fact: {
         value: "7 cm/tahun",
-        caption: "Lesak hutan gambut yang dikeringkan untuk tiap satu meter muka air turun, dan terus berlangsung selama drainasenya dijaga",
+        caption: "Lesak gambut yang dikeringkan, untuk tiap satu meter muka air turun",
       },
+      factMore: "Lesak hutan gambut yang dikeringkan untuk tiap satu meter muka air turun, dan terus berlangsung selama drainasenya dijaga",
     },
     {
       number: "04",
       title: "Yang kembali hanya airnya",
-      body: "Sekat menahan air, muka airnya naik, dan lahan ini tidak lagi rawan terbakar. Tetapi tanah yang sudah melesak tidak ikut naik. Garis putus-putus menunjukkan setinggi mana tanah ini dahulu. Airnya bisa dikembalikan, tanahnya tidak.",
+      body: "Sekat menahan air, muka airnya naik, dan lahan ini tidak lagi rawan terbakar. Tetapi tanah yang sudah melesak tidak ikut naik.",
+      more: "Garis putus-putus menunjukkan setinggi mana tanah ini dahulu. Airnya bisa dikembalikan, tanahnya tidak.",
       task: "Tekan Pasang sekat kanal, lalu bandingkan permukaan tanah dengan garis putus-putus.",
       observe:
         "Muka air sudah pulih dan lahan ini tidak lagi rawan terbakar. Tetapi permukaannya tetap di tempatnya yang baru, di bawah garis putus-putus. Airnya bisa dikembalikan, tanahnya tidak.",
+      observeMore: undefined,
       term: { word: "Sekat kanal", meaning: "bendung kecil di dalam kanal yang menahan air agar tidak terus mengalir keluar dari gambut." },
       hint: "Pasang sekat kanalnya.",
       fact: { value: "± 400 m", caption: "Jangkauan sekat kanal menaikkan muka air di kiri dan kanan kanal Kalampangan" },
+      factMore: "Jangkauan sekat kanal menaikkan muka air di kiri dan kanan kanal Kalampangan, Kalimantan Tengah",
     },
   ],
   /** Pilihan tebakan babak 02 (REACH_GUESSES): satu besaran per pilihan. */
