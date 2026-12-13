@@ -25,6 +25,9 @@ const eslintConfig = defineConfig([
     // Pengurai Draco bawaan three.js (disalin apa adanya) dan skrip bantu Playwright.
     "public/draco/**",
     ".playwright-mcp/**",
+    // Berkas kerja sementara dan contoh suara (tidak ikut di-commit).
+    ".tmp-kerja/**",
+    ".contoh-suara/**",
   ]),
 ]);
 
