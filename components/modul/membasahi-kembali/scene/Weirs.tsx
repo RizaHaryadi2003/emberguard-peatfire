@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { CANAL_BED_Y, CANAL_WIDTH, xOfMeters } from "./longSection";
+import { grainUV } from "@/components/modul/shared/scene/props/structures";
+import { createWoodTexture } from "@/components/modul/shared/scene/props/textures";
 
 // Sekat kanal di penampang memanjang.
 //
@@ -44,9 +46,14 @@ function Weir({ at, condition, reducedMotion }: { at: number; condition: number;
   const res = useMemo(() => {
     const box = new THREE.BoxGeometry(1, 1, 1);
     box.translate(0, 0.5, 0);
-    const plankMat = new THREE.MeshStandardMaterial({ color: PLANK_COLOR, roughness: 0.8 });
-    const rottenMat = new THREE.MeshStandardMaterial({ color: ROTTEN_COLOR, roughness: 0.9 });
-    const postMat = new THREE.MeshStandardMaterial({ color: POST_COLOR, roughness: 0.85 });
+    // Papan berserat memanjang (melintang kanal) dan tiang berserat tegak:
+    // tekstur serat kayu prosedural, tanpa berkas gambar.
+    const plank = grainUV(box.clone(), "z");
+    const post = grainUV(box.clone(), "y");
+    const grain = createWoodTexture(7);
+    const plankMat = new THREE.MeshStandardMaterial({ color: PLANK_COLOR, map: grain, roughness: 0.82 });
+    const rottenMat = new THREE.MeshStandardMaterial({ color: ROTTEN_COLOR, map: grain, roughness: 0.92 });
+    const postMat = new THREE.MeshStandardMaterial({ color: POST_COLOR, map: grain, roughness: 0.85 });
     const crackMat = new THREE.MeshBasicMaterial({ color: "#120a04" });
     // Air yang merembes lewat sekat yang rusak: tirai air tipis yang berdenyut.
     const seepMat = new THREE.MeshStandardMaterial({
@@ -57,11 +64,12 @@ function Weir({ at, condition, reducedMotion }: { at: number; condition: number;
       opacity: 0.7,
       depthWrite: false,
     });
-    return { box, plankMat, rottenMat, postMat, crackMat, seepMat };
+    return { box, plank, post, grain, plankMat, rottenMat, postMat, crackMat, seepMat };
   }, []);
   useEffect(
     () => () => {
-      res.box.dispose();
+      for (const g of [res.box, res.plank, res.post]) g.dispose();
+      res.grain.dispose();
       for (const m of [res.plankMat, res.rottenMat, res.postMat, res.crackMat, res.seepMat]) m.dispose();
     },
     [res],
@@ -97,10 +105,12 @@ function Weir({ at, condition, reducedMotion }: { at: number; condition: number;
       {Array.from({ length: standing }, (_, i) => (
         <mesh
           key={i}
-          geometry={res.box}
+          geometry={res.plank}
           // Bilah teratas yang masih berdiri lapuk dan retak.
           material={cracked && i === standing - 1 ? res.rottenMat : res.plankMat}
           position={[0, i * plankH, 0]}
+          // Bilah tidak pernah terpasang lurus sempurna.
+          rotation={[((i * 37) % 5) * 0.004 - 0.008, 0, 0]}
           // Celah tipis antarbilah supaya susunan papannya terbaca.
           scale={[THICKNESS, plankH - 0.08, width]}
           castShadow
@@ -122,7 +132,7 @@ function Weir({ at, condition, reducedMotion }: { at: number; condition: number;
       {Array.from({ length: missing }, (_, i) => (
         <mesh
           key={`f${i}`}
-          geometry={res.box}
+          geometry={res.plank}
           material={res.rottenMat}
           position={[1.6 + i * 1.3, 0.05, (i % 2 ? -0.6 : 0.5)]}
           rotation={[0, 0.35 - i * 0.5, Math.PI / 2 - 0.15]}
@@ -143,7 +153,7 @@ function Weir({ at, condition, reducedMotion }: { at: number; condition: number;
       {[-1, 0, 1].map((k) => (
         <mesh
           key={k}
-          geometry={res.box}
+          geometry={res.post}
           material={res.postMat}
           position={[THICKNESS / 2 + 0.12, 0, k * (CANAL_WIDTH / 2 - 0.2)]}
           rotation={[0, 0, -lean * (k === 0 ? 1.4 : 1)]}

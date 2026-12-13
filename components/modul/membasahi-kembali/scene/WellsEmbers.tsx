@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { createBoreWell } from "@/components/modul/shared/scene/props/structures";
+import { createWoodTexture } from "@/components/modul/shared/scene/props/textures";
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { EMBERS, WELL_REACH_M, WELL_SLOTS } from "@/lib/model/rewet";
@@ -94,11 +97,18 @@ function Ember({ index, out, reducedMotion }: { index: number; out: boolean; red
 function WellPipe({ slot, pumpKey, reducedMotion }: { slot: number; pumpKey: number; reducedMotion: boolean }) {
   const w = WELL_SLOTS[slot];
   const res = useMemo(() => {
-    const pipe = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
-    pipe.translate(0, 0.5, 0);
-    const box = new THREE.BoxGeometry(1, 1, 1);
-    const pipeMat = new THREE.MeshStandardMaterial({ color: "#9fb2bd", roughness: 0.45, metalness: 0.2 });
-    const pumpMat = new THREE.MeshStandardMaterial({ color: "#c0392b", roughness: 0.55 });
+    // Sumur bor prosedural: pipa paralon dengan sambungan, siku, pompa mesin
+    // di atas rangka kayu, dan selang (props/structures.ts).
+    const well = createBoreWell();
+    const pipe = well.pvc;
+    const box = mergeGeometries([well.pump, well.hose], false);
+    well.pump.dispose();
+    well.hose.dispose();
+    const frame = well.frame;
+    const grain = createWoodTexture(11);
+    const pipeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.05 });
+    const pumpMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.15 });
+    const frameMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: grain, roughness: 0.9 });
     const ringGeom = new THREE.RingGeometry(REACH - 0.25, REACH, 64);
     ringGeom.rotateX(-Math.PI / 2);
     const ringMat = new THREE.MeshBasicMaterial({ color: "#9fe0ff", transparent: true, opacity: 0.7, depthWrite: false });
@@ -115,12 +125,13 @@ function WellPipe({ slot, pumpKey, reducedMotion }: { slot: number; pumpKey: num
       reach: Math.sqrt(rand()) * REACH,
       delay: rand() * 0.9,
     }));
-    return { pipe, box, pipeMat, pumpMat, ringGeom, ringMat, wetGeom, wetMat, dropGeom, dropMat, drops };
+    return { pipe, box, frame, grain, pipeMat, pumpMat, frameMat, ringGeom, ringMat, wetGeom, wetMat, dropGeom, dropMat, drops };
   }, []);
   useEffect(
     () => () => {
-      for (const g of [res.pipe, res.box, res.ringGeom, res.wetGeom, res.dropGeom]) g.dispose();
-      for (const m of [res.pipeMat, res.pumpMat, res.ringMat, res.wetMat, res.dropMat]) m.dispose();
+      for (const g of [res.pipe, res.box, res.frame, res.ringGeom, res.wetGeom, res.dropGeom]) g.dispose();
+      for (const m of [res.pipeMat, res.pumpMat, res.frameMat, res.ringMat, res.wetMat, res.dropMat]) m.dispose();
+      res.grain.dispose();
     },
     [res],
   );
@@ -165,9 +176,11 @@ function WellPipe({ slot, pumpKey, reducedMotion }: { slot: number; pumpKey: num
     <group position={[xOfMeters(w.x), 0, zOfMeters(w.y)]}>
       <mesh geometry={res.wetGeom} material={res.wetMat} position={[0, 0.07, 0]} renderOrder={2} />
       <mesh geometry={res.ringGeom} material={res.ringMat} position={[0, 0.08, 0]} renderOrder={2} />
-      <mesh geometry={res.pipe} material={res.pipeMat} position={[0, -1.2, 0]} scale={[1, 4.2, 1]} castShadow />
-      <mesh geometry={res.box} material={res.pumpMat} position={[0, 3.3, 0]} scale={[1.7, 1.1, 1.4]} castShadow />
-      <mesh geometry={res.box} material={res.pipeMat} position={[1.2, 3.5, 0]} scale={[1.4, 0.32, 0.32]} />
+      <group scale={[2.6, 3.4, 2.6]}>
+        <mesh geometry={res.pipe} material={res.pipeMat} castShadow />
+        <mesh geometry={res.box} material={res.pumpMat} castShadow />
+        <mesh geometry={res.frame} material={res.frameMat} castShadow />
+      </group>
       <points ref={points} geometry={res.dropGeom} material={res.dropMat} visible={false} renderOrder={4} />
     </group>
   );

@@ -6,7 +6,6 @@ import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { PEAT_LAYERS } from "@/lib/model/peat";
 import { MAP_LENGTH_M, WEIR_SLOTS_M, WELL_REACH_M, WELL_SLOTS } from "@/lib/model/rewet";
-import { seeded } from "@/lib/random";
 import PerformanceGuard from "@/components/modul/shared/scene/PerformanceGuard";
 import SkyLighting from "@/components/modul/shared/scene/SkyLighting";
 import Backdrop from "@/components/modul/shared/scene/Backdrop";
@@ -58,6 +57,7 @@ import {
 import Weirs from "./Weirs";
 import WellsEmbers from "./WellsEmbers";
 import Hotspots from "./Hotspots";
+import { createVegetation } from "./Vegetation";
 
 // Kanvas 3D Modul Membasahi Kembali.
 //
@@ -79,14 +79,13 @@ const WORLD_SCALE = Math.round(BLOCK_LENGTH / 5);
 /** Laju tampilan menyusul keadaan baru (1/detik). */
 const FOLLOW_RATE = 2.4;
 
-/** Jumlah pohon per bongkahan menurut mutu. PENYAJIAN. */
-const TREES = { high: 110, low: 60 } as const;
-
-/** Warna rona permukaan (dikalikan dengan tekstur tanah). */
-const WET_TINT = new THREE.Color(0.62, 0.9, 0.5);
-const DRY_TINT = new THREE.Color(1.05, 0.78, 0.52);
-const LEAF_WET = new THREE.Color("#3f7d34");
-const LEAF_DRY = new THREE.Color("#8d7a45");
+/**
+ * Warna rona permukaan (dikalikan dengan tekstur tanah): basah hijau tua,
+ * kering kuning kecokelatan. Bahan permukaan membaca rona ini kembali untuk
+ * membuat bagian basah sedikit mengilap (lihat `wetGloss`).
+ */
+const WET_TINT = new THREE.Color(0.5, 0.78, 0.42);
+const DRY_TINT = new THREE.Color(1.12, 0.86, 0.5);
 
 /** Nilai yang disusul pelan-pelan oleh gambar, elemen demi elemen. */
 class Follower {
@@ -190,16 +189,15 @@ function LandBlock({
       roughness: 0.95,
       metalness: 0,
     });
+    wetGloss(surfaceMaterial);
     const bedMaterial = new THREE.MeshStandardMaterial({ map: tex.colors[1], normalMap: tex.normals[1], color: "#4a3c2e", roughness: 0.9 });
 
-    // Air kanal: biru terang, bukan kanal gelap Modul Kanal. Di sini air
-    // adalah tokoh utamanya, dan pembaca harus melihatnya naik dan turun.
+    // Air kanal: cokelat teh seperti air gambut sungguhan, tetapi tetap
+    // terbaca sebagai air: permukaannya memantulkan langit, bergerak pelan,
+    // dan tepiannya lebih terang (lihat `peatWater`).
     const water = createWaterGeometry();
     const waterMaterial = createCanalWaterMaterial();
-    waterMaterial.color.set("#3f9fd8");
-    waterMaterial.emissive.set("#0c3a5c");
-    waterMaterial.emissiveIntensity = 0.55;
-    waterMaterial.opacity = 0.82;
+    peatWater(waterMaterial);
     waterMaterial.depthWrite = false;
     waterMaterial.side = THREE.DoubleSide;
 
@@ -223,7 +221,7 @@ function LandBlock({
       water,
       waterMaterial,
       points: surfacePoints(),
-      trees: createTrees(TREES[quality]),
+      trees: createVegetation(quality),
     };
   }, [tex, quality]);
 
@@ -264,6 +262,17 @@ function LandBlock({
 
   const invalidate = useThree((s) => s.invalidate);
   const treeClock = useRef(0);
+  // Air bergerak pelan. Kanvas ini hanya menggambar bila diminta, jadi riak
+  // cukup diminta ±12 kali per detik: terlihat hidup, tetapi murah. Pada mutu
+  // rendah dan bila gerak dikurangi, air diam.
+  useEffect(() => {
+    if (reducedMotion || quality === "low") return;
+    const id = window.setInterval(() => {
+      res.waterMaterial.waterUniforms.uTime.value = performance.now() / 1000;
+      invalidate();
+    }, 1000 / 12);
+    return () => window.clearInterval(id);
+  }, [res, reducedMotion, quality, invalidate]);
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const { n } = follow;
@@ -389,6 +398,70 @@ function BlockLabels({ labels, weirs, minimal }: { labels: SceneText; weirs: rea
 
 // --- Air kanal ---------------------------------------------------------------
 
+/**
+ * Air gambut: cokelat teh yang agak bening, memantulkan langit, dengan
+ * riak pelan dan tepian yang lebih terang (air dangkal di tepi kanal).
+ * Dibangun di atas bahan air Modul Kanal; hanya warna, kilap, dan tepian
+ * yang ditambahkan di sini.
+ */
+function peatWater(m: ReturnType<typeof createCanalWaterMaterial>): void {
+  m.color.set("#4a2a12");
+  m.emissive.set("#1c0e04");
+  m.emissiveIntensity = 0.4;
+  m.metalness = 0.45;
+  m.opacity = 0.96;
+  m.waterUniforms.uFlow.value = 0.45;
+  // Normal datar per segitiga: titik sudut dipakai bersama oleh permukaan dan
+  // sisi depan air, dan normal halusnya membuat pantulan langit bergaris-garis
+  // tegak di sisi depan. Dengan normal datar, permukaan memantulkan langit dan
+  // sisi depannya tetap cokelat teh yang rata.
+  m.flatShading = true;
+  const base = m.onBeforeCompile;
+  m.onBeforeCompile = (shader, renderer) => {
+    base.call(m, shader, renderer);
+    // Riak hanya di permukaan air. Di sisi depan, goyangan normal yang
+    // mengikuti panjang kanal tampak sebagai garis-garis tegak, bukan air.
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "normal = normalize(normal + vec3(kRip * 0.09 * uFlow, 0.0, kRip * 0.045 * uFlow));",
+      `float kTop = max(0.0, dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
+         normal = normalize(normal + vec3(kRip * 0.09 * uFlow, 0.0, kRip * 0.045 * uFlow) * kTop * kTop);`,
+    );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <emissivemap_fragment>",
+      `#include <emissivemap_fragment>
+       // Tepian (dekat tebing kanal dan di sisi depan): lebih terang dan
+       // kekuningan, seperti air dangkal yang memperlihatkan dasar.
+       float kEdge = smoothstep(0.22, 0.0, vRipUv.y) + smoothstep(0.8, 1.0, vRipUv.y) * 0.6;
+       totalEmissiveRadiance += vec3(0.16, 0.1, 0.045) * kEdge * kTop;
+       // Kilau riak kecil yang ikut bergerak, hanya di permukaan.
+       float kGlint = smoothstep(0.82, 1.0, sin(vRipUv.x * 9.0 + vRipUv.y * 7.0 + uTime * 0.7) * 0.5 + 0.5);
+       totalEmissiveRadiance += vec3(0.06, 0.05, 0.04) * kGlint * kTop;
+       // Sisi depan (bidang potong air): makin dalam makin gelap, seperti air
+       // teh yang tebal; permukaannya tetap memantulkan langit.
+       float kSide = 1.0 - abs(dot(normal, vec3(0.0, 1.0, 0.0)));
+       diffuseColor.rgb *= mix(1.0, 0.7, kSide);`,
+    );
+  };
+  m.customProgramCacheKey = () => "rewet-peat-water";
+}
+
+/**
+ * Lahan basah sedikit mengilap: kekasaran permukaan diturunkan di tempat
+ * rona hijaunya kuat (WET_TINT), sehingga pantulan langit muncul di lahan
+ * basah dan hilang di lahan kering.
+ */
+function wetGloss(m: THREE.MeshStandardMaterial): void {
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `#include <roughnessmap_fragment>
+       float kWet = clamp((vColor.g - vColor.r + 0.26) / 0.54, 0.0, 1.0);
+       roughnessFactor = mix(roughnessFactor, 0.48, kWet);`,
+    );
+  };
+  m.customProgramCacheKey = () => "rewet-wet-gloss";
+}
+
 const WATER_COLS = 160;
 
 /** Air kanal sebagai kotak yang tinggi permukaannya berubah sepanjang kanal. */
@@ -436,74 +509,6 @@ function updateWater(geom: THREE.BufferGeometry, wallDepth: Float32Array): void 
   pos.needsUpdate = true;
   geom.computeVertexNormals();
   geom.computeBoundingSphere();
-}
-
-// --- Pohon ---------------------------------------------------------------------
-
-/**
- * Pohon sederhana di atas lahan: hijau segar di tempat basah, menguning dan
- * mengecil (layu) di tempat kering. Dibuat dari bentuk dasar agar ringan;
- * yang penting di sini warnanya, bukan rupa daunnya.
- */
-function createTrees(count: number) {
-  const rand = seeded(7);
-  const group = new THREE.Group();
-  const crownGeom = new THREE.IcosahedronGeometry(1, 1);
-  const trunkGeom = new THREE.CylinderGeometry(0.14, 0.2, 1, 6);
-  trunkGeom.translate(0, 0.5, 0);
-  const crownMat = new THREE.MeshStandardMaterial({ roughness: 0.85, flatShading: true });
-  const trunkMat = new THREE.MeshStandardMaterial({ color: "#4a3620", roughness: 0.9 });
-  const crowns = new THREE.InstancedMesh(crownGeom, crownMat, count);
-  const trunks = new THREE.InstancedMesh(trunkGeom, trunkMat, count);
-  crowns.castShadow = true;
-  trunks.castShadow = true;
-  group.add(crowns, trunks);
-
-  const spots: { x: number; z: number; size: number; index: number }[] = [];
-  for (let i = 0; i < count; i++) {
-    // Tidak terlalu dekat dengan tepi potong, supaya bidang potongnya tetap terlihat.
-    const u = 0.01 + rand() * 0.98;
-    const v = 0.08 + rand() * 0.9;
-    const x = -BLOCK_LENGTH / 2 + u * BLOCK_LENGTH;
-    const z = -v * LAND_DEPTH;
-    const ix = Math.round(u * 100);
-    const iz = Math.round(v * 30);
-    spots.push({ x, z, size: 0.8 + rand() * 0.6, index: iz * 101 + ix });
-  }
-
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const c = new THREE.Color();
-  function update(wet: Float32Array): void {
-    spots.forEach((s, i) => {
-      const w = wet[s.index] ?? 1;
-      // Pohon di tanah kering mengecil sedikit: tajuknya meranggas.
-      const crown = s.size * (0.7 + 0.3 * w);
-      const trunkH = 1.4 * s.size;
-      m.compose(new THREE.Vector3(s.x, 0, s.z), q, new THREE.Vector3(1, trunkH, 1));
-      trunks.setMatrixAt(i, m);
-      m.compose(new THREE.Vector3(s.x, trunkH + crown * 0.6, s.z), q, new THREE.Vector3(crown, crown * 1.15, crown));
-      crowns.setMatrixAt(i, m);
-      crowns.setColorAt(i, c.copy(LEAF_DRY).lerp(LEAF_WET, w));
-    });
-    trunks.instanceMatrix.needsUpdate = true;
-    crowns.instanceMatrix.needsUpdate = true;
-    if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
-    crowns.computeBoundingSphere();
-    trunks.computeBoundingSphere();
-  }
-  update(new Float32Array(101 * 31).fill(0));
-
-  return {
-    group,
-    update,
-    dispose() {
-      crownGeom.dispose();
-      trunkGeom.dispose();
-      crownMat.dispose();
-      trunkMat.dispose();
-    },
-  };
 }
 
 // --- Kanvas ---------------------------------------------------------------------
