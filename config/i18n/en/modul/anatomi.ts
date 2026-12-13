@@ -16,22 +16,26 @@ export const anatomi: AnatomiDict = {
   steps: [
     {
       title: "A forest on a sponge",
-      body: "Peat forms from trunks, roots, and leaves buried in a swamp that's always flooded. With so little oxygen, those plant remains never fully rot. Instead, they pile up bit by bit. Drag the time slider below to grow it yourself.",
+      body: "Peat forms from trunks, roots, and leaves buried in a swamp that's always flooded. With so little oxygen, those plant remains never fully rot. Instead, they pile up bit by bit.",
+      more: undefined,
       fact: { value: "≥ 50 cm", caption: "Minimum thickness of organic material for land to count as peat" },
     },
     {
       title: "Layer by layer",
-      body: "In this peat on the bank of the Kapuas River, the deeper you go, the more decomposed it gets. From top to bottom the fibers slowly disappear: raw fibric, partly decomposed hemic, then fine sapric. Click a layer to take a closer look.",
+      body: "In this peat on the bank of the Kapuas River, the deeper you go, the more decomposed it gets. From top to bottom the fibers slowly disappear: raw fibric, partly decomposed hemic, then fine sapric.",
+      more: undefined,
       fact: { value: "3", caption: "Stages of peat decomposition: fibric, hemic, and sapric" },
     },
     {
       title: "Holding water",
-      body: "Peat works like a sponge. Most of its volume is pores, and in its natural state those pores are full of water. One kilogram of dry fibric peat can hold 8.5 to more than 30 kg of water, while denser, more decomposed sapric holds less than 4.5 kg. The water table sits close to the surface, so the peat stays wet all year, even in the dry season.",
+      body: "Peat works like a sponge: most of its volume is pores, and in its natural state those pores are full of water. The water table sits close to the surface, so the peat stays wet all year.",
+      more: "One kilogram of dry fibric peat can hold 8.5 to more than 30 kg of water, while denser, more decomposed sapric holds less than 4.5 kg. Because the water table sits close to the surface, the peat stays wet even in the dry season.",
       fact: { value: "± 90%", caption: "Share of fibric peat's volume that is pores, filled with water when saturated" },
     },
     {
       title: "When the water drops",
-      body: "Canals and long dry seasons lower the water table. The peat above it dries out and turns into fuel. Move the slider below to see what happens.",
+      body: "Canals and long dry seasons lower the water table. The peat above it dries out and turns into fuel.",
+      more: undefined,
       fact: { value: "0.4 m", caption: "Water table limit. Any deeper, and the peat ecosystem is officially classed as damaged" },
     },
   ],

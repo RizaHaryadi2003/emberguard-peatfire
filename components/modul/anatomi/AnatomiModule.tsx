@@ -23,6 +23,7 @@ import LayerDetail from "./LayerDetail";
 import LaptopNudge from "@/components/modul/shared/LaptopNudge";
 import ModuleHook from "@/components/modul/shared/ModuleHook";
 import StepAdvance from "@/components/modul/shared/StepAdvance";
+import ActMore from "@/components/modul/shared/ActMore";
 import NextModuleAdvance from "@/components/modul/shared/NextModuleAdvance";
 import WaterControl from "./WaterControl";
 import { EXPLODE_STEP, GROWTH_STEP, INTERACTIVE_STEP, MAX_ROTATION, type Quality, type SceneState } from "./scene/sceneState";
@@ -518,6 +519,7 @@ export default function AnatomiModule() {
             <p className="step-anim mt-4 text-sm leading-relaxed text-white/75 sm:text-[15px] [@media(max-height:880px)]:mt-3">
               {current.body}
             </p>
+            <ActMore act={step} text={current} done={false} className="step-anim" />
             <div
               className={`step-anim mt-6 hidden items-baseline gap-4 border-t border-white/10 pt-5 sm:flex ${
                 // Di layar pendek, fakta disembunyikan saat panel pengatur tampil agar tidak bertumpuk.
@@ -616,6 +618,7 @@ export default function AnatomiModule() {
               hint={hints[0]}
               locked={locked}
               urgent={urgent}
+              hintOnDemand
               onAdvance={advance}
             />
           </div>
@@ -681,6 +684,7 @@ export default function AnatomiModule() {
               hint={hints[step]}
               locked={locked}
               urgent={urgent}
+              hintOnDemand
               onAdvance={advance}
               className={hasPanel ? "hidden md:flex" : "flex"}
             />
