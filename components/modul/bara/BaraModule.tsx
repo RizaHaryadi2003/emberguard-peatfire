@@ -130,6 +130,8 @@ export default function BaraModule() {
   const [thermalSeen, setThermalSeen] = useState(false);
   const [rewetOnce, setRewetOnce] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  // Daftar "Arti warna" di panel angka (layar lebar) sedang terbuka.
+  const [legendOpen, setLegendOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -755,9 +757,12 @@ export default function BaraModule() {
         {/* Tempat tetap arahan (tuntunan) di layar lebar; diisi GuideLayer. */}
         <div data-guide-dock className="shrink-0 empty:hidden" />
         <div data-guide="stats">
-          <StatsPanel stats={stats} fact={current.fact} showRows={ignited} legend={message === null} />
+          <StatsPanel stats={stats} fact={current.fact} showRows={ignited} legendOpen={legendOpen} onLegendOpen={setLegendOpen} />
         </div>
-        {message && (
+        {/* Selama daftar "Arti warna" terbuka, pesan kejadian disimpan dulu
+            supaya tumpukan ini tidak menjulur sampai ke tombol lanjut; begitu
+            daftar ditutup pesannya tampil lagi. Kolom ini hanya ada mulai lg. */}
+        {message && !legendOpen && (
           <div className="pointer-events-none rounded-2xl border border-[#e8702a]/30 bg-black/60 p-3.5 backdrop-blur-xl">
             <p className="text-xs leading-relaxed text-white/85">{message}</p>
           </div>

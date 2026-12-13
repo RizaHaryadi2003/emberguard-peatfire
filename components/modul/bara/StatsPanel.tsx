@@ -18,11 +18,14 @@ type Props = {
    */
   showRows: boolean;
   /**
-   * Tombol "Arti warna" disimpan selama pesan kejadian tampil di bawah panel
-   * ini (±11 detik). Tanpa ini tumpukan kolom kanan menjulur sampai ke tombol
-   * lanjut di kanan bawah pada layar laptop yang pendek.
+   * Keadaan daftar "Arti warna". Tombolnya selalu tampil, juga saat pesan
+   * kejadian muncul; modul yang memegang keadaannya, karena selama daftar
+   * terbuka pesan kejadian di bawah panel ini disembunyikan dulu. Dengan
+   * begitu tumpukan kolom kanan tidak menjulur sampai ke tombol lanjut di
+   * kanan bawah pada layar laptop yang pendek.
    */
-  legend: boolean;
+  legendOpen: boolean;
+  onLegendOpen: (open: boolean) => void;
 };
 
 /**
@@ -38,7 +41,7 @@ type Props = {
  * 03 dan 04 itulah angkanya hampir tidak pernah tampil. Kolom kanan ini
  * ditambatkan ke tepi atas sendiri dan tidak berebut ruang dengan apa pun.
  */
-export default function StatsPanel({ stats, fact, showRows, legend }: Props) {
+export default function StatsPanel({ stats, fact, showRows, legendOpen, onLegendOpen }: Props) {
   const t = useModuleDict(BARA_DICT);
   const x = t.stats;
   const rows: [LucideIcon, string, string][] = [
@@ -81,7 +84,7 @@ export default function StatsPanel({ stats, fact, showRows, legend }: Props) {
       )}
 
       {/* Keterangan warna penampang, dibuka lewat tombol "Arti warna". */}
-      {legend && <LegendToggle variant="inline" />}
+      <LegendToggle variant="inline" open={legendOpen} onOpenChange={onLegendOpen} />
     </div>
   );
 }

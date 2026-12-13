@@ -12,6 +12,13 @@ type Props = {
    * "popup": terbuka ke atas tanpa mendorong panel di sekitarnya (ponsel dan tablet).
    */
   variant: "inline" | "popup";
+  /**
+   * Keadaan buka-tutup dari luar, bila induknya perlu tahu (panel angka di
+   * layar lebar menyembunyikan pesan kejadian selama daftar terbuka). Tanpa
+   * keduanya tombol mengatur keadaannya sendiri.
+   */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 /**
@@ -22,9 +29,14 @@ type Props = {
  * terbaca. Kini isinya lengkap (nama warna beserta artinya) di semua layar,
  * tetapi baru menempati ruang saat pembaca membukanya.
  */
-export default function LegendToggle({ variant }: Props) {
+export default function LegendToggle({ variant, open: openProp, onOpenChange }: Props) {
   const t = useModuleDict(BARA_DICT);
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = openProp ?? ownOpen;
+  const setOpen = (next: boolean) => {
+    if (openProp === undefined) setOwnOpen(next);
+    onOpenChange?.(next);
+  };
   const id = useId();
 
   const list = (
@@ -50,7 +62,7 @@ export default function LegendToggle({ variant }: Props) {
       type="button"
       aria-expanded={open}
       aria-controls={id}
-      onClick={() => setOpen((v) => !v)}
+      onClick={() => setOpen(!open)}
       className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors ${
         open ? "border-white/40 bg-white/10 text-white" : "border-white/20 bg-black/40 text-white/75 hover:border-white/40 hover:text-white"
       }`}
