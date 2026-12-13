@@ -74,3 +74,7 @@ next-env.d.ts
 # ---------------------------------------------------------------------------
 /Claude outputs/
 /*.png
+
+# Contoh suara narator dan berkas kerja sementara (tidak di-commit).
+/.contoh-suara/
+/.tmp-kerja/
