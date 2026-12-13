@@ -5,6 +5,8 @@ import { SITE_SOUND } from "@/config/assets";
 import { useDict } from "@/components/i18n/LocaleProvider";
 import { soundPreference } from "@/lib/sound/preference";
 import { moduleSoundStore, soundSource } from "@/lib/sound/moduleSound";
+import { AmbientEngine } from "@/lib/sound/ambientEngine";
+import { peatForestMix } from "@/lib/sound/soundscapes";
 
 /** Kekerasan suara latar (0–1); dibuat pelan supaya tidak menutupi narator modul. */
 const VOLUME = 0.45;
@@ -35,13 +37,21 @@ let sharedAudio: HTMLAudioElement | null = null;
 let pendingPause: ReturnType<typeof setTimeout> | undefined;
 
 /**
+ * Mesin suara alam di luar modul: hutan gambut yang aman (angin, air, serangga,
+ * katak, burung; tanpa api). Satu untuk seluruh kunjungan, dengan alasan yang
+ * sama seperti `sharedAudio`.
+ */
+let natureEngine: AmbientEngine | null = null;
+let pendingNatureStop: ReturnType<typeof setTimeout> | undefined;
+
+/**
  * Tombol "Suara" di navigasi, satu-satunya tombol suara di situs.
  *
  * Di dalam modul ia menyalakan dan mematikan suara alam modul itu (mesinnya di
  * ModuleSoundEngine, yang mendaftar selama modul terbuka). Di halaman biasa ia
- * memutar suara latar `SITE_SOUND` secara berulang, bila berkasnya sudah
- * diisi; bila belum, tombolnya tidak tampil. Suara latar tidak pernah berbunyi
- * bersama suara alam modul. Pilihannya satu, diingat selama sesi, dan mati
+ * memutar suara latar `SITE_SOUND` secara berulang bila berkasnya sudah
+ * diisi; bila belum, ia memutar suara alam hutan gambut yang tenang. Suara di
+ * luar modul tidak pernah berbunyi bersama suara alam modul. Pilihannya satu, diingat selama sesi, dan mati
  * secara bawaan; suara berhenti saat tab disembunyikan.
  */
 export default function SiteSoundButton() {
@@ -68,6 +78,29 @@ export default function SiteSoundButton() {
     return () => document.removeEventListener("visibilitychange", apply);
   }, [siteOn]);
 
+  // Suara alam hutan gambut: di halaman tanpa modul bersuara dan tanpa suara latar.
+  const natureOn = on && source === "nature";
+  useEffect(() => {
+    clearTimeout(pendingNatureStop);
+    if (!natureOn) {
+      natureEngine?.stop();
+      return;
+    }
+    const engine = (natureEngine ??= new AmbientEngine());
+    engine.setMix(peatForestMix(0));
+    const apply = () => {
+      if (document.hidden) engine.stop();
+      else void engine.start();
+    };
+    apply();
+    document.addEventListener("visibilitychange", apply);
+    return () => {
+      document.removeEventListener("visibilitychange", apply);
+      // Ditunda: bila tombol langsung dipasang ulang, suara tidak terputus.
+      pendingNatureStop = setTimeout(() => natureEngine?.stop(), 0);
+    };
+  }, [natureOn]);
+
   useEffect(
     () => () => {
       pendingPause = setTimeout(() => sharedAudio?.pause(), 0);
@@ -76,9 +109,6 @@ export default function SiteSoundButton() {
   );
 
   const t = useDict().common.sound;
-  // Tidak ada yang bisa dibunyikan: ruangnya tetap diisi supaya Menu tetap di
-  // kanan kartu (kartu memakai justify-between, logonya diletakkan absolut).
-  if (source === null) return <span aria-hidden className="h-[22px] w-[22px]" />;
   return (
     <button
       type="button"

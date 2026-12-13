@@ -6,9 +6,9 @@ describe("tombol Suara", () => {
     expect(soundSource(true, "")).toBe("module");
     expect(soundSource(true, "/audio/latar.mp3")).toBe("module");
   });
-  it("di halaman biasa memutar suara latar bila berkasnya diisi, selain itu tidak tampil", () => {
+  it("di halaman biasa memutar suara latar bila berkasnya diisi, selain itu suara alam hutan gambut", () => {
     expect(soundSource(false, "/audio/latar.mp3")).toBe("site");
-    expect(soundSource(false, "")).toBeNull();
+    expect(soundSource(false, "")).toBe("nature");
   });
   it("penanda modul mengikuti pemasangan dan pencabutan, termasuk pencabutan ganda", () => {
     expect(moduleSoundStore.getSnapshot()).toBe(false);

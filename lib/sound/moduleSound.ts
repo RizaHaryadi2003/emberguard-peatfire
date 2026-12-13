@@ -29,15 +29,16 @@ export const moduleSoundStore = {
   getServerSnapshot: () => false,
 };
 
-export type SoundSource = "module" | "site" | null;
+export type SoundSource = "module" | "site" | "nature";
 
 /**
  * Sumber suara tombol "Suara": suara alam modul bila ada modul yang terbuka,
- * suara latar situs bila berkasnya sudah diisi, atau tidak ada (tombol
- * disembunyikan). Keduanya tidak pernah bersamaan: suara latar hanya dipakai
- * bila tidak ada modul bersuara.
+ * suara latar situs bila berkasnya sudah diisi, dan selain itu suara alam
+ * hutan gambut yang tenang. Jadi tombol selalu tampil dan selalu berbunyi.
+ * Sumbernya tidak pernah bersamaan: suara di luar modul hanya dipakai bila
+ * tidak ada modul bersuara.
  */
 export function soundSource(moduleOpen: boolean, siteSound: string): SoundSource {
   if (moduleOpen) return "module";
-  return siteSound ? "site" : null;
+  return siteSound ? "site" : "nature";
 }
