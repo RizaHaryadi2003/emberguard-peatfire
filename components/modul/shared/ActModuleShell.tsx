@@ -49,6 +49,12 @@ type Props = {
   progress: string;
   /** Tambahan di bawah kalimat tugas/pengamatan, misalnya hasil tebakan. */
   taskExtra?: ReactNode;
+  /**
+   * Di bawah 1024 px, kartu arahan duduk di dalam kotak "Tugasmu" (menggantikan
+   * kalimat tugasnya), bukan melayang di atas gambar. Bawaan: mati, sehingga
+   * modul lain tetap memakai gelembung melayang seperti sebelumnya.
+   */
+  narrowGuideDock?: boolean;
   /** Isi panel kendali kiri bawah. */
   controls: ReactNode;
   /** Gambar utama modul (peta, penampang, dsb.), memenuhi wadahnya. */
@@ -99,6 +105,7 @@ export default function ActModuleShell({
   actDone,
   progress,
   taskExtra,
+  narrowGuideDock = false,
   controls,
   figure,
   onReset,
@@ -282,6 +289,16 @@ export default function ActModuleShell({
               </p>
               {(done || !guideShowing) && (
                 <p className="mt-1.5 text-[13px] leading-snug text-white [@media(max-height:820px)]:text-[12.5px]">{done ? current.observe : current.task}</p>
+              )}
+              {/* Tempat kartu arahan di bawah lg, diisi GuideLayer. Baris jenis
+                  arahan dan garis kemajuannya disembunyikan agar ringkas.
+                  Sesudah tugas selesai kartunya disembunyikan: hasil pengamatan
+                  yang ditulis di sini, dan tombol lanjut sudah menyala. */}
+              {narrowGuideDock && (
+                <div
+                  data-guide-dock-narrow
+                  className={`mt-1.5 empty:hidden lg:hidden ${done ? "hidden" : ""} [&_[data-guide-head]]:hidden [&_[data-guide-progress]]:hidden [&_[data-guide-text]]:mt-0`}
+                />
               )}
               {!done && <p className="mt-1.5 text-[11px] tabular-nums text-white/55">{progress}</p>}
               {taskExtra}

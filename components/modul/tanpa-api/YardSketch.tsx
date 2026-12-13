@@ -64,7 +64,11 @@ export default function YardSketch({
           <stop offset="0.5" stopColor="#4a3220" />
           <stop offset="1" stopColor="#2c2016" />
         </linearGradient>
-        <radialGradient id="ta-ember" cx="0.5" cy="0.15" r="0.75">
+        {/* Daerah di bawah permukaan tanah: bara hanya boleh tampil di sini. */}
+        <clipPath id="ta-below">
+          <rect x={0} y={SURFACE + 1} width={VB_W} height={VB_H - SURFACE - 1} />
+        </clipPath>
+        <radialGradient id="ta-ember" cx="0.5" cy="0.2" r="0.75">
           <stop offset="0" stopColor="#ffb257" />
           <stop offset="0.45" stopColor={EMBER} />
           <stop offset="1" stopColor="#6b0c02" stopOpacity="0.2" />
@@ -114,24 +118,31 @@ function Flame({ x, level }: { x: number; level: number }) {
 
 function Smoke({ x, level }: { x: number; level: number }) {
   if (level <= 0) return null;
+  // Tipis: tiga gumpal kecil yang makin pudar ke atas.
   return (
-    <g opacity={0.55 * level} fill="#cfc8bd">
-      <circle cx={x + 2} cy={SURFACE - 14} r={4} />
-      <circle cx={x + 6} cy={SURFACE - 24} r={5} />
-      <circle cx={x + 11} cy={SURFACE - 35} r={6} />
+    <g fill="#cfc8bd">
+      <circle cx={x + 2} cy={SURFACE - 12} r={3} opacity={0.32 * level} />
+      <circle cx={x + 5} cy={SURFACE - 20} r={4} opacity={0.22 * level} />
+      <circle cx={x + 9} cy={SURFACE - 29} r={5} opacity={0.12 * level} />
     </g>
   );
 }
 
+/**
+ * Bara di dalam gambut: seluruhnya di bawah garis permukaan, dari tepat di
+ * bawah tumpukan sampai 0,6 m. Dipotong oleh `ta-below` sehingga tidak ada
+ * cahaya bara yang muncul di atas tanah.
+ */
 function EmberBlob({ x, grow, label }: { x: number; grow: number; label: string }) {
   if (grow <= 0) return null;
   const depth = 0.6 * PX_PER_M * grow;
+  const top = SURFACE + 1.5;
   return (
-    <g>
-      <ellipse cx={x} cy={SURFACE} rx={16} ry={depth + 3} fill={CHAR} opacity={0.75} />
-      <ellipse cx={x} cy={SURFACE} rx={12} ry={depth} fill="url(#ta-ember)" className="ta-breathe" />
+    <g clipPath="url(#ta-below)">
+      <ellipse cx={x} cy={top + depth / 2} rx={15} ry={depth / 2 + 2.5} fill={CHAR} opacity={0.75} />
+      <ellipse cx={x} cy={top + depth / 2 + 0.5} rx={11} ry={depth / 2} fill="url(#ta-ember)" className="ta-breathe" />
       {grow >= 1 && (
-        <text x={x + 18} y={SURFACE + depth * 0.7} fontSize={5} fill="#ffb27a">
+        <text x={x + 17} y={top + depth * 0.7} fontSize={5} fill="#ffb27a">
           {label}
         </text>
       )}
@@ -171,7 +182,8 @@ function YardPart({ yard, t, labels }: { yard: { choice: YardChoice } | null; t:
           <Pile x={pileX} color={char > 0.5 ? CHAR : "#9a6a2c"} scaleY={1 - 0.6 * char} />
           <Flame x={pileX} level={flame} />
           <Smoke x={pileX} level={char} />
-          {t >= 1.2 && <Tag x={pileX} y={12} text={labels.heat} />}
+          {/* Di dalam tanah, di samping bara: bagian atas gambar ponsel bisa tertutup panel cerita. */}
+          {t >= 1.2 && <Tag x={150} y={yAt(0.22)} text={labels.heat} />}
         </>
       ) : choice === "kompos" ? (
         <>

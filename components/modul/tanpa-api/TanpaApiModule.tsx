@@ -353,6 +353,7 @@ export default function TanpaApiModule() {
         actDone={actDone}
         progress={progress}
         taskExtra={taskExtra}
+        narrowGuideDock
         onReset={reset}
         lockEnding
         background="#0b1410"
