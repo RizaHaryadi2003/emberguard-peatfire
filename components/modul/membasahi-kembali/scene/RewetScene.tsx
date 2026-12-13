@@ -90,7 +90,10 @@ const LEAF_DRY = new THREE.Color("#8d7a45");
 /** Ruang kosong di layar untuk gambar: [kiri, kanan, atas, bawah] sebagai pecahan layar. */
 type Free = { left: number; right: number; top: number; bottom: number };
 
-function freeArea(width: number): Free {
+function freeArea(width: number, hook: boolean): Free {
+  // Selama pembuka, judul besar menempati separuh kiri layar; penampang
+  // ditaruh di kanannya supaya tidak tertimpa judul.
+  if (hook) return { left: Math.max(0.5, 760 / width), right: 0.97, top: 0.2, bottom: 0.86 };
   // Layar lebar: di antara kolom kiri (sampai 480 px) dan kolom kanan
   // (300 px, 320 px pada xl), sama dengan kotak gambar ActModuleShell.
   if (width >= 1024) {
@@ -105,7 +108,7 @@ function freeArea(width: number): Free {
  * Sama gagasannya dengan `CameraRig` Modul Kanal, tetapi dihitung dari
  * proyeksi kotak isinya sehingga berlaku untuk satu maupun dua bongkahan.
  */
-function CameraRig({ box, elevation }: { box: THREE.Box3; elevation: number }) {
+function CameraRig({ box, elevation, hook }: { box: THREE.Box3; elevation: number; hook: boolean }) {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
 
@@ -135,7 +138,7 @@ function CameraRig({ box, elevation }: { box: THREE.Box3; elevation: number }) {
     }
 
     const aspect = size.width / Math.max(1, size.height);
-    const free = freeArea(size.width);
+    const free = freeArea(size.width, hook);
     const shareX = free.right - free.left;
     const shareY = free.bottom - free.top;
     const width = Math.max((maxX - minX) / shareX, ((maxY - minY) / shareY) * aspect);
@@ -157,7 +160,7 @@ function CameraRig({ box, elevation }: { box: THREE.Box3; elevation: number }) {
     cam.up.set(0, 1, 0);
     cam.lookAt(target);
     cam.updateProjectionMatrix();
-  }, [camera, size, box, elevation]);
+  }, [camera, size, box, elevation, hook]);
 
   return null;
 }
@@ -636,7 +639,8 @@ export default function RewetScene({ land, compare, active, quality, reducedMoti
       }}
       fallback={<p className="p-6 text-sm text-white/70">{noWebgl}</p>}
     >
-      <CameraRig box={box} elevation={paired ? CAMERA_ELEVATION_PAIR : CAMERA_ELEVATION} />
+      {/* Label disembunyikan tepat selama pembuka terbuka. */}
+      <CameraRig box={box} elevation={paired ? CAMERA_ELEVATION_PAIR : CAMERA_ELEVATION} hook={!showLabels} />
       <PerformanceGuard maxDpr={maxDpr} onOverload={onOverload} />
       <SkyLighting stateRef={atmosphere} quality={quality} worldScale={WORLD_SCALE} backgroundDim={0.3} />
       <Suspense fallback={null}>
