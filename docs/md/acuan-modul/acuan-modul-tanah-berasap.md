@@ -221,6 +221,12 @@ BPBD atau polisi, sesuai keputusan 13 Desember (acuan-panduan.md).
 - **D.** U-10 dipindah ke Membasahi Kembali sesudah modul itu ada, atau tetap
   ke Kanal?
 
+**Keputusan Riza (13 Desember 2026), untuk dikerjakan nanti:** A: Babak 03
+digabung ke Babak 02, modul menjadi tiga babak. B: tanah runtuh di depan
+kamera. C setuju, pilihan yang salah boleh diulang. D: U-10 tetap ke Kanal.
+Narasi suara tidak dipakai; draf naskah §10 hanya arsip. Tahap 2 modul ini
+belum dimulai. Soal cek Mencegah belum diaktifkan.
+
 ## 12. Daftar kutipan untuk naskah
 
 - BNPB dalam RCTI+/Okezone (16 Oktober 2026). Viral lubang api bawah tanah di

@@ -240,6 +240,13 @@ Periksa dengan `isSpeakable` dan `isCalm` sebelum masuk `config/narasi/`.
 - **E.** Babak 03 memakai bara dari Modul Bara (bentuk dan warna sama) agar
   pembaca mengenalinya. Setuju?
 
+**Keputusan Riza (13 Desember 2026):** A setuju, laju retak sekat adalah
+penyajian tanpa angka di layar. B: angka 38% tidak dipakai, cukup −22%. C:
+angka 70% sekat rusak ditahan. D: BRGM tidak disebut. E: bara memakai bentuk
+dan warna Modul Bara. Narasi suara tidak dipakai (cukup suara latar), jadi
+draf naskah §10 tidak dibuat menjadi config/narasi dan modul ini tanpa tombol
+Dengarkan. Tahap 2 disetujui untuk modul ini.
+
 ## 12. Daftar kutipan untuk naskah
 
 - Salmayenti, R., Spracklen, D., Holden, J., dkk. (2026). Tropical peatland

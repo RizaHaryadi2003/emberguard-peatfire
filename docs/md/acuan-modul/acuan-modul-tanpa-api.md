@@ -211,6 +211,11 @@ ditemukan.
 - **D.** Puntung tidak diberi babak sendiri karena sudah di Forensik 01 dan
   Panduan. Setuju?
 
+**Keputusan Riza (13 Desember 2026), untuk dikerjakan nanti:** A: Babak 01
+dan 03 digabung, modul menjadi tiga babak. B: saluran ±0,5 m dihapus dari
+layar. C setuju. D setuju. Narasi suara tidak dipakai; draf naskah §10 hanya
+arsip. Tahap 2 modul ini belum dimulai.
+
 ## 12. Daftar kutipan untuk naskah
 
 - Purbaningrum, E., Azzahra, F., & Fikri, M. R. A. (2024). Pengelolaan lahan
