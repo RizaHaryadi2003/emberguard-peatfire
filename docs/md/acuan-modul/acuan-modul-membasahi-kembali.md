@@ -260,9 +260,8 @@ Periksa dengan `isSpeakable` dan `isCalm` sebelum masuk `config/narasi/`.
 - Bab III: tabel daftar modul, "Segera hadir" pada tiga modul Mencegah diganti
   bila modul sudah dibuat.
 - Bab II, Landasan Teori butir 5 (Pencegahan): tambahkan pembasahan gambut
-  sebagai bentuk pencegahan, dengan Salmayenti dkk. (2026) dan Alexandra dkk.
-  (2026). Alexandra dkk. sudah ada di daftar rujukan yang diminta, tetapi belum
-  ditemukan di naskah Bab III v2 yang terbaca.
+  sebagai bentuk pencegahan, dengan Salmayenti dkk. (2026). Alexandra dkk.
+  (2026) sudah ada di Paper-v4.
 - Bab III: skenario black box untuk modul ini (sekat dipasang, sekat dibiarkan,
   sumur dipakai, perbandingan lahan).
 - Bab IV: hasil uji tiga modul Mencegah ("belum diuji karena belum dibuat").
