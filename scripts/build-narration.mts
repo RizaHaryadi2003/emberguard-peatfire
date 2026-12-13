@@ -22,6 +22,23 @@ import { join } from "node:path";
 const MODEL = "eleven_v3";
 const FORMAT = "mp3_44100_64";
 
+// Pengaturan suara (dokumentasi resmi ElevenLabs, dibaca 13 Desember 2026):
+// - Tipe ElevenV3VoiceSettings di referensi API hanya memuat `stability`;
+//   "lower values give more expressive, varied speech". Bidang lain
+//   (similarity_boost, style, speed) tidak didokumentasikan untuk v3, dan
+//   speed disebut "not available for Eleven v3", jadi tidak dikirim.
+//   https://elevenlabs.io/docs/api-reference/text-to-speech/convert
+// - 0,35 dipilih dari rentang 0,30–0,50 yang disebut "more emotional, dynamic
+//   delivery" di panduan suara ElevenLabs; lebih rendah lagi berisiko "overly
+//   random" dan terlalu cepat.
+// - `seed` adalah bidang permintaan umum ("best effort to sample
+//   deterministically"), agar klip yang dibangkitkan ulang tidak jauh berbeda.
+// Tag ekspresi v3 di naskah ([warmly], [serious], …) ikut dikirim ke API
+// karena di situlah tag bekerja. Tag tidak pernah tampil di layar: teks layar
+// diambil dari config/i18n, bukan dari config/narasi.
+const VOICE_SETTINGS = { stability: 0.35 };
+const SEED = 2026;
+
 const modul = process.argv[2];
 
 // Perkiraan kuota: jumlah huruf naskah semua modul (model v3: ±1 kredit per huruf).
@@ -76,7 +93,7 @@ for (const f of readdirSync(outDir)) {
 
 let spent = 0;
 for (const [k, clip] of Object.entries(clips)) {
-  const sig = createHash("sha256").update(`${voice.id}|${MODEL}|${FORMAT}|${clip.text}`).digest("hex").slice(0, 16);
+  const sig = createHash("sha256").update(`${voice.id}|${MODEL}|${FORMAT}|${JSON.stringify(VOICE_SETTINGS)}|${SEED}|${clip.text}`).digest("hex").slice(0, 16);
   const file = join(outDir, `${k}.mp3`);
   if (manifest[k] === sig && existsSync(file)) {
     console.log(`= ${k} (tidak berubah)`);
@@ -85,7 +102,7 @@ for (const [k, clip] of Object.entries(clips)) {
   const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice.id}?output_format=${FORMAT}`, {
     method: "POST",
     headers: { "xi-api-key": key, "Content-Type": "application/json" },
-    body: JSON.stringify({ text: clip.text, model_id: MODEL, language_code: "id", voice_settings: { stability: 0.5 } }),
+    body: JSON.stringify({ text: clip.text, model_id: MODEL, language_code: "id", voice_settings: VOICE_SETTINGS, seed: SEED }),
   });
   if (!res.ok) {
     console.error(`✗ ${k}: ${res.status} ${(await res.text()).slice(0, 300)}`);
