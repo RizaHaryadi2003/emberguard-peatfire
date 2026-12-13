@@ -211,3 +211,25 @@ export function hotspotPositions(n: number, seed = 11): { x: number; y: number }
   };
   return Array.from({ length: n }, () => ({ x: rand(), y: rand() }));
 }
+
+/**
+ * Titik panas kedua lahan dalam kemarau yang sama (m). Lahan yang tidak
+ * dipulihkan memakai HOTSPOTS_UNRESTORED titik pertama; lahan pulihan memakai
+ * sekat `weirs` yang dirawat, dan titiknya diambil dari bagian yang tetap
+ * rawan: di situlah api masih muncul. Jumlahnya berkurang HOTSPOT_CUT.
+ */
+export function compareHotspots(weirs: readonly number[]): {
+  unrestored: { x: number; y: number }[];
+  restored: { x: number; y: number }[];
+} {
+  const candidates = hotspotPositions(400).map((p) => ({
+    x: p.x * MAP_LENGTH_M,
+    y: (p.y * 2 - 1) * MAP_HALF_WIDTH_M * 0.95,
+  }));
+  return {
+    unrestored: candidates.slice(0, HOTSPOTS_UNRESTORED),
+    restored: candidates
+      .filter((c) => atRisk(waterDepthAtPoint(c.x, c.y, weirs, 1)))
+      .slice(0, restoredHotspots(HOTSPOTS_UNRESTORED)),
+  };
+}

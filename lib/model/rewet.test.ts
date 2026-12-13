@@ -11,6 +11,7 @@ import {
   WEIR_SLOTS_M,
   WELL_SLOTS,
   atRisk,
+  compareHotspots,
   drainedDepth,
   embersQuenched,
   hotspotPositions,
@@ -106,6 +107,15 @@ describe("lahan dipulihkan dan tidak", () => {
     for (const p of hotspotPositions(HOTSPOTS_UNRESTORED)) {
       expect(p.x).toBeGreaterThanOrEqual(0);
       expect(p.x).toBeLessThan(1);
+    }
+  });
+
+  it("lahan pulihan selalu mendapat 22% titik lebih sedikit, di bagian yang tetap rawan", () => {
+    for (const weirs of [[600, 1000], [...WEIR_SLOTS_M]]) {
+      const { unrestored, restored } = compareHotspots(weirs);
+      expect(unrestored.length).toBe(HOTSPOTS_UNRESTORED);
+      expect(restored.length).toBe(restoredHotspots(HOTSPOTS_UNRESTORED));
+      for (const h of restored) expect(atRisk(waterDepthAtPoint(h.x, h.y, weirs, 1))).toBe(true);
     }
   });
 

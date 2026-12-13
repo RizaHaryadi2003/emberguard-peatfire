@@ -12,7 +12,14 @@ import { MEMBASAHI_DICT } from "@/config/i18n/modul/membasahi-kembali";
 import { KANAL_DICT } from "@/config/i18n/modul/kanal";
 import { MEMBASAHI_GUIDE_RULES, type GuideState } from "@/config/modul/membasahi-kembali";
 import { DrainageSim } from "@/lib/model/drainage";
-import { CANAL_DEPTH_M, EMBERS, MAX_YEARS, WELL_SLOTS, embersQuenched, WEIR_EFFECTIVE_YEARS, WEIR_SLOTS_M, weirCondition, weirsOverlap, wetShare } from "@/lib/model/rewet";
+import {
+  CANAL_DEPTH_M,
+  EMBERS,
+  MAX_YEARS,
+  WELL_SLOTS,
+  compareHotspots,
+  embersQuenched, WEIR_EFFECTIVE_YEARS, WEIR_SLOTS_M, weirCondition, weirsOverlap, wetShare,
+} from "@/lib/model/rewet";
 import SliderTrack from "@/components/modul/shared/SliderTrack";
 import { createKanalState, type KanalState, type Quality } from "@/components/modul/kanal/scene/kanalState";
 import RewetMap, { EMBER_COLOR, RISK_COLOR, WEIR_COLOR, WELL_COLOR, WET_COLOR } from "./RewetMap";
@@ -21,6 +28,9 @@ import RewetMap, { EMBER_COLOR, RISK_COLOR, WEIR_COLOR, WELL_COLOR, WET_COLOR } 
 const KanalScene = dynamic(() => import("@/components/modul/kanal/scene/KanalScene"), { ssr: false });
 
 const HREF = "/modul/membasahi-kembali";
+
+/** Lama kemarau babak 04 berjalan di layar (milidetik). PENYAJIAN. */
+const DROUGHT_MS = 3200;
 
 /**
  * Modul 11 — Membasahi Kembali.
@@ -52,6 +62,10 @@ export default function MembasahiModule() {
   const [well, setWell] = useState<number | null>(null);
   const [quenched, setQuenched] = useState<number[]>([]);
   const [pumpKey, setPumpKey] = useState(0);
+  /** Babak 04: jalannya kemarau, 0–1. */
+  const [drought, setDrought] = useState(0);
+  const droughtRaf = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(droughtRaf.current), []);
 
   // --- Penampang 3D ---------------------------------------------------------
   const sim = useMemo(() => new DrainageSim(), []);
@@ -90,7 +104,28 @@ export default function MembasahiModule() {
 
   // --- Syarat lulus tiap babak ---------------------------------------------
   const overlap = weirsOverlap(weirs);
-  const actDone = [overlap, failedSeen && maintained, quenched.length > 0];
+  const actDone = [overlap, failedSeen && maintained, quenched.length > 0, drought >= 1];
+
+  // Titik panas babak 04: lahan pulihan memakai sekat pembaca yang dirawat
+  // (lib/model/rewet.ts, compareHotspots).
+  const compare = useMemo(() => compareHotspots(weirs), [weirs]);
+  const shownUnrestored = Math.floor(drought * compare.unrestored.length);
+  const shownRestored = Math.floor(drought * compare.restored.length);
+
+  const runDrought = () => {
+    cancelAnimationFrame(droughtRaf.current);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setDrought(1);
+      return;
+    }
+    const start = performance.now();
+    const tick = (now: number) => {
+      const v = Math.min(1, (now - start) / DROUGHT_MS);
+      setDrought(v);
+      if (v < 1) droughtRaf.current = requestAnimationFrame(tick);
+    };
+    droughtRaf.current = requestAnimationFrame(tick);
+  };
   const wet = useMemo(() => wetShare(weirs, condition), [weirs, condition]);
 
   const p = t.text.progress;
@@ -100,6 +135,7 @@ export default function MembasahiModule() {
     weirs.length === 0 ? p.none : overlap ? p.joined : p.apart(weirs.length),
     !failedSeen ? (maintained ? p.leaveFirst : p.age(conditionName(condition))) : !maintained ? p.failed : p.cared,
     well === null ? p.noWell : quenched.length === 0 ? p.notPumped : p.quenched(quenched.length, EMBERS.length),
+    drought === 0 ? p.notRun : p.running,
   ][act];
 
   const pump = () => {
@@ -138,10 +174,12 @@ export default function MembasahiModule() {
     setWell(null);
     setQuenched([]);
     setPumpKey(0);
+    cancelAnimationFrame(droughtRaf.current);
+    setDrought(0);
   };
 
   // --- Tuntunan --------------------------------------------------------------
-  const guideState: GuideState = { weirs: weirs.length, overlap, failedSeen, maintained, wellChosen: well !== null, pumped: quenched.length > 0 };
+  const guideState: GuideState = { weirs: weirs.length, overlap, failedSeen, maintained, wellChosen: well !== null, pumped: quenched.length > 0, droughtDone: drought >= 1 };
   const guideScript = useMemo(() => withGuideText(MEMBASAHI_GUIDE_RULES, t.guide), [t]);
   const guideSteps = guideScript[act];
   const level = guideLevel(guideSteps, guideState, acked[act]);
@@ -240,6 +278,19 @@ export default function MembasahiModule() {
     </div>
   );
 
+  /** Babak 04: jalankan kemarau. */
+  const droughtControls = (
+    <button
+      type="button"
+      data-guide="drought"
+      onClick={runDrought}
+      disabled={drought > 0 && drought < 1}
+      className="btn-mono w-full justify-center"
+    >
+      {drought > 0 && drought < 1 ? t.text.droughtRunning : t.text.drought}
+    </button>
+  );
+
   const stats = (
     <dl className="space-y-1.5">
       {(
@@ -248,6 +299,12 @@ export default function MembasahiModule() {
           [t.text.stats.wet, t.text.percent(wet)],
           ...(act >= 1 ? [[t.text.stats.condition, conditionName(condition)]] : []),
           ...(act === 2 ? [[t.text.stats.embers, `${t.text.count(quenched.length)} / ${t.text.count(EMBERS.length)}`]] : []),
+          ...(act === 3
+            ? [
+                [t.text.compare.unrestored, t.text.hotspotCount(shownUnrestored)],
+                [t.text.compare.restored, t.text.hotspotCount(shownRestored)],
+              ]
+            : []),
         ] as [string, string][]
       ).map(([label, value]) => (
         <div key={label} className="flex items-baseline justify-between gap-3">
@@ -264,6 +321,9 @@ export default function MembasahiModule() {
       <LegendRow swatch={<span className="h-2.5 w-2.5 rounded-sm" style={{ background: RISK_COLOR, opacity: 0.75 }} />} label={t.text.legend.risk} />
       <LegendRow swatch={<span className="h-3 w-1 rounded-sm" style={{ background: WEIR_COLOR }} />} label={t.text.legend.weir} />
       <LegendRow swatch={<span className="h-2.5 w-2.5 rounded-full border border-dashed border-white/70" />} label={t.text.legend.reach} />
+      {act === 3 && (
+        <LegendRow swatch={<span className="h-2 w-2 rounded-full" style={{ background: "#ff6a3d", boxShadow: "0 0 6px #ff3d1f" }} />} label={t.text.legend.hotspot} />
+      )}
       {act === 2 && (
         <>
           <LegendRow swatch={<span className="h-2.5 w-2.5 rounded-full border" style={{ borderColor: WELL_COLOR, background: `${WELL_COLOR}33` }} />} label={t.text.legend.well} />
@@ -314,6 +374,24 @@ export default function MembasahiModule() {
             <div className="relative flex min-h-0 flex-[1.3] flex-col">
               <p className="mb-1.5 hidden text-[10px] uppercase tracking-[0.16em] text-white/55 sm:block">{t.text.mapTitle}</p>
               <div data-guide="map" className="min-h-0 flex-1">
+                {act === 3 ? (
+                  <div className="grid h-full grid-cols-2 gap-2 md:gap-3">
+                    {(["unrestored", "restored"] as const).map((k) => {
+                      const spots = k === "restored" ? compare.restored.slice(0, shownRestored) : compare.unrestored.slice(0, shownUnrestored);
+                      return (
+                        <figure key={k} className="flex min-h-0 flex-col">
+                          <figcaption className="mb-1 flex items-baseline justify-between gap-2 text-[10px] text-white/70">
+                            <span className="font-medium uppercase tracking-[0.12em]">{t.text.compare[k]}</span>
+                            <span className="tabular-nums text-[#f0a35e]">{t.text.hotspotCount(spots.length)}</span>
+                          </figcaption>
+                          <div className="min-h-0 flex-1">
+                            <RewetMap weirs={k === "restored" ? weirs : []} condition={1} editable={false} hotspots={spots} compact text={t.text} />
+                          </div>
+                        </figure>
+                      );
+                    })}
+                  </div>
+                ) : (
                 <RewetMap
                   weirs={weirs}
                   condition={condition}
@@ -326,13 +404,14 @@ export default function MembasahiModule() {
                   pumpKey={pumpKey}
                   text={t.text}
                 />
+                )}
               </div>
             </div>
           </div>
         }
         controls={
           <div className="space-y-3">
-            {act === 0 ? slotButtons : act === 1 ? ageControls : wellControls}
+            {act === 0 ? slotButtons : act === 1 ? ageControls : act === 2 ? wellControls : droughtControls}
             <div className="border-t border-white/10 pt-2.5 lg:hidden">{stats}</div>
           </div>
         }

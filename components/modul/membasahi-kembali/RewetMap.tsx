@@ -56,6 +56,9 @@ type Props = {
   quenched?: readonly number[];
   /** Kunci yang berganti tiap kali air dipompa (memutar ulang semburannya). */
   pumpKey?: number;
+  /** Babak 04: titik panas (m), dan peta ringkas tanpa huruf tempat sekat. */
+  hotspots?: readonly { x: number; y: number }[];
+  compact?: boolean;
   text: MembasahiDict["text"];
 };
 
@@ -69,6 +72,8 @@ export default function RewetMap({
   onPickWell,
   quenched = [],
   pumpKey = 0,
+  hotspots = [],
+  compact = false,
   text,
 }: Props) {
   // Petak-petak peta. Dihitung ulang hanya bila sekat atau keadaannya berubah.
@@ -128,9 +133,11 @@ export default function RewetMap({
         {/* Kanal. */}
         <rect x={0} y={CY - 1} width={W} height={2} fill="#1b3442" />
         <rect x={0} y={CY - 0.35} width={W} height={0.7} fill="#4f8fb0" fillOpacity={0.8} />
-        <text x={3} y={CY - 2.6} fontSize={3.6} fill="white" fillOpacity={0.75}>
-          {text.canal}
-        </text>
+        {!compact && (
+          <text x={3} y={CY - 2.6} fontSize={3.6} fill="white" fillOpacity={0.75}>
+            {text.canal}
+          </text>
+        )}
 
         {/* Sekat yang terpasang: batang melintang kanal. */}
         {weirs.map((w) => (
@@ -148,7 +155,7 @@ export default function RewetMap({
         ))}
 
         {/* Tempat sekat (babak 01): diklik untuk memasang atau melepas. */}
-        {WEIR_SLOTS_M.map((m, i) => {
+        {!compact && WEIR_SLOTS_M.map((m, i) => {
           const on = weirs.includes(m);
           const name = text.slotNames[i];
           return (
@@ -246,6 +253,14 @@ export default function RewetMap({
             })}
           </g>
         )}
+
+        {/* Babak 04: titik panas, muncul satu per satu selama kemarau. */}
+        {hotspots.map((h, i) => (
+          <g key={`h-${i}`} transform={`translate(${u(h.x)} ${CY - u(h.y)})`} className="rewet-hotspot">
+            <circle r={3.2} fill="#ff3d1f" fillOpacity={0.25} />
+            <circle r={1.5} fill="#ff6a3d" stroke="#ffe0c2" strokeWidth={0.3} />
+          </g>
+        ))}
 
         {/* Penggaris skala: 500 m. */}
         <g transform={`translate(4 ${H - 4})`}>
