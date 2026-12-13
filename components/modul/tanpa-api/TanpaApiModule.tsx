@@ -229,18 +229,22 @@ export default function TanpaApiModule() {
   );
 
   const outcome = response ? neighborOutcome(response.value) : null;
+  const reasoningTag = (
+    <span className="mr-1.5 rounded-full bg-[#f0c090] px-1.5 py-px align-[1px] text-[9px] font-semibold uppercase tracking-wider text-[#2a1d10]">
+      {t.text.reasoning}
+    </span>
+  );
+  // Di ponsel akibatnya ditulis di bawah gambar (lihat `figure`), supaya kartu ini tidak menimpa gambar.
   const outcomeBlock = response && outcome && (
-    <div className="mt-2 border-t border-white/10 pt-2">
+    <div className="mt-2 hidden border-t border-white/10 pt-2 md:block">
       <p className="text-[12px] leading-snug text-white/85">
-        {outcome.reasoning && (
-          <span className="mr-1.5 rounded-full bg-[#f0c090] px-1.5 py-px align-[1px] text-[9px] font-semibold uppercase tracking-wider text-[#2a1d10]">
-            {t.text.reasoning}
-          </span>
-        )}
+        {outcome.reasoning && reasoningTag}
         {t.text.outcomes[response.value]}
       </p>
-      {/* Di bawah 1024 px kolom kanan tidak tampil; ringkasan aturannya pindah ke sini. */}
-      <div data-guide="rule" className="mt-2 lg:hidden">
+      {/* Tablet (768–1023 px): kolom kanan tidak tampil, jadi ringkasan aturannya
+          di sini. Di ponsel ringkasan itu ada di bawah gambar, supaya kartu ini
+          tidak menimpa gambar. */}
+      <div data-guide="rule" className="mt-2 hidden md:block lg:hidden">
         {ruleCard}
       </div>
     </div>
@@ -381,8 +385,22 @@ export default function TanpaApiModule() {
             {/* Layar lebar: gambar 3D di belakang; kotak ini hanya sasaran arahan. */}
             <div data-guide="section" className="pointer-events-none absolute inset-0 hidden md:block" />
             {/* Ponsel: penampang sederhana. */}
-            <div data-guide="section" className="flex h-full items-center md:hidden">
-              <YardSketch act={act} yard={yard} steps={steps} response={response} labels={sceneLabels} reducedMotion={reducedMotion} />
+            <div className="flex h-full flex-col md:hidden">
+              <div data-guide="section" className="flex min-h-0 flex-1 items-center">
+                <YardSketch act={act} yard={yard} steps={steps} response={response} labels={sceneLabels} reducedMotion={reducedMotion} />
+              </div>
+              {act === 2 && response && (
+                // Ringkas: akibat lalu aturan, masing-masing satu paragraf pendek.
+                <div className="mt-1 space-y-1 rounded-xl bg-black/40 px-3 py-1.5 text-[11px] leading-snug text-white/80">
+                  <p>
+                    {reasoningTag}
+                    {t.text.outcomes[response.value]}
+                  </p>
+                  <p data-guide="rule">
+                    <span className="font-medium text-white">{t.text.rule.title}:</span> {t.text.rule.ban} {t.text.rule.seal}
+                  </p>
+                </div>
+              )}
             </div>
           </>
         }
