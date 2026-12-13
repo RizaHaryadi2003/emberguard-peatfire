@@ -38,3 +38,13 @@ describe("penampang memanjang", () => {
     expect(xOfMeters(2000)).toBeCloseTo(BLOCK_LENGTH / 2);
   });
 });
+
+describe("sekat di penampang", async () => {
+  const { missingPlanks, PLANKS } = await import("./Weirs");
+  it("sekat utuh lengkap, retak kehilangan bilah, jebol tinggal dua bilah", () => {
+    expect(missingPlanks(1)).toBe(0);
+    expect(missingPlanks(0.75)).toBeGreaterThan(0);
+    expect(PLANKS - missingPlanks(0)).toBe(2);
+    expect(missingPlanks(0.25)).toBeGreaterThanOrEqual(missingPlanks(0.75));
+  });
+});
