@@ -16,6 +16,8 @@ import { createFieldTexture, createNoiseTexture, createTransectMaterial } from "
 import { createFace, writeField } from "@/components/modul/membasahi-kembali/scene/longSection";
 import type { TanpaApiDict } from "@/config/i18n/id/modul/tanpa-api";
 import { EmberPatch, Flame, Smoke, type Level } from "./Effects";
+import { CompostBin, LeafPile, Sack, StiltHouse, WallRoots, YardPlants, usePileMaterials, useShrubSet, useYardKit, type Clearing, type YardKit } from "./YardProps";
+import type { Spot } from "@/components/modul/shared/scene/props/PlantSet";
 import {
   BASE_Y,
   BLOCK_D,
@@ -158,14 +160,16 @@ function Scene({
     return { colors, normals, ground, groundNormal, noise: createNoiseTexture() };
   }, [colors, normals, ground, groundNormal]);
   useEffect(() => () => tex.noise.dispose(), [tex]);
+  const kit = useYardKit(quality);
 
   return (
     <group>
       <Block tex={tex} act={act} />
+      <WallRoots quality={quality} />
       {showLabels && <DepthLabels labels={labels} />}
-      {act === 0 && <YardContent play={yard} labels={labels} showLabels={showLabels} reducedMotion={reducedMotion} />}
-      {act === 1 && <FieldContent steps={steps} quality={quality} labels={labels} showLabels={showLabels} reducedMotion={reducedMotion} />}
-      {act === 2 && <LotContent response={response} labels={labels} showLabels={showLabels} reducedMotion={reducedMotion} />}
+      {act === 0 && <YardContent kit={kit} play={yard} labels={labels} showLabels={showLabels} reducedMotion={reducedMotion} />}
+      {act === 1 && <FieldContent kit={kit} steps={steps} quality={quality} labels={labels} showLabels={showLabels} reducedMotion={reducedMotion} />}
+      {act === 2 && <LotContent kit={kit} response={response} labels={labels} showLabels={showLabels} reducedMotion={reducedMotion} />}
     </group>
   );
 }
@@ -250,44 +254,6 @@ function DepthLabels({ labels }: { labels: SceneText }) {
 
 // --- Benda-benda sederhana -------------------------------------------------------
 
-function House({ x, z, color = "#e9dcc3" }: { x: number; z: number; color?: string }) {
-  return (
-    <group position={[x, 0, z]}>
-      <mesh position={[0, 2.3, 0]} castShadow receiveShadow>
-        <boxGeometry args={[7, 4.6, 6]} />
-        <meshStandardMaterial color={color} roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 4.6 + 1.4, 0]} rotation={[0, Math.PI / 4, 0]} scale={[1, 1, 0.86]} castShadow>
-        <coneGeometry args={[5.4, 2.8, 4]} />
-        <meshStandardMaterial color="#8c3b2a" roughness={0.8} flatShading />
-      </mesh>
-      <mesh position={[1.4, 1.2, 3.02]}>
-        <boxGeometry args={[1.3, 2.4, 0.05]} />
-        <meshStandardMaterial color="#4a3620" />
-      </mesh>
-      <mesh position={[-1.6, 2.6, 3.02]}>
-        <boxGeometry args={[1.4, 1.1, 0.05]} />
-        <meshStandardMaterial color="#2c3a44" roughness={0.3} />
-      </mesh>
-    </group>
-  );
-}
-
-function Tree({ x, z, size = 1 }: { x: number; z: number; size?: number }) {
-  return (
-    <group position={[x, 0, z]} scale={size}>
-      <mesh position={[0, 1.4, 0]} castShadow>
-        <cylinderGeometry args={[0.25, 0.35, 2.8, 6]} />
-        <meshStandardMaterial color="#4a3620" roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 3.9, 0]} castShadow>
-        <icosahedronGeometry args={[2, 1]} />
-        <meshStandardMaterial color="#4f7d3a" roughness={0.85} flatShading />
-      </mesh>
-    </group>
-  );
-}
-
 function Person({ x, z, color, face = 0 }: { x: number; z: number; color: string; face?: number }) {
   return (
     <group position={[x, 0, z]} rotation={[0, face, 0]}>
@@ -307,26 +273,23 @@ function Person({ x, z, color, face = 0 }: { x: number; z: number; color: string
   );
 }
 
-/** Tumpukan daun atau ranting: beberapa gumpal pipih. */
-function usePile(seed: number, count: number, spread: number, colors: readonly string[]) {
-  return useMemo(() => {
-    const rand = seeded(seed);
-    const geom = new THREE.IcosahedronGeometry(1, 1);
-    const mats = colors.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, flatShading: true }));
-    const lumps = Array.from({ length: count }, (_, i) => ({
-      x: (rand() - 0.5) * spread,
-      z: (rand() - 0.5) * spread * 0.8,
-      y: rand() * 0.6,
-      s: 0.7 + rand() * 0.6,
-      m: i % mats.length,
-    }));
-    return { geom, mats, lumps };
-  }, [seed, count, spread, colors]);
-}
+/** Pengali warna tumpukan dan semak yang terbakar: hampir hitam. */
+const CHAR = new THREE.Color(0.16, 0.13, 0.11);
+/** Pengali warna semak kering lahan kosong: sedikit diredupkan agar tidak pucat. */
+const DRY_BUSH = new THREE.Color(0.82, 0.74, 0.56);
+/** Pengali warna daun yang sudah menjadi kompos: cokelat tua. */
+const COMPOST = new THREE.Color(0.5, 0.38, 0.27);
 
-const LEAF_COLORS = ["#9a6a2c", "#7d5a26", "#b98b3a", "#6e6a2a"] as const;
-const BRUSH_COLORS = ["#9b8a4c", "#8a6f3a", "#b0a060"] as const;
-const CHAR = new THREE.Color("#1d1611");
+/** Tempat di halaman Babak 01 yang tidak ditumbuhi rumput. */
+const YARD_CLEAR: readonly Clearing[] = [
+  { x: -10, z: -14, r: 6.5 },
+  { x: 0, z: -2.4, r: 3.4 },
+  { x: 12, z: -16, r: 3.2 },
+];
+const YARD_TREES: readonly [number, number, number][] = [
+  [-15.5, -4.5, 9.5],
+  [15.5, -6, 8.5],
+];
 
 // --- Babak 01: halaman -------------------------------------------------------------
 
@@ -347,13 +310,8 @@ function useClock(key: number | undefined) {
   };
 }
 
-function YardContent({ play, labels, showLabels, reducedMotion }: { play: YardPlay; labels: SceneText; showLabels: boolean; reducedMotion: boolean }) {
-  const pile = usePile(3, 16, 3.4, LEAF_COLORS);
-  useEffect(() => () => {
-    pile.geom.dispose();
-    for (const m of pile.mats) m.dispose();
-  }, [pile]);
-  const baseColors = useMemo(() => pile.mats.map((m) => m.color.clone()), [pile]);
+function YardContent({ kit, play, labels, showLabels, reducedMotion }: { kit: YardKit; play: YardPlay; labels: SceneText; showLabels: boolean; reducedMotion: boolean }) {
+  const pile = usePileMaterials();
 
   const flame = useRef<Level>({ value: 0 });
   const smoke = useRef<Level>({ value: 0 });
@@ -382,14 +340,16 @@ function YardContent({ play, labels, showLabels, reducedMotion }: { play: YardPl
     ember.current.value = 0;
     if (sack.current) sack.current.visible = false;
     if (scar.current) scar.current.visible = false;
-    pile.mats.forEach((m, i) => m.color.copy(baseColors[i]));
+    pile.leaf.color.copy(pile.base);
+    pile.wood.color.set(1, 1, 1);
 
     if (choice === "bakar") {
       const f = reducedMotion ? BURN_END : burnFrame(t);
       flame.current.value = f.flame;
       smoke.current.value = f.smoke * (1 - f.flame * 0.6);
       ember.current.value = f.ember;
-      pile.mats.forEach((m, i) => m.color.copy(baseColors[i]).lerp(CHAR, f.char));
+      pile.leaf.color.copy(pile.base).lerp(CHAR, f.char);
+      pile.wood.color.set(1, 1, 1).lerp(CHAR, f.char);
       g.scale.set(1, 1 - 0.65 * f.char, 1);
       if (scar.current) {
         scar.current.visible = true;
@@ -401,7 +361,7 @@ function YardContent({ play, labels, showLabels, reducedMotion }: { play: YardPl
       const k = reducedMotion ? 1 : compostFrame(t);
       g.position.set(PILE_AT.x + (BIN.x - PILE_AT.x) * k, 0.4 * Math.sin(Math.PI * k), PILE_AT.z + (BIN.z - PILE_AT.z) * k);
       g.scale.setScalar(1 - 0.35 * k);
-      pile.mats.forEach((m, i) => m.color.copy(baseColors[i]).lerp(new THREE.Color("#3b2a18"), k));
+      pile.leaf.color.copy(pile.base).lerp(COMPOST, k);
       done = k >= 1;
     } else if (choice === "angkut") {
       const f = reducedMotion ? { bag: 1, away: 1 } : haulFrame(t);
@@ -422,42 +382,20 @@ function YardContent({ play, labels, showLabels, reducedMotion }: { play: YardPl
   const choice = play?.choice ?? null;
   return (
     <group>
-      <House x={-10} z={-14} />
-      <Tree x={-15} z={-5} size={0.9} />
-      <Tree x={15} z={-6} size={0.8} />
-      {/* Bak kompos di sudut halaman. */}
-      <group position={[BIN.x, 0, BIN.z]}>
-        {[
-          [0, -1.6, 3.6, 0.2],
-          [0, 1.6, 3.6, 0.2],
-          [-1.7, 0, 0.2, 3.2],
-          [1.7, 0, 0.2, 3.2],
-        ].map(([x, z, w, d], i) => (
-          <mesh key={i} position={[x, 0.6, z]} castShadow>
-            <boxGeometry args={[w, 1.2, d]} />
-            <meshStandardMaterial color="#7a5a32" roughness={0.9} />
-          </mesh>
-        ))}
-      </group>
+      <StiltHouse kit={kit} x={-10} z={-14} yaw={0.12} />
+      <YardPlants kit={kit} avoid={YARD_CLEAR} trees={YARD_TREES} palm={[4.5, -18]} banana={[-3.5, -11.5]} grass={520} dry={0.55} />
+      {/* Bak kompos papan di sudut halaman. */}
+      <CompostBin kit={kit} x={BIN.x} z={BIN.z} />
       <mesh ref={scar} position={[PILE_AT.x, 0.03, PILE_AT.z]} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={1}>
         <circleGeometry args={[3, 32]} />
         <meshBasicMaterial color="#120d0a" transparent opacity={0} depthWrite={false} />
       </mesh>
       <group ref={pileGroup}>
-        {pile.lumps.map((l, i) => (
-          <mesh key={i} geometry={pile.geom} material={pile.mats[l.m]} position={[l.x, l.y + 0.3, l.z]} scale={[l.s, l.s * 0.6, l.s]} castShadow />
-        ))}
+        <LeafPile kit={kit} mats={pile} />
       </group>
+      {/* Karung goni berisi daun, dibawa keluar halaman. */}
       <group ref={sack} visible={false}>
-        {/* Karung sampah: badan berisi dan ikatan di atasnya. */}
-        <mesh position={[0, 1, 0]} scale={[1.05, 1.15, 1]} castShadow>
-          <cylinderGeometry args={[0.8, 1, 1.8, 10]} />
-          <meshStandardMaterial color="#8f7a52" roughness={0.95} flatShading />
-        </mesh>
-        <mesh position={[0, 2.25, 0]} castShadow>
-          <coneGeometry args={[0.55, 0.7, 8]} />
-          <meshStandardMaterial color="#7a6644" roughness={0.95} flatShading />
-        </mesh>
+        <Sack kit={kit} />
       </group>
       <Flame level={flame} position={top} size={5} reducedMotion={reducedMotion} />
       <Smoke level={smoke} sources={smokeSources} height={14} reducedMotion={reducedMotion} />
@@ -486,12 +424,14 @@ const BED_W = BLOCK_W - 6;
 const BED_D = 2.6;
 
 function FieldContent({
+  kit,
   steps,
   quality,
   labels,
   showLabels,
   reducedMotion,
 }: {
+  kit: YardKit;
   steps: number;
   quality: Quality;
   labels: SceneText;
@@ -501,53 +441,55 @@ function FieldContent({
   const res = useMemo(() => {
     const rand = seeded(11);
     const nBush = quality === "high" ? 70 : 45;
-    const bushGeom = new THREE.IcosahedronGeometry(1, 1);
-    const bushMat = new THREE.MeshStandardMaterial({ color: "#4f6b2c", roughness: 0.9, flatShading: true });
-    const bushes = new THREE.InstancedMesh(bushGeom, bushMat, nBush);
-    const stumpGeom = new THREE.CylinderGeometry(0.18, 0.24, 0.6, 6);
+    // Semak: helai-helai daun kecil (props/plants.ts), bukan bola.
+    const shrubSpots: Spot[] = [];
+    const spots = Array.from({ length: nBush }, () => {
+      const p = { x: -W + 2 + rand() * (BLOCK_W - 4), z: -1.8 - rand() * (BLOCK_D - 3), s: 0.9 + rand() * 0.8, r: rand() * Math.PI };
+      shrubSpots.push({ x: p.x, y: 0, z: p.z, scale: 2.2 * p.s, yaw: p.r, variant: shrubSpots.length % 3, spread: 1.25 });
+      return p;
+    });
+    // Tunggul berserat kayu.
+    const stumpGeom = new THREE.CylinderGeometry(0.18, 0.24, 0.6, 7);
     stumpGeom.translate(0, 0.3, 0);
-    const stumpMat = new THREE.MeshStandardMaterial({ color: "#6b4a2a", roughness: 0.9 });
+    const stumpMat = new THREE.MeshStandardMaterial({ color: "#7a5434", map: kit.wood, roughness: 0.9 });
     const stumps = new THREE.InstancedMesh(stumpGeom, stumpMat, nBush);
-    const spots = Array.from({ length: nBush }, () => ({
-      x: -W + 2 + rand() * (BLOCK_W - 4),
-      z: -1.8 - rand() * (BLOCK_D - 3),
-      s: 0.9 + rand() * 0.8,
-      r: rand() * Math.PI,
-    }));
-    const heapMat = new THREE.MeshStandardMaterial({ color: "#7d7a3a", roughness: 0.9, flatShading: true });
-    const heaps = Array.from({ length: 9 }, (_, i) => ({ x: -W + 4 + (i % 3) * 13 + rand() * 3, z: -3.5 - Math.floor(i / 3) * 6 - rand() * 2, s: 1.6 + rand() * 0.6 }));
+    const heaps = Array.from({ length: 9 }, (_, i) => ({ x: -W + 4 + (i % 3) * 13 + rand() * 3, z: -3.5 - Math.floor(i / 3) * 6 - rand() * 2, s: 0.85 + rand() * 0.3 }));
     const nChip = quality === "high" ? 320 : 200;
     const chipGeom = new THREE.BoxGeometry(0.5, 0.12, 0.18);
-    const chipMat = new THREE.MeshStandardMaterial({ color: "#8a6a3c", roughness: 0.9 });
+    const chipMat = new THREE.MeshStandardMaterial({ color: "#8a6a3c", map: kit.wood, roughness: 0.9 });
     const chips = new THREE.InstancedMesh(chipGeom, chipMat, nChip);
     const chipSpots = Array.from({ length: nChip }, () => {
       const bed = BEDS[Math.floor(rand() * BEDS.length)];
       return { x: -BED_W / 2 + rand() * BED_W, z: bed + (rand() - 0.5) * BED_D, r: rand() * Math.PI };
     });
-    const nPlant = BEDS.length * 9;
-    const plantGeom = new THREE.ConeGeometry(0.55, 1.6, 6);
-    plantGeom.translate(0, 0.8, 0);
-    const plantMat = new THREE.MeshStandardMaterial({ color: "#5aa83f", roughness: 0.8, flatShading: true });
-    const plants = new THREE.InstancedMesh(plantGeom, plantMat, nPlant);
-    for (const m of [bushes, stumps, chips, plants]) {
+    // Bibit di bedengan: semak kecil hijau segar.
+    const seedlingSpots: Spot[] = [];
+    BEDS.forEach((bz) => {
+      for (let j = 0; j < 9; j++) {
+        seedlingSpots.push({ x: -BED_W / 2 + 1.6 + (j * (BED_W - 3.2)) / 8, y: 0.95, z: bz, scale: 1.5, yaw: j * 1.3, variant: j % 3, spread: 1 });
+      }
+    });
+    for (const m of [stumps, chips]) {
       m.castShadow = true;
       m.frustumCulled = false;
     }
-    return { bushGeom, bushMat, bushes, stumpGeom, stumpMat, stumps, spots, heapMat, heaps, chipGeom, chipMat, chips, chipSpots, plantGeom, plantMat, plants, nPlant };
-  }, [quality]);
+    return { stumpGeom, stumpMat, stumps, spots, shrubSpots, heaps, chipGeom, chipMat, chips, chipSpots, seedlingSpots };
+  }, [quality, kit]);
   useEffect(
     () => () => {
-      for (const g of [res.bushGeom, res.stumpGeom, res.chipGeom, res.plantGeom]) g.dispose();
-      for (const m of [res.bushMat, res.stumpMat, res.heapMat, res.chipMat, res.plantMat]) m.dispose();
+      for (const g of [res.stumpGeom, res.chipGeom]) g.dispose();
+      for (const m of [res.stumpMat, res.chipMat]) m.dispose();
     },
     [res],
   );
-  const heapGeom = useMemo(() => new THREE.IcosahedronGeometry(1, 1), []);
-  useEffect(() => () => heapGeom.dispose(), [heapGeom]);
+  const shrubs = useShrubSet(res.shrubSpots, 0, kit.detail);
+  const seedlings = useShrubSet(res.seedlingSpots, 0, kit.detail * 0.6);
+  // Timbunan sisa tebasan: tumpukan daun dan ranting yang masih kehijauan.
+  const heapMats = usePileMaterials("#c8c890");
 
   // Kemajuan tiap langkah, disusul pelan agar perubahan lahannya terlihat.
   const stage = useRef([0, 0, 0, 0]);
-  const heapRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const heapRefs = useRef<(THREE.Group | null)[]>([]);
   const beds = useRef<THREE.Group>(null);
   const mulch = useRef<THREE.Group>(null);
   useFrame((_, delta) => {
@@ -562,22 +504,20 @@ function FieldContent({
     const q = new THREE.Quaternion();
     const v = new THREE.Vector3();
     const sc = new THREE.Vector3();
+    const bush = Math.max(0, 1 - p1);
+    shrubs.set.update(() => ({ grow: bush }));
     res.spots.forEach((p, i) => {
-      const bush = Math.max(0.001, 1 - p1);
       q.setFromEuler(new THREE.Euler(0, p.r, 0));
-      m.compose(v.set(p.x, 0.7 * p.s * bush, p.z), q, sc.set(1.3 * p.s * bush, 1.1 * p.s * bush, 1.3 * p.s * bush));
-      res.bushes.setMatrixAt(i, m);
       const stump = Math.max(0.001, p1 * (1 - p3));
       m.compose(v.set(p.x, 0, p.z), q, sc.set(stump, stump, stump));
       res.stumps.setMatrixAt(i, m);
     });
-    res.bushes.instanceMatrix.needsUpdate = true;
     res.stumps.instanceMatrix.needsUpdate = true;
     res.heaps.forEach((h, i) => {
       const mesh = heapRefs.current[i];
       if (!mesh) return;
       const k = Math.max(0.001, p1 * (1 - p2));
-      mesh.scale.set(h.s * 1.5 * k, h.s * 0.55 * k, h.s * k);
+      mesh.scale.set(h.s * k, h.s * k, h.s * k);
     });
     const chip = Math.max(0.001, p2 * (1 - p3));
     res.chipSpots.forEach((c, i) => {
@@ -594,34 +534,24 @@ function FieldContent({
       mulch.current.visible = p4 > 0.01;
       mulch.current.scale.set(1, Math.max(0.001, p4), 1);
     }
-    let k = 0;
-    for (const bz of BEDS) {
-      for (let j = 0; j < 9; j++) {
-        const x = -BED_W / 2 + 1.6 + (j * (BED_W - 3.2)) / 8;
-        const g = Math.max(0.001, p4);
-        m.compose(v.set(x, 0.95, bz), q.identity(), sc.set(g, g, g));
-        res.plants.setMatrixAt(k++, m);
-      }
-    }
-    res.plants.instanceMatrix.needsUpdate = true;
+    seedlings.set.update(() => ({ grow: Math.max(0, p4) }));
   });
 
   return (
     <group>
-      <primitive object={res.bushes} />
+      <primitive object={shrubs.set.group} />
       <primitive object={res.stumps} />
       {res.heaps.map((h, i) => (
-        <mesh
+        <group
           key={i}
           ref={(el) => {
             heapRefs.current[i] = el;
           }}
-          geometry={heapGeom}
-          material={res.heapMat}
-          position={[h.x, 0.3, h.z]}
+          position={[h.x, 0, h.z]}
           scale={0.001}
-          castShadow
-        />
+        >
+          <LeafPile kit={kit} mats={heapMats} />
+        </group>
       ))}
       <primitive object={res.chips} />
       {/* Bedengan: sisa tumbuhan ditimbun, tanahnya dicangkul dan dipadatkan. */}
@@ -629,7 +559,7 @@ function FieldContent({
         {BEDS.map((z) => (
           <mesh key={z} position={[0, 0.4, z]} castShadow receiveShadow>
             <boxGeometry args={[BED_W, 0.8, BED_D]} />
-            <meshStandardMaterial color="#5a4030" roughness={1} />
+            <meshStandardMaterial color="#4a3426" map={kit.wood} roughness={1} />
           </mesh>
         ))}
       </group>
@@ -637,11 +567,11 @@ function FieldContent({
         {BEDS.map((z) => (
           <mesh key={z} position={[0, 0.06, z]} receiveShadow>
             <boxGeometry args={[BED_W - 0.2, 0.12, BED_D - 0.2]} />
-            <meshStandardMaterial color="#c9a65a" roughness={0.95} />
+            <meshStandardMaterial color="#c9a65a" map={kit.burlap} roughness={0.95} />
           </mesh>
         ))}
       </group>
-      <primitive object={res.plants} />
+      <primitive object={seedlings.set.group} />
       {showLabels && steps >= 4 && (
         <Label at={[W - 6, 5, -BLOCK_D / 2]} className={BUBBLE}>
           {labels.noSmoke}
@@ -654,45 +584,27 @@ function FieldContent({
 // --- Babak 03: lahan kosong tetangga ------------------------------------------------
 
 function LotContent({
+  kit,
   response,
   labels,
   showLabels,
   reducedMotion,
 }: {
+  kit: YardKit;
   response: { value: NeighborResponse; key: number } | null;
   labels: SceneText;
   showLabels: boolean;
   reducedMotion: boolean;
 }) {
-  const res = useMemo(() => {
+  // Semak kering kekuningan yang hendak dibakar tetangga.
+  const lotSpots = useMemo<Spot[]>(() => {
     const rand = seeded(23);
-    const n = 38;
-    const geom = new THREE.IcosahedronGeometry(1, 0);
-    const mat = new THREE.MeshStandardMaterial({ color: "#a08540", roughness: 0.95, flatShading: true });
-    const bushes = new THREE.InstancedMesh(geom, mat, n);
-    bushes.castShadow = true;
-    const spots = Array.from({ length: n }, () => ({ x: 1 + rand() * (W - 3), z: -2 - rand() * (BLOCK_D - 4), s: 0.8 + rand() * 0.7 }));
-    const m = new THREE.Matrix4();
-    spots.forEach((p, i) => {
-      m.compose(new THREE.Vector3(p.x, 0.6 * p.s, p.z), new THREE.Quaternion(), new THREE.Vector3(1.2 * p.s, 1 * p.s, 1.2 * p.s));
-      bushes.setMatrixAt(i, m);
-    });
-    return { geom, mat, bushes };
+    return Array.from({ length: 38 }, (_, i) => ({ x: 1 + rand() * (W - 3), y: 0, z: -2 - rand() * (BLOCK_D - 4), scale: 2 * (0.8 + rand() * 0.7), yaw: rand() * 6.28, variant: i % 3, spread: 1.3 }));
   }, []);
-  useEffect(
-    () => () => {
-      res.geom.dispose();
-      res.mat.dispose();
-    },
-    [res],
-  );
-  const pile = usePile(5, 14, 3.6, BRUSH_COLORS);
-  useEffect(() => () => {
-    pile.geom.dispose();
-    for (const m of pile.mats) m.dispose();
-  }, [pile]);
-  const pileBase = useMemo(() => pile.mats.map((m) => m.color.clone()), [pile]);
-  const bushBase = useMemo(() => res.mat.color.clone(), [res]);
+  const bushes = useShrubSet(lotSpots, 1, kit.detail);
+  useEffect(() => bushes.set.update(() => ({ grow: 1 })), [bushes]);
+  const pile = usePileMaterials("#e0d0a0");
+  const lotGrass = useMemo<readonly Clearing[]>(() => [{ x: -11, z: -13, r: 6.5 }], []);
 
   const smoke = useRef<Level>({ value: 0 });
   const ember = useRef<Level>({ value: 0 });
@@ -709,8 +621,10 @@ function LotContent({
     const t = clock();
     const k = kind === "diam" ? (reducedMotion ? 1 : Math.min(1, t / 1.4)) : 0;
     // Esok hari: semak menghitam, tanah berasap, bara di bawah tumpukan.
-    res.mat.color.copy(bushBase).lerp(CHAR, k);
-    pile.mats.forEach((m, i) => m.color.copy(pileBase[i]).lerp(CHAR, k));
+    bushes.mats.leaf.color.copy(DRY_BUSH).lerp(CHAR, k);
+    bushes.mats.wood.color.set(1, 1, 1).lerp(CHAR, k);
+    pile.leaf.color.copy(pile.base).lerp(CHAR, k);
+    pile.wood.color.set(1, 1, 1).lerp(CHAR, k);
     smoke.current.value = k;
     ember.current.value = k;
     if (scar.current) {
@@ -737,16 +651,15 @@ function LotContent({
 
   return (
     <group>
-      <House x={-11} z={-13} color="#d9e2df" />
-      <primitive object={res.bushes} />
+      <StiltHouse kit={kit} x={-11} z={-13} yaw={-0.08} tint="#d8d2c6" />
+      <YardPlants kit={kit} avoid={lotGrass} trees={[[-16, -4, 8.5]]} banana={[-4, -17]} grass={260} dry={0.8} xRange={[-W + 0.8, -0.5]} />
+      <primitive object={bushes.set.group} />
       <mesh ref={scar} position={[8.5, 0.03, -BLOCK_D / 2 + 1]} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={1}>
         <planeGeometry args={[W - 1, BLOCK_D - 3]} />
         <meshBasicMaterial color="#120d0a" transparent opacity={0} depthWrite={false} />
       </mesh>
-      <group position={[LOT_PILE_AT.x, 0, LOT_PILE_AT.z]}>
-        {pile.lumps.map((l, i) => (
-          <mesh key={i} geometry={pile.geom} material={pile.mats[l.m]} position={[l.x, l.y + 0.3, l.z]} scale={[l.s, l.s * 0.7, l.s]} castShadow />
-        ))}
+      <group position={[LOT_PILE_AT.x, 0, LOT_PILE_AT.z]} scale={[0.9, 1, 0.9]}>
+        <LeafPile kit={kit} mats={pile} />
       </group>
       {/* Tetangga di depan rumahnya, menghadap lahan kosong. */}
       <Person x={-4.5} z={-5} color="#3d6fa8" face={Math.PI / 2} />

@@ -71,29 +71,71 @@ export function Flame({
       side: THREE.DoubleSide,
       uniforms: { uTime: { value: 0 }, uLevel: { value: 0 }, uNoise: { value: noise } },
     });
-    return { noise, geometry, material };
+    // Dua lidah api kecil di samping nyala utama, dengan waktu yang
+    // digeser, supaya nyalanya berlapis dan tidak tampak seperti satu kartu.
+    const side = [material.clone(), material.clone()];
+    for (const m of side) m.uniforms.uNoise.value = noise;
+    return { noise, geometry, material, side };
   }, []);
   useEffect(
     () => () => {
       res.noise.dispose();
       res.geometry.dispose();
       res.material.dispose();
+      for (const m of res.side) m.dispose();
     },
     [res],
   );
-  const mesh = useRef<THREE.Mesh>(null);
+  const group = useRef<THREE.Group>(null);
+  const meshes = useRef<(THREE.Mesh | null)[]>([]);
+  const light = useRef<THREE.PointLight>(null);
   useFrame((state) => {
-    const m = mesh.current;
+    const g = group.current;
     const l = level.current?.value ?? 0;
-    if (!m) return;
-    m.visible = l > 0.01;
-    if (!m.visible) return;
-    res.material.uniforms.uLevel.value = Math.min(1, l * 1.3);
-    res.material.uniforms.uTime.value = reducedMotion ? 0 : state.clock.elapsedTime;
-    m.quaternion.copy(state.camera.quaternion);
-    m.scale.setScalar(size * (0.55 + 0.45 * l));
+    if (!g) return;
+    g.visible = l > 0.01;
+    if (light.current) light.current.intensity = 0;
+    if (!g.visible) return;
+    const t = reducedMotion ? 0 : performance.now() / 1000;
+    [res.material, ...res.side].forEach((m, i) => {
+      m.uniforms.uLevel.value = Math.min(1, l * (i ? 1.1 : 1.3));
+      m.uniforms.uTime.value = t + i * 3.7;
+    });
+    meshes.current.forEach((mesh, i) => {
+      if (!mesh) return;
+      mesh.quaternion.copy(state.camera.quaternion);
+      mesh.scale.setScalar(size * (i === 0 ? 1 : 0.6) * (0.55 + 0.45 * l));
+    });
+    // Cahaya jingga yang menerangi tanah dan benda di sekitar nyala, ikut
+    // berkedip bersama nyalanya.
+    if (light.current) {
+      const flicker = reducedMotion ? 1 : 0.82 + 0.12 * Math.sin(t * 13.1) + 0.06 * Math.sin(t * 27.3 + 1.2);
+      light.current.intensity = 260 * l * flicker;
+    }
   });
-  return <mesh ref={mesh} geometry={res.geometry} material={res.material} position={position} visible={false} frustumCulled={false} renderOrder={5} />;
+  const sideOffset = size * 0.22;
+  return (
+    <>
+      {/* Cahaya selalu terpasang (padam = 0), di luar grup yang disembunyikan:
+          jumlah lampu yang berubah memaksa semua bahan dikompilasi ulang. */}
+      <pointLight ref={light} color="#ff8a3a" distance={size * 5} decay={1.6} position={[position[0], position[1] + size * 0.45, position[2]]} intensity={0} />
+      <group ref={group} position={position} visible={false}>
+        {[res.material, ...res.side].map((m, i) => (
+          <mesh
+            key={i}
+            ref={(el) => {
+              meshes.current[i] = el;
+            }}
+            geometry={res.geometry}
+            material={m}
+            position={i === 0 ? [0, 0, 0] : [i === 1 ? -sideOffset : sideOffset, 0, i === 1 ? 0.3 : -0.3]}
+            frustumCulled={false}
+            renderOrder={5}
+          />
+        ))}
+      </group>
+    </>
+  );
 }
 
 // --- Asap ----------------------------------------------------------------------
