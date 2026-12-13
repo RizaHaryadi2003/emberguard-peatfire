@@ -32,6 +32,12 @@ export type BaraState = {
   hoursPerSecond: number;
   /** Muka air tanah yang dituju (m di bawah permukaan). */
   waterM: number;
+  /**
+   * Muka air langsung dipasang ke `waterM` tanpa bergerak halus, sekali.
+   * Dipakai sesudah "Ulangi Babak 03": tanpa ini air bergerak pelan dari
+   * ketinggian pembasahan (30 cm), dan selama itu bara ikut padam.
+   */
+  waterSnap: boolean;
   /** Pengguna meminta gerak dikurangi. */
   reducedMotion: boolean;
   /** Kekuatan nyala di permukaan saat penyulutan (0–1). */
@@ -84,6 +90,7 @@ export function createBaraState(waterM: number, text: BaraDict): BaraState {
     view: "permukaan",
     hoursPerSecond: 0,
     waterM,
+    waterSnap: false,
     reducedMotion: false,
     flame: 0,
     flameDecay: 1,

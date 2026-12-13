@@ -11,7 +11,7 @@ import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { BARA_DICT } from "@/config/i18n/modul/bara";
 import type { BaraDict } from "@/config/i18n/id/modul/bara";
 import { resurfacingSettled, SmolderSim, type SmolderStats } from "@/lib/model/smolder";
-import { autoPause } from "@/lib/baraPause";
+import { autoPause, FIRST_PAUSE_HOURS, REKINDLE_ACT } from "@/lib/baraPause";
 import ModuleAudio from "@/components/modul/shared/ModuleAudio";
 import { peatForestMix } from "@/lib/sound/soundscapes";
 import IgnitionPicker from "./IgnitionPicker";
@@ -130,6 +130,12 @@ export default function BaraModule() {
   const [collapsed, setCollapsed] = useState(false);
   // Daftar "Arti warna" di panel angka (layar lebar) sedang terbuka.
   const [legendOpen, setLegendOpen] = useState(false);
+  /**
+   * Bara padam dengan sendirinya sebelum pembasahan ditekan. Babak 04 lalu
+   * tidak bisa menguji pembasahan, jadi kartu arahannya menjelaskan hal itu
+   * dan menawarkan mengulang Babak 03.
+   */
+  const [burnedOut, setBurnedOut] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -146,6 +152,11 @@ export default function BaraModule() {
   const hintRef = useRef<LayerHintHandle>(null);
   // Jeda otomatis yang sudah terjadi (lib/baraPause.ts).
   const pausesDone = useRef({ first: false, rekindle: false });
+  const rewetRef = useRef(false);
+  /** Titik sulut (pecahan lebar), untuk menjalankan ulang Babak 03. */
+  const igniteX = useRef(0.5);
+  /** Keadaan saat Babak 03 pertama kali dibuka: jam simulasi dan muka air. */
+  const act3Start = useRef<{ hours: number; waterCm: number } | null>(null);
   const announced = useRef({ collapse: false, resurface: false, rekindle: false });
 
   // Salurkan keadaan antarmuka ke adegan 3D (dibaca tiap bingkai).
@@ -275,6 +286,7 @@ export default function BaraModule() {
       }
       setFizzled(false);
       const lit = sim.ignite(x);
+      if (lit) igniteX.current = x;
       if (!lit) {
         setMessage("tooWet");
         return;
@@ -332,6 +344,7 @@ export default function BaraModule() {
     setWaterCm(30);
     stateRef.current.spray = 1;
     setRewetOnce(true);
+    rewetRef.current = true;
     setMessage("rewet");
   }, []);
 
@@ -353,6 +366,9 @@ export default function BaraModule() {
     setSpeedIndex(0);
     pausesDone.current = { first: false, rekindle: false };
     announced.current = { collapse: false, resurface: false, rekindle: false };
+    act3Start.current = null;
+    rewetRef.current = false;
+    setBurnedOut(false);
     setWaterCm(START_WATER_CM);
     setView("permukaan");
     setProbe(null);
@@ -400,7 +416,9 @@ export default function BaraModule() {
     ignited,
     ignited && stats.hours >= 48,
     dousedOnce && thermalSeen && resurfacingSettled(stats),
-    stats.extinguished && rewetOnce,
+    // Pembasahan yang ditekan sesudah bara padam sendiri tidak dihitung:
+    // tidak ada bara yang dipadamkan oleh airnya.
+    stats.extinguished && rewetOnce && !burnedOut,
   ];
 
   // Tuntunan: arahan aktif dibaca dari keadaan modul.
@@ -417,6 +435,8 @@ export default function BaraModule() {
   const guideAt = guideLevel(guideSteps, guideState, acked[act]);
   const guideStep = guideSteps[guideAt];
   const guideKey = `${act}-${guideAt}`;
+  /** Babak 04 tanpa bara: kartu penjelasan menggantikan tuntunan biasa. */
+  const burnedOutCard = act === 3 && burnedOut;
   /**
    * Perintah utama hanya ada di kartu arahan (ditambah satu penanda di
    * tanah). Baris tugas di panel cerita baru tampil bila kartu itu tidak
@@ -446,6 +466,8 @@ export default function BaraModule() {
 
   const goToAct = (next: number) => {
     if (next > act && !actDone[act]) return;
+    // Keadaan awal Babak 03 dicatat sekali, untuk tombol "Ulangi Babak 03".
+    if (next === REKINDLE_ACT && act3Start.current === null) act3Start.current = { hours: stats.hours, waterCm };
     setAct(next);
     setProbe(null);
     setSpeedIndex(ACT_SPEED[next]);
@@ -523,6 +545,7 @@ export default function BaraModule() {
       pausesDone.current = { ...pausesDone.current, [pause]: true };
       setSpeedIndex(0);
     }
+    if (next.extinguished && !rewetRef.current) setBurnedOut(true);
     if (next.collapseX !== null && !announced.current.collapse) {
       announced.current.collapse = true;
       setCollapsed(true);
@@ -538,6 +561,62 @@ export default function BaraModule() {
     }
   }, []);
   const handleReady = useCallback(() => setReady(true), []);
+
+
+  /**
+   * "Ulangi Babak 03": simulasi dijalankan ulang dari awal dengan titik sulut,
+   * muka air, dan lama waktu yang sama seperti saat Babak 03 pertama dibuka.
+   * Simulasinya ber-benih tetap, jadi hasilnya sama dengan keadaan saat itu.
+   *
+   * Dikerjakan sekaligus, tidak dipotong di antara bingkai: adegan 3D tidak
+   * ikut membaca keadaan setengah jadi, dan `reset()` sudah memberi tahu
+   * adegan agar menggambar ulang penampang. Biayanya sekitar 200 langkah
+   * simulasi (puluhan milidetik), jauh di bawah batas yang terasa membeku.
+   */
+  const replayAct3 = useCallback(() => {
+    const started = performance.now();
+    if (dousePause.current !== null) window.clearTimeout(dousePause.current);
+    dousePause.current = null;
+    setSpeedIndex(0);
+    stateRef.current.hoursPerSecond = 0;
+
+    const start = act3Start.current ?? { hours: FIRST_PAUSE_HOURS, waterCm: START_WATER_CM };
+    const run = (hours: number) => {
+      sim.reset();
+      sim.setWaterTable(start.waterCm / 100);
+      sim.ignite(igniteX.current);
+      for (let left = hours; left > 0; left -= 10) sim.advance(Math.min(10, left));
+      sim.collect();
+    };
+    run(start.hours);
+    // Bila Babak 03 dulu dibuka sesudah baranya habis, ulang sampai hari ke-2:
+    // saat itu bara pasti masih hidup (syarat lulus Babak 02).
+    if (!sim.stats.alive) run(Math.min(start.hours, FIRST_PAUSE_HOURS));
+    // Lamanya dicatat untuk pemeriksaan kinerja (performance.getEntriesByName).
+    performance.measure?.("bara-ulang-babak-03", { start: started });
+
+    const s = sim.stats;
+    setStats({ ...s });
+    setWaterCm(start.waterCm);
+    stateRef.current.waterM = start.waterCm / 100;
+    stateRef.current.waterSnap = true;
+    setView("permukaan");
+    setProbe(null);
+    setMessage(null);
+    setDousedOnce(false);
+    setThermalSeen(false);
+    setRewetOnce(false);
+    rewetRef.current = false;
+    setBurnedOut(false);
+    setCollapsed(s.collapseX !== null);
+    announced.current = { collapse: s.collapseX !== null, resurface: s.resurfaceX !== null, rekindle: false };
+    // Semua tuntunan Babak 03 dan 04 kembali ke awal, termasuk jeda saat menyala lagi.
+    pausesDone.current = { first: true, rekindle: false };
+    setAcked((a) => a.map((v, i) => (i >= REKINDLE_ACT ? 0 : v)));
+    stateRef.current.spray = 0;
+    setAct(REKINDLE_ACT);
+    setSpeedIndex(ACT_SPEED[REKINDLE_ACT]);
+  }, [sim]);
 
   return (
     <div ref={rootRef} id="modul-bara" className="relative h-[100dvh] w-full overflow-hidden bg-[#050505]">
@@ -826,7 +905,18 @@ export default function BaraModule() {
         {t.text.srWater(WATER_MAX_CM, collapsed)}
       </span>
       {/* Tuntunan langkah demi langkah, sesudah layar pembuka dan pemuatan. */}
-      {!hookOpen && ready && (
+      {!hookOpen && ready && (burnedOutCard ? (
+        <GuideLayer
+          key="padam-sendiri"
+          target="stats"
+          text={t.text.burnedOut}
+          index={1}
+          total={guideSteps.length}
+          delayMs={350}
+          onHiddenChange={onGuideHidden}
+          action={{ label: t.text.replayAct3, onClick: replayAct3 }}
+        />
+      ) : (
         <GuideLayer
           key={guideKey}
           target={guideTarget(guideStep, guideState)}
@@ -837,7 +927,8 @@ export default function BaraModule() {
           delayMs={guideAt === 0 ? 1500 : 350}
           onHiddenChange={onGuideHidden}
         />
-      )}
+      ))}
+
     </div>
   );
 }

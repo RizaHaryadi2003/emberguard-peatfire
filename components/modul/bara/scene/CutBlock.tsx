@@ -412,7 +412,12 @@ export default function CutBlock({ sim, stateRef, hint, field, subsidence, quali
       }
     }
 
-    // Muka air tanah bergerak halus ke nilai yang diminta pengguna.
+    // Muka air tanah bergerak halus ke nilai yang diminta pengguna, kecuali
+    // modul meminta langsung dipasang (waterSnap).
+    if (s.waterSnap) {
+      s.waterSnap = false;
+      water.current = s.waterM;
+    }
     water.current = water.current < 0 ? s.waterM : THREE.MathUtils.damp(water.current, s.waterM, s.reducedMotion ? 30 : 2.6, dt);
     sim.setWaterTable(water.current);
 

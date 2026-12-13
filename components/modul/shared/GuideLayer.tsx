@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, ArrowUp, Eye, Hand, MousePointerClick } from "lucide-react";
+import { ArrowRight, ArrowUp, Eye, Hand, MousePointerClick, RotateCcw } from "lucide-react";
 import { useDict } from "@/components/i18n/LocaleProvider";
 import { SURFACE_AREA, overlapArea, placeBubble, preferredSides, type Obstacles, type Rect } from "@/lib/guidePlacement";
 
@@ -45,7 +45,29 @@ type Props = {
    * ini untuk memunculkan baris tugas sebagai pengganti.
    */
   onHiddenChange?: (hidden: boolean) => void;
+  /**
+   * Tombol di dalam kartu, untuk arahan yang hanya bisa diselesaikan dari
+   * kartu itu sendiri (mis. Modul Bara: mengulang babak sebelumnya bila
+   * baranya sudah padam sendiri). Kosong untuk arahan biasa.
+   */
+  action?: GuideAction;
 };
+
+export type GuideAction = { label: string; onClick: () => void };
+
+/** Tombol arahan; kartunya sendiri tidak menangkap klik, tombol ini menangkap. */
+function ActionButton({ action, className = "" }: { action: GuideAction; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={action.onClick}
+      className={`pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[12px] font-medium text-black transition-colors hover:bg-white/85 ${className}`}
+    >
+      <RotateCcw size={13} aria-hidden="true" />
+      {action.label}
+    </button>
+  );
+}
 
 /** Lebar gelembung (px) dan jaraknya dari target. */
 const BUBBLE_W = 264;
@@ -160,7 +182,7 @@ function findVisible(target: string): HTMLElement | null {
   return null;
 }
 
-export default function GuideLayer({ target, text, index, total, onAuto, delayMs = 250, onHiddenChange }: Props) {
+export default function GuideLayer({ target, text, index, total, onAuto, delayMs = 250, onHiddenChange, action }: Props) {
   const { guideProgress, guideKind } = useDict().common.moduleShell;
   const [box, setBox] = useState<Box | null>(null);
   const [shown, setShown] = useState(false);
@@ -269,7 +291,7 @@ export default function GuideLayer({ target, text, index, total, onAuto, delayMs
       <HiddenReport hidden={shown && (dock ? narrowDock && faded : !box || faded)} onChange={onHiddenChange} />
       {/* Di tempat tetap kartu tetap tampil walau bagian yang ditunjuk tidak
           ada di layar ini (mis. panel angka yang hanya ada di laptop). */}
-      {shown && (box || dock) && !(narrowDock && faded) ? <GuideCard {...{ box: box ?? NO_BOX, pointed: box !== null, dock, obstacles, faded, bubbleRef, bubbleH, target, text, index, total, isLast, onAuto, autoMs, guideKind, guideProgress }} /> : null}
+      {shown && (box || dock) && !(narrowDock && faded) ? <GuideCard {...{ box: box ?? NO_BOX, pointed: box !== null, dock, obstacles, faded, bubbleRef, bubbleH, target, text, index, total, isLast, onAuto, autoMs, guideKind, guideProgress, action }} /> : null}
     </>
   );
 }
@@ -307,9 +329,10 @@ type CardProps = {
   autoMs: number;
   guideKind: { do: string; look: string; next: string };
   guideProgress: (index: number, total: number) => string;
+  action?: GuideAction;
 };
 
-function GuideCard({ box, pointed, dock, obstacles, faded, bubbleRef, bubbleH, target, text, index, total, isLast, onAuto, autoMs, guideKind, guideProgress }: CardProps) {
+function GuideCard({ box, pointed, dock, obstacles, faded, bubbleRef, bubbleH, target, text, index, total, isLast, onAuto, autoMs, guideKind, guideProgress, action }: CardProps) {
 
   const kind: "do" | "look" | "next" = isLast ? "next" : onAuto ? "look" : "do";
   const label = kind === "next" ? guideKind.next : kind === "look" ? guideKind.look : guideKind.do;
@@ -422,6 +445,7 @@ function GuideCard({ box, pointed, dock, obstacles, faded, bubbleRef, bubbleH, t
                     {label} <span className="font-normal normal-case tracking-normal text-white/45">· {guideProgress(index, total)}</span>
                   </p>
                   <p className="mt-0.5 text-[13px] font-medium leading-snug text-white">{text}</p>
+                  {action && <ActionButton action={action} className="mt-2" />}
                 </div>
               </div>
               <div className="mt-2 flex gap-1 pl-[38px]" aria-hidden>
@@ -480,6 +504,7 @@ function GuideCard({ box, pointed, dock, obstacles, faded, bubbleRef, bubbleH, t
               </span>
             </div>
             <p className="mt-3 text-[14px] font-medium leading-[1.42] text-white [@media(max-height:820px)]:mt-2.5 [@media(max-height:820px)]:text-[13px]">{text}</p>
+            {action && <ActionButton action={action} className="mt-3" />}
             {/* Kemajuan tuntunan babak ini: satu ruas per arahan. Ruas arahan
                 "Perhatikan" terisi mengikuti waktu bacanya. */}
             <div className="mt-3.5 flex gap-1 [@media(max-height:820px)]:mt-3" aria-hidden>
@@ -533,6 +558,7 @@ function GuideCard({ box, pointed, dock, obstacles, faded, bubbleRef, bubbleH, t
             <div className="min-w-0">
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/50">{label}</p>
               <p className="mt-0.5 text-[12.5px] leading-snug text-white/95">{text}</p>
+              {action && <ActionButton action={action} className="mt-2" />}
             </div>
           </div>
           {/* Kemajuan tuntunan babak ini: satu titik per arahan. */}

@@ -175,6 +175,10 @@ export const bara = {
     dragRotate: "Seret untuk memutar",
     pointGround: "Arahkan ke tanah",
     legendToggle: "Arti warna",
+    /** Kartu arahan Babak 04 bila bara sudah padam sebelum pembasahan. */
+    burnedOut:
+      "Baranya sudah padam dengan sendirinya sebelum muka air dinaikkan, jadi pembasahan tidak dapat diuji. Ulangi Babak 03 dengan bara yang masih hidup.",
+    replayAct3: "Ulangi Babak 03",
     srWater: (maxCm: number, collapsed: boolean) =>
       `Rentang pengatur muka air tanah 0 sampai ${f.number(maxCm)} sentimeter. Tanah amblas: ${collapsed ? "sudah terjadi" : "belum"}.`,
     noWebgl: "Peramban Anda tidak mendukung WebGL, jadi penampang gambut tidak dapat ditampilkan.",

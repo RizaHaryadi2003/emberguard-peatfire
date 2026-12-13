@@ -158,6 +158,9 @@ export const bara: BaraDict = {
     dragRotate: "Drag to rotate",
     pointGround: "Point at the soil",
     legendToggle: "Color key",
+    burnedOut:
+      "The smoldering fire already died out on its own before the water table was raised, so rewetting cannot be tested. Replay Act 03 with the fire still alive.",
+    replayAct3: "Replay Act 03",
     srWater: (maxCm, collapsed) =>
       `The water table control ranges from 0 to ${f.number(maxCm)} centimeters. Ground collapse: ${collapsed ? "has happened" : "not yet"}.`,
     noWebgl: "Your browser doesn't support WebGL, so the peat cross-section can't be shown.",
