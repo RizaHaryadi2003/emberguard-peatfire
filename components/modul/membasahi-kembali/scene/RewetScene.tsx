@@ -10,6 +10,7 @@ import { seeded } from "@/lib/random";
 import PerformanceGuard from "@/components/modul/shared/scene/PerformanceGuard";
 import SkyLighting from "@/components/modul/shared/scene/SkyLighting";
 import Backdrop from "@/components/modul/shared/scene/Backdrop";
+import FitCamera from "@/components/modul/shared/scene/FitCamera";
 import { QUALITY_PROFILE, type Quality } from "@/components/modul/shared/scene/dioramaConstants";
 import {
   createCanalWaterMaterial,
@@ -86,84 +87,6 @@ const WET_TINT = new THREE.Color(0.62, 0.9, 0.5);
 const DRY_TINT = new THREE.Color(1.05, 0.78, 0.52);
 const LEAF_WET = new THREE.Color("#3f7d34");
 const LEAF_DRY = new THREE.Color("#8d7a45");
-
-/** Ruang kosong di layar untuk gambar: [kiri, kanan, atas, bawah] sebagai pecahan layar. */
-type Free = { left: number; right: number; top: number; bottom: number };
-
-function freeArea(width: number, hook: boolean): Free {
-  // Selama pembuka, judul besar menempati separuh kiri layar; penampang
-  // ditaruh di kanannya supaya tidak tertimpa judul.
-  if (hook) return { left: Math.max(0.5, 760 / width), right: 0.97, top: 0.2, bottom: 0.86 };
-  // Layar lebar: di antara kolom kiri (sampai 480 px) dan kolom kanan
-  // (300 px, 320 px pada xl), sama dengan kotak gambar ActModuleShell.
-  if (width >= 1024) {
-    const right = width >= 1280 ? 320 : 300;
-    return { left: 488 / width, right: 1 - (right + 8) / width, top: 0.11, bottom: 0.93 };
-  }
-  return { left: 0.37, right: 0.97, top: 0.12, bottom: 0.9 };
-}
-
-/**
- * Pasang kamera ortografik supaya `box` pas di dalam ruang kosong layar.
- * Sama gagasannya dengan `CameraRig` Modul Kanal, tetapi dihitung dari
- * proyeksi kotak isinya sehingga berlaku untuk satu maupun dua bongkahan.
- */
-function CameraRig({ box, elevation, hook }: { box: THREE.Box3; elevation: number; hook: boolean }) {
-  const camera = useThree((s) => s.camera);
-  const size = useThree((s) => s.size);
-
-  useEffect(() => {
-    const cam = camera as THREE.OrthographicCamera;
-    const dir = new THREE.Vector3(
-      Math.sin(CAMERA_AZIMUTH) * Math.cos(elevation),
-      Math.sin(elevation),
-      Math.cos(CAMERA_AZIMUTH) * Math.cos(elevation),
-    );
-    const forward = dir.clone().negate();
-    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
-    const up = new THREE.Vector3().crossVectors(right, forward);
-
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    for (let i = 0; i < 8; i++) {
-      const c = new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z);
-      const px = c.dot(right);
-      const py = c.dot(up);
-      minX = Math.min(minX, px);
-      maxX = Math.max(maxX, px);
-      minY = Math.min(minY, py);
-      maxY = Math.max(maxY, py);
-    }
-
-    const aspect = size.width / Math.max(1, size.height);
-    const free = freeArea(size.width, hook);
-    const shareX = free.right - free.left;
-    const shareY = free.bottom - free.top;
-    const width = Math.max((maxX - minX) / shareX, ((maxY - minY) / shareY) * aspect);
-    const height = width / aspect;
-    cam.left = -width / 2;
-    cam.right = width / 2;
-    cam.top = height / 2;
-    cam.bottom = -height / 2;
-    cam.near = 1;
-    cam.far = CAMERA_DISTANCE + 400 * WORLD_SCALE;
-
-    // Titik bidik ditaruh sehingga pusat isi jatuh di pusat ruang kosong.
-    const cx = (minX + maxX) / 2;
-    const cy = (minY + maxY) / 2;
-    const tx = cx - ((free.left + free.right) / 2 - 0.5) * width;
-    const ty = cy - (0.5 - (free.top + free.bottom) / 2) * height;
-    const target = right.clone().multiplyScalar(tx).addScaledVector(up, ty);
-    cam.position.copy(target).addScaledVector(dir, CAMERA_DISTANCE);
-    cam.up.set(0, 1, 0);
-    cam.lookAt(target);
-    cam.updateProjectionMatrix();
-  }, [camera, size, box, elevation, hook]);
-
-  return null;
-}
 
 /** Nilai yang disusul pelan-pelan oleh gambar, elemen demi elemen. */
 class Follower {
@@ -640,7 +563,14 @@ export default function RewetScene({ land, compare, active, quality, reducedMoti
       fallback={<p className="p-6 text-sm text-white/70">{noWebgl}</p>}
     >
       {/* Label disembunyikan tepat selama pembuka terbuka. */}
-      <CameraRig box={box} elevation={paired ? CAMERA_ELEVATION_PAIR : CAMERA_ELEVATION} hook={!showLabels} />
+      <FitCamera
+        box={box}
+        elevation={paired ? CAMERA_ELEVATION_PAIR : CAMERA_ELEVATION}
+        azimuth={CAMERA_AZIMUTH}
+        distance={CAMERA_DISTANCE}
+        far={CAMERA_DISTANCE + 400 * WORLD_SCALE}
+        hook={!showLabels}
+      />
       <PerformanceGuard maxDpr={maxDpr} onOverload={onOverload} />
       <SkyLighting stateRef={atmosphere} quality={quality} worldScale={WORLD_SCALE} backgroundDim={0.3} />
       <Suspense fallback={null}>
