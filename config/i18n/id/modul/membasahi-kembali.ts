@@ -31,6 +31,19 @@ export const membasahiKembali = {
       fact: { value: "± 400 m", caption: "jangkauan satu sekat: muka air naik di sekitarnya, lalu habis" },
       factMore: "Sekat kanal menaikkan muka air sampai sekitar 400 m di kiri dan kanan kanal (Kalampangan, Kalimantan Tengah)",
     },
+    {
+      number: "02",
+      title: "Sekat yang dilupakan",
+      body: "Sekat dibuat dari kayu dan tanah. Lama-kelamaan ia retak, air merembes keluar, dan muka air di lahan turun kembali.",
+      more: "Kajian di Sumatra dan Kalimantan menemukan sekat bekerja paling baik pada tahun pertamanya. Sesudah itu sekat hanya berguna bila dirawat. Cepatnya sekat retak di peta ini hanya gambaran, bukan hasil ukur.",
+      task: "Majukan umur sekat sampai sekatnya jebol, lalu pilih Dirawat tiap tahun.",
+      observe: "Sekat yang dibiarkan berhenti menahan air, dan lahannya kembali rawan terbakar. Sekat yang dirawat tetap bekerja.",
+      observeMore: "Lahan di tepi kanal kering lebih dulu, karena di sanalah kanal paling kuat menarik air. Perawatan rutin, seperti menambal retak, menjaga sekat tetap menahan air.",
+      term: { word: "Perawatan sekat", meaning: "menambal retak dan membersihkan sekat secara rutin agar air tetap tertahan." },
+      hint: "Biarkan sekatnya sampai jebol, lalu pilih Dirawat tiap tahun.",
+      fact: { value: "± 1 tahun", caption: "umur sekat yang masih benar-benar menjaga gambut tetap basah" },
+      factMore: "Hanya sekat berumur sekitar satu tahun yang benar-benar menjaga gambut tetap basah; sesudahnya sekat harus dirawat (kajian restorasi gambut Sumatra dan Kalimantan, 2026)",
+    },
   ],
   text: {
     loading: "Membuka penampang kanal…",
@@ -43,6 +56,11 @@ export const membasahiKembali = {
     scale: "500 m",
     /** Huruf tempat sekat di peta, urutannya sama dengan WEIR_SLOTS_M. */
     slotNames: ["A", "B", "C", "D", "E"],
+    ageLabel: "Umur sekat",
+    ageValue: (years: number) => (years === 0 ? "baru dibangun" : `${f.number(years, { decimals: 2 })} tahun`),
+    careLabel: "Sekatnya",
+    careOptions: { leave: "Dibiarkan", care: "Dirawat tiap tahun" },
+    conditionNames: { intact: "Utuh", cracked: "Retak", broken: "Jebol" },
     slotsLabel: "Tempat sekat",
     slotAdd: (n: string) => `Pasang sekat di tempat ${n}`,
     slotRemove: (n: string) => `Lepas sekat di tempat ${n}`,
@@ -56,6 +74,7 @@ export const membasahiKembali = {
     stats: {
       weirs: "Sekat terpasang",
       wet: "Lahan basah di peta",
+      condition: "Keadaan sekat",
     },
     count: (n: number) => f.number(n),
     percent: (ratio: number) => f.percent(ratio),
@@ -63,6 +82,10 @@ export const membasahiKembali = {
       none: "Belum ada sekat",
       apart: (n: number) => `${f.number(n)} sekat, daerah basahnya belum bersambung`,
       joined: "Daerah basah bersambung",
+      age: (state: string) => `Sekat masih ${state.toLowerCase()}`,
+      failed: "Sekat sudah jebol. Pilih cara merawatnya",
+      cared: "Sekat dirawat",
+      leaveFirst: "Pilih Dibiarkan dulu untuk melihat sekat tanpa perawatan",
     },
   },
   /** Teks tuntunan per babak; letak dan syaratnya di config/modul/membasahi-kembali.ts. */
@@ -72,6 +95,12 @@ export const membasahiKembali = {
       "Lihat penampangnya: air di kanal naik mendekati permukaan tanah.",
       "Lingkaran biru adalah lahan yang basah kembali. Di luarnya masih jingga. Pasang sekat kedua di dekatnya.",
       "Daerah basahnya sudah bersambung. Lanjut ke babak berikutnya.",
+    ],
+    [
+      "Geser Umur sekat. Lihat apa yang terjadi bila sekat dibiarkan bertahun-tahun.",
+      "Daerah basah menyusut, mulai dari tepi kanal. Air merembes lewat sekat yang retak.",
+      "Sekarang pilih Dirawat tiap tahun.",
+      "Sekat yang dirawat tetap menahan air. Lanjut ke babak berikutnya.",
     ],
   ],
 };

@@ -12,7 +12,7 @@
 import type { GuideRule } from "@/lib/guide";
 
 /** Bagian layar yang bisa ditunjuk arahan (atribut `data-guide`). */
-export type GuideTarget = "slots" | "section" | "map" | "legend" | "next";
+export type GuideTarget = "slots" | "section" | "map" | "legend" | "time" | "care" | "next";
 
 /**
  * Keadaan yang dibaca untuk memutuskan apakah satu arahan sudah dikerjakan.
@@ -24,6 +24,10 @@ export type GuideState = {
   weirs: number;
   /** Ada dua sekat yang daerah basahnya bertumpuk. */
   overlap: boolean;
+  /** Pembaca sudah melihat sekat yang dibiarkan sampai jebol (babak 02). */
+  failedSeen: boolean;
+  /** Sekat sedang dirawat tiap tahun. */
+  maintained: boolean;
 };
 
 export type GuideStep = GuideRule<GuideState> & { target: GuideTarget };
@@ -34,6 +38,12 @@ export const MEMBASAHI_GUIDE_RULES: readonly (readonly GuideStep[])[] = [
     { target: "slots", done: (s) => s.weirs >= 1 },
     { target: "section" },
     { target: "slots", done: (s) => s.overlap },
+    { target: "next" },
+  ],
+  [
+    { target: "time", done: (s) => s.failedSeen },
+    { target: "map" },
+    { target: "care", done: (s) => s.failedSeen && s.maintained },
     { target: "next" },
   ],
 ];

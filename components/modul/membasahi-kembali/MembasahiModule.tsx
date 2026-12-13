@@ -12,7 +12,8 @@ import { MEMBASAHI_DICT } from "@/config/i18n/modul/membasahi-kembali";
 import { KANAL_DICT } from "@/config/i18n/modul/kanal";
 import { MEMBASAHI_GUIDE_RULES, type GuideState } from "@/config/modul/membasahi-kembali";
 import { DrainageSim } from "@/lib/model/drainage";
-import { CANAL_DEPTH_M, WEIR_SLOTS_M, weirsOverlap, wetShare } from "@/lib/model/rewet";
+import { CANAL_DEPTH_M, MAX_YEARS, WEIR_EFFECTIVE_YEARS, WEIR_SLOTS_M, weirCondition, weirsOverlap, wetShare } from "@/lib/model/rewet";
+import SliderTrack from "@/components/modul/shared/SliderTrack";
 import { createKanalState, type KanalState, type Quality } from "@/components/modul/kanal/scene/kanalState";
 import RewetMap, { RISK_COLOR, WEIR_COLOR, WET_COLOR } from "./RewetMap";
 
@@ -42,6 +43,11 @@ export default function MembasahiModule() {
   /** Letak sekat terpasang (m sepanjang kanal), urut. */
   const [weirs, setWeirs] = useState<number[]>([]);
   const [acked, setAcked] = useState<readonly number[]>([0, 0, 0, 0]);
+  /** Babak 02: umur sekat (tahun) dan apakah sekatnya dirawat. */
+  const [years, setYears] = useState(0);
+  const [maintained, setMaintained] = useState(false);
+  /** Pembaca sudah melihat sekat yang dibiarkan sampai jebol. */
+  const [failedSeen, setFailedSeen] = useState(false);
 
   // --- Penampang 3D ---------------------------------------------------------
   const sim = useMemo(() => new DrainageSim(), []);
@@ -65,8 +71,8 @@ export default function MembasahiModule() {
     return () => mq.removeEventListener("change", update);
   }, []);
 
-  /** Keadaan sekat: babak 01 memakai sekat baru yang utuh. */
-  const condition = 1;
+  /** Keadaan sekat: babak 01 memakai sekat baru yang utuh; sesudahnya mengikuti umur dan perawatannya. */
+  const condition = act === 0 ? 1 : weirCondition(years, maintained);
   const blocked = weirs.length > 0 && condition >= 0.5;
 
   useEffect(() => {
@@ -80,11 +86,25 @@ export default function MembasahiModule() {
 
   // --- Syarat lulus tiap babak ---------------------------------------------
   const overlap = weirsOverlap(weirs);
-  const actDone = [overlap];
+  const actDone = [overlap, failedSeen && maintained];
   const wet = useMemo(() => wetShare(weirs, condition), [weirs, condition]);
 
   const p = t.text.progress;
-  const progress = [weirs.length === 0 ? p.none : overlap ? p.joined : p.apart(weirs.length)][act];
+  const conditionName = (c: number) =>
+    c >= 1 ? t.text.conditionNames.intact : c > 0 ? t.text.conditionNames.cracked : t.text.conditionNames.broken;
+  const progress = [
+    weirs.length === 0 ? p.none : overlap ? p.joined : p.apart(weirs.length),
+    !failedSeen ? (maintained ? p.leaveFirst : p.age(conditionName(condition))) : !maintained ? p.failed : p.cared,
+  ][act];
+
+  const changeYears = (y: number) => {
+    setYears(y);
+    if (!maintained && weirCondition(y, false) === 0) setFailedSeen(true);
+  };
+  const changeCare = (care: boolean) => {
+    setMaintained(care);
+    if (!care && weirCondition(years, false) === 0) setFailedSeen(true);
+  };
 
   const toggleSlot = (m: number) => {
     if (act !== 0) return;
@@ -95,10 +115,13 @@ export default function MembasahiModule() {
     setAct(0);
     setWeirs([]);
     setAcked([0, 0, 0, 0]);
+    setYears(0);
+    setMaintained(false);
+    setFailedSeen(false);
   };
 
   // --- Tuntunan --------------------------------------------------------------
-  const guideState: GuideState = { weirs: weirs.length, overlap };
+  const guideState: GuideState = { weirs: weirs.length, overlap, failedSeen, maintained };
   const guideScript = useMemo(() => withGuideText(MEMBASAHI_GUIDE_RULES, t.guide), [t]);
   const guideSteps = guideScript[act];
   const level = guideLevel(guideSteps, guideState, acked[act]);
@@ -130,12 +153,54 @@ export default function MembasahiModule() {
     </div>
   );
 
+  /** Babak 02: umur sekat dan pilihan merawatnya. */
+  const ageControls = (
+    <div className="space-y-3">
+      <div data-guide="time">
+        <div className="flex items-baseline justify-between gap-3">
+          <label htmlFor="sekat-umur" className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">
+            {t.text.ageLabel}
+          </label>
+          <span className="text-[11px] tabular-nums text-white/75">{t.text.ageValue(years)}</span>
+        </div>
+        <SliderTrack pct={(years / MAX_YEARS) * 100} ticks={[(WEIR_EFFECTIVE_YEARS / MAX_YEARS) * 100]} className="mt-2">
+          <input
+            id="sekat-umur"
+            type="range"
+            min={0}
+            max={MAX_YEARS}
+            step={0.25}
+            value={years}
+            onChange={(e) => changeYears(Number(e.target.value))}
+            aria-valuetext={t.text.ageValue(years)}
+            className="water-slider relative z-10 w-full"
+          />
+        </SliderTrack>
+      </div>
+      <div data-guide="care" role="radiogroup" aria-label={t.text.careLabel} className="flex gap-2">
+        {([false, true] as const).map((care) => (
+          <button
+            key={String(care)}
+            type="button"
+            role="radio"
+            aria-checked={maintained === care}
+            onClick={() => changeCare(care)}
+            className={`btn-mono flex-1 justify-center ${maintained === care ? "is-on" : ""}`}
+          >
+            {care ? t.text.careOptions.care : t.text.careOptions.leave}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
   const stats = (
     <dl className="space-y-1.5">
       {(
         [
           [t.text.stats.weirs, t.text.count(weirs.length)],
           [t.text.stats.wet, t.text.percent(wet)],
+          ...(act >= 1 ? [[t.text.stats.condition, conditionName(condition)]] : []),
         ] as [string, string][]
       ).map(([label, value]) => (
         <div key={label} className="flex items-baseline justify-between gap-3">
@@ -203,7 +268,7 @@ export default function MembasahiModule() {
         }
         controls={
           <div className="space-y-3">
-            {slotButtons}
+            {act === 0 ? slotButtons : ageControls}
             <div className="border-t border-white/10 pt-2.5 lg:hidden">{stats}</div>
           </div>
         }
