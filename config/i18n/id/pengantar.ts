@@ -345,6 +345,35 @@ export const pengantar = {
         },
       ],
     },
+    "/modul/membasahi-kembali": {
+      intro: {
+        question: "Bisakah gambut kering dibasahi lagi?",
+        body: "Gambut aman selama basah. Saat parit membuang airnya, air itu bisa ditahan kembali dengan sekat di kanal, atau dipompa dari sumur bor. Tetapi bangunan itu hanya bekerja selama dirawat.",
+        steps: [
+          "Memasang sekat dan melihat sejauh apa airnya kembali",
+          "Melihat apa yang terjadi pada sekat yang dibiarkan",
+          "Memakai sumur bor untuk membasahi dan memadamkan",
+          "Membandingkan lahan yang dipulihkan dengan yang tidak",
+        ],
+        term: { word: "Sekat kanal", meaning: "bendungan kecil di parit yang menahan air agar gambut di sekitarnya tetap basah." },
+      },
+      nearby: [
+        {
+          q: "Ada sekat kanal di dekat rumahku. Apa yang bisa kulakukan?",
+          a: [
+            "Jangan membongkar atau melubanginya untuk membuang air, walau halaman tergenang.",
+            "Bila sekatnya retak atau jebol, sampaikan ke RT, RW, atau kelurahan. Sekat yang dibiarkan rusak berhenti menahan air.",
+          ],
+        },
+        {
+          q: "Bagaimana aku bisa ikut menjaga gambut tetap basah?",
+          a: [
+            "Jangan memperdalam parit di halaman atau kebun hanya untuk mengeringkan tanah.",
+            "Tanyakan ke kelurahan apakah ada kelompok Masyarakat Peduli Api di daerahmu. Kelompok ini ikut merawat sekat dan sumur bor.",
+          ],
+        },
+      ],
+    },
   } satisfies Record<string, ModuleExtras>,
 };
 

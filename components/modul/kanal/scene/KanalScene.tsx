@@ -216,6 +216,16 @@ const FREE_WIDE = { left: 0.325, right: 0.805, top: 0.12, bottom: 0.95 };
 const FREE_NARROW = { left: 0.04, right: 0.96, top: 0.48, bottom: 0.72 };
 
 /**
+ * Pembingkaian di dalam kotak gambar sendiri (Modul Membasahi Kembali): kanvas
+ * tidak lagi selebar layar, jadi tidak ada panel yang harus dihindari, dan
+ * bongkahan cukup diberi sedikit tepi.
+ */
+const FREE_BOX = { left: 0.04, right: 0.96, top: 0.08, bottom: 0.94 };
+
+/** Cara kanvas dibingkai: selebar layar (Modul Kanal) atau di dalam kotak. */
+export type KanalFraming = "screen" | "box";
+
+/**
  * Lebar layar tempat kolom kanan mulai tampil (piksel CSS).
  *
  * Harus sama dengan titik putus `lg` Tailwind yang dipakai kolom itu
@@ -248,14 +258,14 @@ const SUBSIDENCE_FOLLOW_RATE = 6;
 /** Frekuensi penyusulan tanah pada mutu rendah (kali per detik). */
 const SUBSIDENCE_HZ_LOW = 15;
 
-function CameraRig() {
+function CameraRig({ framing }: { framing: KanalFraming }) {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
 
   useEffect(() => {
     const cam = camera as THREE.OrthographicCamera;
     const aspect = size.width / Math.max(1, size.height);
-    const free = size.width >= PANEL_BREAKPOINT ? FREE_WIDE : FREE_NARROW;
+    const free = framing === "box" ? FREE_BOX : size.width >= PANEL_BREAKPOINT ? FREE_WIDE : FREE_NARROW;
 
     // Lebar yang diperlukan diambil dari dua syarat sekaligus: gambar harus
     // muat melebar di dalam pita kosongnya, dan muat menegak di dalamnya.
@@ -289,7 +299,7 @@ function CameraRig() {
     cam.up.set(0, 1, 0);
     cam.lookAt(target);
     cam.updateProjectionMatrix();
-  }, [camera, size]);
+  }, [camera, size, framing]);
 
   return null;
 }
@@ -831,9 +841,11 @@ type Props = {
   onOverload: () => void;
   /** Teks kanvas dari kamus bahasa aktif (label penggaris, pesan tanpa WebGL). */
   text: Pick<KanalDict["text"], "labels" | "noWebgl">;
+  /** Selebar layar (bawaan, Modul Kanal) atau di dalam kotak gambar. */
+  framing?: KanalFraming;
 };
 
-export default function KanalScene({ sim, stateRef, active, quality, onStats, onReady, showLabels, onOverload, text }: Props) {
+export default function KanalScene({ sim, stateRef, active, quality, onStats, onReady, showLabels, onOverload, text, framing = "screen" }: Props) {
   const { texture: field, data } = useMemo(() => createFieldTexture(), []);
   const noise = useMemo(() => createNoiseTexture(), []);
   const subsidence = useMemo(() => createSubsidence(sim), [sim]);
@@ -859,7 +871,7 @@ export default function KanalScene({ sim, stateRef, active, quality, onStats, on
       }}
       fallback={<p className="p-6 text-sm text-white/70">{text.noWebgl}</p>}
     >
-      <CameraRig />
+      <CameraRig framing={framing} />
       <PerformanceGuard maxDpr={maxDpr} onOverload={onOverload} />
       {showFps && <FpsMeter />}
       {/* Langit fisik, kabut, dan matahari yang sama dengan Modul Anatomi dan Bara.

@@ -318,5 +318,34 @@ export const pengantar: PengantarDict = {
         },
       ],
     },
+    "/modul/membasahi-kembali": {
+      intro: {
+        question: "Can dried-out peat be made wet again?",
+        body: "Peat is safe as long as it stays wet. When ditches drain it, the water can be held back with a block in the canal, or pumped up from a bore well. But these structures only work as long as they are looked after.",
+        steps: [
+          "Install blocks and see how far the water comes back",
+          "See what happens to a block that is left alone",
+          "Use a bore well to wet the land and put out fire",
+          "Compare restored land with land that was not restored",
+        ],
+        term: { word: "Canal block", meaning: "a small dam in a ditch that holds water back so the peat around it stays wet." },
+      },
+      nearby: [
+        {
+          q: "There's a canal block near my house. What can I do?",
+          a: [
+            "Don't take it apart or punch holes in it to drain water, even if your yard floods.",
+            "If the block is cracked or broken, tell your RT or RW head or the kelurahan (urban village) office. A block left broken stops holding water.",
+          ],
+        },
+        {
+          q: "How can I help keep the peat wet?",
+          a: [
+            "Don't deepen the ditches in your yard or garden just to dry the ground.",
+            "Ask the kelurahan office whether there is a Masyarakat Peduli Api (fire-care community group) in your area. These groups help look after canal blocks and bore wells.",
+          ],
+        },
+      ],
+    },
   },
 };

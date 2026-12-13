@@ -1,0 +1,257 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import ActModuleShell from "@/components/modul/shared/ActModuleShell";
+import ModuleAudio from "@/components/modul/shared/ModuleAudio";
+import GuideLayer from "@/components/modul/shared/GuideLayer";
+import { kanalMix } from "@/lib/sound/soundscapes";
+import { guideLevel, guideTarget, withGuideText } from "@/lib/guide";
+import { useModuleDict } from "@/components/i18n/LocaleProvider";
+import { MEMBASAHI_DICT } from "@/config/i18n/modul/membasahi-kembali";
+import { KANAL_DICT } from "@/config/i18n/modul/kanal";
+import { MEMBASAHI_GUIDE_RULES, type GuideState } from "@/config/modul/membasahi-kembali";
+import { DrainageSim } from "@/lib/model/drainage";
+import { CANAL_DEPTH_M, WEIR_SLOTS_M, weirsOverlap, wetShare } from "@/lib/model/rewet";
+import { createKanalState, type KanalState, type Quality } from "@/components/modul/kanal/scene/kanalState";
+import RewetMap, { RISK_COLOR, WEIR_COLOR, WET_COLOR } from "./RewetMap";
+
+// Penampang kanal yang sama dengan Modul Kanal, dimuat terpisah (tanpa SSR).
+const KanalScene = dynamic(() => import("@/components/modul/kanal/scene/KanalScene"), { ssr: false });
+
+const HREF = "/modul/membasahi-kembali";
+
+/**
+ * Modul 11 — Membasahi Kembali.
+ *
+ * Kanalnya sudah digali (Modul Kanal sudah memperlihatkan akibatnya). Di sini
+ * pembaca mencoba memperbaikinya: memasang sekat dan melihat sejauh apa
+ * airnya kembali, membiarkan atau merawat sekat itu, memakai sumur bor, lalu
+ * membandingkan lahan yang dipulihkan dengan yang tidak.
+ *
+ * Gambar utamanya dua lantai: penampang 3D kanal di atas (sama dengan Modul
+ * Kanal, hanya di layar ≥ 768 px) dan peta lahan dari atas di bawahnya, yang
+ * diklik pembaca. Di ponsel hanya petanya yang tampil, karena di sanalah
+ * seluruh tugasnya.
+ */
+export default function MembasahiModule() {
+  const t = useModuleDict(MEMBASAHI_DICT);
+  const kanalText = useModuleDict(KANAL_DICT).text;
+
+  const [act, setAct] = useState(0);
+  /** Letak sekat terpasang (m sepanjang kanal), urut. */
+  const [weirs, setWeirs] = useState<number[]>([]);
+  const [acked, setAcked] = useState<readonly number[]>([0, 0, 0, 0]);
+
+  // --- Penampang 3D ---------------------------------------------------------
+  const sim = useMemo(() => new DrainageSim(), []);
+  const stateRef = useRef<KanalState>(sectionState());
+  const [wide, setWide] = useState(false);
+  // Mutu grafis hanya dibaca kanvas, yang tidak dirender di server, jadi
+  // boleh langsung ditentukan dari perangkatnya.
+  const [quality, setQuality] = useState<Quality>(() =>
+    typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches ? "low" : "high",
+  );
+  const [sceneReady, setSceneReady] = useState(false);
+  const handleOverload = useCallback(() => setQuality("low"), []);
+  const handleReady = useCallback(() => setSceneReady(true), []);
+  const ignoreStats = useCallback(() => {}, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const update = () => setWide(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  /** Keadaan sekat: babak 01 memakai sekat baru yang utuh. */
+  const condition = 1;
+  const blocked = weirs.length > 0 && condition >= 0.5;
+
+  useEffect(() => {
+    Object.assign(stateRef.current, { blocked });
+  }, [blocked]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    stateRef.current.reducedMotion = mq.matches;
+  }, []);
+
+  // --- Syarat lulus tiap babak ---------------------------------------------
+  const overlap = weirsOverlap(weirs);
+  const actDone = [overlap];
+  const wet = useMemo(() => wetShare(weirs, condition), [weirs, condition]);
+
+  const p = t.text.progress;
+  const progress = [weirs.length === 0 ? p.none : overlap ? p.joined : p.apart(weirs.length)][act];
+
+  const toggleSlot = (m: number) => {
+    if (act !== 0) return;
+    setWeirs((prev) => (prev.includes(m) ? prev.filter((w) => w !== m) : [...prev, m].sort((a, b) => a - b)));
+  };
+
+  const reset = () => {
+    setAct(0);
+    setWeirs([]);
+    setAcked([0, 0, 0, 0]);
+  };
+
+  // --- Tuntunan --------------------------------------------------------------
+  const guideState: GuideState = { weirs: weirs.length, overlap };
+  const guideScript = useMemo(() => withGuideText(MEMBASAHI_GUIDE_RULES, t.guide), [t]);
+  const guideSteps = guideScript[act];
+  const level = guideLevel(guideSteps, guideState, acked[act]);
+  const step = guideSteps[level];
+  const ackStep = () => setAcked((a) => a.map((v, i) => (i === act ? Math.max(v, level + 1) : v)));
+
+  const slotButtons = (
+    <div data-guide="slots">
+      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-white/45">{t.text.slotsLabel}</p>
+      <div className="mt-2 flex gap-1.5">
+        {WEIR_SLOTS_M.map((m, i) => {
+          const on = weirs.includes(m);
+          const name = t.text.slotNames[i];
+          return (
+            <button
+              key={m}
+              type="button"
+              onClick={() => toggleSlot(m)}
+              disabled={act !== 0}
+              aria-pressed={on}
+              aria-label={on ? t.text.slotRemove(name) : t.text.slotAdd(name)}
+              className={`btn-mono min-w-0 flex-1 justify-center ${on ? "is-on" : ""}`}
+            >
+              {name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const stats = (
+    <dl className="space-y-1.5">
+      {(
+        [
+          [t.text.stats.weirs, t.text.count(weirs.length)],
+          [t.text.stats.wet, t.text.percent(wet)],
+        ] as [string, string][]
+      ).map(([label, value]) => (
+        <div key={label} className="flex items-baseline justify-between gap-3">
+          <dt className="text-[11px] text-white/50">{label}</dt>
+          <dd className="text-xs font-medium tabular-nums text-white">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+
+  const legend = (
+    <ul className="space-y-1.5 text-[11px] leading-snug text-white/70">
+      <LegendRow swatch={<span className="h-2.5 w-2.5 rounded-sm" style={{ background: WET_COLOR, opacity: 0.8 }} />} label={t.text.legend.wet} />
+      <LegendRow swatch={<span className="h-2.5 w-2.5 rounded-sm" style={{ background: RISK_COLOR, opacity: 0.75 }} />} label={t.text.legend.risk} />
+      <LegendRow swatch={<span className="h-3 w-1 rounded-sm" style={{ background: WEIR_COLOR }} />} label={t.text.legend.weir} />
+      <LegendRow swatch={<span className="h-2.5 w-2.5 rounded-full border border-dashed border-white/70" />} label={t.text.legend.reach} />
+    </ul>
+  );
+
+  return (
+    <>
+      <ModuleAudio
+        getMix={() =>
+          kanalMix({ canalDepthCm: CANAL_DEPTH_M * 100, maxDepthCm: 300, blocked, dryness: 1 - wet })
+        }
+      />
+      <ActModuleShell
+        href={HREF}
+        hook={t.hook}
+        acts={t.acts}
+        act={act}
+        onAct={setAct}
+        actDone={actDone}
+        progress={progress}
+        onReset={reset}
+        background="#0b1410"
+        figure={
+          <div className="flex h-full flex-col gap-3">
+            {wide && (
+              <div data-guide="section" className="relative min-h-0 flex-1 overflow-hidden rounded-3xl border border-white/10 bg-black/30">
+                <KanalScene
+                  sim={sim}
+                  stateRef={stateRef}
+                  active
+                  quality={quality}
+                  onOverload={handleOverload}
+                  onStats={ignoreStats}
+                  onReady={handleReady}
+                  showLabels={false}
+                  text={kanalText}
+                  framing="box"
+                />
+                <p className="pointer-events-none absolute left-3 top-2.5 text-[10px] uppercase tracking-[0.16em] text-white/60 [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
+                  {sceneReady ? (blocked ? t.text.sectionCaption : t.text.sectionEmpty) : t.text.loading}
+                </p>
+              </div>
+            )}
+            <div className="relative flex min-h-0 flex-[1.3] flex-col">
+              <p className="mb-1.5 hidden text-[10px] uppercase tracking-[0.16em] text-white/55 sm:block">{t.text.mapTitle}</p>
+              <div data-guide="map" className="min-h-0 flex-1">
+                <RewetMap weirs={weirs} condition={condition} editable={act === 0} onToggleSlot={toggleSlot} text={t.text} />
+              </div>
+            </div>
+          </div>
+        }
+        controls={
+          <div className="space-y-3">
+            {slotButtons}
+            <div className="border-t border-white/10 pt-2.5 lg:hidden">{stats}</div>
+          </div>
+        }
+        aside={
+          <>
+            <section data-guide="legend" className={CARD}>
+              <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.18em] text-white/45">{t.text.legendTitle}</p>
+              {legend}
+            </section>
+            <section className={CARD}>{stats}</section>
+          </>
+        }
+        guide={
+          <GuideLayer
+            key={`${act}-${level}`}
+            target={guideTarget(step, guideState)}
+            text={step.text}
+            index={level + 1}
+            total={guideSteps.length}
+            onAuto={level < guideSteps.length - 1 && !step.done ? ackStep : undefined}
+            delayMs={level === 0 ? 1500 : 350}
+          />
+        }
+      />
+    </>
+  );
+}
+
+/** Keadaan awal penampang 3D: kanal sedalam CANAL_DEPTH_M yang sudah digali. */
+function sectionState(): KanalState {
+  return {
+    ...createKanalState(),
+    act: 1,
+    canalDepthM: CANAL_DEPTH_M,
+    drawnCanalDepthM: CANAL_DEPTH_M,
+    riskRevealed: true,
+  };
+}
+
+/** Gaya kartu kolom kanan, sama dengan Modul Musim Api. */
+const CARD =
+  "rounded-2xl border border-white/10 bg-[#0a0d0f]/50 p-3.5 [@media(max-height:820px)]:p-3 shadow-lg shadow-black/20 [text-shadow:0_1px_2px_rgba(0,0,0,0.6)]";
+
+function LegendRow({ swatch, label }: { swatch: React.ReactNode; label: string }) {
+  return (
+    <li className="flex items-start gap-2">
+      <span className="mt-0.5 flex h-3 w-3 shrink-0 items-center justify-center">{swatch}</span>
+      <span>{label}</span>
+    </li>
+  );
+}
