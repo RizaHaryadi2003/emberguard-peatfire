@@ -73,6 +73,17 @@ export const membasahiKembali = {
   ],
   text: {
     loading: "Membuka penampang kanal…",
+    noWebgl: "Penampang 3D tidak dapat ditampilkan di peramban ini. Peta di kolom kanan tetap memperlihatkan hasilnya.",
+    /** Label di penampang 3D. */
+    scene: {
+      canal: "Kanal",
+      limit: "batas 40 cm",
+      depth: (m: number) => f.unit(m, "m"),
+      along: (m: number) => (m === 0 ? "0" : f.unit(m / 1000, "km")),
+    },
+    /** Label langsung di peta (ponsel). */
+    mapWet: "basah",
+    mapDry: "kering",
     /** Keterangan di atas penampang 3D. */
     sectionCaption: "Penampang kanal di sekat pertama",
     sectionEmpty: "Penampang kanal, belum disekat",
@@ -107,6 +118,8 @@ export const membasahiKembali = {
       well: "Sumur bor dan jangkauan airnya",
       ember: "Bara di dalam gambut",
       hotspot: "Titik panas yang terlihat satelit",
+      waterLine: "Garis biru di dinding tanah: muka air tanah",
+      limitLine: "Garis jingga: batas 40 cm",
     },
     stats: {
       weirs: "Sekat terpasang",

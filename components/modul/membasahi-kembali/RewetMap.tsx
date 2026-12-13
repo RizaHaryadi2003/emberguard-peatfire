@@ -59,6 +59,8 @@ type Props = {
   /** Babak 04: titik panas (m), dan peta ringkas tanpa huruf tempat sekat. */
   hotspots?: readonly { x: number; y: number }[];
   compact?: boolean;
+  /** Peta menjadi gambar utama (ponsel): label basah dan kering ditulis langsung di peta. */
+  labelled?: boolean;
   text: MembasahiDict["text"];
 };
 

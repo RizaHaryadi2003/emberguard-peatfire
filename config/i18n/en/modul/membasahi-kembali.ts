@@ -71,6 +71,17 @@ export const membasahiKembali: MembasahiDict = {
   ],
   text: {
     loading: "Opening the canal cross-section…",
+    noWebgl: "The 3D cross-section can't be shown in this browser. The map in the right column still shows the result.",
+    /** Labels on the 3D cross-section. */
+    scene: {
+      canal: "Canal",
+      limit: "40 cm limit",
+      depth: (m: number) => f.unit(m, "m"),
+      along: (m: number) => (m === 0 ? "0" : f.unit(m / 1000, "km")),
+    },
+    /** Labels drawn on the map (phone). */
+    mapWet: "wet",
+    mapDry: "dry",
     sectionCaption: "Canal cross-section at the first block",
     sectionEmpty: "Canal cross-section, not blocked yet",
     mapTitle: "Map of the land from above · 2 km of canal",
@@ -103,6 +114,8 @@ export const membasahiKembali: MembasahiDict = {
       well: "Bore well and how far its water reaches",
       ember: "Smoldering fire in the peat",
       hotspot: "Hotspot seen by satellite",
+      waterLine: "Blue line on the soil wall: water table",
+      limitLine: "Orange line: 40 cm limit",
     },
     stats: {
       weirs: "Blocks installed",

@@ -9,9 +9,7 @@ import { kanalMix } from "@/lib/sound/soundscapes";
 import { guideLevel, guideTarget, withGuideText } from "@/lib/guide";
 import { useModuleDict } from "@/components/i18n/LocaleProvider";
 import { MEMBASAHI_DICT } from "@/config/i18n/modul/membasahi-kembali";
-import { KANAL_DICT } from "@/config/i18n/modul/kanal";
 import { MEMBASAHI_GUIDE_RULES, type GuideState } from "@/config/modul/membasahi-kembali";
-import { DrainageSim } from "@/lib/model/drainage";
 import {
   CANAL_DEPTH_M,
   EMBERS,
@@ -21,11 +19,11 @@ import {
   embersQuenched, WEIR_EFFECTIVE_YEARS, WEIR_SLOTS_M, weirCondition, weirsOverlap, wetShare,
 } from "@/lib/model/rewet";
 import SliderTrack from "@/components/modul/shared/SliderTrack";
-import { createKanalState, type KanalState, type Quality } from "@/components/modul/kanal/scene/kanalState";
+import type { Quality } from "@/components/modul/shared/scene/dioramaConstants";
 import RewetMap, { EMBER_COLOR, RISK_COLOR, WEIR_COLOR, WELL_COLOR, WET_COLOR } from "./RewetMap";
 
-// Penampang kanal yang sama dengan Modul Kanal, dimuat terpisah (tanpa SSR).
-const KanalScene = dynamic(() => import("@/components/modul/kanal/scene/KanalScene"), { ssr: false });
+// Penampang 3D memanjang, dimuat terpisah (tanpa SSR) dan hanya di layar ≥ 768 px.
+const RewetScene = dynamic(() => import("./scene/RewetScene"), { ssr: false });
 
 const HREF = "/modul/membasahi-kembali";
 
@@ -40,14 +38,14 @@ const DROUGHT_MS = 3200;
  * airnya kembali, membiarkan atau merawat sekat itu, memakai sumur bor, lalu
  * membandingkan lahan yang dipulihkan dengan yang tidak.
  *
- * Gambar utamanya dua lantai: penampang 3D kanal di atas (sama dengan Modul
- * Kanal, hanya di layar ≥ 768 px) dan peta lahan dari atas di bawahnya, yang
- * diklik pembaca. Di ponsel hanya petanya yang tampil, karena di sanalah
- * seluruh tugasnya.
+ * Gambar utamanya penampang 3D kanal selebar layar, seperti Modul Kanal: kanal
+ * dilihat memanjang, dengan dinding tanah, garis biru muka air, sekat, dan
+ * sumur bor. Peta lahan dari atas menjadi kartu kecil di kolom kanan, seperti
+ * kartu peta Modul Kanal. Di ponsel penampang 3D tidak dimuat; yang tampil
+ * petanya, dengan label dan ikon yang langsung terbaca.
  */
 export default function MembasahiModule() {
   const t = useModuleDict(MEMBASAHI_DICT);
-  const kanalText = useModuleDict(KANAL_DICT).text;
 
   const [act, setAct] = useState(0);
   /** Letak sekat terpasang (m sepanjang kanal), urut. */
@@ -68,9 +66,8 @@ export default function MembasahiModule() {
   useEffect(() => () => cancelAnimationFrame(droughtRaf.current), []);
 
   // --- Penampang 3D ---------------------------------------------------------
-  const sim = useMemo(() => new DrainageSim(), []);
-  const stateRef = useRef<KanalState>(sectionState());
   const [wide, setWide] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
   // Mutu grafis hanya dibaca kanvas, yang tidak dirender di server, jadi
   // boleh langsung ditentukan dari perangkatnya.
   const [quality, setQuality] = useState<Quality>(() =>
@@ -79,28 +76,27 @@ export default function MembasahiModule() {
   const [sceneReady, setSceneReady] = useState(false);
   const handleOverload = useCallback(() => setQuality("low"), []);
   const handleReady = useCallback(() => setSceneReady(true), []);
-  const ignoreStats = useCallback(() => {}, []);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 768px)");
-    const update = () => setWide(mq.matches);
+    const rm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      setWide(mq.matches);
+      setReducedMotion(rm.matches);
+    };
     update();
     mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
+    rm.addEventListener("change", update);
+    return () => {
+      mq.removeEventListener("change", update);
+      rm.removeEventListener("change", update);
+    };
   }, []);
 
   /** Keadaan sekat: babak 01 memakai sekat baru yang utuh; sesudahnya mengikuti umur dan perawatannya. */
   const condition = act === 0 ? 1 : weirCondition(years, maintained);
   const blocked = weirs.length > 0 && condition > 0.5;
-
-  useEffect(() => {
-    Object.assign(stateRef.current, { blocked });
-  }, [blocked]);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    stateRef.current.reducedMotion = mq.matches;
-  }, []);
+  const land = useMemo(() => ({ weirs, condition }), [weirs, condition]);
 
   // --- Syarat lulus tiap babak ---------------------------------------------
   const overlap = weirsOverlap(weirs);
@@ -327,6 +323,8 @@ export default function MembasahiModule() {
       <LegendRow swatch={<span className="h-2.5 w-2.5 rounded-sm" style={{ background: RISK_COLOR, opacity: 0.75 }} />} label={t.text.legend.risk} />
       <LegendRow swatch={<span className="h-3 w-1 rounded-sm" style={{ background: WEIR_COLOR }} />} label={t.text.legend.weir} />
       <LegendRow swatch={<span className="h-2.5 w-2.5 rounded-full border border-dashed border-white/70" />} label={t.text.legend.reach} />
+      <LegendRow swatch={<span className="h-0.5 w-3 rounded-full bg-[#54aef0]" />} label={t.text.legend.waterLine} />
+      <LegendRow swatch={<span className="h-0.5 w-3 rounded-full bg-[#f2a15a]" />} label={t.text.legend.limitLine} />
       {act === 3 && (
         <LegendRow swatch={<span className="h-2 w-2 rounded-full" style={{ background: "#ff6a3d", boxShadow: "0 0 6px #ff3d1f" }} />} label={t.text.legend.hotspot} />
       )}
@@ -338,6 +336,50 @@ export default function MembasahiModule() {
       )}
     </ul>
   );
+
+  const sceneLabels = useMemo(() => ({ ...t.text.scene, slotNames: t.text.slotNames }), [t]);
+
+  /** Peta lahan: kartu kecil di kolom kanan, gambar utama di ponsel. */
+  const landMap = (phone: boolean) => (
+    <RewetMap
+      weirs={weirs}
+      condition={condition}
+      editable={act === 0}
+      onToggleSlot={toggleSlot}
+      showWells={act === 2}
+      well={well}
+      onPickWell={pickWell}
+      quenched={quenched}
+      pumpKey={pumpKey}
+      hotspots={act === 3 ? compare.restored.slice(0, shownRestored) : []}
+      labelled={phone}
+      text={t.text}
+    />
+  );
+  const asideMap = landMap(false);
+  const phoneMap =
+    act === 3 ? (
+      <div className="grid h-full grid-cols-2 gap-2">
+        {(["unrestored", "restored"] as const).map((k) => {
+          const spots = k === "restored" ? compare.restored.slice(0, shownRestored) : compare.unrestored.slice(0, shownUnrestored);
+          return (
+            <figure key={k} className="flex min-h-0 flex-col">
+              <figcaption className="mb-1 flex items-baseline justify-between gap-2 text-[10px] text-white/70">
+                <span className="font-medium">{t.text.compare[k]}</span>
+                <span className="tabular-nums text-[#f0a35e]">{t.text.hotspotCount(spots.length)}</span>
+              </figcaption>
+              <div className="min-h-0 flex-1">
+                <RewetMap weirs={k === "restored" ? weirs : []} condition={1} editable={false} hotspots={spots} compact text={t.text} />
+              </div>
+            </figure>
+          );
+        })}
+      </div>
+    ) : (
+      <div data-guide="map" className="min-h-0 flex-1">
+        {landMap(true)}
+      </div>
+    );
 
   return (
     <>
@@ -357,65 +399,39 @@ export default function MembasahiModule() {
         onReset={reset}
         lockEnding
         background="#0b1410"
+        scene={(hookOpen) =>
+          wide && (
+            <>
+              <RewetScene
+                land={land}
+                active
+                quality={quality}
+                reducedMotion={reducedMotion}
+                // Langit ikut menguning saat lahan rawan, seperti Modul Kanal,
+                // tetapi diredam: di sini lahannya sudah rawan sejak awal, dan
+                // langit jingga penuh membuat penampangnya sulit dibaca.
+                danger={(1 - wet) * 0.35}
+                // Label penampang baru dipasang setelah layar pembuka ditutup,
+                // seperti Modul Kanal, supaya tidak menimpa judul.
+                showLabels={!hookOpen}
+                labels={sceneLabels}
+                noWebgl={t.text.noWebgl}
+                onReady={handleReady}
+                onOverload={handleOverload}
+              />
+              {!sceneReady && (
+                <p className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 text-xs text-white/60">{t.text.loading}</p>
+              )}
+            </>
+          )
+        }
         figure={
-          <div className="flex h-full flex-col gap-3">
-            {/* Babak 04 membandingkan dua peta, jadi penampangnya disimpan. */}
-            {wide && act !== 3 && (
-              <div data-guide="section" className="relative min-h-0 flex-1 overflow-hidden rounded-3xl border border-white/10 bg-black/30">
-                <KanalScene
-                  sim={sim}
-                  stateRef={stateRef}
-                  active
-                  quality={quality}
-                  onOverload={handleOverload}
-                  onStats={ignoreStats}
-                  onReady={handleReady}
-                  showLabels={false}
-                  text={kanalText}
-                  framing="box"
-                />
-                <p className="pointer-events-none absolute left-3 top-2.5 text-[10px] uppercase tracking-[0.16em] text-white/60 [text-shadow:0_1px_3px_rgba(0,0,0,0.9)]">
-                  {sceneReady ? (blocked ? t.text.sectionCaption : t.text.sectionEmpty) : t.text.loading}
-                </p>
-              </div>
-            )}
-            <div className="relative flex min-h-0 flex-[1.3] flex-col">
-              <p className="mb-1.5 hidden text-[10px] uppercase tracking-[0.16em] text-white/55 sm:block">{t.text.mapTitle}</p>
-              <div data-guide="map" className="min-h-0 flex-1">
-                {act === 3 ? (
-                  <div className="grid h-full grid-cols-2 gap-2 md:grid-cols-1 md:grid-rows-2 md:gap-3">
-                    {(["unrestored", "restored"] as const).map((k) => {
-                      const spots = k === "restored" ? compare.restored.slice(0, shownRestored) : compare.unrestored.slice(0, shownUnrestored);
-                      return (
-                        <figure key={k} className="flex min-h-0 flex-col">
-                          <figcaption className="mb-1 flex items-baseline justify-between gap-2 text-[10px] text-white/70">
-                            <span className="font-medium md:uppercase md:tracking-[0.12em]">{t.text.compare[k]}</span>
-                            <span className="tabular-nums text-[#f0a35e]">{t.text.hotspotCount(spots.length)}</span>
-                          </figcaption>
-                          <div className="min-h-0 flex-1">
-                            <RewetMap weirs={k === "restored" ? weirs : []} condition={1} editable={false} hotspots={spots} compact text={t.text} />
-                          </div>
-                        </figure>
-                      );
-                    })}
-                  </div>
-                ) : (
-                <RewetMap
-                  weirs={weirs}
-                  condition={condition}
-                  editable={act === 0}
-                  onToggleSlot={toggleSlot}
-                  showWells={act === 2}
-                  well={well}
-                  onPickWell={pickWell}
-                  quenched={quenched}
-                  pumpKey={pumpKey}
-                  text={t.text}
-                />
-                )}
-              </div>
-            </div>
-          </div>
+          <>
+            {/* Layar lebar: penampang 3D di belakang; kotak ini hanya sasaran arahan. */}
+            <div data-guide="section" className="pointer-events-none absolute inset-0 hidden md:block" />
+            {/* Ponsel: peta lahan sebagai gambar utama. */}
+            <div className="flex h-full flex-col md:hidden">{phoneMap}</div>
+          </>
         }
         controls={
           <div className="space-y-3">
@@ -425,6 +441,10 @@ export default function MembasahiModule() {
         }
         aside={
           <>
+            <section data-guide="map" className={CARD}>
+              <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.18em] text-white/45">{t.text.mapTitle}</p>
+              {asideMap}
+            </section>
             <section data-guide="legend" className={CARD}>
               <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.18em] text-white/45">{t.text.legendTitle}</p>
               {legend}
@@ -446,17 +466,6 @@ export default function MembasahiModule() {
       />
     </>
   );
-}
-
-/** Keadaan awal penampang 3D: kanal sedalam CANAL_DEPTH_M yang sudah digali. */
-function sectionState(): KanalState {
-  return {
-    ...createKanalState(),
-    act: 1,
-    canalDepthM: CANAL_DEPTH_M,
-    drawnCanalDepthM: CANAL_DEPTH_M,
-    riskRevealed: true,
-  };
 }
 
 /** Gaya kartu kolom kanan, sama dengan Modul Musim Api. */
