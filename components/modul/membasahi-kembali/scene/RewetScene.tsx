@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { PEAT_LAYERS } from "@/lib/model/peat";
-import { MAP_LENGTH_M, WEIR_SLOTS_M } from "@/lib/model/rewet";
+import { MAP_LENGTH_M, WEIR_SLOTS_M, WELL_REACH_M, WELL_SLOTS } from "@/lib/model/rewet";
 import { seeded } from "@/lib/random";
 import PerformanceGuard from "@/components/modul/shared/scene/PerformanceGuard";
 import SkyLighting from "@/components/modul/shared/scene/SkyLighting";
@@ -20,7 +20,7 @@ import {
 import type { MembasahiDict } from "@/config/i18n/id/modul/membasahi-kembali";
 
 /** Teks penampang 3D: label dari kamus ditambah huruf tempat sekat. */
-export type SceneText = MembasahiDict["text"]["scene"] & { slotNames: readonly string[] };
+export type SceneText = MembasahiDict["text"]["scene"] & { slotNames: readonly string[]; wellNames: readonly string[] };
 import {
   BASE_Y,
   BLOCK_LENGTH,
@@ -39,6 +39,7 @@ import {
   xOfMeters,
 } from "./longSection";
 import Weirs from "./Weirs";
+import WellsEmbers from "./WellsEmbers";
 
 // Kanvas 3D Modul Membasahi Kembali.
 //
@@ -177,6 +178,8 @@ export type LandProps = {
   weirs: readonly number[];
   /** Keadaan sekat 0-1 (lib/model/rewet.ts, weirCondition). */
   condition: number;
+  /** Babak 03: sumur bor dan bara. */
+  wells?: { well: number | null; quenched: readonly number[]; pumpKey: number } | null;
 };
 
 type Textures = {
@@ -299,8 +302,12 @@ function LandBlock({
       follow.left.target[i] = drawnWaterDepth(0, u * LAND_DEPTH_M, weirs, condition);
       follow.right.target[i] = drawnWaterDepth(MAP_LENGTH_M, u * LAND_DEPTH_M, weirs, condition);
     }
+    // Lahan di sekitar sumur yang sudah dipompa ikut basah.
+    const w = land.wells;
+    const pumped = w && w.well !== null && w.pumpKey > 0 ? WELL_SLOTS[w.well] : null;
     res.points.forEach((p, k) => {
-      follow.surface.target[k] = wetness(drawnWaterDepth(p.x, p.y, weirs, condition));
+      const soaked = pumped && Math.hypot(p.x - pumped.x, p.y - Math.abs(pumped.y)) <= WELL_REACH_M;
+      follow.surface.target[k] = soaked ? 1 : wetness(drawnWaterDepth(p.x, p.y, weirs, condition));
     });
   }, [land, follow, res]);
 
@@ -353,6 +360,16 @@ function LandBlock({
       <mesh geometry={res.bedRight} material={res.wallMat} receiveShadow />
       <mesh geometry={res.bedTop} material={res.bedMaterial} receiveShadow />
       <Weirs weirs={land.weirs} condition={land.condition} reducedMotion={reducedMotion} />
+      {land.wells && (
+        <WellsEmbers
+          well={land.wells.well}
+          quenched={land.wells.quenched}
+          pumpKey={land.wells.pumpKey}
+          names={labels.wellNames}
+          showLabels={showLabels}
+          reducedMotion={reducedMotion}
+        />
+      )}
       <mesh geometry={res.water} material={res.waterMaterial} renderOrder={2} />
       <primitive object={res.trees.group} />
       {showLabels && <BlockLabels labels={labels} weirs={land.weirs} />}

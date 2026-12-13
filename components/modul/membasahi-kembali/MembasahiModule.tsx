@@ -96,7 +96,10 @@ export default function MembasahiModule() {
   /** Keadaan sekat: babak 01 memakai sekat baru yang utuh; sesudahnya mengikuti umur dan perawatannya. */
   const condition = act === 0 ? 1 : weirCondition(years, maintained);
   const blocked = weirs.length > 0 && condition > 0.5;
-  const land = useMemo(() => ({ weirs, condition }), [weirs, condition]);
+  const land = useMemo(
+    () => ({ weirs, condition, wells: act === 2 ? { well, quenched, pumpKey } : null }),
+    [weirs, condition, act, well, quenched, pumpKey],
+  );
 
   // --- Syarat lulus tiap babak ---------------------------------------------
   const overlap = weirsOverlap(weirs);
@@ -289,7 +292,7 @@ export default function MembasahiModule() {
 
   /** Baris angka tiap babak; `phone` menandai yang tetap tampil di layar sempit. */
   const statRows: { label: string; value: string; phone: boolean }[] = [
-    { label: t.text.stats.weirs, value: t.text.count(weirs.length), phone: false },
+    ...(act <= 1 ? [{ label: t.text.stats.weirs, value: t.text.count(weirs.length), phone: false }] : []),
     { label: t.text.stats.wet, value: t.text.percent(wet), phone: act <= 1 },
     ...(act >= 1 ? [{ label: t.text.stats.condition, value: conditionName(condition), phone: act === 1 }] : []),
     ...(act === 2
@@ -337,7 +340,7 @@ export default function MembasahiModule() {
     </ul>
   );
 
-  const sceneLabels = useMemo(() => ({ ...t.text.scene, slotNames: t.text.slotNames }), [t]);
+  const sceneLabels = useMemo(() => ({ ...t.text.scene, slotNames: t.text.slotNames, wellNames: t.text.wellNames }), [t]);
 
   /** Peta lahan: kartu kecil di kolom kanan, gambar utama di ponsel. */
   const landMap = (phone: boolean) => (
@@ -442,7 +445,7 @@ export default function MembasahiModule() {
         aside={
           <>
             <section data-guide="map" className={CARD}>
-              <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.18em] text-white/45">{t.text.mapTitle}</p>
+              <p className="mb-2 truncate text-[10px] font-medium uppercase tracking-[0.12em] text-white/45">{t.text.mapTitle}</p>
               {asideMap}
             </section>
             <section data-guide="legend" className={CARD}>
