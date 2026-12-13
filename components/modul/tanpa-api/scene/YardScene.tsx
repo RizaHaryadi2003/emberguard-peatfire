@@ -668,7 +668,7 @@ function LotContent({
     const rand = seeded(23);
     const n = 38;
     const geom = new THREE.IcosahedronGeometry(1, 0);
-    const mat = new THREE.MeshStandardMaterial({ color: "#a8955a", roughness: 0.95, flatShading: true });
+    const mat = new THREE.MeshStandardMaterial({ color: "#a08540", roughness: 0.95, flatShading: true });
     const bushes = new THREE.InstancedMesh(geom, mat, n);
     bushes.castShadow = true;
     const spots = Array.from({ length: n }, () => ({ x: 1 + rand() * (W - 3), z: -2 - rand() * (BLOCK_D - 4), s: 0.8 + rand() * 0.7 }));
