@@ -49,7 +49,7 @@ import { createBaraState, createSubsidence, type BaraState, type Subsidence } fr
 import type { LayerHintHandle } from "@/components/modul/bara/scene/layerHint";
 import type { BaraDict } from "@/config/i18n/id/modul/bara";
 import type { TanahBerasapDict } from "@/config/i18n/id/modul/tanah-berasap";
-import { Bucket, Lance, OFFICER, Person, RESIDENT, STRIDE_PER_METER, createPose, type Pose } from "./People";
+import { Bucket, FIELD_OFFICER, Lance, Person, STRIDE_PER_METER, VILLAGER, createPose, type Pose } from "./People";
 import {
   DRY_WATER_M,
   HOURS_PER_SECOND,
@@ -579,11 +579,11 @@ function Actors({
     <group>
       {/* Babak 03 tentang waktu, bukan tindakan: orangnya tidak ditampilkan. */}
       <group ref={you} position={[YOU_FROM.x, 0, YOU_FROM.z]} visible={act < 2}>
-        <Person outfit={RESIDENT} pose={youPose} rightHand={choice === "siram" ? <Bucket tilt={tilt} /> : undefined} />
+        <Person detail outfit={VILLAGER} pose={youPose} rightHand={choice === "siram" ? <Bucket tilt={tilt} /> : undefined} />
         {showLabels && act < 2 && <Label at={[0, 1.95, 0]}>{labels.you}</Label>}
       </group>
       <group ref={officer} visible={false}>
-        <Person outfit={OFFICER} pose={officerPose} />
+        <Person detail outfit={FIELD_OFFICER} pose={officerPose} />
         {showLabels && officerIn && (
           <Label at={[0, 1.95, 0]} className={BUBBLE}>
             {labels.officer}

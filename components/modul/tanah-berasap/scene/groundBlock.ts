@@ -48,7 +48,8 @@ export const STAND_CLEAR = [
 /** Telapak sedikit terbenam di serasah permukaan (m), supaya tidak tampak melayang. */
 export const FOOT_SINK = 0.025;
 export const OFFICER_FROM = { x: 1.95, z: -0.55 } as const;
-export const OFFICER_TO = { x: 0.42, z: -0.55 } as const;
+// Sejauh jangkauan tangan dari pipa penyuntik, supaya tangannya tepat di pegangan.
+export const OFFICER_TO = { x: 0.5, z: -0.6 } as const;
 
 /** Kecepatan waktu model saat dipercepat (jam per detik layar). PENYAJIAN. */
 export const HOURS_PER_SECOND = 40;

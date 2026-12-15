@@ -38,10 +38,23 @@ export type Outfit = {
   helmet?: string;
   /** Garis pemantul cahaya pada baju petugas. */
   stripe?: string;
+  /** Caping anyaman (rupa rinci saja). */
+  hat?: string;
+  /** Warna sepatu bot karet (rupa rinci saja). */
+  boots?: string;
 };
 
 export const RESIDENT: Outfit = { shirt: "#3f6f8c", pants: "#2b2f36", skin: "#a8734d", hair: "#1b1512" };
 export const OFFICER: Outfit = { shirt: "#c98a1c", pants: "#3b3a33", skin: "#8f5f3e", hair: "#16110e", helmet: "#e3c235", stripe: "#d9e0e3" };
+
+/**
+ * Pakaian rupa rinci (Modul Saat Tanah Berasap): warga desa gambut dengan
+ * kemeja kerja lengan panjang, celana panjang, sepatu bot karet, dan caping;
+ * petugas dengan seragam lapangan, helm, dan sepatu bot. Kulit sawo matang.
+ */
+// Warna dipilih lebih gelap daripada yang tampak: cahaya diorama memucatkannya.
+export const VILLAGER: Outfit = { shirt: "#34402c", pants: "#26231f", skin: "#4f301e", hair: "#0d0b0a", hat: "#a88a52", boots: "#171c15" };
+export const FIELD_OFFICER: Outfit = { shirt: "#a0661a", pants: "#2a2a25", skin: "#4a2c1b", hair: "#0d0b0a", helmet: "#d6b22a", stripe: "#d9e0e3", boots: "#151514" };
 
 /** Ukuran tubuh (m). */
 const HIP_Y = 0.88;
@@ -104,6 +117,119 @@ const GEO = {
 
 const lerp = THREE.MathUtils.lerp;
 
+/** Anggota tubuh yang mengecil ke ujung (bubut), panjang `len` ke arah −y. */
+function taper(r0: number, r1: number, len: number, round = true): THREE.BufferGeometry {
+  const pts: THREE.Vector2[] = [];
+  const n = 10;
+  // Ujung atas dan bawah dibulatkan seperempat lingkaran agar sambungan sendi tidak bersudut.
+  if (round) for (let i = 0; i <= 4; i++) pts.push(new THREE.Vector2(r0 * Math.sin((i / 4) * Math.PI / 2), r0 * (1 - Math.cos(((4 - i) / 4) * Math.PI / 2)) * 0.6));
+  for (let i = 0; i <= n; i++) {
+    const k = i / n;
+    // Sedikit menggembung di sepertiga atas, seperti otot.
+    pts.push(new THREE.Vector2(lerp(r0, r1, k) * (1 + 0.08 * Math.sin(Math.PI * Math.min(1, k * 1.5))), -len * k));
+  }
+  if (round) for (let i = 1; i <= 4; i++) pts.push(new THREE.Vector2(r1 * Math.cos((i / 4) * Math.PI / 2), -len - r1 * Math.sin((i / 4) * Math.PI / 2) * 0.6));
+  // Dibalik menjadi dari bawah ke atas (y naik) supaya normalnya menghadap keluar.
+  return new THREE.LatheGeometry(pts.reverse(), 20);
+}
+
+/** Badan dari profil bubut: pinggang ramping, dada dan bahu lebih lebar, lalu dipipihkan. */
+function torsoGeometry(): THREE.BufferGeometry {
+  // Bahu melebar sampai pangkal lengan lalu melandai ke leher, sehingga
+  // ujung atas lengan tertanam di bahu dan tidak menonjol seperti bantalan.
+  const prof: [number, number][] = [
+    [0.0, -0.27],
+    [0.128, -0.26],
+    [0.136, -0.18],
+    [0.142, -0.08],
+    [0.158, 0.03],
+    [0.175, 0.12],
+    [0.198, 0.2],
+    [0.185, 0.238],
+    [0.12, 0.258],
+    [0.05, 0.266],
+    [0.0, 0.268],
+  ];
+  // Titik profil dari bawah ke atas (y naik) supaya normalnya menghadap keluar.
+  return new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 28).scale(1, 1, 0.6);
+}
+
+/**
+ * Geometri rupa rinci (dibuat sekali). Ukuran mengikuti orang dewasa ±1,63 m:
+ * kepala ±0,22 m (sekitar 1/7,5 tinggi badan), leher, bahu bulat, tangan
+ * dengan ibu jari, sepatu bot setinggi betis, dan caping kerucut.
+ */
+const DETAIL = {
+  thigh: taper(0.08, 0.06, THIGH),
+  shin: taper(0.058, 0.045, SHIN * 0.42, false),
+  bootShaft: taper(0.064, 0.058, SHIN * 0.62, false).translate(0, -SHIN * 0.38, 0),
+  bootFoot: new THREE.SphereGeometry(0.5, 22, 14).scale(0.105, 0.085, 0.27).translate(0, 0.02, 0.05),
+  sole: new THREE.CylinderGeometry(0.5, 0.5, 1, 22).scale(0.11, 0.022, 0.28).translate(0, -0.012, 0.05),
+  torso: torsoGeometry(),
+  collar: new THREE.TorusGeometry(0.058, 0.014, 8, 24).rotateX(Math.PI / 2).scale(1, 1, 0.85),
+  belt: new THREE.TorusGeometry(0.13, 0.016, 8, 32).rotateX(Math.PI / 2).scale(1, 1, 0.64),
+  hips: new THREE.SphereGeometry(0.14, 22, 14).scale(1, 0.75, 0.66),
+  upperArm: taper(0.05, 0.043, UPPER_ARM),
+  forearm: taper(0.045, 0.036, FOREARM),
+  cuff: new THREE.TorusGeometry(0.037, 0.008, 6, 18).rotateX(Math.PI / 2),
+  palm: new THREE.SphereGeometry(0.5, 16, 12).scale(0.07, 0.095, 0.035),
+  thumb: new THREE.CapsuleGeometry(0.012, 0.035, 4, 8),
+  neck: new THREE.CylinderGeometry(0.046, 0.052, 0.1, 16),
+  cranium: new THREE.SphereGeometry(0.098, 28, 20).scale(0.9, 1.02, 1),
+  jaw: new THREE.SphereGeometry(0.07, 20, 14).scale(1, 0.85, 0.95),
+  nose: new THREE.CapsuleGeometry(0.012, 0.022, 4, 8).rotateX(0.35),
+  ear: new THREE.SphereGeometry(0.022, 10, 8).scale(0.45, 1, 0.75),
+  hair: new THREE.SphereGeometry(0.104, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.42).scale(0.92, 1.04, 1.02),
+  hat: new THREE.ConeGeometry(0.26, 0.12, 36, 1, true),
+  hatTop: new THREE.SphereGeometry(0.018, 10, 8),
+  hatBand: new THREE.TorusGeometry(0.085, 0.008, 6, 24).rotateX(Math.PI / 2),
+};
+
+/** Bayang lunak di tanah di bawah kaki: memastikan orang tampak menapak walau bayang matahari jatuh ke samping. */
+function createContactShadowTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, "rgba(0,0,0,0.55)");
+  g.addColorStop(0.6, "rgba(0,0,0,0.22)");
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+function useDetailMaterials(outfit: Outfit) {
+  const mats = useMemo(
+    () => ({
+      // Kain dan kulit tidak mengilap: kekasaran hampir penuh, tanpa logam.
+      shirt: new THREE.MeshStandardMaterial({ color: outfit.shirt, roughness: 1 }),
+      pants: new THREE.MeshStandardMaterial({ color: outfit.pants, roughness: 1 }),
+      skin: new THREE.MeshStandardMaterial({ color: outfit.skin, roughness: 0.88 }),
+      hair: new THREE.MeshStandardMaterial({ color: outfit.hair, roughness: 0.9 }),
+      boot: new THREE.MeshStandardMaterial({ color: outfit.boots ?? "#222", roughness: 0.62 }),
+      belt: new THREE.MeshStandardMaterial({ color: "#2a1f17", roughness: 0.8 }),
+      hat: new THREE.MeshStandardMaterial({ color: outfit.hat ?? "#c7a66b", roughness: 1, side: THREE.DoubleSide }),
+      helmet: new THREE.MeshStandardMaterial({ color: outfit.helmet ?? "#ffffff", roughness: 0.5 }),
+      stripe: new THREE.MeshStandardMaterial({ color: outfit.stripe ?? "#ffffff", roughness: 0.4, emissive: outfit.stripe ?? "#000000", emissiveIntensity: 0.15 }),
+      contact: new THREE.MeshBasicMaterial({ map: createContactShadowTexture(), transparent: true, depthWrite: false }),
+    }),
+    [outfit],
+  );
+  useEffect(
+    () => () =>
+      Object.values(mats).forEach((m) => {
+        if ("map" in m && m.map) m.map.dispose();
+        m.dispose();
+      }),
+    [mats],
+  );
+  return mats;
+}
+
+
 /**
  * Satu orang. Menghadap +z. `pose` dibaca tiap bingkai; `rightHand` dipasang
  * di tangan kanan (misalnya ember), ikut mengayun bersama lengannya.
@@ -114,8 +240,9 @@ const lerp = THREE.MathUtils.lerp;
  * berlawanan, dan tubuh naik-turun dua kali tiap siklus. Lengan berayun
  * berlawanan dengan kaki dengan siku sedikit menekuk.
  */
-export function Person({ outfit, pose, rightHand }: { outfit: Outfit; pose: RefObject<Pose>; rightHand?: ReactNode }) {
+export function Person({ outfit, pose, rightHand, detail = false }: { outfit: Outfit; pose: RefObject<Pose>; rightHand?: ReactNode; detail?: boolean }) {
   const m = useMaterials(outfit);
+  const d = useDetailMaterials(outfit);
   const hipL = useRef<THREE.Group>(null);
   const hipR = useRef<THREE.Group>(null);
   const kneeL = useRef<THREE.Group>(null);
@@ -155,11 +282,22 @@ export function Person({ outfit, pose, rightHand }: { outfit: Outfit; pose: RefO
 
     // Tubuh naik-turun dua kali tiap siklus; lutut yang menekuk menurunkan pinggul sedikit.
     const bob = (Math.abs(Math.cos(p.stride)) - 0.6) * 0.03 * w;
+    // Rupa rinci: saat berdiri diam, berat badan bergeser pelan dari kaki ke kaki.
+    const idle = detail ? (1 - w) * (1 - p.hold) * (1 - p.pour) * (1 - p.flinch) : 0;
+    const shift = Math.sin(breath.current * 0.45) * idle;
     if (body.current) {
-      body.current.position.y = bob - 0.01 * w;
+      body.current.position.y = bob - 0.01 * w - 0.006 * Math.abs(shift);
+      body.current.position.x = 0.014 * shift;
       body.current.rotation.x = -0.22 * p.flinch + 0.06 * p.hold + 0.04 * w;
       // Bergoyang sedikit ke kiri-kanan mengikuti kaki yang menapak.
-      body.current.rotation.z = Math.sin(p.stride) * 0.025 * w;
+      body.current.rotation.z = Math.sin(p.stride) * 0.025 * w + 0.018 * shift;
+    }
+    if (idle > 0) {
+      // Lutut kaki yang tidak menumpu sedikit menekuk.
+      if (kneeL.current) kneeL.current.rotation.x += 0.07 * Math.max(0, shift);
+      if (kneeR.current) kneeR.current.rotation.x += 0.07 * Math.max(0, -shift);
+      if (ankleL.current) ankleL.current.rotation.x -= 0.07 * Math.max(0, shift);
+      if (ankleR.current) ankleR.current.rotation.x -= 0.07 * Math.max(0, -shift);
     }
     if (chest.current) {
       // Bahu berputar berlawanan dengan pinggul; napas pelan saat diam.
@@ -173,22 +311,25 @@ export function Person({ outfit, pose, rightHand }: { outfit: Outfit; pose: RefO
     }
 
     const armSwing = Math.sin(p.stride) * 0.42 * w;
+    // Sikap menahan pipa. Rupa rinci memegang lebih rendah dan lebih ke depan,
+    // tepat pada pegangan pipa yang sudah masuk ke tanah.
+    const holdArm = detail ? { sl: -0.55, zl: 0.22, el: -0.6, sr: -0.5, zr: -0.2, er: -0.6 } : { sl: -0.75, zl: 0.32, el: -1.15, sr: -0.55, zr: -0.3, er: -1.0 };
     // Lengan kiri: berayun, atau memegang pipa di depan dada.
     if (shoulderL.current) {
-      shoulderL.current.rotation.x = lerp(armSwing, -0.75, p.hold) - 0.25 * p.flinch;
-      shoulderL.current.rotation.z = lerp(-0.08, 0.32, p.hold) - 0.25 * p.flinch;
+      shoulderL.current.rotation.x = lerp(armSwing, holdArm.sl, p.hold) - 0.25 * p.flinch;
+      shoulderL.current.rotation.z = lerp(-0.08, holdArm.zl, p.hold) - 0.25 * p.flinch;
     }
-    if (elbowL.current) elbowL.current.rotation.x = lerp(-0.2 - Math.max(0, armSwing) * 0.5, -1.15, p.hold);
+    if (elbowL.current) elbowL.current.rotation.x = lerp(-0.2 - Math.max(0, armSwing) * 0.5, holdArm.el, p.hold);
     // Lengan kanan: berayun, mengangkat ember ke depan, atau memegang pipa.
     if (shoulderR.current) {
       const base = lerp(-armSwing * (1 - p.pour), -1.2 * p.pour, Math.min(1, p.pour * 1.5));
-      shoulderR.current.rotation.x = lerp(base, -0.55, p.hold) - 0.25 * p.flinch;
-      shoulderR.current.rotation.z = lerp(0.08, -0.3, p.hold) + 0.25 * p.flinch;
+      shoulderR.current.rotation.x = lerp(base, holdArm.sr, p.hold) - 0.25 * p.flinch;
+      shoulderR.current.rotation.z = lerp(0.08, holdArm.zr, p.hold) + 0.25 * p.flinch;
     }
     if (elbowR.current) {
       // Membawa ember: siku hampir lurus karena bebannya; saat menuang, siku menekuk sedikit.
       const carry = rightHand ? -0.08 : -0.2 - Math.max(0, -armSwing) * 0.5;
-      elbowR.current.rotation.x = lerp(lerp(carry, -0.35, p.pour), -1.0, p.hold);
+      elbowR.current.rotation.x = lerp(lerp(carry, -0.35, p.pour), holdArm.er, p.hold);
     }
   });
 
@@ -219,6 +360,82 @@ export function Person({ outfit, pose, rightHand }: { outfit: Outfit; pose: RefO
       </group>
     </group>
   );
+
+  if (detail) {
+    const dLeg = (hip: RefObject<THREE.Group | null>, knee: RefObject<THREE.Group | null>, ankle: RefObject<THREE.Group | null>, x: number) => (
+      <group ref={hip} position={[x, HIP_Y, 0]}>
+        <mesh geometry={DETAIL.thigh} material={d.pants} castShadow />
+        <group ref={knee} position={[0, -THIGH, 0]}>
+          <mesh geometry={DETAIL.shin} material={d.pants} castShadow />
+          {/* Sepatu bot karet setinggi betis. */}
+          <mesh geometry={DETAIL.bootShaft} material={d.boot} castShadow />
+          <group ref={ankle} position={[0, -SHIN, 0]}>
+            <mesh geometry={DETAIL.bootFoot} material={d.boot} castShadow />
+            <mesh geometry={DETAIL.sole} material={d.belt} />
+          </group>
+        </group>
+      </group>
+    );
+    const dArm = (shoulder: RefObject<THREE.Group | null>, elbow: RefObject<THREE.Group | null>, x: number, side: 1 | -1, hand?: ReactNode) => (
+      <group ref={shoulder} position={[x, SHOULDER_Y, 0]}>
+        <mesh geometry={DETAIL.upperArm} material={d.shirt} castShadow />
+        <group ref={elbow} position={[0, -UPPER_ARM, 0]}>
+          {/* Kemeja lengan panjang sampai pergelangan, dengan manset. */}
+          <mesh geometry={DETAIL.forearm} material={d.shirt} castShadow />
+          <mesh geometry={DETAIL.cuff} material={d.shirt} position={[0, -FOREARM + 0.012, 0]} />
+          <mesh geometry={DETAIL.palm} material={d.skin} position={[0, -FOREARM - 0.045, 0]} castShadow />
+          <mesh geometry={DETAIL.thumb} material={d.skin} position={[-0.03 * side, -FOREARM - 0.035, 0.018]} rotation={[0.3, 0, 0.5 * side]} />
+          {hand && <group position={[0, -FOREARM - 0.03, 0]}>{hand}</group>}
+        </group>
+      </group>
+    );
+    return (
+      <group>
+        {/* Bayang kontak di tanah, di luar tubuh supaya tidak ikut bergoyang. */}
+        <mesh material={d.contact} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0.02]} renderOrder={2}>
+          <planeGeometry args={[0.62, 0.5]} />
+        </mesh>
+        <group ref={body}>
+          {dLeg(hipL, kneeL, ankleL, -0.09)}
+          {dLeg(hipR, kneeR, ankleR, 0.09)}
+          <mesh geometry={DETAIL.hips} material={d.pants} position={[0, HIP_Y + 0.03, 0]} castShadow />
+          <mesh geometry={DETAIL.belt} material={d.belt} position={[0, HIP_Y + 0.1, 0]} />
+          <group ref={chest} position={[0, 1.14, 0]}>
+            <mesh geometry={DETAIL.torso} material={d.shirt} castShadow />
+            <mesh geometry={DETAIL.collar} material={d.shirt} position={[0, 0.262, 0.004]} />
+            {/* Garis pemantul menempel di badan (jari-jari badan ±0,145 m di ketinggian ini). */}
+            {outfit.stripe && <mesh geometry={GEO.stripe} material={d.stripe} position={[0, -0.09, 0]} scale={[0.8, 1, 0.47]} />}
+            <group position={[0, -1.14, 0]}>
+              {dArm(shoulderL, elbowL, -0.2, -1)}
+              {dArm(shoulderR, elbowR, 0.2, 1, rightHand)}
+              <mesh geometry={DETAIL.neck} material={d.skin} position={[0, 1.42, 0]} castShadow />
+              <group ref={head} position={[0, HEAD_Y, 0.005]}>
+                <mesh geometry={DETAIL.cranium} material={d.skin} position={[0, 0.02, -0.005]} castShadow />
+                <mesh geometry={DETAIL.jaw} material={d.skin} position={[0, -0.035, 0.02]} />
+                <mesh geometry={DETAIL.nose} material={d.skin} position={[0, -0.004, 0.096]} />
+                <mesh geometry={DETAIL.ear} material={d.skin} position={[-0.088, 0.0, -0.005]} />
+                <mesh geometry={DETAIL.ear} material={d.skin} position={[0.088, 0.0, -0.005]} />
+                <mesh geometry={DETAIL.hair} material={d.hair} position={[0, 0.03, -0.018]} rotation={[-0.3, 0, 0]} />
+                {outfit.helmet ? (
+                  <group position={[0, 0.045, 0]}>
+                    <mesh geometry={GEO.helmet} material={d.helmet} castShadow />
+                    <mesh geometry={GEO.brim} material={d.helmet} position={[0, 0.002, 0.012]} />
+                  </group>
+                ) : outfit.hat ? (
+                  // Caping anyaman: kerucut lebar dan rendah, bertali di dagu tidak digambar.
+                  <group position={[0, 0.115, 0]}>
+                    <mesh geometry={DETAIL.hat} material={d.hat} castShadow />
+                    <mesh geometry={DETAIL.hatTop} material={d.hat} position={[0, 0.06, 0]} />
+                    <mesh geometry={DETAIL.hatBand} material={d.belt} position={[0, -0.03, 0]} />
+                  </group>
+                ) : null}
+              </group>
+            </group>
+          </group>
+        </group>
+      </group>
+    );
+  }
 
   return (
     <group ref={body}>
