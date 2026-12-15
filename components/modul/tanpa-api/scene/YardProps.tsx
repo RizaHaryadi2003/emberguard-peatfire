@@ -227,10 +227,12 @@ export function WallRoots({ quality }: { quality: Quality }) {
     empty.setAttribute("position", new THREE.BufferAttribute(new Float32Array(0), 3));
     const spots: Spot[] = Array.from({ length: n }, (_, i) => {
       const front = i % 3 !== 0;
-      const y = -0.8 + rand() * (bottom + 0.8);
+      // Di bawah bahu atas yang membulat, dan jauh dari sudut yang melengkung,
+      // dengan pangkal sedikit tertanam di dinding yang berelief.
+      const y = -1.2 + rand() * (bottom + 1.2);
       return front
-        ? { x: -W + 1 + rand() * (BLOCK_W - 2), y, z: 0.04, scale: 0.9 + rand() * 0.9, yaw: 0, variant: i % 2 }
-        : { x: W + 0.04, y, z: -1 - rand() * (BLOCK_D - 2), scale: 0.9 + rand() * 0.9, yaw: Math.PI / 2, variant: i % 2 };
+        ? { x: -W + 2.6 + rand() * (BLOCK_W - 5.2), y, z: -0.14, scale: 0.9 + rand() * 0.9, yaw: 0, variant: i % 2 }
+        : { x: W - 0.14, y, z: -2.6 - rand() * (BLOCK_D - 5.2), scale: 0.9 + rand() * 0.9, yaw: Math.PI / 2, variant: i % 2 };
     });
     const set = new PlantSet([141, 142].map((s) => ({ wood: createRootTwig(s), leaf: empty.clone() })), spots, mats, false);
     set.update(() => ({ grow: 1 }));

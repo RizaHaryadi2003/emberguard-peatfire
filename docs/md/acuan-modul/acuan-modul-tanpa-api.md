@@ -246,3 +246,13 @@ arsip. Tahap 2 modul ini belum dimulai.
 | Efforts to prevent peatland fires through implementing local community education (halaman Emerald) | Syahza, A., Astuti, S., Suarman, Asmit, B. | 2024 | https://doi.org/10.1108/AEDS-06-2024-0132 | **Abstrak terstruktur saja** (naskah berbayar). Sumbernya sudah ada di naskah; yang baru adalah bacaan abstraknya untuk modul ini |
 
 Tidak ada sumber web lain yang dipakai untuk modul ini.
+
+## Tampilan realistis (15 Desember 2026)
+
+Patokannya Modul Bara, tetapi halaman 12×7 m tetap dipertahankan karena rumah, bak kompos, dan lahan tetangga adalah bagian cerita.
+
+- Kamera perspektif dengan bidang pandang Modul Bara (`PerspectiveFit`, bersama Modul Saat Tanah Berasap), cahaya pantul dan paparan Modul Bara.
+- Bongkahan bersudut membulat (`yardSlab.ts`): tapak bersudut lengkung, bahu atas dan dasar melengkung, relief dinding hanya masuk ke dalam sehingga bara dan label di bidang depan tetap di depan dinding.
+- Dinding bertekstur lapisan seperti badan bongkahan Modul Bara: fibrik dan hemik kering di atas muka air, hemik basah di bawahnya, batas lapisan bergelombang, bercak rona lebar (`macroTint.ts`). Garis biru muka air dan garis jingga 40 cm melingkari dinding.
+- Orang beranggota dari Modul Saat Tanah Berasap; ketua RT berjalan di atas halaman dengan langkah yang tidak tergelincir.
+- Bedengan, mulsa, dan serpihan cacahan bertepi membulat.

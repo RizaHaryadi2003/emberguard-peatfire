@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { GRID_COLS, GRID_ROWS, smoothField, SmolderSim } from "@/lib/model/smolder";
 import {
@@ -24,7 +24,6 @@ import {
 import SkyLighting from "@/components/modul/shared/scene/SkyLighting";
 import Backdrop from "@/components/modul/shared/scene/Backdrop";
 import PerformanceGuard from "@/components/modul/shared/scene/PerformanceGuard";
-import { freeArea } from "@/components/modul/shared/scene/FitCamera";
 import {
   DIORAMA_BASE_YAW,
   DIORAMA_CAMERA_POSES,
@@ -43,6 +42,7 @@ import SmokePlumes, { type Hot } from "@/components/modul/bara/scene/SmokePlumes
 import { CAMERA_FOV } from "@/components/modul/bara/scene/viewFit";
 import { faceBounds, setBlockStyle, surfaceYAt } from "@/components/modul/bara/scene/crossSection";
 import GroundCover from "./GroundCover";
+import PerspectiveFit from "@/components/modul/shared/scene/PerspectiveFit";
 import { createBaraState, createSubsidence, type BaraState, type Subsidence } from "@/components/modul/bara/scene/baraState";
 import type { LayerHintHandle } from "@/components/modul/bara/scene/layerHint";
 import type { BaraDict } from "@/config/i18n/id/modul/bara";
@@ -256,66 +256,24 @@ function Sway({ reducedMotion, children }: { reducedMotion: boolean; children: R
 /** Kotak isi yang harus selalu terlihat (m, koordinat bongkahan): tanah, orang, dan asap di atasnya. */
 const CONTENT_BOX = new THREE.Box3(new THREE.Vector3(-2.3, -PROFILE_DEPTH, -1.4), new THREE.Vector3(2.3, 1.95, 0.05));
 
+/** Delapan sudut kotak isi, diputar dan diangkat seperti diorama. */
+const CONTENT_CORNERS = (() => {
+  const yaw = new THREE.Matrix4().makeRotationY(DIORAMA_BASE_YAW);
+  const b = CONTENT_BOX;
+  return Array.from({ length: 8 }, (_, i) =>
+    new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(yaw).add(new THREE.Vector3(0, DIORAMA_Y, 0)),
+  );
+})();
+const CAMERA_TARGET = new THREE.Vector3(...DIORAMA_CAMERA_POSES[0].target);
+const CAMERA_DIRECTION = new THREE.Vector3(...DIORAMA_CAMERA_POSES[0].pos).sub(CAMERA_TARGET).normalize();
+
 /**
  * Kamera perspektif Modul Bara (sudut dan bidang pandang yang sama), yang
  * jaraknya dihitung supaya isi diorama pas di ruang kosong layar di antara
  * panel teks, lalu digeser ke tengah ruang itu.
  */
 function CameraRig({ hook }: { hook: boolean }) {
-  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
-  const size = useThree((s) => s.size);
-  const target = useMemo(() => new THREE.Vector3(...DIORAMA_CAMERA_POSES[0].target), []);
-  const dir = useMemo(() => new THREE.Vector3(...DIORAMA_CAMERA_POSES[0].pos).sub(target).normalize(), [target]);
-  const goal = useMemo(() => {
-    const probe = new THREE.PerspectiveCamera(CAMERA_FOV, size.width / Math.max(1, size.height), 0.1, 400);
-    const yaw = new THREE.Matrix4().makeRotationY(DIORAMA_BASE_YAW);
-    const corners: THREE.Vector3[] = [];
-    for (let i = 0; i < 8; i++) {
-      const b = CONTENT_BOX;
-      corners.push(
-        new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(yaw).add(new THREE.Vector3(0, DIORAMA_Y, 0)),
-      );
-    }
-    const free = freeArea(size.width, hook);
-    const margin = 0.03;
-    const fw = (free.right - free.left - margin * 2) * size.width;
-    const fh = (free.bottom - free.top - margin * 2) * size.height;
-    let distance = 14;
-    let bounds = { x0: 0, x1: 0, y0: 0, y1: 0 };
-    const v = new THREE.Vector3();
-    // Ukuran gambar sebanding dengan 1 / jarak; beberapa putaran sudah cukup tepat.
-    for (let pass = 0; pass < 5; pass++) {
-      probe.position.copy(target).addScaledVector(dir, distance);
-      probe.lookAt(target);
-      probe.updateMatrixWorld();
-      bounds = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
-      for (const c of corners) {
-        v.copy(c).project(probe);
-        const px = (v.x * 0.5 + 0.5) * size.width;
-        const py = (-v.y * 0.5 + 0.5) * size.height;
-        bounds = { x0: Math.min(bounds.x0, px), x1: Math.max(bounds.x1, px), y0: Math.min(bounds.y0, py), y1: Math.max(bounds.y1, py) };
-      }
-      distance *= Math.max((bounds.x1 - bounds.x0) / fw, (bounds.y1 - bounds.y0) / fh);
-    }
-    const fx = ((free.left + free.right) / 2) * size.width;
-    const fy = ((free.top + free.bottom) / 2) * size.height;
-    return { distance, offsetX: (bounds.x0 + bounds.x1) / 2 - fx, offsetY: (bounds.y0 + bounds.y1) / 2 - fy };
-  }, [size.width, size.height, hook, dir, target]);
-
-  const shown = useRef<{ distance: number; offsetX: number; offsetY: number } | null>(null);
-  useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05);
-    const s = shown.current ?? { ...goal };
-    s.distance = THREE.MathUtils.damp(s.distance, goal.distance, 4, dt);
-    s.offsetX = THREE.MathUtils.damp(s.offsetX, goal.offsetX, 4, dt);
-    s.offsetY = THREE.MathUtils.damp(s.offsetY, goal.offsetY, 4, dt);
-    shown.current = s;
-    camera.fov = CAMERA_FOV;
-    camera.position.copy(target).addScaledVector(dir, s.distance);
-    camera.lookAt(target);
-    camera.setViewOffset(size.width, size.height, s.offsetX, s.offsetY, size.width, size.height);
-  });
-  return null;
+  return <PerspectiveFit corners={CONTENT_CORNERS} target={CAMERA_TARGET} direction={CAMERA_DIRECTION} fov={CAMERA_FOV} hook={hook} />;
 }
 
 // --- Pengatur: model dan waktu ------------------------------------------------------

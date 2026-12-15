@@ -1,21 +1,24 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useLoader } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { PEAT_LAYERS } from "@/lib/model/peat";
 import { seeded } from "@/lib/random";
 import type { NeighborResponse, YardChoice } from "@/lib/model/noBurn";
 import PerformanceGuard from "@/components/modul/shared/scene/PerformanceGuard";
 import SkyLighting from "@/components/modul/shared/scene/SkyLighting";
 import Backdrop from "@/components/modul/shared/scene/Backdrop";
-import FitCamera from "@/components/modul/shared/scene/FitCamera";
-import { QUALITY_PROFILE, type Quality } from "@/components/modul/shared/scene/dioramaConstants";
-import { createFieldTexture, createNoiseTexture, createTransectMaterial } from "@/components/modul/kanal/scene/transectMaterial";
-import { createFace, writeField } from "@/components/modul/membasahi-kembali/scene/longSection";
+import PerspectiveFit from "@/components/modul/shared/scene/PerspectiveFit";
+import { DIORAMA_EXPOSURE, DIORAMA_HEMISPHERE, PEAT_LAYER_TINT, QUALITY_PROFILE, WET_DARKEN, type Quality } from "@/components/modul/shared/scene/dioramaConstants";
+import { createNoiseTexture } from "@/components/modul/kanal/scene/transectMaterial";
+import { createBottomCap, createRimBand, createTopSurface, createWallSlice } from "./yardSlab";
+import { softenBody } from "@/components/modul/bara/scene/macroTint";
 import type { TanpaApiDict } from "@/config/i18n/id/modul/tanpa-api";
 import { EmberPatch, Flame, Smoke, type Level } from "./Effects";
+import { Person as PersonBody, RESIDENT, STRIDE_PER_METER, createPose, type Outfit, type Pose } from "@/components/modul/tanah-berasap/scene/People";
 import { CompostBin, LeafPile, Sack, StiltHouse, WallRoots, YardPlants, usePileMaterials, useShrubSet, useYardKit, type Clearing, type YardKit } from "./YardProps";
 import type { Spot } from "@/components/modul/shared/scene/props/PlantSet";
 import {
@@ -28,6 +31,8 @@ import {
   EMBER_DEPTH_M,
   LOT_PILE_AT,
   PILE_AT,
+  PLAN_SCALE,
+  SHOWN_DEPTH_M,
   burnFrame,
   compostFrame,
   haulFrame,
@@ -41,12 +46,30 @@ import {
 
 export type SceneText = TanpaApiDict["text"]["scene"] & { reasoning: string; noSmoke: string };
 
-const CAMERA_ELEVATION = (28 * Math.PI) / 180;
-const CAMERA_AZIMUTH = (32 * Math.PI) / 180;
-const CAMERA_DISTANCE = 160;
+/**
+ * Sudut pandang: sama seperti sebelumnya (serong kanan depan, agak dari atas),
+ * tetapi dengan kamera perspektif dan bidang pandang Modul Bara, sehingga
+ * halaman terlihat sebagai diorama, bukan gambar isometrik.
+ */
+const CAMERA_ELEVATION = (26 * Math.PI) / 180;
+const CAMERA_AZIMUTH = (30 * Math.PI) / 180;
+const CAMERA_FOV = 34;
+const CAMERA_FAR = 4000;
 const WORLD_SCALE = 8;
 
 const W = BLOCK_W / 2;
+
+/** Kotak isi yang harus masuk gambar: bongkahan dan pohon-pohon di atasnya. */
+const CONTENT_CORNERS = Array.from(
+  { length: 8 },
+  (_, i) => new THREE.Vector3(i & 1 ? W : -W, i & 2 ? 7 : BASE_Y, i & 4 ? 0 : -BLOCK_D),
+);
+const CAMERA_TARGET = new THREE.Vector3(0, BASE_Y * 0.35, -BLOCK_D / 2);
+const CAMERA_DIRECTION = new THREE.Vector3(
+  Math.sin(CAMERA_AZIMUTH) * Math.cos(CAMERA_ELEVATION),
+  Math.sin(CAMERA_ELEVATION),
+  Math.cos(CAMERA_AZIMUTH) * Math.cos(CAMERA_ELEVATION),
+);
 
 /** Rona permukaan per babak (dikalikan dengan tekstur tanah). */
 const SURFACE_TINT = [new THREE.Color(0.78, 0.9, 0.62), new THREE.Color(0.95, 0.85, 0.66), new THREE.Color(1.05, 0.86, 0.6)];
@@ -85,31 +108,24 @@ export default function YardScene({ act, yard, steps, response, active, quality,
   useEffect(() => {
     atmosphere.current.danger = burning ? 0.25 : 0.05;
   }, [burning]);
-  const box = useMemo(() => new THREE.Box3(new THREE.Vector3(-W, BASE_Y, -BLOCK_D), new THREE.Vector3(W, 6, 0)), []);
 
   return (
     <Canvas
-      orthographic
       dpr={[1, maxDpr]}
       frameloop={active ? "always" : "never"}
+      camera={{ fov: CAMERA_FOV, near: 1, far: CAMERA_FAR, position: [60, 40, 80] }}
       gl={{ antialias: profile.antialias, powerPreference: "default" }}
       shadows={profile.softShadow ? "percentage" : "basic"}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 0.95;
+        gl.toneMappingExposure = DIORAMA_EXPOSURE;
       }}
       fallback={<p className="p-6 text-sm text-white/70">{noWebgl}</p>}
     >
-      <FitCamera
-        box={box}
-        elevation={CAMERA_ELEVATION}
-        azimuth={CAMERA_AZIMUTH}
-        distance={CAMERA_DISTANCE}
-        far={CAMERA_DISTANCE + 400 * WORLD_SCALE}
-        hook={!showLabels}
-      />
+      <PerspectiveFit corners={CONTENT_CORNERS} target={CAMERA_TARGET} direction={CAMERA_DIRECTION} fov={CAMERA_FOV} hook={!showLabels} startDistance={90} />
       <PerformanceGuard maxDpr={maxDpr} onOverload={onOverload} />
       <SkyLighting stateRef={atmosphere} quality={quality} worldScale={WORLD_SCALE} backgroundDim={0.3} />
+      <hemisphereLight args={DIORAMA_HEMISPHERE} />
       <Suspense fallback={null}>
         <Backdrop />
       </Suspense>
@@ -176,37 +192,57 @@ function Scene({
 
 // --- Bongkahan ---------------------------------------------------------------------
 
+/** Kedalaman batas fibrik–hemik (m). */
+const FIBRIC_BOTTOM_M = PEAT_LAYERS[0].bottom;
+
+/**
+ * Bongkahan bersudut membulat dengan dinding bertekstur lapisan seperti Modul
+ * Bara: fibrik dan hemik kering di atas muka air, hemik basah (gelap, sedikit
+ * berkilap) di bawahnya. Garis biru muka air dan garis jingga batas 40 cm
+ * melingkari dinding.
+ */
 function Block({ tex, act }: { tex: Textures; act: number }) {
   const res = useMemo(() => {
-    const front = createFieldTexture();
-    const side = createFieldTexture();
-    // Muka air kemarau: rata di seluruh bidang, jauh di bawah batas 40 cm.
-    writeField(front.data, () => DRY_WATER_M);
-    writeField(side.data, () => DRY_WATER_M);
-    front.texture.needsUpdate = true;
-    side.texture.needsUpdate = true;
-    const material = (f: THREE.Texture) => {
-      const m = createTransectMaterial(tex.colors, tex.normals, f, tex.noise);
-      m.dataUniforms.uDryTint.value = 1;
-      m.dataUniforms.uRiskFront.value = 1e6;
-      return m;
+    const layerMaterial = (i: number, wet: boolean) => {
+      const tint = new THREE.Color(...PEAT_LAYER_TINT[PEAT_LAYERS[i].id]);
+      const material = new THREE.MeshStandardMaterial({
+        map: tex.colors[i],
+        normalMap: tex.normals[i],
+        color: wet ? tint.multiplyScalar(WET_DARKEN) : tint,
+        roughness: wet ? 0.62 : 0.96,
+        envMapIntensity: wet ? 0.45 : 1,
+        normalScale: new THREE.Vector2(wet ? 0.9 : 1.4, wet ? 0.9 : 1.4),
+        vertexColors: true,
+      });
+      // Bercak rona selebar puluhan sentimeter, sama seperti Modul Saat Tanah Berasap.
+      softenBody(material, false, PLAN_SCALE);
+      return material;
     };
-    const frontFace = createFace(60, 24, (u, v) => new THREE.Vector3(-W + u * BLOCK_W, v * BASE_Y, 0), new THREE.Vector3(0, 0, 1));
-    const sideFace = createFace(36, 24, (u, v) => new THREE.Vector3(W, v * BASE_Y, -u * BLOCK_D), new THREE.Vector3(1, 0, 0));
-    const surface = new THREE.PlaneGeometry(BLOCK_W, BLOCK_D, 1, 1);
-    surface.rotateX(-Math.PI / 2);
-    surface.translate(0, 0, -BLOCK_D / 2);
-    const uv = surface.attributes.uv as THREE.BufferAttribute;
-    for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * (BLOCK_W / 4), uv.getY(k) * (BLOCK_D / 4));
-    const surfaceMaterial = new THREE.MeshStandardMaterial({ map: tex.ground, normalMap: tex.groundNormal, roughness: 0.95 });
-    return { front, side, frontMat: material(front.texture), sideMat: material(side.texture), frontFace, sideFace, surface, surfaceMaterial };
+    const slices = [
+      { geom: createWallSlice(0, FIBRIC_BOTTOM_M, { wavyTop: false, wavyBottom: true }), mat: layerMaterial(0, false) },
+      { geom: createWallSlice(FIBRIC_BOTTOM_M, DRY_WATER_M, { wavyTop: true, wavyBottom: false }), mat: layerMaterial(1, false) },
+      { geom: createWallSlice(DRY_WATER_M, SHOWN_DEPTH_M, { wavyTop: false, wavyBottom: false }), mat: layerMaterial(1, true) },
+    ];
+    const water = new THREE.MeshBasicMaterial({ color: "#8fd8ff", transparent: true, opacity: 0.9, toneMapped: false, side: THREE.DoubleSide });
+    const limit = new THREE.MeshBasicMaterial({ color: "#f0a050", transparent: true, opacity: 0.85, toneMapped: false, side: THREE.DoubleSide });
+    const bands = [
+      { geom: createRimBand(DRY_WATER_M, 0.07), mat: water },
+      { geom: createRimBand(0.4, 0.045), mat: limit },
+    ];
+    const surface = createTopSurface();
+    const surfaceMaterial = new THREE.MeshStandardMaterial({ map: tex.ground, normalMap: tex.groundNormal, roughness: 0.95, normalScale: new THREE.Vector2(1.2, 1.2) });
+    const bottom = createBottomCap();
+    const bottomMaterial = new THREE.MeshStandardMaterial({ color: "#2a2018", roughness: 1 });
+    return { slices, bands, surface, surfaceMaterial, bottom, bottomMaterial };
   }, [tex]);
   useEffect(
     () => () => {
-      res.front.texture.dispose();
-      res.side.texture.dispose();
-      for (const m of [res.frontMat, res.sideMat, res.surfaceMaterial] as THREE.Material[]) m.dispose();
-      for (const g of [res.frontFace, res.sideFace, res.surface]) g.dispose();
+      for (const p of [...res.slices, ...res.bands]) {
+        p.geom.dispose();
+        p.mat.dispose();
+      }
+      for (const g of [res.surface, res.bottom]) g.dispose();
+      for (const m of [res.surfaceMaterial, res.bottomMaterial]) m.dispose();
     },
     [res],
   );
@@ -217,8 +253,13 @@ function Block({ tex, act }: { tex: Textures; act: number }) {
   return (
     <group>
       <mesh geometry={res.surface} material={res.surfaceMaterial} receiveShadow />
-      <mesh geometry={res.frontFace} material={res.frontMat} receiveShadow />
-      <mesh geometry={res.sideFace} material={res.sideMat} receiveShadow />
+      {res.slices.map((p, i) => (
+        <mesh key={i} geometry={p.geom} material={p.mat} castShadow receiveShadow />
+      ))}
+      {res.bands.map((p, i) => (
+        <mesh key={i} geometry={p.geom} material={p.mat} />
+      ))}
+      <mesh geometry={res.bottom} material={res.bottomMaterial} />
     </group>
   );
 }
@@ -254,21 +295,25 @@ function DepthLabels({ labels }: { labels: SceneText }) {
 
 // --- Benda-benda sederhana -------------------------------------------------------
 
-function Person({ x, z, color, face = 0 }: { x: number; z: number; color: string; face?: number }) {
+/** Pakaian warga di adegan ini: baju berwarna, celana gelap. */
+function outfitOf(shirt: string): Outfit {
+  return { ...RESIDENT, shirt };
+}
+
+/** Skala orang (satuan adegan per meter tubuh), setara dengan rumah dan pohon. */
+const PERSON_SCALE = 2.2;
+
+/**
+ * Orang: tubuh beranggota yang sama dengan Modul Saat Tanah Berasap, bernapas
+ * pelan dan sesekali menoleh saat berdiri. `pose` diisi dari luar bila orang
+ * itu berjalan (ketua RT yang datang).
+ */
+function Person({ x, z, color, face = 0, pose }: { x: number; z: number; color: string; face?: number; pose?: RefObject<Pose> }) {
+  const outfit = useMemo(() => outfitOf(color), [color]);
+  const still = useRef<Pose>(createPose());
   return (
-    <group position={[x, 0, z]} rotation={[0, face, 0]}>
-      <mesh position={[0, 0.8, 0]} castShadow>
-        <cylinderGeometry args={[0.38, 0.42, 1.6, 10]} />
-        <meshStandardMaterial color="#3b3f46" roughness={0.8} />
-      </mesh>
-      <mesh position={[0, 2.25, 0]} castShadow>
-        <cylinderGeometry args={[0.55, 0.48, 1.4, 10]} />
-        <meshStandardMaterial color={color} roughness={0.8} />
-      </mesh>
-      <mesh position={[0, 3.3, 0]} castShadow>
-        <sphereGeometry args={[0.45, 14, 10]} />
-        <meshStandardMaterial color="#b9825a" roughness={0.7} />
-      </mesh>
+    <group position={[x, 0, z]} rotation={[0, face, 0]} scale={PERSON_SCALE}>
+      <PersonBody outfit={outfit} pose={pose ?? still} />
     </group>
   );
 }
@@ -449,13 +494,14 @@ function FieldContent({
       return p;
     });
     // Tunggul berserat kayu.
-    const stumpGeom = new THREE.CylinderGeometry(0.18, 0.24, 0.6, 7);
+    const stumpGeom = new THREE.CylinderGeometry(0.18, 0.24, 0.6, 14);
     stumpGeom.translate(0, 0.3, 0);
     const stumpMat = new THREE.MeshStandardMaterial({ color: "#7a5434", map: kit.wood, roughness: 0.9 });
     const stumps = new THREE.InstancedMesh(stumpGeom, stumpMat, nBush);
     const heaps = Array.from({ length: 9 }, (_, i) => ({ x: -W + 4 + (i % 3) * 13 + rand() * 3, z: -3.5 - Math.floor(i / 3) * 6 - rand() * 2, s: 0.85 + rand() * 0.3 }));
     const nChip = quality === "high" ? 320 : 200;
-    const chipGeom = new THREE.BoxGeometry(0.5, 0.12, 0.18);
+    // Serpihan cacahan: balok kecil bertepi membulat, bukan kotak bersudut tajam.
+    const chipGeom = new RoundedBoxGeometry(0.5, 0.12, 0.18, 2, 0.05);
     const chipMat = new THREE.MeshStandardMaterial({ color: "#8a6a3c", map: kit.wood, roughness: 0.9 });
     const chips = new THREE.InstancedMesh(chipGeom, chipMat, nChip);
     const chipSpots = Array.from({ length: nChip }, () => {
@@ -484,6 +530,17 @@ function FieldContent({
   );
   const shrubs = useShrubSet(res.shrubSpots, 0, kit.detail);
   const seedlings = useShrubSet(res.seedlingSpots, 0, kit.detail * 0.6);
+  // Bedengan dan mulsa bertepi membulat seperti tanah yang ditimbun dan dirapikan
+  // dengan cangkul, bukan balok bersudut siku.
+  const bedGeom = useMemo(() => new RoundedBoxGeometry(BED_W, 0.8, BED_D, 4, 0.35), []);
+  const mulchGeom = useMemo(() => new RoundedBoxGeometry(BED_W - 0.2, 0.12, BED_D - 0.2, 2, 0.05), []);
+  useEffect(
+    () => () => {
+      bedGeom.dispose();
+      mulchGeom.dispose();
+    },
+    [bedGeom, mulchGeom],
+  );
   // Timbunan sisa tebasan: tumpukan daun dan ranting yang masih kehijauan.
   const heapMats = usePileMaterials("#c8c890");
 
@@ -557,16 +614,14 @@ function FieldContent({
       {/* Bedengan: sisa tumbuhan ditimbun, tanahnya dicangkul dan dipadatkan. */}
       <group ref={beds} visible={false}>
         {BEDS.map((z) => (
-          <mesh key={z} position={[0, 0.4, z]} castShadow receiveShadow>
-            <boxGeometry args={[BED_W, 0.8, BED_D]} />
+          <mesh key={z} position={[0, 0.4, z]} geometry={bedGeom} castShadow receiveShadow>
             <meshStandardMaterial color="#4a3426" map={kit.wood} roughness={1} />
           </mesh>
         ))}
       </group>
       <group ref={mulch} visible={false} position={[0, 0.8, 0]}>
         {BEDS.map((z) => (
-          <mesh key={z} position={[0, 0.06, z]} receiveShadow>
-            <boxGeometry args={[BED_W - 0.2, 0.12, BED_D - 0.2]} />
+          <mesh key={z} position={[0, 0.06, z]} geometry={mulchGeom} receiveShadow>
             <meshStandardMaterial color="#c9a65a" map={kit.burlap} roughness={0.95} />
           </mesh>
         ))}
@@ -614,7 +669,10 @@ function LotContent({
   const [arrived, setArrived] = useState(false);
   const kind = response?.value ?? null;
 
-  const RT_FROM = { x: -W - 2, z: -9 };
+  // Ketua RT berjalan dari tepi kiri halaman (di atas bongkahan, tidak melayang).
+  const RT_FROM = { x: -W + 1.4, z: -9 };
+  const rtPose = useRef<Pose>(createPose());
+  const rtLast = useRef<number | null>(null);
   const RT_TO = { x: -1.5, z: -7.5 };
 
   useFrame(() => {
@@ -635,6 +693,13 @@ function LotContent({
       const w = kind === "lapor" ? (reducedMotion ? 1 : Math.min(1, t / 2.4)) : 0;
       rt.current.visible = kind === "lapor";
       rt.current.position.set(RT_FROM.x + (RT_TO.x - RT_FROM.x) * w, 0, RT_FROM.z + (RT_TO.z - RT_FROM.z) * w);
+      // Langkah mengikuti jarak yang ditempuh (dalam meter tubuh), supaya kaki tidak tergelincir.
+      const travelled = w * Math.hypot(RT_TO.x - RT_FROM.x, RT_TO.z - RT_FROM.z);
+      const step = rtLast.current === null ? 0 : travelled - rtLast.current;
+      rtLast.current = travelled;
+      const p = rtPose.current;
+      p.stride += (Math.max(0, step) / PERSON_SCALE) * STRIDE_PER_METER;
+      p.walking = THREE.MathUtils.damp(p.walking, step > 1e-4 ? 1 : 0, 8, 1 / 60);
       const done = w >= 1;
       if (done !== arrived) setArrived(done);
     }
@@ -665,7 +730,7 @@ function LotContent({
       <Person x={-4.5} z={-5} color="#3d6fa8" face={Math.PI / 2} />
       {kind === "tegur" && <Person x={-1.2} z={-3} color="#e08a3c" face={-Math.PI / 2} />}
       <group ref={rt} visible={false}>
-        <Person x={0} z={0} color="#2f6b4f" face={Math.PI / 2} />
+        <Person x={0} z={0} color="#2f6b4f" face={Math.atan2(RT_TO.x - RT_FROM.x, RT_TO.z - RT_FROM.z)} pose={rtPose} />
       </group>
       <Smoke level={smoke} sources={smokeSources} height={13} reducedMotion={reducedMotion} />
       <EmberPatch grow={ember} x={LOT_PILE_AT.x} width={8} depth={EMBER_DEPTH_M * DEPTH_SCALE} reducedMotion={reducedMotion} />

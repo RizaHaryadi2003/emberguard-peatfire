@@ -23,6 +23,7 @@ import {
   type BlockStyle,
 } from "./crossSection";
 import { CAVITY_DEPTH, createFaceMaterial } from "./faceMaterial";
+import { softenBody } from "./macroTint";
 import { createLayerContentsTexture } from "./layerContents";
 import { describeCell, describeLayer, isTouchOnly, type LayerHintHandle } from "./layerHint";
 import {
@@ -141,34 +142,6 @@ type Props = {
   /** Gaya bentuk dan tekstur (lihat `BlockStyle`); Modul Bara memakai bawaannya. */
   blockStyle?: BlockStyle;
 };
-
-/**
- * Gaya "lunak": rona tanah divariasikan dalam skala lebar (puluhan cm) supaya
- * pengulangan tekstur tidak terbaca sebagai pola cap, dan tanah mineral
- * diredam agar bintik pasirnya tidak menonjol.
- */
-function softenBody(material: THREE.MeshStandardMaterial, mineral: boolean) {
-  if (mineral) material.color.multiply(new THREE.Color(0.78, 0.74, 0.68));
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vMacroPos;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvMacroPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vMacroPos;")
-      .replace(
-        "#include <map_fragment>",
-        `#include <map_fragment>
-        {
-          vec3 q = vMacroPos;
-          float m = 0.5 + 0.22 * sin(q.x * 2.3 + q.y * 1.7 + q.z * 1.9)
-                        + 0.16 * sin(q.x * 5.7 - q.y * 4.1 + q.z * 3.3 + 1.3)
-                        + 0.12 * sin(q.y * 9.1 + q.x * 2.9 - 0.7);
-          diffuseColor.rgb *= mix(0.8, 1.12, clamp(m, 0.0, 1.0));
-        }`,
-      );
-  };
-  material.customProgramCacheKey = () => (mineral ? "soft-body-mineral" : "soft-body");
-}
 
 export default function CutBlock({ sim, stateRef, hint, field, subsidence, quality, onProbe, onIgnite, blockStyle = "bara" }: Props) {
   // Gaya bentuk dipasang sebelum geometri apa pun dibentuk.
