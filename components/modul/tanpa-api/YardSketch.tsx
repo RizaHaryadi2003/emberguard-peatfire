@@ -170,12 +170,10 @@ function YardPart({ yard, t, labels }: { yard: { choice: YardChoice } | null; t:
   const char = choice === "bakar" ? Math.min(1, Math.max(0, (t - 0.5) / 2.9)) : 0;
   const ember = choice === "bakar" ? Math.min(1, Math.max(0, (t - 2.6) / 3.9)) : 0;
   const moved = choice === "kompos" ? Math.min(1, t / 1.6) : 0;
-  const away = choice === "angkut" ? Math.min(1, Math.max(0, (t - 1) / 1.4)) : 0;
+  const away = choice === "angkut" ? Math.min(1, t / 1.4) : 0;
   return (
     <g>
       <House x={14} />
-      {/* Bak kompos. */}
-      <rect x={158} y={SURFACE - 10} width={26} height={9} fill="none" stroke="#7a5a32" strokeWidth={2} />
       {choice === "bakar" ? (
         <>
           <EmberBlob x={pileX} grow={ember} label={labels.ember} />
@@ -187,13 +185,19 @@ function YardPart({ yard, t, labels }: { yard: { choice: YardChoice } | null; t:
         </>
       ) : choice === "kompos" ? (
         <>
-          <ellipse cx={pileX + (171 - pileX) * moved} cy={SURFACE - 4} rx={12 - 3 * moved} ry={5} fill={moved >= 1 ? "#3b2a18" : "#9a6a2c"} />
-          {moved >= 1 && <Tag x={171} y={SURFACE - 16} text={labels.compost} />}
+          {/* Sama dengan gambar 3D: daun ditimbun di lubangnya sendiri, lalu menjadi gundukan kompos. */}
+          <ellipse cx={pileX} cy={SURFACE + 1.5} rx={15} ry={3} fill="#1e140c" opacity={Math.min(1, moved * 2)} />
+          <Pile x={pileX} color={moved >= 0.5 ? "#3b2a18" : "#9a6a2c"} scaleY={1 - 0.55 * moved} />
+          {moved >= 1 && <Tag x={pileX} y={SURFACE - 16} text={labels.compost} />}
         </>
       ) : choice === "angkut" ? (
         <>
-          <ellipse cx={pileX + 6 + 100 * away} cy={SURFACE - 8} rx={7} ry={9} fill="#c2a46e" />
-          {away >= 1 && <Tag x={pileX} y={SURFACE - 14} text={labels.haul} />}
+          {/* Sama dengan gambar 3D: tumpukan diganti tiga karung yang tetap terlihat. */}
+          {away < 0.5 && <Pile x={pileX} color="#9a6a2c" scaleY={1 - 2 * away} />}
+          {[-12, 0, 12].map((dx) => (
+            <ellipse key={dx} cx={pileX + dx} cy={SURFACE - 6 * Math.min(1, away * 2)} rx={5} ry={6.5 * Math.min(1, away * 2)} fill="#c2a46e" stroke="#8a7040" strokeWidth={0.5} />
+          ))}
+          {away >= 1 && <Tag x={pileX} y={SURFACE - 18} text={labels.haul} />}
         </>
       ) : (
         <Pile x={pileX} color="#9a6a2c" />
