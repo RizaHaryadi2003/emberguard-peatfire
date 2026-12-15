@@ -20,6 +20,7 @@ import {
   type NearChoice,
   type ReportChoice,
   type SignChoice,
+  SIGN_CORRECT,
 } from "@/lib/model/smokingGround";
 import SkyLighting from "@/components/modul/shared/scene/SkyLighting";
 import Backdrop from "@/components/modul/shared/scene/Backdrop";
@@ -367,7 +368,9 @@ function Director({
     const choice = play?.value ?? null;
 
     // Penampang tertutup sampai tafsiran pertama dipilih di babak 01.
-    st.reveal = act === 0 ? (choice ? smooth(revealFrame(t)) : 0) : 1;
+    // Penampang baru dibuka sesudah tafsiran yang tepat; tafsiran keliru
+    // tidak boleh memperlihatkan bara, karena itu sama dengan membocorkan jawabannya.
+    st.reveal = act === 0 ? (choice === SIGN_CORRECT ? smooth(revealFrame(t)) : 0) : 1;
     st.pit = act === 1 && choice === "injak" ? smooth(stepFrame(t).fall) : 0;
 
     let flame = 0;
@@ -726,9 +729,9 @@ function Labels({
         </Label>
       )}
 
-      {((act === 0 && choice && phase.revealed) || (act === 2 && report && phase.done)) && e && <WidthBar extent={e} />}
+      {((act === 0 && choice === SIGN_CORRECT && phase.revealed) || (act === 2 && report && phase.done)) && e && <WidthBar extent={e} />}
       {act === 1 && choice === "menjauh" && <InjectedWater stage={stage} />}
-      {act === 0 && choice && phase.revealed && (
+      {act === 0 && choice === SIGN_CORRECT && phase.revealed && (
         <>
           <Label at={[cx, under, 0.03]} className={`${CHIP} text-[#ffb27a]`}>
             {labels.ember} · {labels.width(found.width)}

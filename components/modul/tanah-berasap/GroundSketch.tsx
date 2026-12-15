@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { EmberSnapshot, NearChoice, ReportChoice, SignChoice } from "@/lib/model/smokingGround";
+import { SIGN_CORRECT, type EmberSnapshot, type NearChoice, type ReportChoice, type SignChoice } from "@/lib/model/smokingGround";
 import { DRY_WATER_M, WET_M } from "./scene/groundBlock";
 import type { Play, SceneText } from "./scene/GroundScene";
 
@@ -77,7 +77,8 @@ export default function GroundSketch({ act, sign, near, report, reportedNow, fou
 
   // Bara yang digambar pada babak ini.
   let ember: EmberSnapshot | null = null;
-  if (act === 0 && sign) ember = found;
+  // Bara baru digambar sesudah tafsiran yang tepat, sama dengan gambar 3D.
+  if (act === 0 && sign?.value === SIGN_CORRECT) ember = found;
   if (act === 1) ember = found;
   if (act === 2) ember = report ? reports[report.value] : null;
 
@@ -144,7 +145,7 @@ export default function GroundSketch({ act, sign, near, report, reportedNow, fou
           style={{ transition: reducedMotion ? undefined : "rx 1.2s ease, ry 1.2s ease, opacity 1.5s ease" }}
         />
       )}
-      {act === 0 && sign && (
+      {act === 0 && sign?.value === SIGN_CORRECT && (
         <text x={SPOT_X} y={SURFACE + ed + 8} fontSize="8" textAnchor="middle" fill="#ffb27a">
           {labels.ember} · {labels.width(found.width)}
         </text>

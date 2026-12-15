@@ -319,6 +319,11 @@ export default function TanahBerasapModule() {
 
   const sceneLabels = useMemo(() => ({ ...t.text.scene, width: meters, daysAfterDouse: douseDays }), [t, meters, douseDays]);
   const fireNow = act === 2 && report?.value === "tunggu";
+  // Angka kunci Babak 01 (lebar bara) dan Babak 02 (asap muncul lagi sesudah
+  // disiram) sudah menyebut jawabannya, jadi baru ditampilkan sesudah pilihan tepat.
+  const shownActs = t.acts.map((a, i) =>
+    (i === 0 && !signRight) || (i === 1 && !nearRight) ? { ...a, fact: t.text.factLocked, factMore: undefined } : a,
+  );
 
   return (
     <>
@@ -326,7 +331,7 @@ export default function TanahBerasapModule() {
       <ActModuleShell
         href={HREF}
         hook={t.hook}
-        acts={t.acts}
+        acts={shownActs}
         act={act}
         onAct={setAct}
         actDone={actDone}
