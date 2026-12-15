@@ -630,8 +630,16 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
       if (lines.length) setFeed((f) => [...f, ...lines.filter((l) => !ask || l !== eventLine(T, ask))].slice(-FEED_LINES));
       setVersion((v) => v + 1);
       if (sim.done) {
+        // Hari terakhir tampil selama satu hari biasa. Pembanding dan saran
+        // dihitung di awal jeda itu (sesudah 31 Oktober tergambar), bukan
+        // sesudahnya, jadi Hasil muncul tanpa tunggu tambahan.
         const result = sim.result();
-        window.setTimeout(() => onDone({ result, depth: sim.depth.slice(), fire: sim.fire.slice(), base: baseline(result.conditions), advice: advise(result) }), 1200);
+        const shownAt = performance.now();
+        const lastDay = fast ? DAY_MS / 3 : DAY_MS;
+        window.setTimeout(() => {
+          const run: Run = { result, depth: sim.depth.slice(), fire: sim.fire.slice(), base: baseline(result.conditions), advice: advise(result) };
+          window.setTimeout(() => onDone(run), Math.max(0, lastDay - (performance.now() - shownAt)));
+        }, 0);
       }
     }, fast ? DAY_MS / 3 : DAY_MS);
     return () => window.clearInterval(timer);
@@ -1099,7 +1107,8 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
   return (
     <main className="relative isolate min-h-[100dvh] px-5 pb-10 pt-20 text-white sm:px-10 lg:pt-24">
       <div className="mx-auto grid w-full max-w-6xl items-start gap-8 lg:grid-cols-[1fr_minmax(300px,420px)] lg:gap-12">
-      <div className="stage-kids flex flex-col">
+      {/* Jarak muncul antarkotak dipendekkan: panel tidak sempat tampak kosong. */}
+      <div className="stage-kids flex flex-col" style={{ ["--stage-step" as string]: "0.04s" }}>
         <Stepper current={3} />
         <h1 className="type-title mt-3 text-[#f1f1f1]">{T.result.title(T.result.yearName[r.conditions.year])}</h1>
         <p className="mt-1.5 text-[13px] font-medium leading-snug text-[#f0c58f]">{T.stepper.goal.result}</p>
