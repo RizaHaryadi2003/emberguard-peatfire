@@ -29,10 +29,24 @@ export const PIT_SIGMA = 0.22;
 /** Dalamnya tanah yang runtuh ke rongga bara (m). PENYAJIAN, sedikit di bawah atap rongga. */
 export const PIT_DEPTH = 0.32;
 
-/** Letak orang dan petugas di atas bongkahan (m). */
-export const YOU_FROM = { x: -1.6, z: -0.35 } as const;
-export const YOU_NEAR = { x: -0.62, z: -0.38 } as const;
-export const YOU_AWAY = { x: -1.9, z: -0.2 } as const;
+/**
+ * Letak orang dan petugas di atas bongkahan (m).
+ *
+ * Orang mula-mula berdiri dekat titik asap dan cukup jauh di belakang bibir
+ * bidang potong, supaya kakinya terlihat menapak di permukaan tanah, bukan
+ * berdiri di tepi bongkahan dengan kaki tertutup tumbuhan.
+ */
+export const YOU_FROM = { x: -0.95, z: -0.68 } as const;
+export const YOU_NEAR = { x: -0.62, z: -0.42 } as const;
+export const YOU_AWAY = { x: -1.75, z: -0.55 } as const;
+/** Tanah tanpa semak dan rumput di sekitar tempat orang berdiri, supaya kakinya terlihat. */
+export const STAND_CLEAR = [
+  { x: YOU_FROM.x, z: YOU_FROM.z, r: 0.38 },
+  // Semak di depannya (ke arah kamera) juga disingkirkan.
+  { x: YOU_FROM.x + 0.1, z: YOU_FROM.z + 0.5, r: 0.3 },
+] as const;
+/** Telapak sedikit terbenam di serasah permukaan (m), supaya tidak tampak melayang. */
+export const FOOT_SINK = 0.025;
 export const OFFICER_FROM = { x: 1.95, z: -0.55 } as const;
 export const OFFICER_TO = { x: 0.42, z: -0.55 } as const;
 

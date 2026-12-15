@@ -27,6 +27,7 @@ import { BLOCK_WIDTH, DRAG_THRESHOLD, QUALITY_PROFILE, type BaraState, type Qual
 // ikut hilang bersama tanah yang dipotong.
 const TREE_SPOTS = DIORAMA_TREE_SPOTS.filter(([, z]) => z < 0);
 const UNDERSTORY_SPOTS = DIORAMA_UNDERSTORY_SPOTS.filter(([, z]) => z < 0);
+const NO_CLEAR: readonly { x: number; z: number; r: number }[] = [];
 
 /** Penurunan permukaan yang membuat tumbuhan menghangus habis (m). */
 const SCORCH_FULL = 0.16;
@@ -96,9 +97,15 @@ type Props = {
   quality: Quality;
   /** Tanam pohon (bawaan). Lahan kosong Modul Saat Tanah Berasap hanya bersemak. */
   trees?: boolean;
+  /**
+   * Tempat yang dibiarkan tanpa semak (x, z, jari-jari; m). Dipakai Modul
+   * Saat Tanah Berasap agar kaki orang yang berdiri di sana tidak tertutup.
+   * Modul Bara tidak memakainya.
+   */
+  clear?: readonly { x: number; z: number; r: number }[];
 };
 
-export default function SurfaceCover({ sim, stateRef, subsidence, quality, onSurfaceClick, trees: withTrees = true }: Props) {
+export default function SurfaceCover({ sim, stateRef, subsidence, quality, onSurfaceClick, trees: withTrees = true, clear = NO_CLEAR }: Props) {
   const profile = QUALITY_PROFILE[quality];
   const [treeG, fernG, calatheaG, anthuriumG] = useLoader(GLTFLoader, [
     "/models/gambut/pohon_pachira.glb",
@@ -211,13 +218,13 @@ export default function SurfaceCover({ sim, stateRef, subsidence, quality, onSur
       list.push(make(trees[i % trees.length], x, z, h, ry));
     });
     UNDERSTORY_SPOTS.slice(0, profile.understory)
-      .filter(([x, z]) => isInsideFootprint(x, z, 0.15))
+      .filter(([x, z]) => isInsideFootprint(x, z, 0.15) && !clear.some((c) => Math.hypot(x - c.x, z - c.z) < c.r))
       .forEach(([x, z, kind, h]) => {
         const variants = understory[kind];
         list.push(make(variants[Math.floor(rand() * variants.length)], x, z, h * (0.85 + rand() * 0.3), rand() * Math.PI * 2));
       });
     return list;
-  }, [treeG, fernG, calatheaG, anthuriumG, profile.understory, withTrees]);
+  }, [treeG, fernG, calatheaG, anthuriumG, profile.understory, withTrees, clear]);
 
   useEffect(
     () => () => {

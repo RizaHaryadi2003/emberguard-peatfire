@@ -38,7 +38,7 @@ import CutBlock from "@/components/modul/bara/scene/CutBlock";
 import SurfaceCover from "@/components/modul/bara/scene/SurfaceCover";
 import WallDetails from "@/components/modul/bara/scene/WallDetails";
 import SurfaceFlame from "@/components/modul/bara/scene/SurfaceFlame";
-import SmokePlumes, { type Hot } from "@/components/modul/bara/scene/SmokePlumes";
+import SmokePlumes, { type Hot, type Plume } from "@/components/modul/bara/scene/SmokePlumes";
 import { CAMERA_FOV } from "@/components/modul/bara/scene/viewFit";
 import { faceBounds, setBlockStyle, surfaceYAt } from "@/components/modul/bara/scene/crossSection";
 import GroundCover from "./GroundCover";
@@ -59,6 +59,8 @@ import {
   SPOT,
   YOU_AWAY,
   YOU_FROM,
+  FOOT_SINK,
+  STAND_CLEAR,
   YOU_NEAR,
   douseFrame,
   injectFrame,
@@ -67,6 +69,13 @@ import {
   smooth,
   stepFrame,
 } from "./groundBlock";
+
+/**
+ * Asap tipis dari satu celah: kepulan ramping yang naik tegak dari titik asap
+ * dan sedikit lebih gelap daripada latar kabut, supaya terlihat tanpa menjadi
+ * tebal. Tidak ada nyala; percikan hanya muncul bila bara sudah menjadi api.
+ */
+const PLUME: Plume = { z: SPOT.z, maxScale: 1.1, shade: 0.05 };
 
 // Kanvas 3D Modul Saat Tanah Berasap.
 //
@@ -218,12 +227,12 @@ export default function GroundScene(props: Props) {
               blockStyle="lunak"
             />
             <Suspense fallback={null}>
-              <SurfaceCover sim={sim} stateRef={stateRef} subsidence={subsidence} quality={quality} onSurfaceClick={noop} trees={false} />
+              <SurfaceCover sim={sim} stateRef={stateRef} subsidence={subsidence} quality={quality} onSurfaceClick={noop} trees={false} clear={STAND_CLEAR} />
               <WallDetails stateRef={stateRef} subsidence={subsidence} minY={-2.7} />
             </Suspense>
             <GroundCover quality={quality} source={stage} />
             <SurfaceFlame stateRef={stateRef} />
-            <SmokePlumes sim={sim} stateRef={stateRef} quality={quality} vents={vents} />
+            <SmokePlumes sim={sim} stateRef={stateRef} quality={quality} vents={vents} plume={PLUME} />
             <Actors {...props} stage={stage} subsidence={subsidence} stateRef={stateRef} />
             {props.showLabels && <Labels {...props} stage={stage} />}
           </Sway>
@@ -535,7 +544,7 @@ function Actors({
       const want = choice === "injak" || (choice === "siram" && douseFrame(t).home === 0) ? facing(SPOT.x - at.x, SPOT.z - at.z) : look;
       you.current.rotation.y = turnToward(you.current.rotation.y, want, 6, dt);
       advanceStride(yp, at.x - l.x, at.z - l.z, you.current.rotation.y, dt);
-      you.current.position.set(at.x, surfaceYAt(at.x, at.z, subsidence.fn), at.z);
+      you.current.position.set(at.x, surfaceYAt(at.x, at.z, subsidence.fn) - FOOT_SINK, at.z);
     }
     l.x = at.x;
     l.z = at.z;
@@ -548,7 +557,7 @@ function Actors({
         advanceStride(op, off.x - l.ox, off.z - l.oz, officer.current.rotation.y, dt);
         l.ox = off.x;
         l.oz = off.z;
-        officer.current.position.set(off.x, surfaceYAt(off.x, off.z, subsidence.fn), off.z);
+        officer.current.position.set(off.x, surfaceYAt(off.x, off.z, subsidence.fn) - FOOT_SINK, off.z);
       } else {
         l.ox = OFFICER_FROM.x;
         l.oz = OFFICER_FROM.z;
@@ -711,7 +720,8 @@ function Labels({
       </Label>
 
       {act < 2 && !(act === 1 && choice === "menjauh" && phase.done) && (
-        <Label at={[SPOT.x + 0.45, smokeTop, SPOT.z]} className={BUBBLE}>
+        // Gelembung di kanan asap, menjauh dari orang yang berdiri di kirinya.
+        <Label at={[SPOT.x + 0.75, smokeTop, SPOT.z]} className={BUBBLE}>
           {labels.smoke}
         </Label>
       )}

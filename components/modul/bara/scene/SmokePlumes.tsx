@@ -35,6 +35,9 @@ const HOOK_VENTS: Hot[] = [
 /** Pengali kepekatan asap pada layar pembuka; di atas 1 agar terbaca di latar kelabu. */
 const HOOK_SMOKE = 2.4;
 
+/** Kepulan ramping: letak celah ke belakang (z), lebar akhir, dan seberapa gelap. */
+export type Plume = { z: number; maxScale: number; shade: number };
+
 type Particle = { x: number; z: number; y: number; vy: number; life: number; maxLife: number; seed: number };
 
 export default function SmokePlumes({
@@ -42,6 +45,7 @@ export default function SmokePlumes({
   stateRef,
   quality,
   vents,
+  plume,
 }: {
   sim: SmolderSim;
   stateRef: RefObject<BaraState>;
@@ -53,6 +57,13 @@ export default function SmokePlumes({
    * nyala; cahaya bara tetap mengikuti simulasi.
    */
   vents?: RefObject<Hot[]>;
+  /**
+   * Bentuk kepulan yang ramping dan pekat dari satu celah (Modul Saat Tanah
+   * Berasap). Tanpa ini asap menyebar selebar bongkahan dan pucat, seperti
+   * kabut, yang cocok untuk bara luas Modul Bara tetapi tenggelam di latar
+   * berkabut bila sumbernya hanya satu celah kecil.
+   */
+  plume?: Plume;
 }) {
   const smokeCount = QUALITY_PROFILE[quality].smoke;
   const res = useMemo(() => {
@@ -138,8 +149,8 @@ export default function SmokePlumes({
       return;
     }
     const pick = list[Math.floor(Math.random() * list.length)];
-    p.x = pick.x + (Math.random() - 0.5) * 0.12;
-    p.z = -0.05 - Math.random() * 0.7;
+    p.x = pick.x + (Math.random() - 0.5) * (plume ? 0.07 : 0.12);
+    p.z = plume ? plume.z + (Math.random() - 0.5) * 0.08 : -0.05 - Math.random() * 0.7;
     p.y = 0.02;
     // Bara yang lebih dalam menghasilkan asap yang lebih lemah dan lambat.
     const reach = 1 - pick.depth / SMOKE_REACH;
@@ -182,7 +193,7 @@ export default function SmokePlumes({
         return;
       }
       p.life += dt;
-      if (p.life > p.maxLife) spawn(p, steam > 0.3 ? 0.4 : s.hookOpen ? 0.34 : 0.16, steam > 0.3 ? [2.5, 4] : [5, 9]);
+      if (p.life > p.maxLife) spawn(p, steam > 0.3 ? 0.4 : s.hookOpen || plume ? 0.34 : 0.16, steam > 0.3 ? [2.5, 4] : [5, 9]);
       if (p.maxLife <= 0) {
         sprite.visible = false;
         return;
@@ -192,13 +203,30 @@ export default function SmokePlumes({
       sprite.visible = true;
       // Asap melebar sambil naik dan makin terbawa angin, pekat dekat sumbernya
       // lalu menipis dan memucat ke atas.
-      sprite.position.set(p.x + Math.sin(t * 0.3 + p.seed) * 0.25 * k + k * k * 0.6, p.y, p.z);
-      // Pada layar pembuka asapnya lebih ramping, agar terbaca sebagai kepulan dari tanah.
-      sprite.scale.setScalar(s.hookOpen ? 0.2 + k * 1.3 : 0.3 + k * 2.4);
-      // Asap pembuka dibuat lebih terang agar terpisah dari latar hutan yang kelabu.
-      const pale = 0.34 + k * 0.28 + hookSmoke.current * 0.12;
-      mat.color.setRGB(pale + steam * 0.45, pale * 0.95 + steam * 0.47, pale * 0.9 + steam * 0.5);
-      mat.opacity = Math.min(0.85, Math.pow(Math.sin(Math.PI * Math.pow(k, 0.6)), 1.4) * 0.4 * Math.max(smokeLevel, steam * 0.8));
+      if (plume) {
+        // Kepulan ramping: naik hampir tegak, sedikit melambai, melebar pelan.
+        sprite.position.set(p.x + Math.sin(t * 0.4 + p.seed) * 0.08 * k + k * k * 0.25, p.y, p.z);
+        sprite.scale.setScalar(0.18 + k * plume.maxScale);
+        // Lebih gelap daripada latar kabut supaya terlihat, tetapi tetap tipis
+        // (tembus pandang) dan memudar ke atas. Uap siraman tetap putih.
+        // Nilai warna linear: 0,05 tampak kelabu tua, kontras dengan kabut terang.
+        const grey = plume.shade + k * 0.12;
+        mat.color.setRGB(grey + steam * 0.55, grey * 0.96 + steam * 0.56, grey * 0.9 + steam * 0.6);
+        // Asap dari satu celah berasal dari bara yang sempit, sehingga nilai
+        // asap permukaan model kecil. Selama bara masih hidup, kepulannya
+        // dijaga tetap terlihat; bila bara padam, asap ikut surut.
+        const level = Math.min(1, stats.alive ? Math.max(0.8, smokeLevel * 3) : smokeLevel * 3);
+        // Paling pekat sedikit di atas semak, lalu memudar ke atas.
+        mat.opacity = Math.min(0.8, Math.pow(Math.sin(Math.PI * Math.pow(k, 0.8)), 1.2) * 0.85 * Math.max(level, steam * 0.8));
+      } else {
+        sprite.position.set(p.x + Math.sin(t * 0.3 + p.seed) * 0.25 * k + k * k * 0.6, p.y, p.z);
+        // Pada layar pembuka asapnya lebih ramping, agar terbaca sebagai kepulan dari tanah.
+        sprite.scale.setScalar(s.hookOpen ? 0.2 + k * 1.3 : 0.3 + k * 2.4);
+        // Asap pembuka dibuat lebih terang agar terpisah dari latar hutan yang kelabu.
+        const pale = 0.34 + k * 0.28 + hookSmoke.current * 0.12;
+        mat.color.setRGB(pale + steam * 0.45, pale * 0.95 + steam * 0.47, pale * 0.9 + steam * 0.5);
+        mat.opacity = Math.min(0.85, Math.pow(Math.sin(Math.PI * Math.pow(k, 0.6)), 1.4) * 0.4 * Math.max(smokeLevel, steam * 0.8));
+      }
       mat.rotation = p.seed + t * 0.05;
     });
 

@@ -7,7 +7,7 @@ import { surfaceYAt } from "@/components/modul/bara/scene/crossSection";
 import { isInsideFootprint } from "@/components/modul/shared/scene/terrain";
 import { seeded } from "@/lib/random";
 import type { Quality } from "@/components/modul/shared/scene/dioramaConstants";
-import { SPOT } from "./groundBlock";
+import { SPOT, STAND_CLEAR } from "./groundBlock";
 
 // Rumput kering dan serasah daun di permukaan lahan kosong.
 //
@@ -88,6 +88,8 @@ function scatter(count: number, seed: number, margin: number, front: number): Sp
     const z = -front - rand() * 1.35;
     if (!isInsideFootprint(x, z, margin)) continue;
     if (Math.hypot(x - SPOT.x, z - SPOT.z) < BARE_SPOT) continue;
+    // Tempat orang berdiri dibiarkan terbuka, tetapi tidak gundul sama sekali.
+    if (STAND_CLEAR.some((c) => Math.hypot(x - c.x, z - c.z) < c.r * 0.55)) continue;
     list.push({ x, z, s: rand(), r: rand() * Math.PI * 2, tilt: rand() });
   }
   return list;
