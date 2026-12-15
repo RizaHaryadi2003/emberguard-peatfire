@@ -25,10 +25,27 @@ const VIDEO_REVEAL_MS = 2100;
  *
  * Tinggi lapisan memakai lvh (tinggi layar terbesar) supaya di ponsel tidak
  * ada celah saat bilah alamat peramban menyusut.
+ *
+ * Di ponsel (< 768 px) video tidak dipasang sama sekali, jadi juga tidak
+ * diunduh: latarnya langit berbintang yang sama dengan halaman modul dan
+ * simulasi (permintaan Riza 15 Des 2026, video di layar sempit dinilai jelek).
  */
 export default function HomeStage({ children }: { children: React.ReactNode }) {
-  const hasVideo = HERO_VIDEOS.length > 0;
+  const [wide, setWide] = useState(false);
+  const hasVideo = wide && HERO_VIDEOS.length > 0;
   const [videoShown, setVideoShown] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const update = () => {
+      setWide(mq.matches);
+      // Layar menyempit saat video sudah tampil: langit harus digambar lagi.
+      if (!mq.matches) setVideoShown(false);
+    };
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   // Selama video menutupi layar, langit tidak perlu digambar (bingkai terakhirnya tetap).
   useEffect(() => {
