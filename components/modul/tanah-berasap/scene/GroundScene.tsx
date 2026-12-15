@@ -43,6 +43,7 @@ import { CAMERA_FOV } from "@/components/modul/bara/scene/viewFit";
 import { faceBounds, setBlockStyle, surfaceYAt } from "@/components/modul/bara/scene/crossSection";
 import GroundCover from "./GroundCover";
 import PerspectiveFit from "@/components/modul/shared/scene/PerspectiveFit";
+import { DRAG_SURFACE, useDragYaw, type DragYawState } from "@/components/modul/shared/scene/DragYaw";
 import { createBaraState, createSubsidence, type BaraState, type Subsidence } from "@/components/modul/bara/scene/baraState";
 import type { LayerHintHandle } from "@/components/modul/bara/scene/layerHint";
 import type { BaraDict } from "@/config/i18n/id/modul/bara";
@@ -179,7 +180,11 @@ export default function GroundScene(props: Props) {
   }, [sim]);
   const vents = useRef<Hot[]>([{ x: SPOT.x, depth: 0.22 }]);
 
+  // Bongkahan bisa diputar sedikit dengan menyeret, seperti modul 3D lain.
+  const drag = useDragYaw();
+
   return (
+    <div className={DRAG_SURFACE} {...drag.handlers}>
     <Canvas
       shadows={profile.softShadow ? "percentage" : "basic"}
       dpr={[1, maxDpr]}
@@ -200,7 +205,7 @@ export default function GroundScene(props: Props) {
       <Suspense fallback={null}>
         <Backdrop />
         <group position={[0, DIORAMA_Y, 0]}>
-          <Sway reducedMotion={reducedMotion}>
+          <Sway reducedMotion={reducedMotion} drag={drag.state}>
             <CutBlock
               sim={sim}
               stateRef={stateRef}
@@ -226,6 +231,7 @@ export default function GroundScene(props: Props) {
         <ReadySignal onReady={onReady} />
       </Suspense>
     </Canvas>
+    </div>
   );
 }
 
@@ -237,12 +243,18 @@ function ReadySignal({ onReady }: { onReady: () => void }) {
 }
 
 /** Diorama bergoyang pelan seperti Modul Bara, tanpa diseret. */
-function Sway({ reducedMotion, children }: { reducedMotion: boolean; children: ReactNode }) {
+/**
+ * Putaran diorama: sudut dasar Modul Bara, ayunan pelan saat diam, ditambah
+ * putaran seretan tetikus yang disusul pelan (lihat DragYaw.tsx).
+ */
+function Sway({ reducedMotion, drag, children }: { reducedMotion: boolean; drag: RefObject<DragYawState>; children: ReactNode }) {
   const ref = useRef<THREE.Group>(null);
-  useFrame((state) => {
+  const turned = useRef(0);
+  useFrame((state, delta) => {
     if (!ref.current) return;
     const idle = reducedMotion ? 0 : Math.sin(state.clock.elapsedTime * 0.18) * 0.05;
-    ref.current.rotation.y = DIORAMA_BASE_YAW + idle;
+    turned.current = THREE.MathUtils.damp(turned.current, drag.current?.target ?? 0, 6, Math.min(delta, 0.05));
+    ref.current.rotation.y = DIORAMA_BASE_YAW + idle + turned.current;
   });
   return (
     <group ref={ref} rotation={[0, DIORAMA_BASE_YAW, 0]}>

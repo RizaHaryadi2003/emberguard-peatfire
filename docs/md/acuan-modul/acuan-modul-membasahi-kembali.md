@@ -286,3 +286,10 @@ Dengarkan. Tahap 2 disetujui untuk modul ini.
 | Karhutla gambut sulit dipadamkan, ini penjelasan pakar IPB (detik) | detikInet | t.t. | https://inet.detik.com/science/d-8639958/karhutla-gambut-sulit-dipadamkan-ini-penjelasan-pakar-ipb | **Cuplikan pencarian** saja, tidak dibuka |
 | Benefits of tropical peatland rewetting for subsidence reduction and forest regrowth (Scientific Reports) | Hooijer, A., Vernimmen, R., dkk. | 2024 | https://doi.org/10.1038/s41598-024-60462-3 | **Tidak terbaca** (halaman masuk); hanya lewat berita Mongabay |
 | A review of techniques for effective tropical peatland restoration (*Wetlands* 38) | Dohong, A., Aziz, A. A., Dargusch, P. | 2018 | https://doi.org/10.1007/s13157-018-1017-6 | **Cuplikan pencarian** saja; tidak dipakai |
+
+## Tampilan realistis (15 Desember 2026)
+
+- Kamera perspektif dengan bidang pandang dan paparan Modul Bara (`PerspectiveFit`), cahaya pantul Modul Bara.
+- Semua rusuk dan pojok bongkahan membulat (`roundBlock.ts`): bidang tetap dibuat datar lengkap dengan data muka airnya, lalu titiknya digeser dengan cara kotak membulat. Pembagian dirapatkan ke tepi dan letak data muka air dihitung ulang dari letak titik sebenarnya, jadi garis biru dan warna rawan tetap di tempat yang benar.
+- Bahan dinding tetap bahan Modul Kanal karena warnanya membawa data (muka air, batas 40 cm, daerah rawan).
+- Bongkahan bisa diputar sedikit dengan menyeret tetikus (±17°, `DragYaw.tsx`), juga pada Modul Tanpa Api dan Saat Tanah Berasap. Sentuhan tidak memutar agar layar ponsel tetap bisa digulir.

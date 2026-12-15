@@ -9,8 +9,9 @@ import { MAP_LENGTH_M, WEIR_SLOTS_M, WELL_REACH_M, WELL_SLOTS } from "@/lib/mode
 import PerformanceGuard from "@/components/modul/shared/scene/PerformanceGuard";
 import SkyLighting from "@/components/modul/shared/scene/SkyLighting";
 import Backdrop from "@/components/modul/shared/scene/Backdrop";
-import FitCamera from "@/components/modul/shared/scene/FitCamera";
-import { QUALITY_PROFILE, type Quality } from "@/components/modul/shared/scene/dioramaConstants";
+import PerspectiveFit from "@/components/modul/shared/scene/PerspectiveFit";
+import { DRAG_SURFACE, DragYaw, useDragYaw } from "@/components/modul/shared/scene/DragYaw";
+import { DIORAMA_EXPOSURE, DIORAMA_HEMISPHERE, QUALITY_PROFILE, type Quality } from "@/components/modul/shared/scene/dioramaConstants";
 import {
   createCanalWaterMaterial,
   createFieldTexture,
@@ -55,6 +56,7 @@ import {
   xOfMeters,
 } from "./longSection";
 import Weirs from "./Weirs";
+import { edgeWarp, roundGeometry } from "./roundBlock";
 import WellsEmbers from "./WellsEmbers";
 import Hotspots from "./Hotspots";
 import { createVegetation } from "./Vegetation";
@@ -71,7 +73,9 @@ const CAMERA_ELEVATION = (30 * Math.PI) / 180;
 /** Babak 04: kamera lebih tinggi supaya permukaan, tempat titik panas menyala, lebih luas terlihat. PENYAJIAN. */
 const CAMERA_ELEVATION_PAIR = (40 * Math.PI) / 180;
 const CAMERA_AZIMUTH = (30 * Math.PI) / 180;
-const CAMERA_DISTANCE = 220;
+/** Bidang pandang kamera perspektif, sama dengan Modul Bara. */
+const CAMERA_FOV = 34;
+const CAMERA_FAR = 6000;
 
 /** Skala dunia untuk kabut dan bayangan `SkyLighting` (lihat Modul Kanal). */
 const WORLD_SCALE = Math.round(BLOCK_LENGTH / 5);
@@ -134,6 +138,30 @@ type Textures = {
   noise: THREE.Texture;
 };
 
+/** Isi ulang letak data (aField) tiap titik dari letaknya yang sebenarnya. */
+function refield(geom: THREE.BufferGeometry, at: (p: THREE.Vector3) => number): void {
+  const pos = geom.attributes.position as THREE.BufferAttribute;
+  const field = geom.attributes.aField as THREE.BufferAttribute;
+  const p = new THREE.Vector3();
+  for (let k = 0; k < pos.count; k++) field.setX(k, THREE.MathUtils.clamp(at(p.fromBufferAttribute(pos, k)), 0, 1));
+  field.needsUpdate = true;
+}
+
+/** Rapatkan kisi permukaan ke tepinya, seperti dinding (edgeWarp). */
+function warpSurface(geom: THREE.BufferGeometry): void {
+  const pos = geom.attributes.position as THREE.BufferAttribute;
+  const uv = geom.attributes.uv as THREE.BufferAttribute;
+  const L = BLOCK_LENGTH / 2;
+  for (let k = 0; k < pos.count; k++) {
+    const u = (pos.getX(k) + L) / BLOCK_LENGTH;
+    const v = -pos.getZ(k) / LAND_DEPTH;
+    pos.setX(k, -L + edgeWarp(u) * BLOCK_LENGTH);
+    pos.setZ(k, -edgeWarp(v) * LAND_DEPTH);
+    // Tekstur tanah mengikuti letak baru, sama rapatnya di seluruh permukaan.
+    uv.setXY(k, pos.getX(k) / 3, pos.getZ(k) / 3);
+  }
+}
+
 /** Satu bongkahan lahan sepanjang 2 km kanal. */
 function LandBlock({
   land,
@@ -169,19 +197,36 @@ function LandBlock({
       return m;
     };
     const L = BLOCK_LENGTH / 2;
-    const wall = createFace(160, 28, (u, v) => new THREE.Vector3(-L + u * BLOCK_LENGTH, v * BASE_Y, 0), new THREE.Vector3(0, 0, 1));
+    const w = edgeWarp;
+    // Pembagian dirapatkan ke tepi (edgeWarp) supaya rusuk yang dibulatkan
+    // tergambar halus; letak data muka air (aField) lalu dihitung ulang dari
+    // letak titik yang sebenarnya.
+    const wall = createFace(160, 28, (u, v) => new THREE.Vector3(-L + w(u) * BLOCK_LENGTH, w(v) * BASE_Y, 0), new THREE.Vector3(0, 0, 1));
+    refield(wall, (p) => (p.x + L) / BLOCK_LENGTH);
     // Dinding ujung: dari tepi kanal (u = 0) ke belakang lahan.
-    const leftEnd = createFace(40, 28, (u, v) => new THREE.Vector3(-L, v * BASE_Y, -u * LAND_DEPTH), new THREE.Vector3(-1, 0, 0));
-    const rightEnd = createFace(40, 28, (u, v) => new THREE.Vector3(L, v * BASE_Y, -u * LAND_DEPTH), new THREE.Vector3(1, 0, 0));
+    const leftEnd = createFace(40, 28, (u, v) => new THREE.Vector3(-L, w(v) * BASE_Y, -w(u) * LAND_DEPTH), new THREE.Vector3(-1, 0, 0));
+    const rightEnd = createFace(40, 28, (u, v) => new THREE.Vector3(L, w(v) * BASE_Y, -w(u) * LAND_DEPTH), new THREE.Vector3(1, 0, 0));
+    for (const g of [leftEnd, rightEnd]) refield(g, (p) => -p.z / LAND_DEPTH);
     // Tanah di bawah dasar kanal, dengan bidang potong depan dan kedua ujungnya.
-    const bedFront = createFace(160, 10, (u, v) => new THREE.Vector3(-L + u * BLOCK_LENGTH, CANAL_BED_Y + v * (BASE_Y - CANAL_BED_Y), CANAL_WIDTH), new THREE.Vector3(0, 0, 1));
-    const bedLeft = createFace(4, 10, (u, v) => new THREE.Vector3(-L, CANAL_BED_Y + v * (BASE_Y - CANAL_BED_Y), u * CANAL_WIDTH), new THREE.Vector3(-1, 0, 0));
-    const bedRight = createFace(4, 10, (u, v) => new THREE.Vector3(L, CANAL_BED_Y + v * (BASE_Y - CANAL_BED_Y), u * CANAL_WIDTH), new THREE.Vector3(1, 0, 0));
-    const bedTop = new THREE.PlaneGeometry(BLOCK_LENGTH, CANAL_WIDTH);
+    const bedFront = createFace(160, 10, (u, v) => new THREE.Vector3(-L + w(u) * BLOCK_LENGTH, CANAL_BED_Y + w(v) * (BASE_Y - CANAL_BED_Y), CANAL_WIDTH), new THREE.Vector3(0, 0, 1));
+    refield(bedFront, (p) => (p.x + L) / BLOCK_LENGTH);
+    const bedLeft = createFace(8, 10, (u, v) => new THREE.Vector3(-L, CANAL_BED_Y + w(v) * (BASE_Y - CANAL_BED_Y), w(u) * CANAL_WIDTH), new THREE.Vector3(-1, 0, 0));
+    const bedRight = createFace(8, 10, (u, v) => new THREE.Vector3(L, CANAL_BED_Y + w(v) * (BASE_Y - CANAL_BED_Y), w(u) * CANAL_WIDTH), new THREE.Vector3(1, 0, 0));
+    for (const g of [bedLeft, bedRight]) refield(g, (p) => p.z / CANAL_WIDTH);
+    const bedTop = new THREE.PlaneGeometry(BLOCK_LENGTH, CANAL_WIDTH, 80, 6);
     bedTop.rotateX(-Math.PI / 2);
     bedTop.translate(0, CANAL_BED_Y, CANAL_WIDTH / 2);
+    // Semua rusuk dan pojok dibulatkan (roundBlock.ts).
+    for (const g of [wall, leftEnd, rightEnd, bedFront, bedLeft, bedRight, bedTop]) roundGeometry(g);
 
     const surface = createSurface();
+    // Kisi dirapatkan ke tepi, lalu tiap titik dipasangkan dengan titik data
+    // terdekat dari letak barunya (bukan letak lamanya), supaya warna basah
+    // dan kering tetap jatuh di tempat yang benar. Pasangan dicatat sebelum
+    // pembulatan, yang hanya menggeser tepi beberapa sentimeter.
+    warpSurface(surface);
+    const surfaceMap = Int32Array.from({ length: surface.attributes.position.count }, (_, k) => surfaceIndex(surface, k));
+    roundGeometry(surface);
     const surfaceMaterial = new THREE.MeshStandardMaterial({
       map: tex.ground,
       normalMap: tex.groundNormal,
@@ -216,6 +261,7 @@ function LandBlock({
       bedRight,
       bedTop,
       surface,
+      surfaceMap,
       surfaceMaterial,
       bedMaterial,
       water,
@@ -297,7 +343,7 @@ function LandBlock({
       const color = res.surface.attributes.color as THREE.BufferAttribute;
       const c = new THREE.Color();
       for (let k = 0; k < color.count; k++) {
-        c.copy(DRY_TINT).lerp(WET_TINT, follow.surface.current[surfaceIndex(res.surface, k)]);
+        c.copy(DRY_TINT).lerp(WET_TINT, follow.surface.current[res.surfaceMap[k]]);
         color.setXYZ(k, c.r, c.g, c.b);
       }
       color.needsUpdate = true;
@@ -543,49 +589,58 @@ export default function RewetScene({ land, compare, active, quality, reducedMoti
   }, [danger]);
 
   const paired = Boolean(compare);
-  const box = useMemo(() => {
-    if (!paired) {
-      return new THREE.Box3(new THREE.Vector3(-BLOCK_LENGTH / 2, BASE_Y, -LAND_DEPTH), new THREE.Vector3(BLOCK_LENGTH / 2, 4, CANAL_WIDTH));
-    }
-    const half = PAIR_OFFSET + (BLOCK_LENGTH * PAIR_SCALE) / 2;
-    return new THREE.Box3(
-      new THREE.Vector3(-half, BASE_Y * PAIR_SCALE, -LAND_DEPTH * PAIR_SCALE),
-      new THREE.Vector3(half, 6, CANAL_WIDTH * PAIR_SCALE),
+  const view = useMemo(() => {
+    const box = paired
+      ? new THREE.Box3(
+          new THREE.Vector3(-PAIR_OFFSET - (BLOCK_LENGTH * PAIR_SCALE) / 2, BASE_Y * PAIR_SCALE, -LAND_DEPTH * PAIR_SCALE),
+          new THREE.Vector3(PAIR_OFFSET + (BLOCK_LENGTH * PAIR_SCALE) / 2, 6, CANAL_WIDTH * PAIR_SCALE),
+        )
+      : new THREE.Box3(new THREE.Vector3(-BLOCK_LENGTH / 2, BASE_Y, -LAND_DEPTH), new THREE.Vector3(BLOCK_LENGTH / 2, 4, CANAL_WIDTH));
+    const corners = Array.from(
+      { length: 8 },
+      (_, i) => new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z),
     );
+    const elevation = paired ? CAMERA_ELEVATION_PAIR : CAMERA_ELEVATION;
+    const direction = new THREE.Vector3(
+      Math.sin(CAMERA_AZIMUTH) * Math.cos(elevation),
+      Math.sin(elevation),
+      Math.cos(CAMERA_AZIMUTH) * Math.cos(elevation),
+    );
+    return { corners, direction, target: box.getCenter(new THREE.Vector3()) };
   }, [paired]);
+  // Bongkahan bisa diputar sedikit dengan menyeret, seperti modul 3D lain.
+  const drag = useDragYaw();
 
   return (
-    <Canvas
-      orthographic
-      dpr={[1, maxDpr]}
-      frameloop={active ? "demand" : "never"}
-      gl={{ antialias: profile.antialias, powerPreference: "default" }}
-      shadows={profile.softShadow ? "percentage" : "basic"}
-      onCreated={({ gl }) => {
-        gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 0.95;
-      }}
-      fallback={<p className="p-6 text-sm text-white/70">{noWebgl}</p>}
-    >
-      {/* Label disembunyikan tepat selama pembuka terbuka. */}
-      <FitCamera
-        box={box}
-        elevation={paired ? CAMERA_ELEVATION_PAIR : CAMERA_ELEVATION}
-        azimuth={CAMERA_AZIMUTH}
-        distance={CAMERA_DISTANCE}
-        far={CAMERA_DISTANCE + 400 * WORLD_SCALE}
-        hook={!showLabels}
-      />
-      <PerformanceGuard maxDpr={maxDpr} onOverload={onOverload} />
-      <SkyLighting stateRef={atmosphere} quality={quality} worldScale={WORLD_SCALE} backgroundDim={0.3} />
-      <Suspense fallback={null}>
-        <Backdrop />
-      </Suspense>
-      <Suspense fallback={null}>
-        <Scene land={land} compare={compare ?? null} quality={quality} labels={labels} showLabels={showLabels} reducedMotion={reducedMotion} />
-        <ReadySignal onReady={onReady} />
-      </Suspense>
-    </Canvas>
+    <div className={DRAG_SURFACE} {...drag.handlers}>
+      <Canvas
+        dpr={[1, maxDpr]}
+        frameloop={active ? "demand" : "never"}
+        camera={{ fov: CAMERA_FOV, near: 1, far: CAMERA_FAR, position: [100, 80, 160] }}
+        gl={{ antialias: profile.antialias, powerPreference: "default" }}
+        shadows={profile.softShadow ? "percentage" : "basic"}
+        onCreated={({ gl }) => {
+          gl.toneMapping = THREE.ACESFilmicToneMapping;
+          gl.toneMappingExposure = DIORAMA_EXPOSURE;
+        }}
+        fallback={<p className="p-6 text-sm text-white/70">{noWebgl}</p>}
+      >
+        {/* Label disembunyikan tepat selama pembuka terbuka. */}
+        <PerspectiveFit corners={view.corners} target={view.target} direction={view.direction} fov={CAMERA_FOV} hook={!showLabels} startDistance={220} />
+        <PerformanceGuard maxDpr={maxDpr} onOverload={onOverload} />
+        <SkyLighting stateRef={atmosphere} quality={quality} worldScale={WORLD_SCALE} backgroundDim={0.3} />
+        <hemisphereLight args={DIORAMA_HEMISPHERE} />
+        <Suspense fallback={null}>
+          <Backdrop />
+        </Suspense>
+        <Suspense fallback={null}>
+          <DragYaw state={drag.state} pivot={[0, 0, -LAND_DEPTH / 2]}>
+            <Scene land={land} compare={compare ?? null} quality={quality} labels={labels} showLabels={showLabels} reducedMotion={reducedMotion} />
+          </DragYaw>
+          <ReadySignal onReady={onReady} />
+        </Suspense>
+      </Canvas>
+    </div>
   );
 }
 

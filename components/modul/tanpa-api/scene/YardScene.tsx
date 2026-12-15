@@ -12,6 +12,7 @@ import PerformanceGuard from "@/components/modul/shared/scene/PerformanceGuard";
 import SkyLighting from "@/components/modul/shared/scene/SkyLighting";
 import Backdrop from "@/components/modul/shared/scene/Backdrop";
 import PerspectiveFit from "@/components/modul/shared/scene/PerspectiveFit";
+import { DRAG_SURFACE, DragYaw, useDragYaw } from "@/components/modul/shared/scene/DragYaw";
 import { DIORAMA_EXPOSURE, DIORAMA_HEMISPHERE, PEAT_LAYER_TINT, QUALITY_PROFILE, WET_DARKEN, type Quality } from "@/components/modul/shared/scene/dioramaConstants";
 import { createNoiseTexture } from "@/components/modul/kanal/scene/transectMaterial";
 import { createBottomCap, createRimBand, createTopSurface, createWallSlice } from "./yardSlab";
@@ -109,7 +110,11 @@ export default function YardScene({ act, yard, steps, response, active, quality,
     atmosphere.current.danger = burning ? 0.25 : 0.05;
   }, [burning]);
 
+  // Bongkahan bisa diputar sedikit dengan menyeret, seperti modul 3D lain.
+  const drag = useDragYaw();
+
   return (
+    <div className={DRAG_SURFACE} {...drag.handlers}>
     <Canvas
       dpr={[1, maxDpr]}
       frameloop={active ? "always" : "never"}
@@ -130,10 +135,13 @@ export default function YardScene({ act, yard, steps, response, active, quality,
         <Backdrop />
       </Suspense>
       <Suspense fallback={null}>
-        <Scene act={act} yard={yard} steps={steps} response={response} quality={quality} labels={labels} showLabels={showLabels} reducedMotion={reducedMotion} />
+        <DragYaw state={drag.state} pivot={[0, 0, -BLOCK_D / 2]}>
+          <Scene act={act} yard={yard} steps={steps} response={response} quality={quality} labels={labels} showLabels={showLabels} reducedMotion={reducedMotion} />
+        </DragYaw>
         <ReadySignal onReady={onReady} />
       </Suspense>
     </Canvas>
+    </div>
   );
 }
 

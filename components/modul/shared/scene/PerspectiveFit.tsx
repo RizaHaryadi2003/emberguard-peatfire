@@ -36,6 +36,7 @@ export default function PerspectiveFit({
 }) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
+  const invalidate = useThree((s) => s.invalidate);
 
   const goal = useMemo<Fit>(() => {
     const probe = new THREE.PerspectiveCamera(fov, size.width / Math.max(1, size.height), 0.1, 1e5);
@@ -73,6 +74,8 @@ export default function PerspectiveFit({
     s.offsetX = THREE.MathUtils.damp(s.offsetX, goal.offsetX, 4, dt);
     s.offsetY = THREE.MathUtils.damp(s.offsetY, goal.offsetY, 4, dt);
     shown.current = s;
+    // Kanvas yang hanya menggambar bila diminta tetap digambar sampai kamera tiba.
+    if (Math.abs(s.distance - goal.distance) > goal.distance * 1e-4 || Math.abs(s.offsetX - goal.offsetX) > 0.5 || Math.abs(s.offsetY - goal.offsetY) > 0.5) invalidate();
     camera.fov = fov;
     camera.position.copy(target).addScaledVector(direction, s.distance);
     camera.lookAt(target);
