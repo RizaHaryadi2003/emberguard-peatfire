@@ -22,6 +22,7 @@ export const opening: OpeningDict = {
   },
   ui: {
     skipHint: "Click or press any key to skip the animation and open the module list.",
+    skipVisible: "Click or press any key to skip",
     dialogLabel: "Modules menu opening animation",
     staticContinue: "Continue to the module list",
   },

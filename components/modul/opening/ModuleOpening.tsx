@@ -308,6 +308,10 @@ export default function ModuleOpening() {
             </span>
           </div>
           <p ref={caption} className="modul-opening-caption pointer-events-none absolute bottom-[11%] left-[6.2%] text-[2.4vw] leading-none" />
+          {/* Petunjuk yang terlihat: pembaca tidak tahu animasi bisa dilewati. */}
+          <p className="hero-anim hero-fade pointer-events-none absolute bottom-12 right-14 text-[11px] tracking-[0.06em] text-[#f2efe9]/55 max-md:bottom-10 max-md:right-10" style={{ animationDelay: "1s" }}>
+            {t.ui.skipVisible}
+          </p>
         </div>
       )}
       {mode === "play" && (

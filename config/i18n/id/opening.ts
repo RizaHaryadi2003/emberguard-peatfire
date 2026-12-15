@@ -29,6 +29,8 @@ export const opening = {
   ui: {
     /** Tanpa tombol Lewati: klik atau tombol apa pun melewati pembuka. Hanya untuk pembaca layar. */
     skipHint: "Klik atau tekan tombol apa saja untuk melewati animasi dan membuka daftar modul.",
+    /** Petunjuk kecil yang terlihat di pojok bawah selama animasi berjalan. */
+    skipVisible: "Klik atau tekan tombol apa saja untuk lewati",
     dialogLabel: "Animasi pembuka menu Modul",
     /** Versi diam (gerak dikurangi): grafik diam lalu tombol ini. */
     staticContinue: "Lanjut ke daftar modul",
