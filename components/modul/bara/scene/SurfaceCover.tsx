@@ -94,9 +94,11 @@ type Props = {
   /** Dipanggil saat pembaca mengklik permukaan (untuk menyulut pada babak 01). */
   onSurfaceClick: (xFraction: number) => void;
   quality: Quality;
+  /** Tanam pohon (bawaan). Lahan kosong Modul Saat Tanah Berasap hanya bersemak. */
+  trees?: boolean;
 };
 
-export default function SurfaceCover({ sim, stateRef, subsidence, quality, onSurfaceClick }: Props) {
+export default function SurfaceCover({ sim, stateRef, subsidence, quality, onSurfaceClick, trees: withTrees = true }: Props) {
   const profile = QUALITY_PROFILE[quality];
   const [treeG, fernG, calatheaG, anthuriumG] = useLoader(GLTFLoader, [
     "/models/gambut/pohon_pachira.glb",
@@ -205,7 +207,7 @@ export default function SurfaceCover({ sim, stateRef, subsidence, quality, onSur
     };
 
     const list: Plant[] = [];
-    TREE_SPOTS.filter(([x, z]) => isInsideFootprint(x, z, 0.25)).forEach(([x, z, h, ry], i) => {
+    (withTrees ? TREE_SPOTS : []).filter(([x, z]) => isInsideFootprint(x, z, 0.25)).forEach(([x, z, h, ry], i) => {
       list.push(make(trees[i % trees.length], x, z, h, ry));
     });
     UNDERSTORY_SPOTS.slice(0, profile.understory)
@@ -215,7 +217,7 @@ export default function SurfaceCover({ sim, stateRef, subsidence, quality, onSur
         list.push(make(variants[Math.floor(rand() * variants.length)], x, z, h * (0.85 + rand() * 0.3), rand() * Math.PI * 2));
       });
     return list;
-  }, [treeG, fernG, calatheaG, anthuriumG, profile.understory]);
+  }, [treeG, fernG, calatheaG, anthuriumG, profile.understory, withTrees]);
 
   useEffect(
     () => () => {

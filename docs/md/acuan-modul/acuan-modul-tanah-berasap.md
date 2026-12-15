@@ -280,3 +280,26 @@ tanpa nyala) dan tidak membuat klaim baru. Angka di kamus diuji terhadap model
 Tanah runtuh di Babak 02 terjadi di depan orang, bukan di bawah kakinya
 (keputusan B). Suntikan air petugas menyisakan sedikit bara (titik panas
 tersisa, C).
+
+## 15. Tampilan realistis (15 Desember 2026)
+
+Atas permintaan Riza, gambar 3D memakai diorama Modul Bara sebagai patokan:
+bongkahan gambut berlapis bertekstur, tumbuhan pindaian, langit fisik dan
+latar foto, bayangan lembut, kamera perspektif. Bidang potongnya digerakkan
+model Bara itu sendiri dengan benih yang sama dengan angka di layar
+(`createEmberSim`, `advanceTo` di lib/model/smokingGround.ts), jadi lebar bara
+yang terlihat sama dengan yang tertulis:
+
+- Babak 01: penampang dibuka dari titik asap ke luar; garis ukur di bawah bara
+  menunjukkan lebarnya (±1,7 m) dibanding celah asap (0,3 m).
+- Babak 02 "siram": `douseSurface` model; waktu model dipercepat sampai bara
+  naik lagi (±3 hari).
+- Babak 02 "menjauh": `injectWater` (tambahan model, diuji di
+  smokingGround.test.ts): kolom yang disuntik jenuh sampai dasar, bara di
+  dalamnya padam. Sumber: A (BNPB) dan C (Santoso dkk.).
+- Babak 02 "injak": lubang runtuh adalah PENYAJIAN (`PIT_DEPTH`, `PIT_SIGMA` di
+  scene/groundBlock.ts), di atas rongga abu hasil model.
+- Babak 03: waktu model dimajukan sampai jam laporan (36, 60, 98 jam); api di
+  permukaan muncul di titik `resurfaceX` model.
+Asap sengaja keluar dari satu celah (bukan dari seluruh lebar bara), sesuai
+pesan babak 01. Lahan kosong: tanpa pohon, hanya semak.

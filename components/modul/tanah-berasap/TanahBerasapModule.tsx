@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import dynamic from "next/dynamic";
 import Link from "@/components/i18n/LocaleLink";
 import ActModuleShell from "@/components/modul/shared/ActModuleShell";
@@ -30,6 +30,9 @@ import {
 import type { Quality } from "@/components/modul/shared/scene/dioramaConstants";
 import type { Play } from "./scene/GroundScene";
 import GroundSketch from "./GroundSketch";
+import LayerHint from "@/components/modul/bara/LayerHint";
+import type { LayerHintHandle } from "@/components/modul/bara/scene/layerHint";
+import { BARA_DICT } from "@/config/i18n/modul/bara";
 
 // Gambar 3D dimuat terpisah (tanpa SSR) dan hanya di layar ≥ 768 px.
 const GroundScene = dynamic(() => import("./scene/GroundScene"), { ssr: false });
@@ -49,11 +52,14 @@ const PANDUAN_HREF = "/panduan#tanah-berasap";
  * memperlihatkan akibatnya dan boleh diulang; babak selesai bila pilihan yang
  * tepat sudah dicoba.
  *
- * Gambarnya bongkahan 3D yang sama dengan Modul Tanpa Api. Di ponsel gambar
+ * Gambarnya diorama 3D Modul Bara, digerakkan model bara yang sama. Di ponsel gambar
  * 3D tidak dimuat; yang tampil penampang sederhana dengan isi yang sama.
  */
 export default function TanahBerasapModule() {
   const t = useModuleDict(TANAH_BERASAP_DICT);
+  // Nama lapisan dan keadaan tanah saat penampang ditunjuk, sama dengan Modul Bara.
+  const baraText = useModuleDict(BARA_DICT);
+  const hintRef = useRef<LayerHintHandle>(null);
   const f = useFormat();
 
   const [act, setAct] = useState(0);
@@ -347,6 +353,8 @@ export default function TanahBerasapModule() {
                 // Label baru dipasang setelah layar pembuka ditutup, supaya tidak menimpa judul.
                 showLabels={!hookOpen}
                 labels={sceneLabels}
+                baraText={baraText}
+                hint={hintRef}
                 noWebgl={t.text.noWebgl}
                 onReady={handleReady}
                 onOverload={handleOverload}
@@ -407,6 +415,7 @@ export default function TanahBerasapModule() {
           />
         }
       />
+      <LayerHint ref={hintRef} />
     </>
   );
 }

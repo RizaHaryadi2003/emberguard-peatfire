@@ -17,7 +17,7 @@ const SPARK_COUNT = 90;
 /** Bara yang lebih dalam dari ini asapnya tidak lagi sampai ke permukaan (m). */
 const SMOKE_REACH = 1.2;
 
-type Hot = { x: number; depth: number };
+export type Hot = { x: number; depth: number };
 
 /**
  * Titik keluarnya asap selama layar pembuka tampil. Simulasi belum disulut,
@@ -41,10 +41,18 @@ export default function SmokePlumes({
   sim,
   stateRef,
   quality,
+  vents,
 }: {
   sim: SmolderSim;
   stateRef: RefObject<BaraState>;
   quality: Quality;
+  /**
+   * Titik keluarnya asap yang tetap (dipakai Modul Saat Tanah Berasap: asap
+   * keluar dari satu celah kecil, jauh lebih sempit daripada baranya). Bila
+   * diberikan, asap hanya keluar dari sini dan percikan hanya muncul bersama
+   * nyala; cahaya bara tetap mengikuti simulasi.
+   */
+  vents?: RefObject<Hot[]>;
 }) {
   const smokeCount = QUALITY_PROFILE[quality].smoke;
   const res = useMemo(() => {
@@ -124,7 +132,7 @@ export default function SmokePlumes({
   };
 
   const spawn = (p: Particle, speed: number, life: [number, number]) => {
-    const list = hot.current;
+    const list = vents?.current ?? hot.current;
     if (list.length === 0) {
       p.maxLife = 0;
       return;
@@ -162,7 +170,7 @@ export default function SmokePlumes({
     const steam = Math.max(s.spray, sim.getDouse()) * (stats.alive ? 1 : 0.6);
     const fireSmoke = Math.max(stats.surfaceSmoke, s.flame * 0.8);
     const smokeLevel = Math.max(fireSmoke, hookSmoke.current);
-    const active = hot.current.length > 0 || s.flame > 0.01 || steam > 0.01 || hookSmoke.current > 0.01;
+    const active = (vents?.current ?? hot.current).length > 0 || s.flame > 0.01 || steam > 0.01 || hookSmoke.current > 0.01;
 
     // --- Asap
     smokes.forEach((p, i) => {
@@ -197,7 +205,7 @@ export default function SmokePlumes({
     // --- Percikan kecil di mulut rongga yang terbuka ke permukaan
     const pos = res.sparkGeo.attributes.position as THREE.BufferAttribute;
     const col = res.sparkGeo.attributes.color as THREE.BufferAttribute;
-    const sparkLevel = Math.max(s.flame, fireSmoke * 0.5) * (1 - steam);
+    const sparkLevel = (vents ? s.flame : Math.max(s.flame, fireSmoke * 0.5)) * (1 - steam);
     if (pointsRef.current) pointsRef.current.visible = sparkLevel > 0.02;
     if (sparkLevel > 0.02) {
       sparks.forEach((p, i) => {

@@ -1,35 +1,43 @@
-import { BASE_Y, BLOCK_D, BLOCK_W, DEPTH_SCALE, DRY_WATER_M, PLAN_SCALE } from "@/components/modul/tanpa-api/scene/yardBlock";
+import { DRY_WATER_M } from "@/lib/model/smokingGround";
+import { DOUSE_DEPTH } from "@/lib/model/smolder";
 
-// Ukuran bongkahan dan lini waktu animasi Modul Saat Tanah Berasap.
+// Ukuran, letak, dan lini waktu animasi Modul Saat Tanah Berasap.
 //
-// Bongkahannya sama dengan Modul Tanpa Api (lahan 12 × 7 m di atas gambut
-// kering, penampang 1,6 m), supaya pembaca mengenali tanah yang sama. Lebar
-// dan kedalaman bara diambil dari lib/model/smokingGround.ts (model Bara),
-// lalu diubah ke satuan adegan di sini.
+// Gambarnya diorama Modul Bara (bongkahan gambut 4,4 m yang dipotong), dalam
+// meter. Bara di bidang potongnya adalah model Bara itu sendiri
+// (lib/model/smokingGround.ts), dijalankan sampai jam yang sama dengan angka
+// di layar, jadi lebar yang terlihat dan yang tertulis selalu sama.
 //
 // Semua waktu di sini adalah waktu layar (detik), bukan waktu nyata. Waktu
 // nyatanya ("3 hari kemudian") ditulis sebagai label.
 
-export { BASE_Y, BLOCK_D, BLOCK_W, DEPTH_SCALE, DRY_WATER_M, PLAN_SCALE };
+export { DRY_WATER_M };
 
-/** Titik asap di permukaan (satuan adegan): dekat bidang potong agar baranya terlihat di dinding depan. */
-export const SPOT = { x: 3, z: -1.1 } as const;
+/** Tebal lapisan yang dibasahi seember air (m): sama dengan model Bara. */
+export const WET_M = DOUSE_DEPTH;
 
-/** Lebar bara (m) → satuan adegan mendatar. */
-export function widthUnits(m: number): number {
-  return m * PLAN_SCALE;
-}
+/**
+ * Celah tempat asap keluar (m, koordinat bongkahan; bidang potong di z = 0).
+ * Tepat di atas titik sulut model (tengah bongkahan), dekat bidang potong agar
+ * bara di bawahnya terlihat di dinding depan.
+ */
+export const SPOT = { x: 0, z: -0.3 } as const;
 
-/** Kedalaman (m) → satuan adegan tegak. */
-export function depthUnits(m: number): number {
-  return m * DEPTH_SCALE;
-}
+/** Lebar lubang runtuh saat tanah di atas rongga diinjak (simpangan baku, m). PENYAJIAN. */
+export const PIT_SIGMA = 0.22;
 
-/** Jari-jari tanah yang runtuh (satuan adegan). PENYAJIAN: tanpa angka di layar. */
-export const COLLAPSE_R = 1.3;
+/** Dalamnya tanah yang runtuh ke rongga bara (m). PENYAJIAN, sedikit di bawah atap rongga. */
+export const PIT_DEPTH = 0.32;
 
-/** Tebal lapisan yang dibasahi seember air (m): sama dengan DOUSE_DEPTH model Bara. */
-export const WET_M = 0.25;
+/** Letak orang dan petugas di atas bongkahan (m). */
+export const YOU_FROM = { x: -1.6, z: -0.35 } as const;
+export const YOU_NEAR = { x: -0.62, z: -0.38 } as const;
+export const YOU_AWAY = { x: -1.9, z: -0.2 } as const;
+export const OFFICER_FROM = { x: 1.95, z: -0.55 } as const;
+export const OFFICER_TO = { x: 0.42, z: -0.55 } as const;
+
+/** Kecepatan waktu model saat dipercepat (jam per detik layar). PENYAJIAN. */
+export const HOURS_PER_SECOND = 40;
 
 function clamp01(v: number): number {
   return Math.min(1, Math.max(0, v));
@@ -39,35 +47,38 @@ export function ramp(t: number, a: number, b: number): number {
   return clamp01((t - a) / (b - a));
 }
 
-/** Babak 01: penampang dibuka, bara tampak, 0–1. */
+/** Halus di kedua ujung (0–1). */
+export function smooth(k: number): number {
+  return k * k * (3 - 2 * k);
+}
+
+/** Babak 01: penampang dibuka dari titik asap ke luar, 0–1. */
 export function revealFrame(t: number): number {
-  return ramp(t, 0.2, 1.8);
+  return ramp(t, 0.2, 2);
 }
 
 /** Babak 02 "injak": orang mendekat, tanah runtuh, lalu orang mundur. */
 export function stepFrame(t: number): { walk: number; fall: number; back: number } {
-  return { walk: ramp(t, 0, 1), fall: ramp(t, 1, 1.7), back: ramp(t, 1.7, 2.5) };
+  return { walk: ramp(t, 0, 1.2), fall: ramp(t, 1.2, 1.8), back: ramp(t, 1.8, 2.8) };
 }
 
-/** Babak 02 "siram": air dituang, asap hilang, lalu beberapa hari kemudian asap kembali. */
-export function douseFrame(t: number): { pour: number; wet: number; gone: number; later: boolean; dry: number; back: number } {
+/** Detik dimulainya "beberapa hari kemudian" sesudah menyiram. */
+export const LATER_AT = 3.4;
+/** Lama waktu dipercepat sampai bara naik lagi (detik). */
+export const LATER_SECONDS = 2.4;
+
+/** Babak 02 "siram": mendekat, menuang, asap hilang, pulang, lalu waktu dipercepat. */
+export function douseFrame(t: number): { walk: number; pour: number; douse: boolean; home: number; later: number } {
   return {
-    pour: t > 0.3 && t < 1.5 ? 1 : 0,
-    wet: ramp(t, 0.3, 1.3),
-    gone: ramp(t, 0.6, 1.5),
-    later: t >= 3.2,
-    dry: ramp(t, 3.2, 4.2),
-    back: ramp(t, 3.6, 4.8),
+    walk: ramp(t, 0, 1),
+    pour: Math.min(ramp(t, 1, 1.35), 1 - ramp(t, 2.3, 2.6)),
+    douse: t >= 1.5,
+    home: ramp(t, 2.7, 3.8),
+    later: ramp(t, LATER_AT, LATER_AT + LATER_SECONDS),
   };
 }
 
-/** Babak 02 "menjauh": orang mundur, petugas datang, air disuntikkan, bara meredup. */
-export function injectFrame(t: number): { away: number; arrive: number; lance: number; soak: number } {
-  return { away: ramp(t, 0, 1.2), arrive: ramp(t, 0.4, 2.2), lance: ramp(t, 2.2, 3), soak: ramp(t, 2.8, 4.6) };
+/** Babak 02 "menjauh": orang mundur, petugas datang, pipa masuk, air disuntikkan. */
+export function injectFrame(t: number): { away: number; arrive: number; lance: number; inject: boolean } {
+  return { away: ramp(t, 0, 1.2), arrive: ramp(t, 0.4, 2.2), lance: ramp(t, 2.3, 3.1), inject: t >= 3.1 };
 }
-
-/** Sisa bara sesudah disuntik air (0–1): beberapa titik panas tersisa, bukan nol. */
-export const LEFTOVER_EMBER = 0.18;
-
-/** Lama perubahan lebar bara di babak 03 (detik). */
-export const WIDEN_SECONDS = 1.2;
