@@ -303,3 +303,10 @@ yang terlihat sama dengan yang tertulis:
   permukaan muncul di titik `resurfaceX` model.
 Asap sengaja keluar dari satu celah (bukan dari seluruh lebar bara), sesuai
 pesan babak 01. Lahan kosong: tanpa pohon, hanya semak.
+
+### 15.1 Perbaikan sudut, tekstur, dan gerak orang (15 Desember 2026)
+
+- Bongkahan memakai gaya bentuk "lunak" (`setBlockStyle` pada `crossSection.ts`): bahu atas dan dasar membulat, relief dinding landai tanpa lekuk runcing, dasar tidak bergelombang tajam. Modul Bara dan Karbon tetap memakai bentuk aslinya.
+- Rona tanah divariasikan dalam skala lebar agar pengulangan tekstur tidak terbaca; lapisan mineral diredam.
+- Rumput kering dan serasah daun (`GroundCover.tsx`) di permukaan, hangus dan hilang di atas tanah yang melesak.
+- Orang beranggota lutut, siku, dan pergelangan; langkah tidak tergelincir (`STRIDE_PER_METER`), badan berbelok halus, langkah mundur terbalik arahnya. Semua bagian membulat (sepatu, tepi helm, bibir ember).

@@ -19,6 +19,8 @@ import {
   updateHalfRibbon,
   FACE_Z,
   UV_PER_METER,
+  setBlockStyle,
+  type BlockStyle,
 } from "./crossSection";
 import { CAVITY_DEPTH, createFaceMaterial } from "./faceMaterial";
 import { createLayerContentsTexture } from "./layerContents";
@@ -57,6 +59,12 @@ const LAYER_TINT = PEAT_LAYER_TINT;
  * bongkahan, tetapi tidak sampai membuka celah di belakang rongga abu.
  */
 const BACKING_SCALE_X = 0.985;
+/**
+ * Gaya "lunak": dinding di belakang garis potong lebih cepat menyempit, jadi
+ * penutupnya dikecilkan lebih banyak agar tepinya tidak menyembul sebagai
+ * garis gelap di sisi kanan bongkahan.
+ */
+const BACKING_SCALE_X_SOFT = 0.955;
 const BACKING_SCALE_Y = 0.97;
 const BACKING_CENTER_Y = -1.7;
 
@@ -130,9 +138,41 @@ type Props = {
   /** Dipanggil bila klik terjadi pada babak penyulutan (dianggap menyulut). */
   onIgnite: (xFraction: number) => void;
   quality: Quality;
+  /** Gaya bentuk dan tekstur (lihat `BlockStyle`); Modul Bara memakai bawaannya. */
+  blockStyle?: BlockStyle;
 };
 
-export default function CutBlock({ sim, stateRef, hint, field, subsidence, quality, onProbe, onIgnite }: Props) {
+/**
+ * Gaya "lunak": rona tanah divariasikan dalam skala lebar (puluhan cm) supaya
+ * pengulangan tekstur tidak terbaca sebagai pola cap, dan tanah mineral
+ * diredam agar bintik pasirnya tidak menonjol.
+ */
+function softenBody(material: THREE.MeshStandardMaterial, mineral: boolean) {
+  if (mineral) material.color.multiply(new THREE.Color(0.78, 0.74, 0.68));
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vMacroPos;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvMacroPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vMacroPos;")
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        {
+          vec3 q = vMacroPos;
+          float m = 0.5 + 0.22 * sin(q.x * 2.3 + q.y * 1.7 + q.z * 1.9)
+                        + 0.16 * sin(q.x * 5.7 - q.y * 4.1 + q.z * 3.3 + 1.3)
+                        + 0.12 * sin(q.y * 9.1 + q.x * 2.9 - 0.7);
+          diffuseColor.rgb *= mix(0.8, 1.12, clamp(m, 0.0, 1.0));
+        }`,
+      );
+  };
+  material.customProgramCacheKey = () => (mineral ? "soft-body-mineral" : "soft-body");
+}
+
+export default function CutBlock({ sim, stateRef, hint, field, subsidence, quality, onProbe, onIgnite, blockStyle = "bara" }: Props) {
+  // Gaya bentuk dipasang sebelum geometri apa pun dibentuk.
+  useMemo(() => setBlockStyle(blockStyle), [blockStyle]);
   const anisotropy = QUALITY_PROFILE[quality].anisotropy;
   const urls = PEAT_LAYERS.flatMap((l) => [
     `/textures/gambut/${l.id}_color.webp`,
@@ -209,8 +249,15 @@ export default function CutBlock({ sim, stateRef, hint, field, subsidence, quali
     // dan sela itu harus terbaca sebagai bayangan di dalam tanah.
     const backingMaterial = new THREE.MeshBasicMaterial({ color: "#1d150f" });
 
+    if (blockStyle === "lunak") {
+      for (const b of bodies) {
+        softenBody(b.dry, b.layer.id === "mineral");
+        softenBody(b.wet, b.layer.id === "mineral");
+      }
+    }
+
     return { colors, normals, bodies, ribbon, contents, noiseTexture, faceGeom, faceMaterial, backingMaterial };
-  }, [textures, field, sunDir, anisotropy, quality]);
+  }, [textures, field, sunDir, anisotropy, quality, blockStyle]);
 
   useEffect(
     () => () => {
@@ -540,7 +587,7 @@ export default function CutBlock({ sim, stateRef, hint, field, subsidence, quali
         geometry={res.faceGeom}
         material={res.backingMaterial}
         position={[0, BACKING_CENTER_Y * (1 - BACKING_SCALE_Y), FACE_Z - CAVITY_DEPTH - 0.06]}
-        scale={[BACKING_SCALE_X, BACKING_SCALE_Y, 1]}
+        scale={[blockStyle === "lunak" ? BACKING_SCALE_X_SOFT : BACKING_SCALE_X, BACKING_SCALE_Y, 1]}
       />
     </group>
   );

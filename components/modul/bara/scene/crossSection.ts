@@ -76,18 +76,85 @@ function thetaAt(i: number): number {
  * berarti empat ribu pemangkatan tiga kali per pembentukan, padahal nilainya
  * selalu sama.
  */
-const HALF_COLUMNS = Array.from({ length: SEGMENTS + 1 }, (_, i) => {
-  const theta = thetaAt(i);
-  const fr = footprintRadius(theta);
-  return {
-    theta,
-    cos: Math.cos(theta),
-    sin: Math.sin(theta),
-    fr,
-    /** Jari-jari dinding tepat di permukaan (y = 0), tempat titik (x0, z0) diambil. */
-    rSurface: radiusFrom(fr, theta, 0),
-  };
-});
+// --- Gaya bentuk ------------------------------------------------------------------
+
+/**
+ * Gaya bentuk bongkahan.
+ *
+ * - "bara": bentuk asli Modul Bara (dan Modul Karbon), tidak diubah.
+ * - "lunak": dipakai Modul Saat Tanah Berasap atas permintaan Riza (15 Des
+ *   2026). Relief dindingnya landai tanpa lekuk runcing, bahu atas dan dasar
+ *   bongkahan membulat seperti bongkah tanah yang digali, dan dasar tidak
+ *   bergelombang tajam.
+ *
+ * Disimpan sebagai keadaan berkas karena semua fungsi bentuk di sini dipakai
+ * bersama oleh banyak komponen; adegan yang memakainya memasang gayanya
+ * sendiri sebelum membentuk geometri (lihat `CutBlock`).
+ */
+export type BlockStyle = "bara" | "lunak";
+
+let blockStyle: BlockStyle = "bara";
+
+export function setBlockStyle(style: BlockStyle): void {
+  if (style === blockStyle) return;
+  blockStyle = style;
+  halfColumnsCache = null;
+  surfaceColumnsCache = null;
+  faceRowCache = null;
+}
+
+export function getBlockStyle(): BlockStyle {
+  return blockStyle;
+}
+
+/** Bahu atas yang membulat (m): dinding masuk sebanyak ini tepat di permukaan. */
+const SOFT_SHOULDER = 0.06;
+/** Tinggi bahu atas (m). */
+const SOFT_SHOULDER_H = 0.14;
+/** Jari-jari lengkung dasar (m). */
+const SOFT_BASE_R = 0.42;
+
+/** Jari-jari dinding gaya "lunak". */
+function softRadius(r0: number, theta: number, y: number): number {
+  const depth = Math.min(1, Math.max(0, -y / PROFILE_DEPTH));
+  // Gumpalan lebar dan landai: frekuensi rendah, tanpa lekuk sempit.
+  const relief =
+    0.02 * Math.sin(theta * 5 + y * 2.4) * Math.cos(theta * 3 - y * 1.7) + 0.009 * Math.sin(theta * 8 - y * 3.9 + 0.8);
+  let r = r0 * (1 - 0.04 * depth * depth) + relief;
+  const shoulder = Math.max(0, 1 - -y / SOFT_SHOULDER_H);
+  r -= SOFT_SHOULDER * shoulder * shoulder;
+  // Dasar membulat seperempat lingkaran.
+  const fromBase = Math.max(0, y + PROFILE_DEPTH);
+  const b = Math.max(0, 1 - fromBase / SOFT_BASE_R);
+  r -= SOFT_BASE_R * (1 - Math.sqrt(Math.max(0, 1 - b * b)));
+  return r;
+}
+
+/** Jari-jari dinding menurut gaya yang aktif. */
+export function wallRadius(r0: number, theta: number, y: number): number {
+  return blockStyle === "lunak" ? softRadius(r0, theta, y) : radiusFrom(r0, theta, y);
+}
+
+type HalfColumn = { theta: number; cos: number; sin: number; fr: number; rSurface: number };
+let halfColumnsCache: HalfColumn[] | null = null;
+
+function halfColumns(): HalfColumn[] {
+  if (!halfColumnsCache) {
+    halfColumnsCache = Array.from({ length: SEGMENTS + 1 }, (_, i) => {
+      const theta = thetaAt(i);
+      const fr = footprintRadius(theta);
+      return {
+        theta,
+        cos: Math.cos(theta),
+        sin: Math.sin(theta),
+        fr,
+        /** Jari-jari dinding tepat di permukaan (y = 0), tempat titik (x0, z0) diambil. */
+        rSurface: wallRadius(fr, theta, 0),
+      };
+    });
+  }
+  return halfColumnsCache;
+}
 
 /**
  * Penampung tepi atas & bawah dinding, dipakai ulang agar pembentukan ulang
@@ -153,14 +220,15 @@ function faceInset(y: number): number {
 export function faceBounds(y: number): { left: number; right: number } {
   const inset = faceInset(y);
   return {
-    left: -(radiusFrom(FOOTPRINT_LEFT, Math.PI, y) - inset),
-    right: radiusFrom(FOOTPRINT_RIGHT, 0, y) - inset,
+    left: -(wallRadius(FOOTPRINT_LEFT, Math.PI, y) - inset),
+    right: wallRadius(FOOTPRINT_RIGHT, 0, y) - inset,
   };
 }
 
 /** Simpangan dasar profil (m) dari kedalaman nominal, di titik (x, z). */
 function floorOffset(x: number, z: number): number {
-  return interfaceY(PROFILE_DEPTH, x, z) + PROFILE_DEPTH;
+  // Gaya "lunak": dasar hampir rata, gelombangnya tinggal sepertiga.
+  return (interfaceY(PROFILE_DEPTH, x, z) + PROFILE_DEPTH) * (blockStyle === "lunak" ? 0.3 : 1);
 }
 
 /**
@@ -267,7 +335,7 @@ export function updateHalfBody(
   let maxThickness = 0;
 
   for (let i = 0; i < cols; i++) {
-    const { theta, cos, sin, fr, rSurface } = HALF_COLUMNS[i];
+    const { theta, cos, sin, fr, rSurface } = halfColumns()[i];
     const x0 = cos * rSurface;
     const z0 = sin * rSurface;
     const yb = bottom(x0, z0);
@@ -276,7 +344,7 @@ export function updateHalfBody(
     const u = theta * 1.9 * UV_PER_METER;
     for (let j = 0; j <= WALL_RINGS; j++) {
       const y = yb + ((yt - yb) * j) / WALL_RINGS;
-      const r = radiusFrom(fr, theta, y);
+      const r = wallRadius(fr, theta, y);
       const x = cos * r;
       const z = sin * r;
       const v = j * cols + i;
@@ -360,8 +428,8 @@ export function createHalfRibbon(): THREE.BufferGeometry {
 export function updateHalfRibbon(geom: THREE.BufferGeometry, y: number, halfHeight = 0.008): void {
   const pos = geom.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i <= SEGMENTS; i++) {
-    const { theta, cos, sin, fr } = HALF_COLUMNS[i];
-    const r = radiusFrom(fr, theta, y) + 0.012;
+    const { theta, cos, sin, fr } = halfColumns()[i];
+    const r = wallRadius(fr, theta, y) + 0.012;
     const x = cos * r;
     const z = sin * r;
     pos.setXYZ(i * 2, x, y - halfHeight, z);
@@ -400,7 +468,11 @@ export function updateHalfRibbon(geom: THREE.BufferGeometry, y: number, halfHeig
  * Tak satu pun nilainya bergantung pada penurunan permukaan, jadi semuanya
  * dihitung sekali saat berkas dimuat.
  */
-const FACE_ROW_TABLE = Array.from({ length: FACE_ROWS + 1 }, (_, j) => {
+type FaceRow = { d: number; left: number; right: number; topFactor: number; bottomFactor: number };
+let faceRowCache: FaceRow[] | null = null;
+
+function faceRowTable(): FaceRow[] {
+  if (!faceRowCache) faceRowCache = Array.from({ length: FACE_ROWS + 1 }, (_, j) => {
   const d = (j / FACE_ROWS) * PROFILE_DEPTH;
   const guess = faceBounds(-d);
   const top = Math.max(0, 1 - d / 0.55);
@@ -412,6 +484,8 @@ const FACE_ROW_TABLE = Array.from({ length: FACE_ROWS + 1 }, (_, j) => {
     bottomFactor: Math.pow(Math.min(1, d / PROFILE_DEPTH), 2.5),
   };
 });
+  return faceRowCache;
+}
 
 export function createFaceGrid(): THREE.BufferGeometry {
   const cols = FACE_COLS + 1;
@@ -439,7 +513,7 @@ export function createFaceGrid(): THREE.BufferGeometry {
   const depthArr = depth.array as Float32Array;
   const edgeArr = edge.array as Float32Array;
   for (let j = 0; j < rows; j++) {
-    const { d, left, right } = FACE_ROW_TABLE[j];
+    const { d, left, right } = faceRowTable()[j];
     for (let i = 0; i < cols; i++) {
       const f = i / FACE_COLS;
       const x = left + (right - left) * f;
@@ -480,7 +554,7 @@ export function updateFaceGrid(geom: THREE.BufferGeometry, drop: DropFn = NO_DRO
     // Faktor lengkung kedua ujung profil hanya bergantung pada kedalaman, dan
     // yang bawah memakai pemangkatan 2,5. Dihitung di dalam perulangan dalam,
     // itu berarti 12.513 pemangkatan padahal 97 nilai sudah cukup.
-    const { d, topFactor, bottomFactor } = FACE_ROW_TABLE[j];
+    const { d, topFactor, bottomFactor } = faceRowTable()[j];
     for (let i = 0; i <= FACE_COLS; i++) {
       const k = j * cols + i;
       const x = posArr[k * 3];
@@ -513,19 +587,24 @@ export function updateFaceGrid(geom: THREE.BufferGeometry, drop: DropFn = NO_DRO
  * Pada i = 0 sudut θ bernilai 2π, yaitu tepi kanan, jadi titik garis potong
  * yang berpasangan juga diambil dari kanan.
  */
-const SURFACE_COLUMNS = (() => {
-  const line = faceBounds(0);
-  return Array.from({ length: SURFACE_COLS + 1 }, (_, i) => {
-    const mirrored = SURFACE_COLS - i;
-    const theta = Math.PI + (mirrored / SURFACE_COLS) * Math.PI;
-    const r = radiusAt(theta, 0);
-    return {
-      wx: Math.cos(theta) * r,
-      wz: Math.sin(theta) * r,
-      lx: line.left + ((line.right - line.left) * mirrored) / SURFACE_COLS,
-    };
-  });
-})();
+let surfaceColumnsCache: { wx: number; wz: number; lx: number }[] | null = null;
+
+function surfaceColumns() {
+  if (!surfaceColumnsCache) {
+    const line = faceBounds(0);
+    surfaceColumnsCache = Array.from({ length: SURFACE_COLS + 1 }, (_, i) => {
+      const mirrored = SURFACE_COLS - i;
+      const theta = Math.PI + (mirrored / SURFACE_COLS) * Math.PI;
+      const r = blockStyle === "lunak" ? wallRadius(footprintRadius(theta), theta, 0) : radiusAt(theta, 0);
+      return {
+        wx: Math.cos(theta) * r,
+        wz: Math.sin(theta) * r,
+        lx: line.left + ((line.right - line.left) * mirrored) / SURFACE_COLS,
+      };
+    });
+  }
+  return surfaceColumnsCache;
+}
 
 /** Kisi permukaan tanah pada separuh tapak (z ≤ 0), agar bisa ikut melesak. */
 export function createSurfaceGrid(): THREE.BufferGeometry {
@@ -561,7 +640,7 @@ export function updateSurfaceGrid(geom: THREE.BufferGeometry, drop: DropFn = NO_
   for (let j = 0; j <= SURFACE_ROWS; j++) {
     const t = j / SURFACE_ROWS;
     for (let i = 0; i <= SURFACE_COLS; i++) {
-      const { wx, wz, lx } = SURFACE_COLUMNS[i];
+      const { wx, wz, lx } = surfaceColumns()[i];
       const x = lx + (wx - lx) * t;
       const z = wz * t;
       const k = j * cols + i;

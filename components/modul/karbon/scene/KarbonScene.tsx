@@ -18,6 +18,7 @@ import {
   createSurfaceGrid,
   updateHalfBody,
   updateSurfaceGrid,
+  setBlockStyle,
 } from "@/components/modul/bara/scene/crossSection";
 import {
   createFaceGrid,
@@ -495,6 +496,8 @@ export default function KarbonScene({
   text,
   formatYears,
 }: Props) {
+  // Bentuk bongkahan asli Modul Bara, apa pun gaya yang dipasang modul sebelumnya.
+  useMemo(() => setBlockStyle("bara"), []);
   const noise = useMemo(() => createNoiseTexture(), []);
   useEffect(() => () => noise.dispose(), [noise]);
 

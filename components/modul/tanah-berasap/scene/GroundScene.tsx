@@ -41,12 +41,13 @@ import WallDetails from "@/components/modul/bara/scene/WallDetails";
 import SurfaceFlame from "@/components/modul/bara/scene/SurfaceFlame";
 import SmokePlumes, { type Hot } from "@/components/modul/bara/scene/SmokePlumes";
 import { CAMERA_FOV } from "@/components/modul/bara/scene/viewFit";
-import { faceBounds, surfaceYAt } from "@/components/modul/bara/scene/crossSection";
+import { faceBounds, setBlockStyle, surfaceYAt } from "@/components/modul/bara/scene/crossSection";
+import GroundCover from "./GroundCover";
 import { createBaraState, createSubsidence, type BaraState, type Subsidence } from "@/components/modul/bara/scene/baraState";
 import type { LayerHintHandle } from "@/components/modul/bara/scene/layerHint";
 import type { BaraDict } from "@/config/i18n/id/modul/bara";
 import type { TanahBerasapDict } from "@/config/i18n/id/modul/tanah-berasap";
-import { Bucket, Lance, OFFICER, Person, RESIDENT, createPose, type Pose } from "./People";
+import { Bucket, Lance, OFFICER, Person, RESIDENT, STRIDE_PER_METER, createPose, type Pose } from "./People";
 import {
   DRY_WATER_M,
   HOURS_PER_SECOND,
@@ -126,6 +127,10 @@ export default function GroundScene(props: Props) {
   const { quality, active, noWebgl, onReady, onOverload, baraText, reducedMotion } = props;
   const profile = QUALITY_PROFILE[quality];
   const maxDpr = profile.maxDpr;
+  // Bentuk bongkahan "lunak" dipasang sebelum apa pun dibentuk, dan bentuk asli
+  // Modul Bara dipulihkan saat modul ini ditinggalkan.
+  useMemo(() => setBlockStyle("lunak"), []);
+  useEffect(() => () => setBlockStyle("bara"), []);
   const sim = useMemo(() => {
     const s = createEmberSim(new SmolderSim(EMBER_SEED));
     advanceTo(s, DISCOVERY_HOURS);
@@ -205,11 +210,13 @@ export default function GroundScene(props: Props) {
               quality={quality}
               onProbe={noop}
               onIgnite={noop}
+              blockStyle="lunak"
             />
             <Suspense fallback={null}>
               <SurfaceCover sim={sim} stateRef={stateRef} subsidence={subsidence} quality={quality} onSurfaceClick={noop} trees={false} />
-              <WallDetails stateRef={stateRef} subsidence={subsidence} />
+              <WallDetails stateRef={stateRef} subsidence={subsidence} minY={-2.7} />
             </Suspense>
+            <GroundCover quality={quality} source={stage} />
             <SurfaceFlame stateRef={stateRef} />
             <SmokePlumes sim={sim} stateRef={stateRef} quality={quality} vents={vents} />
             <Actors {...props} stage={stage} subsidence={subsidence} stateRef={stateRef} />
@@ -478,6 +485,24 @@ function facing(dx: number, dz: number): number {
   return Math.atan2(dx, dz);
 }
 
+/** Putar sudut `from` menuju `to` secara halus lewat jalur terpendek. */
+function turnToward(from: number, to: number, speed: number, dt: number): number {
+  const diff = Math.atan2(Math.sin(to - from), Math.cos(to - from));
+  return from + diff * (1 - Math.exp(-speed * dt));
+}
+
+/**
+ * Majukan fase langkah sejauh perpindahan, bertanda: berjalan mundur
+ * memutar langkah ke arah sebaliknya, supaya kaki tidak melangkah maju
+ * sementara tubuhnya bergerak ke belakang.
+ */
+function advanceStride(pose: Pose, dx: number, dz: number, heading: number, dt: number) {
+  const moved = Math.hypot(dx, dz);
+  const forward = dx * Math.sin(heading) + dz * Math.cos(heading);
+  pose.stride += (forward >= 0 ? 1 : -1) * moved * STRIDE_PER_METER;
+  pose.walking = THREE.MathUtils.damp(pose.walking, moved / dt > 0.12 ? 1 : 0, 8, dt);
+}
+
 function Actors({
   act,
   near,
@@ -530,32 +555,33 @@ function Actors({
       look = f.away < 1 ? facing(-1, 0.4) : facing(1, 0.3);
       off = lerp2(OFFICER_FROM, OFFICER_TO, smooth(f.arrive));
       sink.current = smooth(f.lance);
-      officerPose.current.hold = f.arrive >= 1 ? 1 : 0;
+      // Kedua tangan beralih ke pipa secara bertahap setelah tiba.
+      officerPose.current.hold = THREE.MathUtils.damp(officerPose.current.hold, f.arrive >= 1 ? 1 : 0, 5, dt);
     }
 
-    // Langkah kaki mengikuti jarak yang ditempuh.
+    // Langkah kaki mengikuti jarak yang ditempuh; badan berbelok perlahan, tidak tersentak.
     const l = last.current;
-    const moved = Math.hypot(at.x - l.x, at.z - l.z);
-    yp.stride += moved * 9;
-    yp.walking = THREE.MathUtils.damp(yp.walking, moved / dt > 0.15 ? 1 : 0, 10, dt);
+    if (you.current) {
+      const want = choice === "injak" || (choice === "siram" && douseFrame(t).home === 0) ? facing(SPOT.x - at.x, SPOT.z - at.z) : look;
+      you.current.rotation.y = turnToward(you.current.rotation.y, want, 6, dt);
+      advanceStride(yp, at.x - l.x, at.z - l.z, you.current.rotation.y, dt);
+      you.current.position.set(at.x, surfaceYAt(at.x, at.z, subsidence.fn), at.z);
+    }
     l.x = at.x;
     l.z = at.z;
-    if (you.current) {
-      you.current.position.set(at.x, surfaceYAt(at.x, at.z, subsidence.fn), at.z);
-      you.current.rotation.y = choice === "injak" || (choice === "siram" && douseFrame(t).home === 0) ? facing(SPOT.x - at.x, SPOT.z - at.z) : look;
-    }
 
     const op = officerPose.current;
     if (officer.current) {
       officer.current.visible = off !== null;
       if (off) {
-        const om = Math.hypot(off.x - l.ox, off.z - l.oz);
-        op.stride += om * 9;
-        op.walking = THREE.MathUtils.damp(op.walking, om / dt > 0.15 ? 1 : 0, 10, dt);
+        officer.current.rotation.y = turnToward(officer.current.rotation.y, facing(SPOT.x - off.x, SPOT.z - off.z), 6, dt);
+        advanceStride(op, off.x - l.ox, off.z - l.oz, officer.current.rotation.y, dt);
         l.ox = off.x;
         l.oz = off.z;
         officer.current.position.set(off.x, surfaceYAt(off.x, off.z, subsidence.fn), off.z);
-        officer.current.rotation.y = facing(SPOT.x - off.x, SPOT.z - off.z);
+      } else {
+        l.ox = OFFICER_FROM.x;
+        l.oz = OFFICER_FROM.z;
       }
     }
     if (lance.current) {

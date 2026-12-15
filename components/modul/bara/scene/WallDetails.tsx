@@ -16,20 +16,25 @@ const LOST_AT = 0.04;
 type Props = {
   stateRef: RefObject<BaraState>;
   subsidence: Subsidence;
+  /**
+   * Detail di bawah ketinggian ini disingkirkan (m). Dipakai bongkahan gaya
+   * "lunak" yang dasarnya membulat, agar kerikil tidak melayang di luar dinding.
+   */
+  minY?: number;
 };
 
 /**
  * Akar dan kerikil di dinding bongkahan: susunan yang sama dengan Modul Anatomi,
  * dikurangi yang berada pada separuh depan yang sudah dipotong.
  */
-export default function WallDetails({ stateRef, subsidence }: Props) {
+export default function WallDetails({ stateRef, subsidence, minY = -Infinity }: Props) {
   const [branchG, stoneG] = useLoader(GLTFLoader, ["/models/gambut/ranting.glb", "/models/gambut/batu.glb"]);
   const details = useMemo(
     () =>
       Object.values(createWallDetails(branchG.scene, stoneG.scene))
         .flat()
-        .filter((obj) => obj.position.z < -CUT_MARGIN),
-    [branchG, stoneG],
+        .filter((obj) => obj.position.z < -CUT_MARGIN && obj.position.y > minY),
+    [branchG, stoneG, minY],
   );
 
   const groupRef = useRef<THREE.Group>(null);
