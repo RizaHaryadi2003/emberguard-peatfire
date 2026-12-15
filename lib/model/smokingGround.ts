@@ -19,7 +19,7 @@
 // Berkas ini murni logika, tanpa React maupun three.js, agar bisa diuji dan
 // dirujuk pada naskah skripsi.
 
-import { SmolderSim } from "./smolder";
+import { CELL_H, CELL_INTACT, CELL_W, GRID_COLS, GRID_ROWS, SmolderSim } from "./smolder";
 
 // --- Model bara bersama --------------------------------------------------------
 
@@ -57,11 +57,51 @@ export type EmberSnapshot = {
   resurfaced: boolean;
 };
 
-function newSim(): SmolderSim {
-  const sim = new SmolderSim(EMBER_SEED);
+/** Posisi sulutan pada lebar bongkahan model (0–1): di tengah. */
+export const IGNITE_AT = 0.5;
+
+/**
+ * Model bara yang baru tersulut, sama untuk logika dan gambar 3D. `into`
+ * dipakai ulang bila diberikan (gambar 3D menyimpan satu model saja).
+ */
+export function createEmberSim(into?: SmolderSim): SmolderSim {
+  const sim = into ?? new SmolderSim(EMBER_SEED);
+  if (into) sim.reset(EMBER_SEED);
   sim.setWaterTable(DRY_WATER_M);
-  sim.ignite(0.5);
+  sim.ignite(IGNITE_AT);
+  sim.collect();
   return sim;
+}
+
+/** Majukan model sampai jam ke-`hours`, per jam seperti `emberAt`, supaya hasilnya sama persis. */
+export function advanceTo(sim: SmolderSim, hours: number): void {
+  while (sim.stats.hours < hours - 1e-6) {
+    sim.advance(Math.min(1, hours - sim.stats.hours), 400);
+    sim.collect();
+  }
+}
+
+/** Batas kiri, kanan (m, 0 di tengah) dan kedalaman (m) daerah yang sudah terbakar. */
+export type BurnedExtent = { left: number; right: number; depth: number };
+
+export function burnedExtent(sim: SmolderSim): BurnedExtent | null {
+  let left = Infinity;
+  let right = -Infinity;
+  let depth = 0;
+  for (let row = 0; row < GRID_ROWS; row++) {
+    for (let col = 0; col < GRID_COLS; col++) {
+      if (sim.state[sim.index(col, row)] === CELL_INTACT) continue;
+      const x = sim.xOfCol(col);
+      left = Math.min(left, x - CELL_W / 2);
+      right = Math.max(right, x + CELL_W / 2);
+      depth = Math.max(depth, sim.depthOfRow(row) + CELL_H / 2);
+    }
+  }
+  return left <= right ? { left, right, depth } : null;
+}
+
+function newSim(): SmolderSim {
+  return createEmberSim();
 }
 
 function snapshot(sim: SmolderSim): EmberSnapshot {
@@ -165,6 +205,33 @@ export function rekindleHoursAfterDouse(): number | null {
       }
     }
     return hours;
+  });
+}
+
+/**
+ * Jarak tambahan di kiri-kanan daerah terbakar yang ikut disuntik air (m).
+ * PENYAJIAN: petugas membasahi sedikit melewati tepi bara.
+ */
+export const INJECT_MARGIN_M = 0.15;
+
+/**
+ * Suntikan air petugas pada bara saat ditemukan: seluruh lebar daerah
+ * terbakar ditambah `INJECT_MARGIN_M` di kedua sisi.
+ */
+export function injectOver(sim: SmolderSim): void {
+  const e = burnedExtent(sim);
+  if (e) sim.injectWater(e.left - INJECT_MARGIN_M, e.right + INJECT_MARGIN_M);
+}
+
+/** Bara masih hidup sesudah suntikan air petugas, menurut model. */
+export function aliveAfterInjection(): boolean {
+  return memo("inject", () => {
+    const sim = newSim();
+    advanceTo(sim, DISCOVERY_HOURS);
+    injectOver(sim);
+    sim.advance(24, 400);
+    sim.collect();
+    return sim.stats.alive;
   });
 }
 

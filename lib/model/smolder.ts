@@ -264,6 +264,8 @@ export class SmolderSim {
   private rekindleArmed = false;
   /** Banyak baris abu terbuka di puncak tiap kolom (lubang bekas atap runtuh). */
   private readonly openRows: Uint16Array = new Uint16Array(GRID_COLS);
+  /** Kolom yang sudah disuntik air sampai ke dalam (1) oleh petugas. */
+  private readonly injected: Uint8Array = new Uint8Array(GRID_COLS);
 
   stats: SmolderStats = emptyStats();
 
@@ -324,6 +326,7 @@ export class SmolderSim {
     this.rekindleX = null;
     this.rekindleArmed = false;
     this.openRows.fill(0);
+    this.injected.fill(0);
     this.maxDepth = 0;
     this.state.fill(CELL_INTACT);
     this.progress.fill(0);
@@ -400,6 +403,31 @@ export class SmolderSim {
   }
 
   /**
+   * Suntik air ke dalam tanah pada lebar `fromX`–`toX` (m, 0 di tengah
+   * bongkahan). Petugas memasukkan pipa sampai ke bara dan mengalirkan air
+   * sampai tanahnya jenuh (BNPB 2026; Santoso dkk. 2022). Berbeda dengan
+   * siraman permukaan yang hanya membasahi `DOUSE_DEPTH` teratas, air ini
+   * sampai ke seluruh kedalaman kolom, jadi bara di sana langsung padam.
+   * Bara di luar lebar suntikan tidak tersentuh.
+   */
+  injectWater(fromX: number, toX: number): void {
+    for (let col = 0; col < GRID_COLS; col++) {
+      const x = this.xOfCol(col);
+      if (x >= fromX && x <= toX) this.injected[col] = 1;
+    }
+    this.updateMoisture();
+    let quenched = false;
+    for (let i = 0; i < this.state.length; i++) {
+      if (this.state[i] !== CELL_SMOLDER || this.moisture[i] < MOISTURE_LIMIT) continue;
+      this.state[i] = CELL_QUENCHED;
+      this.progress[i] = Math.min(this.progress[i], 0.85);
+      quenched = true;
+    }
+    this.revision++;
+    if (quenched) this.collect();
+  }
+
+  /**
    * Sulut satu titik. `xFraction` 0–1 diukur dari sisi kiri bongkahan;
    * `depthM` kedalaman awal bara (bara biasanya mulai persis di bawah
    * permukaan, tempat bahan kering bertemu udara).
@@ -471,6 +499,15 @@ export class SmolderSim {
   }
 
   private updateMoisture(): void {
+    this.updateBaseMoisture();
+    // Kolom yang disuntik air jenuh dari permukaan sampai dasar.
+    for (let col = 0; col < GRID_COLS; col++) {
+      if (!this.injected[col]) continue;
+      for (let row = 0; row < GRID_ROWS; row++) this.moisture[this.index(col, row)] = MOISTURE_SATURATED;
+    }
+  }
+
+  private updateBaseMoisture(): void {
     if (this.douse <= 0) {
       for (let row = 0; row < GRID_ROWS; row++) {
         const m = this.moistureAtDepth(this.depthOfRow(row));

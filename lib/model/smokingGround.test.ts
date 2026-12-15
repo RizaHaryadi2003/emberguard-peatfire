@@ -6,6 +6,11 @@ import {
   REPORT_CHOICES,
   SIGN_CHOICES,
   SMOKE_SPOT_M,
+  advanceTo,
+  aliveAfterInjection,
+  burnedExtent,
+  createEmberSim,
+  emberAt,
   emberAtDiscovery,
   hiddenWidthRatio,
   nearOutcome,
@@ -59,6 +64,31 @@ describe("Babak 02: tanah rapuh dan seember air", () => {
 
   it("hanya petugas yang menyuntikkan air ke dalam tanah", () => {
     expect(NEAR_CHOICES.filter((c) => nearOutcome(c).injected)).toEqual(["menjauh"]);
+  });
+
+  it("air yang disuntikkan sampai ke bara memadamkannya, berbeda dengan seember air", () => {
+    expect(aliveAfterInjection()).toBe(false);
+  });
+});
+
+describe("model untuk gambar 3D", () => {
+  it("memajukan model per jam memberi bara yang sama dengan logika modul", () => {
+    const sim = createEmberSim();
+    advanceTo(sim, DISCOVERY_HOURS);
+    expect(sim.stats.burnedWidth).toBeCloseTo(emberAt(DISCOVERY_HOURS).width, 6);
+    // Model yang dipakai ulang lewat reset tetap memberi hasil yang sama.
+    createEmberSim(sim);
+    advanceTo(sim, DISCOVERY_HOURS);
+    expect(sim.stats.burnedWidth).toBeCloseTo(emberAt(DISCOVERY_HOURS).width, 6);
+  });
+
+  it("batas daerah terbakar selebar lebar bara pada model", () => {
+    const sim = createEmberSim();
+    advanceTo(sim, DISCOVERY_HOURS);
+    const e = burnedExtent(sim)!;
+    expect(e.right - e.left).toBeGreaterThanOrEqual(sim.stats.burnedWidth - 1e-6);
+    expect(e.right - e.left).toBeLessThan(sim.stats.burnedWidth + 0.2);
+    expect(e.depth).toBeGreaterThan(0.25);
   });
 });
 
