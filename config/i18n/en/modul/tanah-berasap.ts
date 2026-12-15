@@ -60,9 +60,9 @@ export const tanahBerasap: TanahBerasapDict = {
     signLabel: "You think this smoke is…",
     signChoices: { uap: "Just steam", bara: "There are embers below", dekati: "Worth a closer look" },
     signResult: {
-      uap: "It is not steam. Below it, embers are creeping without a flame.",
+      uap: "It is not steam. Look at what is happening below the surface.",
       bara: "Right. Smoke from the ground without a flame means there are embers below.",
-      dekati: "No need to get close: smoke from the ground is sign enough. See the next part.",
+      dekati: "Getting close is not necessarily safe. Look at what is happening below the surface.",
     },
     nearLabel: "What you do",
     nearChoices: { injak: "Stamp it out", siram: "Pour a bucket, then go home", menjauh: "Move away and report" },

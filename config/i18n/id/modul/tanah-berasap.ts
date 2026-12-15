@@ -63,9 +63,10 @@ export const tanahBerasap = {
     signLabel: "Menurutmu, asap ini…",
     signChoices: { uap: "Hanya uap", bara: "Ada bara di bawahnya", dekati: "Perlu didekati dulu" },
     signResult: {
-      uap: "Bukan uap. Di bawahnya ada bara yang merambat tanpa nyala.",
+      // Pilihan keliru hanya diberi petunjuk; penjelasan lengkap muncul sesudah jawaban tepat.
+      uap: "Bukan uap. Perhatikan apa yang terjadi di bawah permukaan.",
       bara: "Tepat. Asap dari tanah tanpa nyala berarti ada bara di bawahnya.",
-      dekati: "Tidak perlu didekati: asap dari tanah sudah cukup sebagai tanda. Lihat babak berikutnya.",
+      dekati: "Mendekat belum tentu aman. Perhatikan apa yang terjadi di bawah permukaan.",
     },
     /** Babak 02: tindakan di dekat titik asap, urutannya sama dengan NEAR_CHOICES. */
     nearLabel: "Yang kamu lakukan",
