@@ -321,9 +321,12 @@ export default function TanahBerasapModule() {
   const fireNow = act === 2 && report?.value === "tunggu";
   // Angka kunci Babak 01 (lebar bara) dan Babak 02 (asap muncul lagi sesudah
   // disiram) sudah menyebut jawabannya, jadi baru ditampilkan sesudah pilihan tepat.
-  const shownActs = t.acts.map((a, i) =>
-    (i === 0 && !signRight) || (i === 1 && !nearRight) ? { ...a, fact: t.text.factLocked, factMore: undefined } : a,
-  );
+  // Kartu istilah Babak 01 ("Bara gambut") juga menunjuk jawabannya, jadi ikut disembunyikan.
+  const shownActs = t.acts.map((a, i) => {
+    if (i === 0 && !signRight) return { ...a, term: undefined, fact: t.text.factLocked, factMore: undefined };
+    if (i === 1 && !nearRight) return { ...a, fact: t.text.factLocked, factMore: undefined };
+    return a;
+  });
 
   return (
     <>

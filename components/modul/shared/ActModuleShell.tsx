@@ -20,7 +20,8 @@ export type ShellAct = {
   body: string;
   task: string;
   observe: string;
-  term: { word: string; meaning: string };
+  /** Boleh kosong selama istilahnya masih membocorkan jawaban babak (Modul 13 Babak 01). */
+  term?: { word: string; meaning: string };
   hint: string;
   fact: { value: string; caption: string };
   /**
@@ -276,9 +277,11 @@ export default function ActModuleShell({
               {current.body}
             </p>
             <ActMore act={act} text={current} done={done} className={stageClass} style={stage(0.45)} />
-            <p className={`mt-2.5 text-[11px] leading-snug text-white/60 md:rounded-xl md:bg-white/[0.06] md:px-3 md:py-2 ${stageClass}`} style={stage(0.6)}>
-              <span className="font-medium text-white/85">{current.term.word}:</span> {current.term.meaning}
-            </p>
+            {current.term && (
+              <p className={`mt-2.5 text-[11px] leading-snug text-white/60 md:rounded-xl md:bg-white/[0.06] md:px-3 md:py-2 ${stageClass}`} style={stage(0.6)}>
+                <span className="font-medium text-white/85">{current.term.word}:</span> {current.term.meaning}
+              </p>
+            )}
             <div
               style={stage(0.85)}
               className={`pointer-events-auto mt-3 rounded-2xl border p-3 transition-colors duration-500 [@media(max-height:820px)]:mt-2.5 [@media(max-height:820px)]:p-2.5 ${stageClass} ${
