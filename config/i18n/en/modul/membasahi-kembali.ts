@@ -143,9 +143,8 @@ export const membasahiKembali: MembasahiDict = {
   },
   guide: [
     [
-      "Click a block site on the canal to install a block.",
-      "Look at the cross-section: the water in the canal rises close to the ground surface.",
-      "The blue circle is land that is wet again. Outside it is still orange. Install a second block nearby.",
+      "Pick a letter on the Block sites buttons (A–E) to install a block in the canal.",
+      "The water in the canal rises close to the surface. The blue circle is land that is wet again; outside it is still orange. Install a second block nearby.",
       "The wet areas have joined. Go on to the next act.",
     ],
     [

@@ -41,8 +41,9 @@ export type GuideStep = GuideRule<GuideState> & { target: GuideTarget };
 /** Letak dan syarat tiap arahan; teksnya di kamus (guide), urutannya sama. */
 export const MEMBASAHI_GUIDE_RULES: readonly (readonly GuideStep[])[] = [
   [
+    // Tiga arahan saja: arahan kedua hanya bisa selesai dengan sekat kedua,
+    // jadi tidak ada arahan yang terlewat bila pembaca memasang sekat dengan cepat.
     { target: "slots", done: (s) => s.weirs >= 1 },
-    { target: "section" },
     { target: "slots", done: (s) => s.overlap },
     { target: "next" },
   ],
