@@ -181,12 +181,14 @@ export default function ActModuleShell({
       {scene && <div className="absolute inset-0">{typeof scene === "function" ? scene(hookOpen) : scene}</div>}
       {/* Modul dengan adegan penuh layar menaruh gambar pita hanya untuk layar
           sempit; pita itu disembunyikan selama pembuka agar judul tidak
-          menimpanya, sama seperti adegan 3D di layar lebar. */}
+          menimpanya, sama seperti adegan 3D di layar lebar. Di layar lebar
+          kotak ini hanya sasaran arahan, jadi tembus klik: seretan tetikus
+          harus sampai ke adegan 3D di belakangnya untuk memutar bongkahan. */}
       <div
         data-guide="figure"
         className={`absolute bottom-[34%] left-4 right-4 top-[44%] md:bottom-[8%] md:left-[36%] md:right-[4%] md:top-[12%] ${
           aside ? "lg:left-[480px] lg:right-[300px] xl:right-[320px]" : ""
-        } ${scene ? `transition-opacity duration-700 ${hookOpen ? "max-md:opacity-0" : ""}` : ""}`}
+        } ${scene ? `transition-opacity duration-700 md:pointer-events-none ${hookOpen ? "max-md:opacity-0" : ""}` : ""}`}
       >
         {figure}
       </div>

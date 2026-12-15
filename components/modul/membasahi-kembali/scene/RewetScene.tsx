@@ -73,6 +73,12 @@ const CAMERA_ELEVATION = (30 * Math.PI) / 180;
 /** Babak 04: kamera lebih tinggi supaya permukaan, tempat titik panas menyala, lebih luas terlihat. PENYAJIAN. */
 const CAMERA_ELEVATION_PAIR = (40 * Math.PI) / 180;
 const CAMERA_AZIMUTH = (30 * Math.PI) / 180;
+/**
+ * Babak 04: kamera lebih menghadap ke depan. Dengan kamera perspektif, sudut
+ * 30° membuat bongkahan kiri tampak jauh lebih kecil daripada yang kanan,
+ * padahal keduanya harus dibandingkan setara.
+ */
+const CAMERA_AZIMUTH_PAIR = (12 * Math.PI) / 180;
 /** Bidang pandang kamera perspektif, sama dengan Modul Bara. */
 const CAMERA_FOV = 34;
 const CAMERA_FAR = 6000;
@@ -601,11 +607,8 @@ export default function RewetScene({ land, compare, active, quality, reducedMoti
       (_, i) => new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z),
     );
     const elevation = paired ? CAMERA_ELEVATION_PAIR : CAMERA_ELEVATION;
-    const direction = new THREE.Vector3(
-      Math.sin(CAMERA_AZIMUTH) * Math.cos(elevation),
-      Math.sin(elevation),
-      Math.cos(CAMERA_AZIMUTH) * Math.cos(elevation),
-    );
+    const azimuth = paired ? CAMERA_AZIMUTH_PAIR : CAMERA_AZIMUTH;
+    const direction = new THREE.Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), Math.cos(azimuth) * Math.cos(elevation));
     return { corners, direction, target: box.getCenter(new THREE.Vector3()) };
   }, [paired]);
   // Bongkahan bisa diputar sedikit dengan menyeret, seperti modul 3D lain.
