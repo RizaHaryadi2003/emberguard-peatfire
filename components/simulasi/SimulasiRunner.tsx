@@ -478,8 +478,12 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
         <p className="mt-2 text-[12.5px] leading-snug text-[#9fd3ff]">{T.prepare.waterHint}</p>
       </div>
 
-      {/* Empat tindakan dan kegunaannya. Menyorot tempat di peta membuka
-          penjelasan tindakan itu; baris juga bisa diklik sendiri. */}
+      {/* Empat tindakan dan kegunaannya. Menyorot tempat di peta memilih
+          penjelasan tindakan itu; baris juga bisa diklik sendiri. Penjelasan
+          tampil di satu kotak bertinggi tetap: keempat isinya ditumpuk di sel
+          yang sama dan hanya satu yang terlihat, jadi tinggi kotak selalu
+          setinggi isi terpanjang. Panel tidak bergeser saat kursor bergerak
+          di peta, sehingga tombol Mulai tetap di tempatnya. */}
       <div className="mt-3">
         <p className="text-[11px] uppercase tracking-wide text-white/55">{T.prepare.actionsTitle}</p>
         <ul className="mt-1.5 divide-y divide-white/10 border-y border-white/10">
@@ -491,26 +495,36 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
                 <button
                   type="button"
                   aria-expanded={open}
+                  aria-controls="prepare-action-detail"
                   onClick={() => setOpenKind(open ? null : k)}
                   className="flex w-full cursor-pointer items-baseline gap-2 py-1.5 text-left text-[12.5px] leading-snug text-white/75 hover:text-white"
                 >
                   <span className={`shrink-0 font-medium ${open ? "text-[#f0c58f]" : "text-white"}`}>{a.title}</span>
                   <span className="truncate text-white/55">{a.body}</span>
                 </button>
-                {open && (
-                  <div className="space-y-1 pb-2 text-[12px] leading-snug text-white/80">
-                    <p>
-                      <span className="font-medium text-white">{T.prepare.whyLabel}:</span> {a.why}
-                    </p>
-                    <p>
-                      <span className="font-medium text-white">{T.prepare.whoLabel}:</span> {a.who}
-                    </p>
-                  </div>
-                )}
               </li>
             );
           })}
         </ul>
+        <div id="prepare-action-detail" className="mt-2 grid text-[12px] leading-snug text-white/80" aria-live="polite">
+          {ACTION_KINDS.map((k) => {
+            const a = T.actions[k];
+            return (
+              <div key={k} className={`col-start-1 row-start-1 space-y-1 ${shownKind === k ? "" : "invisible"}`} aria-hidden={shownKind !== k}>
+                <p>
+                  <span className="font-medium text-white">{T.prepare.whyLabel}:</span> {a.why}
+                </p>
+                <p>
+                  <span className="font-medium text-white">{T.prepare.whoLabel}:</span> {a.who}
+                </p>
+              </div>
+            );
+          })}
+          {/* Saat belum ada tindakan yang dipilih: ajakan singkat di ruang yang sama. */}
+          <p className={`col-start-1 row-start-1 text-white/55 ${shownKind ? "invisible" : ""}`} aria-hidden={!!shownKind}>
+            {T.prepare.detailHint}
+          </p>
+        </div>
       </div>
 
       {missing.length > 0 && used > 0 && (

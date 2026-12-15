@@ -127,6 +127,8 @@ export const simulasi = {
     actionsTitle: "Tindakan yang bisa kamu pilih",
     whyLabel: "Untuk apa",
     whoLabel: "Siapa yang membuat",
+    /** Isi kotak penjelasan sebelum ada tindakan yang disorot atau diklik. */
+    detailHint: "Sorot tempat di peta atau klik satu tindakan untuk melihat kegunaannya.",
     start: "Mulai musim kemarau",
     startLocked: (n: number) => `Taruh ${f.number(n)} jatah lagi`,
     missing: {

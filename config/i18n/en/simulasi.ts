@@ -114,6 +114,7 @@ export const simulasi: SimulasiDict = {
     actionsTitle: "Actions you can choose",
     whyLabel: "What it's for",
     whoLabel: "Who builds it",
+    detailHint: "Hover over a place on the map or click an action to see what it's for.",
     start: "Start the dry season",
     startLocked: (n) => `Place ${f.count(n, { one: "more slot", other: "more slots" })}`,
     missing: {
