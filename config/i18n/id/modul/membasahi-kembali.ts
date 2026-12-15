@@ -42,7 +42,8 @@ export const membasahiKembali = {
       term: { word: "Perawatan sekat", meaning: "menambal retak dan membersihkan sekat secara rutin agar air tetap tertahan." },
       hint: "Biarkan sekatnya sampai jebol, lalu pilih Dirawat tiap tahun.",
       fact: { value: "± 1 tahun", caption: "umur sekat yang masih benar-benar menjaga gambut tetap basah" },
-      factMore: "Hanya sekat berumur sekitar satu tahun yang benar-benar menjaga gambut tetap basah; sesudahnya sekat harus dirawat (kajian restorasi gambut Sumatra dan Kalimantan, 2026)",
+      // Sumber disebut di layar atas permintaan Riza (15 Des 2026), karena angkanya terasa pendek.
+      factMore: "Hanya sekat berumur sekitar satu tahun yang benar-benar menjaga gambut tetap basah; sesudahnya sekat harus dirawat. Sumber: penelitian Salmayenti dan rekan (2026) tentang restorasi gambut di Sumatra dan Kalimantan, terbit di jurnal Geophysical Research Letters",
     },
     {
       number: "03",

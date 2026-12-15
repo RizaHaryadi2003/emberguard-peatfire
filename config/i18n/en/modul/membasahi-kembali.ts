@@ -40,7 +40,7 @@ export const membasahiKembali: MembasahiDict = {
       term: { word: "Block upkeep", meaning: "patching cracks and clearing a block regularly so the water stays held back." },
       hint: "Leave the block alone until it breaks, then choose Maintained every year.",
       fact: { value: "± 1 year", caption: "age at which a block still truly keeps the peat wet" },
-      factMore: "Only blocks about a year old truly keep the peat wet; after that a block has to be maintained (peat restoration study in Sumatra and Kalimantan, 2026)",
+      factMore: "Only blocks about a year old truly keep the peat wet; after that a block has to be maintained. Source: research by Salmayenti and colleagues (2026) on peat restoration in Sumatra and Kalimantan, published in Geophysical Research Letters",
     },
     {
       number: "03",
