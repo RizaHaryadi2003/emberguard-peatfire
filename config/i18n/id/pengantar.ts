@@ -34,6 +34,8 @@ export const pengantar = {
     eyebrow: "Pengantar",
     stepsTitle: "Di modul ini kamu akan",
     start: "Mulai",
+    /** Tombol layar judul bila modul punya pengantar: hanya menuju pengantar, belum memulai. */
+    toIntro: "Lihat pengantar",
     back: "Kembali",
     /** Penutup: judul layar, kalimat pembuka, tombol. */
     nearbyTitle: "Di lingkunganmu",

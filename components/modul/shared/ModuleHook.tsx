@@ -165,7 +165,9 @@ export default function ModuleHook({ open, href, kicker, setup, question, cta, s
               onClick={next}
               className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-medium text-black transition-colors hover:bg-white/85"
             >
-              {cta}
+              {/* Bila ada pengantar, tombol ini hanya membuka pengantar; "Mulai"
+                  cukup satu kali, di layar pengantar. */}
+              {intro ? text.ui.toIntro : cta}
               <ArrowDown size={16} />
             </button>
             <span className="text-xs text-white/50">{scrollHint}</span>

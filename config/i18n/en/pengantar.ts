@@ -8,6 +8,7 @@ export const pengantar: PengantarDict = {
     eyebrow: "Introduction",
     stepsTitle: "In this module you will",
     start: "Start",
+    toIntro: "See the introduction",
     back: "Back",
     nearbyTitle: "Around you",
     nearbyLead: "What to know if something like this happens near you. Pick a question.",
