@@ -285,6 +285,8 @@ export const simulasi = {
   outcome: {
     lapor: (days: number) => `Laporan diterima dan kamu menjauh dari asap. Bantuan tiba ${f.number(days)} hari lagi.`,
     help: (ha: string) => `Bantuan tiba. Api sudah membakar ${ha} ha.`,
+    /** Petugas tiba di api yang sudah dipadamkan pembaca sendiri. */
+    helpChecked: (ha: string) => `Petugas tiba dan memastikan bara sudah padam. Sempat terbakar ${ha} ha sebelum dipadamkan.`,
     helpDeep: "Nyala di permukaan padam, tetapi di tanah yang sangat kering bara sudah turun terlalu dalam untuk air yang dibawa.",
     padamkan: (source: string) => `Kamu menyiram sampai tanahnya basah dengan air dari ${source}. Bara di bawahnya ikut padam. Petugas tetap dikabari.`,
     siram: "Air hanya membasahi permukaan. Bara di bawah masih hidup dan bisa muncul lagi.",

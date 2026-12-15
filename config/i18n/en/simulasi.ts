@@ -269,6 +269,7 @@ export const simulasi: SimulasiDict = {
   outcome: {
     lapor: (n) => `Report received, and you move away from the smoke. Help will arrive in ${days(n)}.`,
     help: (ha) => `Help has arrived. The fire has already burned ${ha} ha.`,
+    helpChecked: (ha) => `The authorities arrive and confirm the embers are out. ${ha} ha burned before you put it out.`,
     helpDeep: "The flames on the surface are out, but in very dry ground the smoldering fire has gone too deep for the water they brought.",
     padamkan: (source) => `You soak the ground with water from ${source}. The embers underneath go out too. The authorities are still alerted.`,
     siram: "The water only wets the surface. The embers below are still alive and can come back.",

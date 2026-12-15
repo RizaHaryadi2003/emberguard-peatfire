@@ -761,7 +761,10 @@ export default function SeasonDiorama({ paused = false, ...props }: SeasonMapPro
   const chip = "pointer-events-none inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-medium text-white/90";
 
   return (
-    <div className={`relative aspect-square w-full ${onPick ? "cursor-crosshair" : ""}`}>
+    // `isolate`: semua label dan ikon peta (drei Html) tinggal di dalam lapisan
+    // diorama, jadi kotak pilihan, kotak akibat, dan penampang di atasnya
+    // (SimulasiMap) selalu menutupinya.
+    <div className={`relative isolate aspect-square w-full ${onPick ? "cursor-crosshair" : ""}`}>
       <Canvas
         shadows={low ? false : "percentage"}
         dpr={[1, low ? 1 : 1.5]}

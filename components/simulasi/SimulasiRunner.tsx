@@ -87,6 +87,8 @@ function eventLine(T: Dict, e: SeasonEvent): string | null {
     case "baraOut":
       return T.season.baraOut;
     case "help":
+      // Api yang sudah dipadamkan sendiri: petugas hanya memastikan.
+      if (e.selfDoused) return T.outcome.helpChecked(T.fmt.ha(e.burnedHa));
       return `${T.outcome.help(T.fmt.ha(e.burnedHa))}${e.deepCells > 0 ? ` ${T.outcome.helpDeep}` : ""}`;
     case "firebreakHeld":
       return T.season.firebreakHeld(dayText(T, e.day));
@@ -802,7 +804,7 @@ function DecisionCard({
   return (
     <div
       ref={ref}
-      className={`stage-in scroll-mb-6 rounded-2xl border border-[#ff8a3d]/70 p-4 ${wide ? "w-full max-w-[720px] bg-[#14110e]/90 shadow-[0_8px_30px_rgba(0,0,0,0.5)]" : "mt-3 bg-white/[0.04]"}`}
+      className={`stage-in scroll-mb-6 rounded-2xl border border-[#ff8a3d]/70 p-4 ${wide ? "w-full max-w-[720px] bg-[#14110e]/95 shadow-[0_8px_30px_rgba(0,0,0,0.5)]" : "mt-3 bg-white/[0.04]"}`}
     >
       {context && <p className="mb-2 text-[12.5px] leading-snug text-white/80">{context}</p>}
       <p className="text-[16px] font-medium leading-snug text-white">{T.decision.title(placeOf(T, inc))}</p>

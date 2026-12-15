@@ -238,6 +238,16 @@ describe("memadamkan sendiri bergantung pada keadaan", () => {
     expect(sim.fire[idx(inc.x, inc.y)]).toBe(4); // FIRE_OUT
   });
 
+  it("petugas yang tiba di api yang sudah dipadamkan sendiri hanya memastikan", () => {
+    const plan: Plan = { blocks: [0, 1, 2], wells: [0], neighbors: [], firebreaks: [] };
+    const sim = new SeasonSim(DEFAULT_CONDITIONS, plan);
+    sim.runToEnd(best);
+    const helps = sim.log.filter((e) => e.type === "help");
+    for (const e of helps) if (e.type === "help") expect(e.selfDoused).toBe(sim.incidents[e.incidentId].action === "padamkan");
+    expect(helps.some((e) => e.type === "help" && e.selfDoused)).toBe(true);
+    expect(helps.some((e) => e.type === "help" && !e.selfDoused)).toBe(true);
+  });
+
   it("api yang sudah melebar terkunci karena keselamatan, sebelum soal air", () => {
     // Angin tenggara, tanpa persiapan, hanya menyiram: puntung 20 September
     // jatuh di dekat api yang sudah merambat.

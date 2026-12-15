@@ -591,7 +591,15 @@ export type SeasonEvent =
   | { type: "outcome"; day: number; incident: Incident }
   | { type: "rekindle"; day: number; asked: boolean; incident: Incident; fromIncident: number; distanceM: number }
   | { type: "baraOut"; day: number; incidentId: number }
-  | { type: "help"; day: number; incidentId: number; burnedHa: number; deepCells: number }
+  | {
+      type: "help";
+      day: number;
+      incidentId: number;
+      burnedHa: number;
+      deepCells: number;
+      /** Pembaca sudah memadamkannya sendiri sebelum petugas tiba. */
+      selfDoused: boolean;
+    }
   | { type: "firebreakHeld"; day: number }
   | { type: "firebreakCrossed"; day: number }
   | { type: "end"; day: number };
@@ -723,7 +731,14 @@ export class SeasonSim {
         }
         this.helps++;
         this.helpDeepCells += deep;
-        events.push({ type: "help", day, incidentId: inc.id, burnedHa: this.burnedCellsOf(inc.id) * CELL_HA, deepCells: deep });
+        events.push({
+          type: "help",
+          day,
+          incidentId: inc.id,
+          burnedHa: this.burnedCellsOf(inc.id) * CELL_HA,
+          deepCells: deep,
+          selfDoused: inc.action === "padamkan",
+        });
       }
     }
     // Petak yang menyala: merambat, padam karena air naik, atau habis.
