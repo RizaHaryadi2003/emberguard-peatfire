@@ -160,12 +160,16 @@ export default function SimulasiRunner() {
  *  Kerangka layar dua kolom (panel kiri, peta kanan)
  * ========================================================================== */
 
-function Frame({ panel, map, below }: { panel: React.ReactNode; map: React.ReactNode; below?: React.ReactNode }) {
+/**
+ * `panelFirst`: di ponsel panel tampil di atas peta (saat ada kejadian, kotak
+ * pilihan harus terbaca lebih dulu). Di laptop urutannya selalu panel kiri, peta kanan.
+ */
+function Frame({ panel, map, below, panelFirst = false }: { panel: React.ReactNode; map: React.ReactNode; below?: React.ReactNode; panelFirst?: boolean }) {
   return (
     <main className="relative isolate min-h-[100dvh] px-4 pb-8 pt-20 text-white sm:px-8 lg:h-[100dvh] lg:overflow-hidden lg:pb-5 lg:pt-[84px]">
       <div className="mx-auto grid h-full w-full max-w-[1400px] gap-5 lg:grid-cols-[340px_1fr] lg:gap-8">
-        <div className="order-2 flex min-h-0 min-w-0 flex-col justify-center lg:order-1">{panel}</div>
-        <div className="order-1 flex min-h-0 min-w-0 flex-col items-center justify-center lg:order-2">
+        <div className={`${panelFirst ? "order-1" : "order-2"} flex min-h-0 min-w-0 flex-col justify-center lg:order-1`}>{panel}</div>
+        <div className={`${panelFirst ? "order-2" : "order-1"} flex min-h-0 min-w-0 flex-col items-center justify-center lg:order-2`}>
           {map}
           {below}
         </div>
@@ -593,10 +597,12 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
   /** Kejadian yang sedang disorot: menunggu jawaban, atau baru dijawab. */
   const focusInc = decided?.inc ?? pending;
 
-  // Di ponsel kartu keputusan ada di bawah peta: gulirkan ke sana saat api muncul.
+  // Di ponsel kartu keputusan ada di atas peta: gulirkan ke awalnya saat api
+  // muncul, supaya pertanyaan, pilihan, lalu kalimat akibat dan Lanjut terlihat.
+  // Jarak gulir kartu (scroll-mt-40) menyisakan ringkasan di bawah bilah menu.
   useEffect(() => {
     if (!pending || window.innerWidth >= 1024) return;
-    cardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [pending]);
 
   useEffect(() => {
@@ -682,8 +688,26 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
     />
   ) : null;
 
+  // Ponsel saat ada kejadian: ringkasan satu baris, kotak pilihan, lalu
+  // penampang tepat di bawahnya; peta menyusul di bawah panel.
+  const narrowIncident = !wide && !!focusInc;
   const stat = "rounded-xl border border-white/[0.13] bg-white/[0.04] px-3 py-2";
-  const panel = (
+  const compact = (
+    <div>
+      <Stepper current={2} />
+      <p className="mt-2 text-[13px] text-white/80">
+        <span className="font-medium text-white">{T.season.phase}</span> · {T.fmt.dateShort(month, date)} · {T.board.stats.air} {ispu} ({T.ispu.category[ispuCat]})
+      </p>
+      {feed.length > 0 && <p className="mt-1 text-[12.5px] leading-snug text-white/70">{feed[feed.length - 1]}</p>}
+    </div>
+  );
+  const panel = narrowIncident ? (
+    <div className="flex flex-col">
+      {compact}
+      {card}
+      <div className="mt-3 flex justify-center">{section}</div>
+    </div>
+  ) : (
     <div className="flex flex-col">
       <PanelHead step={2} months={T.season.months} title={T.season.phase} goal={T.stepper.goal.season} cond={cond} />
 
@@ -739,6 +763,7 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
   return (
     <Frame
       panel={panel}
+      panelFirst={narrowIncident}
       map={
         <Board>
           <MapSlot
@@ -767,7 +792,7 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
       below={
         <>
           {/* Di ponsel penampang tampil di bawah peta supaya tidak menutupinya. */}
-          {!wide && focusInc ? <div className="mt-3 flex justify-center lg:hidden">{section}</div> : profile.overlay && <div className="mt-3 lg:hidden">{profile.overlay}</div>}
+          {!focusInc && profile.overlay && <div className="mt-3 lg:hidden">{profile.overlay}</div>}
           <Legend fern={cond.burnedBefore} className="mt-3 justify-center lg:hidden" />
         </>
       }
@@ -804,7 +829,7 @@ function DecisionCard({
   return (
     <div
       ref={ref}
-      className={`stage-in scroll-mb-6 rounded-2xl border border-[#ff8a3d]/70 p-4 ${wide ? "w-full max-w-[720px] bg-[#14110e]/95 shadow-[0_8px_30px_rgba(0,0,0,0.5)]" : "mt-3 bg-white/[0.04]"}`}
+      className={`stage-in scroll-mt-40 scroll-mb-6 rounded-2xl border border-[#ff8a3d]/70 p-4 ${wide ? "w-full max-w-[720px] bg-[#14110e]/95 shadow-[0_8px_30px_rgba(0,0,0,0.5)]" : "mt-3 bg-white/[0.04]"}`}
     >
       {context && <p className="mb-2 text-[12.5px] leading-snug text-white/80">{context}</p>}
       <p className="text-[16px] font-medium leading-snug text-white">{T.decision.title(placeOf(T, inc))}</p>
