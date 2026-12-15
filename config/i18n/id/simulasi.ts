@@ -4,11 +4,15 @@
 // berselisih. Sumber setiap klaim ada di acuan §6 dan §10.
 
 import { formatterFor } from "@/lib/i18n/format";
+import { shownHa, type ShownHa } from "@/lib/seasonReport";
 import type { YearKind } from "@/lib/model/fireSeason";
 import type { IspuCategory } from "@/lib/model/haze";
 import { REPORT_DELAY_DAYS, type Action, type CanalDepth, type Conditions, type DouseBlock, type Land, type WaterSource, type Wind } from "@/lib/model/seasonSim";
 
 const f = formatterFor("id");
+
+/** Hektare dengan aturan pembulatan layar (lib/seasonReport.ts, shownHa). */
+const haText = (v: ShownHa) => f.number(v.value, { decimals: v.decimals, fixed: true });
 
 const canalOptions = {
   dangkal: { label: "Dangkal", body: "± 0,5 m" },
@@ -29,7 +33,9 @@ export const simulasi = {
     /** "14 Agu", untuk kotak angka yang sempit. */
     dateShort: (month: number, date: number) => `${f.number(date)} ${f.month(month + 1, "short")}`,
     /** Hektare dengan satu angka desimal bila kecil, bulat bila besar. */
-    ha: (ha: number) => (ha === 0 ? "0" : ha < 10 ? f.number(ha, { decimals: 1, fixed: true }) : f.number(Math.round(ha))),
+    ha: (ha: number) => haText(shownHa(ha)),
+    /** Angka hektare yang sudah dibulatkan (mis. selisih dari seasonReport.haDifference). */
+    haShown: (v: ShownHa) => haText(v),
     number: (n: number) => f.number(Math.round(n)),
     /** Label bulan pada sumbu grafik ISPU (Agustus, September, Oktober). */
     monthTick: (month: number) => f.month(month + 1, "short"),

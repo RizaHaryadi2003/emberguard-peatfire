@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONDITIONS, EMPTY_PLAN, runSeason, type Action, type Conditions, type Plan } from "@/lib/model/seasonSim";
-import { advise, baseline, bestAction, compare, explain, recap, verdict } from "./seasonReport";
+import { advise, baseline, bestAction, compare, explain, haDifference, recap, shownHa, verdict } from "./seasonReport";
 
 const always = (a: Action) => () => a;
 const C = (year: Conditions["year"], more: Partial<Conditions> = {}): Conditions => ({ ...DEFAULT_CONDITIONS, wind: "tenang", year, ...more });
@@ -151,5 +151,35 @@ describe("saran paling berpengaruh", () => {
   it("tahun biasa yang sudah aman: tidak ada penukaran yang perlu disarankan", () => {
     const r = runSeason(C("normal"), { blocks: [1], wells: [1], neighbors: [0, 1], firebreaks: [] }, bestAction);
     expect(advise(r).kind).toBe("keep");
+  });
+});
+
+describe("angka luas yang tampil", () => {
+  it("bulat bila 10 ha atau lebih, satu desimal bila kurang", () => {
+    expect(shownHa(59.37)).toEqual({ value: 59, decimals: 0 });
+    expect(shownHa(6.7708)).toEqual({ value: 6.8, decimals: 1 });
+    expect(shownHa(0)).toEqual({ value: 0, decimals: 0 });
+  });
+
+  it("selisih dihitung dari angka yang tampil: 59,4 − 11,6 tampil 59 − 12 = 47, bukan 48", () => {
+    expect(haDifference(59.37, 11.6)).toEqual({ value: 47, decimals: 0 });
+  });
+
+  it("desimal selisih mengikuti angka yang paling teliti: 59 − 6,8 = 52,2", () => {
+    expect(haDifference(59.37, 6.7708)).toEqual({ value: 52.2, decimals: 1 });
+  });
+
+  it("untuk setiap hasil model, selisih yang tampil sama dengan pengurangan angka yang tampil", () => {
+    const cond = DEFAULT_CONDITIONS;
+    const base = baseline(cond);
+    const plans: Plan[] = [EMPTY_PLAN, { blocks: [0, 1, 2], wells: [0], neighbors: [], firebreaks: [] }, { blocks: [], wells: [], neighbors: [0, 1], firebreaks: [0, 1] }];
+    for (const p of plans)
+      for (const a of ["lapor", "siram"] as const) {
+        const r = runSeason(cond, p, always(a));
+        const d = haDifference(base.burnedHa, r.burnedHa);
+        expect(d.value).toBeCloseTo(shownHa(base.burnedHa).value - shownHa(r.burnedHa).value, 6);
+        // Hari udara tidak sehat sudah bilangan bulat, jadi selisihnya pasti cocok.
+        expect(Number.isInteger(base.smokeDays - r.smokeDays)).toBe(true);
+      }
   });
 });

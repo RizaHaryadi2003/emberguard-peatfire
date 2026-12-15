@@ -141,6 +141,29 @@ export function baseline(cond: Conditions): SeasonResult {
   return runSeason(cond, EMPTY_PLAN, () => "siram");
 }
 
+/**
+ * Hektare seperti yang tampil di layar: bulat bila 10 ha atau lebih, satu
+ * angka desimal bila kurang. Satu aturan untuk semua angka luas, supaya
+ * pembaca yang mengurangkan sendiri mendapat hasil yang sama dengan layar.
+ */
+export type ShownHa = { value: number; decimals: 0 | 1 };
+
+export function shownHa(ha: number): ShownHa {
+  if (ha === 0) return { value: 0, decimals: 0 };
+  return ha < 10 ? { value: Math.round(ha * 10) / 10, decimals: 1 } : { value: Math.round(ha), decimals: 0 };
+}
+
+/**
+ * Selisih dua luas, dihitung dari angka yang sudah dibulatkan dan tampil.
+ * Desimalnya mengikuti angka yang paling teliti: 59 − 6,8 = 52,2, bukan 52.
+ */
+export function haDifference(from: number, to: number): ShownHa {
+  const a = shownHa(from);
+  const b = shownHa(to);
+  const decimals = Math.max(a.decimals, b.decimals) as 0 | 1;
+  return { value: Math.round((a.value - b.value) * 10) / 10, decimals };
+}
+
 /** Lebih baik, sama, atau tidak lebih baik daripada pembanding. */
 export type Verdict = "better" | "same" | "worse";
 
@@ -148,7 +171,8 @@ export type Verdict = "better" | "same" | "worse";
 const SAME_HA = 0.1;
 
 export function verdict(user: SeasonResult, base: SeasonResult): Verdict {
-  const dHa = base.burnedHa - user.burnedHa;
+  // Selisih dari angka yang tampil, supaya penilaian sejalan dengan kalimatnya.
+  const dHa = haDifference(base.burnedHa, user.burnedHa).value;
   const dDays = base.smokeDays - user.smokeDays;
   if (Math.abs(dHa) < SAME_HA && dDays === 0) return "same";
   // Lebih baik hanya bila lahan terbakar berkurang dan udara tidak lebih buruk.

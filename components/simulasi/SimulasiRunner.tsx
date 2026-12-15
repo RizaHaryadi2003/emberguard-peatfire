@@ -36,7 +36,7 @@ import {
   type SeasonEvent,
   type SeasonResult,
 } from "@/lib/model/seasonSim";
-import { advise, baseline, compare, explain, recap, verdict, type Advice, type Comparison, type RecapRow } from "@/lib/seasonReport";
+import { advise, baseline, compare, explain, haDifference, recap, verdict, type Advice, type Comparison, type RecapRow } from "@/lib/seasonReport";
 
 type Phase = "intro" | "conditions" | "prepare" | "season" | "result";
 
@@ -969,7 +969,7 @@ function Versus({ mine, base }: { mine: SeasonResult; base: SeasonResult }) {
         {v !== "better"
           ? V.verdict[v]
           : // Jangan memuji pilihan menyiram permukaan: yang menolong hanya persiapannya.
-            (mine.incidents.some((i) => i.action === "siram") ? V.verdict.betterPrepOnly : V.verdict.better)(T.fmt.ha(base.burnedHa - mine.burnedHa))}
+            (mine.incidents.some((i) => i.action === "siram") ? V.verdict.betterPrepOnly : V.verdict.better)(T.fmt.haShown(haDifference(base.burnedHa, mine.burnedHa)))}
       </p>
     </div>
   );

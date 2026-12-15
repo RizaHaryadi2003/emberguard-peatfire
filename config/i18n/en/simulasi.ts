@@ -3,10 +3,14 @@
 // Terms follow docs/md/glosarium-terjemahan.md; numbers and sources unchanged.
 
 import { formatterFor } from "@/lib/i18n/format";
+import { shownHa, type ShownHa } from "@/lib/seasonReport";
 import { REPORT_DELAY_DAYS } from "@/lib/model/seasonSim";
 import type { SimulasiDict } from "../id/simulasi";
 
 const f = formatterFor("en");
+
+/** Hektare dengan aturan pembulatan layar (lib/seasonReport.ts, shownHa). */
+const haText = (v: ShownHa) => f.number(v.value, { decimals: v.decimals, fixed: true });
 
 const canalOptions: SimulasiDict["conditions"]["canal"]["options"] = {
   dangkal: { label: "Shallow", body: "about 0.5 m" },
@@ -23,7 +27,8 @@ export const simulasi: SimulasiDict = {
   fmt: {
     date: (month, date) => f.date({ year: 2026, month: month + 1, day: date }, "day-month"),
     dateShort: (month, date) => `${f.month(month + 1, "short")} ${f.number(date)}`,
-    ha: (ha) => (ha === 0 ? "0" : ha < 10 ? f.number(ha, { decimals: 1, fixed: true }) : f.number(Math.round(ha))),
+    ha: (ha) => haText(shownHa(ha)),
+    haShown: (v) => haText(v),
     number: (n) => f.number(Math.round(n)),
     monthTick: (month) => f.month(month + 1, "short"),
   },
