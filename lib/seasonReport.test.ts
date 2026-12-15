@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CONDITIONS, EMPTY_PLAN, runSeason, type Action, type Conditions } from "@/lib/model/seasonSim";
-import { compare, explain } from "./seasonReport";
+import { DEFAULT_CONDITIONS, EMPTY_PLAN, runSeason, type Action, type Conditions, type Plan } from "@/lib/model/seasonSim";
+import { advise, baseline, bestAction, compare, explain, recap, verdict } from "./seasonReport";
 
 const always = (a: Action) => () => a;
 const C = (year: Conditions["year"], more: Partial<Conditions> = {}): Conditions => ({ ...DEFAULT_CONDITIONS, wind: "tenang", year, ...more });
@@ -77,5 +77,79 @@ describe("kalimat bara muncul lagi", () => {
     const r = runSeason(C("elnino"), EMPTY_PLAN, always("lapor"));
     expect(r.rekindles).toBeGreaterThan(0);
     expect(explain(r)).not.toContain("rekindle");
+  });
+});
+
+describe("pembanding tanpa persiapan", () => {
+  const cond = DEFAULT_CONDITIONS;
+  const prepared: Plan = { blocks: [0, 1, 2], wells: [0], neighbors: [], firebreaks: [] };
+
+  it("sama dengan menjalankan model tanpa rencana dan hanya menyiram permukaan", () => {
+    expect(baseline(cond)).toEqual(runSeason(cond, EMPTY_PLAN, always("siram")));
+  });
+
+  it("pembaca yang juga tidak bersiap dan hanya menyiram mendapat hasil yang sama, bukan pujian", () => {
+    expect(verdict(runSeason(cond, EMPTY_PLAN, always("siram")), baseline(cond))).toBe("same");
+  });
+
+  it("persiapan dan pilihan terbaik lebih baik daripada pembanding", () => {
+    expect(verdict(runSeason(cond, prepared, bestAction), baseline(cond))).toBe("better");
+  });
+});
+
+describe("rekap keputusan", () => {
+  it("urut waktu; melapor selalu ✓, menyiram permukaan ✗ dengan akibat bara muncul lagi", () => {
+    const r = runSeason(C("elnino"), EMPTY_PLAN, (inc) => (inc.generation === 0 ? "siram" : "lapor"));
+    const rows = recap(r);
+    expect(rows.length).toBeGreaterThan(1);
+    for (let i = 1; i < rows.length; i++) expect(rows[i].day).toBeGreaterThanOrEqual(rows[i - 1].day);
+    for (const row of rows) {
+      expect(row.good).toBe(row.action !== "siram");
+      if (row.action === "lapor") expect(row.effect.kind).toBe("help");
+    }
+    expect(rows.some((row) => row.action === "siram" && row.effect.kind === "rekindle")).toBe(true);
+  });
+
+  it("melapor padahal ada air di dekatnya tetap ✓, dengan sumber airnya sebagai keterangan", () => {
+    const r = runSeason(DEFAULT_CONDITIONS, { blocks: [0, 1, 2], wells: [0], neighbors: [], firebreaks: [] }, always("lapor"));
+    const row = recap(r).find((x) => x.couldDouse);
+    expect(row?.good).toBe(true);
+    expect(row?.couldDouse).toEqual({ kind: "well", id: 0 });
+  });
+
+  it("memadamkan sendiri tercatat ✓ dengan akibat bara padam", () => {
+    const r = runSeason(DEFAULT_CONDITIONS, { blocks: [0, 1, 2], wells: [0], neighbors: [], firebreaks: [] }, bestAction);
+    expect(recap(r).find((x) => x.action === "padamkan")?.effect.kind).toBe("out");
+  });
+});
+
+describe("saran paling berpengaruh", () => {
+  const plan: Plan = { blocks: [0, 1, 2], wells: [0], neighbors: [], firebreaks: [] };
+
+  it("menukar satu tempat yang paling mengurangi lahan terbakar, dengan model dan kondisi yang sama", () => {
+    const r = runSeason(DEFAULT_CONDITIONS, plan, bestAction);
+    const a = advise(r);
+    expect(a.kind).toBe("swap");
+    if (a.kind !== "swap") return;
+    expect(a.toHa).toBeLessThan(a.fromHa);
+    // Hasilnya dapat diulang: angka saran sama dengan menjalankan rencana barunya.
+    const next: Plan = { ...plan, [a.remove.what]: plan[a.remove.what].filter((v) => v !== a.remove.id) };
+    next[a.add.what] = [...next[a.add.what], a.add.id];
+    expect(runSeason(DEFAULT_CONDITIONS, next, bestAction).burnedHa).toBe(a.toHa);
+    expect(advise(r)).toEqual(a);
+  });
+
+  it("saran menyebut kejadian yang jadi bisa dipadamkan sendiri: sumur dekat jalan untuk puntung 20 September", () => {
+    const a = advise(runSeason(DEFAULT_CONDITIONS, plan, bestAction));
+    expect(a.kind).toBe("swap");
+    if (a.kind !== "swap") return;
+    expect(a.add).toEqual({ what: "wells", id: 1 });
+    expect(a.enables?.origin).toBe("puntung");
+    expect(a.enables?.action).toBe("padamkan");
+  });
+
+  it("tahun biasa yang sudah aman: tidak ada penukaran yang perlu disarankan", () => {
+    const r = runSeason(C("normal"), { blocks: [1], wells: [1], neighbors: [0, 1], firebreaks: [] }, bestAction);
+    expect(advise(r).kind).toBe("keep");
   });
 });

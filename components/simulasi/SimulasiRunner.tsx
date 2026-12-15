@@ -36,12 +36,17 @@ import {
   type SeasonEvent,
   type SeasonResult,
 } from "@/lib/model/seasonSim";
-import { compare, explain, type Comparison } from "@/lib/seasonReport";
+import { advise, baseline, compare, explain, recap, verdict, type Advice, type Comparison, type RecapRow } from "@/lib/seasonReport";
 
 type Phase = "intro" | "conditions" | "prepare" | "season" | "result";
 
 /** Satu percobaan selesai: hasilnya dan keadaan peta di akhir musim. */
-type Run = { result: SeasonResult; depth: Float32Array; fire: Uint8Array };
+/**
+ * Satu percobaan selesai. Pembanding dan saran dihitung sekali saat musim
+ * selesai lalu disimpan, supaya halaman Hasil tetap cepat dan angkanya sama
+ * setiap kali dibuka.
+ */
+type Run = { result: SeasonResult; depth: Float32Array; fire: Uint8Array; base: SeasonResult; advice: Advice };
 
 /** Kamus Simulasi bahasa aktif. */
 const useSimText = () => useModuleDict(SIM_DICT);
@@ -602,7 +607,10 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
       else if (events.some((e) => e.type === "incident")) setContext(null);
       if (lines.length) setFeed((f) => [...f, ...lines.filter((l) => !ask || l !== eventLine(T, ask))].slice(-FEED_LINES));
       setVersion((v) => v + 1);
-      if (sim.done) window.setTimeout(() => onDone({ result: sim.result(), depth: sim.depth.slice(), fire: sim.fire.slice() }), 1200);
+      if (sim.done) {
+        const result = sim.result();
+        window.setTimeout(() => onDone({ result, depth: sim.depth.slice(), fire: sim.fire.slice(), base: baseline(result.conditions), advice: advise(result) }), 1200);
+      }
     }, fast ? DAY_MS / 3 : DAY_MS);
     return () => window.clearInterval(timer);
   }, [running, fast, sim, onDone, T]);
@@ -909,6 +917,136 @@ function Stat({ value, unit, label }: { value: string; unit: string; label: stri
   );
 }
 
+/** Dua batang mendatar: pembanding dan hasil pembaca, skala bersama. */
+function Bars({ label, base, mine, fmt }: { label: string; base: number; mine: number; fmt: (v: number) => string }) {
+  const T = useSimText();
+  const top = Math.max(base, mine, 1e-9);
+  const row = (name: string, v: number, color: string) => (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+      <span className="text-[12px] text-white/70">{name}</span>
+      <span className="text-[12px] tabular-nums text-white">{fmt(v)}</span>
+      <span className="col-span-2 h-2 overflow-hidden rounded-full bg-white/10">
+        <span className="block h-full rounded-full" style={{ width: `${(v / top) * 100}%`, background: color }} />
+      </span>
+    </div>
+  );
+  return (
+    <div>
+      <p className="mb-1.5 text-[11px] uppercase tracking-wide text-white/55">{label}</p>
+      <div className="flex flex-col gap-2">
+        {row(T.result.versus.base, base, "#8a7f72")}
+        {row(T.result.versus.mine, mine, "#f0c58f")}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Hasil pembaca berdampingan dengan pembanding (kondisi sama, tanpa persiapan,
+ * hanya menyiram permukaan). Kalimatnya jujur: tidak memuji bila hasilnya
+ * sama atau lebih buruk.
+ */
+function Versus({ mine, base }: { mine: SeasonResult; base: SeasonResult }) {
+  const T = useSimText();
+  const V = T.result.versus;
+  const v = verdict(mine, base);
+  return (
+    <div className="mt-6 rounded-2xl border border-white/[0.13] bg-white/[0.03] p-5">
+      <p className="text-sm font-medium text-white">{V.title}</p>
+      <div className="mt-2 grid gap-1 text-[13px] text-white/80 sm:grid-cols-2">
+        <p>
+          {V.base}: <span className="tabular-nums text-white">{V.line(T.fmt.ha(base.burnedHa), base.smokeDays)}</span>
+        </p>
+        <p>
+          {V.mine}: <span className="tabular-nums text-white">{V.line(T.fmt.ha(mine.burnedHa), mine.smokeDays)}</span>
+        </p>
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <Bars label={V.burned} base={base.burnedHa} mine={mine.burnedHa} fmt={(x) => `${T.fmt.ha(x)} ha`} />
+        <Bars label={V.smoke} base={base.smokeDays} mine={mine.smokeDays} fmt={(x) => T.fmt.number(x)} />
+      </div>
+      <p className={`mt-4 text-[14px] leading-snug ${v === "better" ? "text-white" : "text-[#ffcf9e]"}`}>
+        {v !== "better"
+          ? V.verdict[v]
+          : // Jangan memuji pilihan menyiram permukaan: yang menolong hanya persiapannya.
+            (mine.incidents.some((i) => i.action === "siram") ? V.verdict.betterPrepOnly : V.verdict.better)(T.fmt.ha(base.burnedHa - mine.burnedHa))}
+      </p>
+    </div>
+  );
+}
+
+/** Nama tempat kejadian di rekap ("Ladang Bu Siti"). */
+function recapPlace(T: Dict, inc: Incident): string {
+  const P = T.result.recap.places;
+  if (inc.origin === "tetangga") return P.tetangga(T.neighborNames[inc.neighborId ?? 0]);
+  return inc.origin === "puntung" ? P.puntung : P.bara;
+}
+
+/** Tanggal pendek ("5 Sep"), sama dengan kolom tanggal rekap. */
+function dayShort(T: Dict, day: number): string {
+  const { month, date } = dateOfDay(day);
+  return T.fmt.dateShort(month, date);
+}
+
+function recapEffect(T: Dict, row: RecapRow): string {
+  const E = T.result.recap.effect;
+  const e = row.effect;
+  if (e.kind === "help") return E.help(dayShort(T, e.day));
+  if (e.kind === "rekindle") return E.rekindle(dayShort(T, e.day));
+  return E[e.kind];
+}
+
+/** Rekap keputusan berurutan waktu: tanggal · tempat · pilihan · akibat · ✓/✗. */
+function Recap({ rows }: { rows: readonly RecapRow[] }) {
+  const T = useSimText();
+  const R = T.result.recap;
+  return (
+    <div className="mt-6">
+      <p className="text-sm font-medium text-white">{R.title}</p>
+      {rows.length === 0 ? (
+        <p className="mt-2 text-[13px] text-white/70">{R.none}</p>
+      ) : (
+        <ol className="mt-2 divide-y divide-white/10 border-y border-white/10">
+          {rows.map((row) => (
+            <li key={row.incident.id} className="flex items-start gap-3 py-2 text-[13px] leading-snug">
+              <span className={`mt-px w-4 shrink-0 text-center font-semibold ${row.good ? "text-[#8fd18a]" : "text-[#ff9a7a]"}`} aria-label={row.good ? "✓" : "✗"}>
+                {row.good ? "✓" : "✗"}
+              </span>
+              <span className="text-white/85">
+                <span className="tabular-nums text-white/60">{dayShort(T, row.day)}</span>
+                {" · "}
+                {recapPlace(T, row.incident)} · <span className="text-white">{T.decision.options[row.action].label}</span> · {recapEffect(T, row)}
+                {row.couldDouse && <span className="block text-[12px] text-white/60">{R.couldDouse(sourceName(T, row.couldDouse))}</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/** Saran paling berpengaruh dari model (lib/seasonReport.ts, advise). */
+function AdviceBox({ advice }: { advice: Advice }) {
+  const T = useSimText();
+  const A = T.result.advice;
+  const N = T.result.siteNames;
+  let lines: string[];
+  if (advice.kind === "swap") {
+    const from = N[advice.remove.what][advice.remove.id];
+    const to = N[advice.add.what][advice.add.id];
+    const e = advice.enables;
+    const place = !e ? "" : e.origin === "tetangga" ? A.places.tetangga(T.neighborNames[e.neighborId ?? 0]) : A.places[e.origin];
+    lines = [A.move(from, to), ...(e ? [A.enables(place, dayText(T, e.day))] : []), A.numbers(T.fmt.ha(advice.fromHa), T.fmt.ha(advice.toHa))];
+  } else lines = [A[advice.kind]];
+  return (
+    <div className="mt-6 rounded-2xl border border-[#f0c58f]/40 bg-[#f0c58f]/[0.06] p-5">
+      <p className="text-sm font-medium text-[#f0c58f]">{A.title}</p>
+      <p className="mt-2 text-[14px] leading-relaxed text-white">{lines.join(" ")}</p>
+    </div>
+  );
+}
+
 function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }) {
   const T = useSimText();
   const run = runs[runs.length - 1];
@@ -932,6 +1070,8 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
           <Stat value={T.fmt.number(r.carbonT)} unit={T.result.carbon.unit} label={T.result.carbon.label} />
         </div>
 
+        <Versus mine={r} base={run.base} />
+
         <div className="mt-5 flex flex-col gap-2">
           {keys.map((k) => (
             <p key={k} className="text-[15px] leading-relaxed text-white">
@@ -939,6 +1079,9 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
             </p>
           ))}
         </div>
+
+        <Recap rows={recap(r)} />
+        <AdviceBox advice={run.advice} />
 
         {prev && cmp && (
           <div className="mt-6 rounded-2xl border border-white/[0.13] bg-white/[0.03] p-5">

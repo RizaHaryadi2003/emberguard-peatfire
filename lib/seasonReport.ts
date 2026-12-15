@@ -6,7 +6,23 @@
  * config/i18n/{id,en}/simulasi.ts; di sini hanya kunci kalimatnya.
  */
 
-import type { Action, Conditions, Incident, Plan, SeasonResult } from "@/lib/model/seasonSim";
+import {
+  BLOCK_SITES,
+  EMPTY_PLAN,
+  FIREBREAK_SITES,
+  NEIGHBOR_SITES,
+  REKINDLE_DAYS,
+  SEASON_END_DAY,
+  WELL_SITES,
+  runSeason,
+  type Action,
+  type Conditions,
+  type Incident,
+  type Plan,
+  type SeasonResult,
+  type SeasonSim,
+  type WaterSource,
+} from "@/lib/model/seasonSim";
 
 export type ExplainKey =
   | "calm"
@@ -101,4 +117,157 @@ export function compare(prev: SeasonResult, cur: SeasonResult): Comparison {
 /** Apakah dua rencana sama persis (dipakai untuk menandai percobaan yang tidak diubah). */
 export function samePlan(a: Plan, b: Plan): boolean {
   return sameSet(a.blocks, b.blocks) && sameSet(a.wells, b.wells) && sameSet(a.neighbors, b.neighbors) && sameSet(a.firebreaks, b.firebreaks);
+}
+
+/* ============================================================================
+ *  Pembanding, rekap keputusan, dan saran (layar Hasil)
+ * ========================================================================== */
+
+/**
+ * Pilihan terbaik di model: memadamkan sendiri (sekaligus melapor) bila bisa,
+ * selain itu melapor lalu menjaga jarak.
+ */
+export function bestAction(inc: Incident, sim: SeasonSim): Action {
+  return sim.assess(inc).blocked ? "lapor" : "padamkan";
+}
+
+/**
+ * Skenario pembanding: kondisi awal yang sama (tahun, kanal, bekas terbakar,
+ * angin, dan kejadian tetap seperti tetangga dan puntung), tanpa persiapan,
+ * dan setiap asap hanya disiram permukaannya. Model memakai acak hash
+ * petak-hari, jadi pembanding ini selalu sama untuk kondisi yang sama.
+ */
+export function baseline(cond: Conditions): SeasonResult {
+  return runSeason(cond, EMPTY_PLAN, () => "siram");
+}
+
+/** Lebih baik, sama, atau tidak lebih baik daripada pembanding. */
+export type Verdict = "better" | "same" | "worse";
+
+/** Selisih luas (ha) yang dianggap sama: kurang dari satu petak. */
+const SAME_HA = 0.1;
+
+export function verdict(user: SeasonResult, base: SeasonResult): Verdict {
+  const dHa = base.burnedHa - user.burnedHa;
+  const dDays = base.smokeDays - user.smokeDays;
+  if (Math.abs(dHa) < SAME_HA && dDays === 0) return "same";
+  // Lebih baik hanya bila lahan terbakar berkurang dan udara tidak lebih buruk.
+  return dHa >= SAME_HA && dDays >= 0 ? "better" : "worse";
+}
+
+/** Akibat satu keputusan, dalam kunci kalimat (teksnya di kamus). */
+export type RecapEffect =
+  | { kind: "out" }
+  | { kind: "help"; day: number }
+  | { kind: "rekindle"; day: number }
+  | { kind: "wetOut" }
+  | { kind: "seasonEnd" };
+
+export type RecapRow = {
+  day: number;
+  incident: Incident;
+  action: Action;
+  effect: RecapEffect;
+  /** ✓ untuk melapor dan memadamkan; ✗ untuk menyiram permukaan saja. */
+  good: boolean;
+  /** Melapor padahal memadamkan sendiri bisa: sumber air yang ada (keterangan netral). */
+  couldDouse: WaterSource | null;
+};
+
+/**
+ * Rekap keputusan pembaca berurutan waktu. Melapor selalu ✓ (sejalan dengan
+ * halaman Panduan); bila memadamkan sebenarnya bisa, sumber airnya dicatat
+ * sebagai keterangan, bukan kesalahan.
+ */
+export function recap(r: SeasonResult): RecapRow[] {
+  const rows: RecapRow[] = [];
+  for (const inc of r.incidents) {
+    if (!inc.action) continue;
+    const child = r.incidents.find((c) => c.parentId === inc.id);
+    let effect: RecapEffect;
+    if (inc.action === "padamkan") effect = { kind: "out" };
+    else if (inc.action === "lapor") effect = { kind: "help", day: inc.helpDay ?? inc.day };
+    else if (child) effect = { kind: "rekindle", day: child.day };
+    else effect = inc.day + REKINDLE_DAYS > SEASON_END_DAY ? { kind: "seasonEnd" } : { kind: "wetOut" };
+    const a = inc.assessment;
+    rows.push({
+      day: inc.day,
+      incident: inc,
+      action: inc.action,
+      effect,
+      good: inc.action !== "siram",
+      couldDouse: inc.action === "lapor" && a && !a.blocked ? a.water : null,
+    });
+  }
+  return rows.sort((p, q) => p.day - q.day || p.incident.id - q.incident.id);
+}
+
+/** Satu tempat dalam rencana. */
+export type PlanItem = { what: keyof Plan; id: number };
+
+const SITE_COUNT: Record<keyof Plan, number> = {
+  blocks: BLOCK_SITES.length,
+  wells: WELL_SITES.length,
+  neighbors: NEIGHBOR_SITES.length,
+  firebreaks: FIREBREAK_SITES.length,
+};
+const KINDS: readonly (keyof Plan)[] = ["blocks", "wells", "neighbors", "firebreaks"];
+
+export type Advice =
+  | { kind: "swap"; remove: PlanItem; add: PlanItem; fromHa: number; toHa: number; fromDays: number; toDays: number; enables: Incident | null }
+  | { kind: "douse" }
+  | { kind: "keep" };
+
+/** Luas terkecil (ha) yang layak disarankan: lebih dari satu petak. */
+const ADVICE_MIN_HA = 0.2;
+
+/**
+ * Saran yang paling berpengaruh, dihitung dengan model dan kondisi yang sama.
+ *
+ * Setiap rencana yang berbeda satu tempat dari rencana pembaca (satu tempat
+ * dilepas, satu tempat lain dipasang; jatahnya tetap) dijalankan dengan
+ * pilihan terbaik saat asap muncul. Rencana pembaca juga dijalankan dengan
+ * pilihan terbaik, supaya bedanya hanya karena letak persiapan. Bila tidak ada
+ * penukaran yang mengurangi lahan terbakar lebih dari satu petak, saran
+ * beralih ke tindakan: memadamkan sampai ke dalam (bila pembaca menyiram
+ * permukaan) atau mempertahankan rencananya.
+ *
+ * Hasilnya tetap untuk masukan yang sama; layar Hasil menghitungnya sekali
+ * saat musim selesai lalu menyimpannya.
+ */
+export function advise(r: SeasonResult): Advice {
+  const { conditions: cond, plan } = r;
+  const mine = runSeason(cond, plan, bestAction);
+  let best: Extract<Advice, { kind: "swap" }> | null = null;
+  for (const rk of KINDS)
+    for (const rid of plan[rk])
+      for (const ak of KINDS)
+        for (let aid = 0; aid < SITE_COUNT[ak]; aid++) {
+          if (plan[ak].includes(aid)) continue;
+          const next: Plan = { ...plan, [rk]: plan[rk].filter((v) => v !== rid) };
+          next[ak] = [...next[ak], aid];
+          const alt = runSeason(cond, next, bestAction);
+          const gain = mine.burnedHa - alt.burnedHa;
+          const bestGain = best ? best.fromHa - best.toHa : ADVICE_MIN_HA;
+          if (gain > bestGain || (best && gain === bestGain && alt.smokeDays < best.toDays)) {
+            best = {
+              kind: "swap",
+              remove: { what: rk, id: rid },
+              add: { what: ak, id: aid },
+              fromHa: mine.burnedHa,
+              toHa: alt.burnedHa,
+              fromDays: mine.smokeDays,
+              toDays: alt.smokeDays,
+              enables: null,
+            };
+            // Kejadian yang dengan rencana baru bisa dipadamkan sendiri,
+            // padahal di rencana pembaca tidak ada air di dekatnya.
+            best.enables =
+              alt.incidents.find(
+                (a) => a.action === "padamkan" && mine.incidents.some((m) => m.day === a.day && m.x === a.x && m.y === a.y && m.assessment?.blocked === "noWater"),
+              ) ?? null;
+          }
+        }
+  if (best) return best;
+  return r.incidents.some((i) => i.action === "siram") ? { kind: "douse" } : { kind: "keep" };
 }

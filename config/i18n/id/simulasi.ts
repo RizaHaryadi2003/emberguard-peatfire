@@ -325,6 +325,61 @@ export const simulasi = {
       count: (what: keyof typeof diffLabel, before: number, after: number) => `${diffLabel[what]} ${f.number(before)} → ${f.number(after)}`,
       actions: "tindakan saat api muncul",
     },
+    /** Pembanding: kondisi sama, tanpa persiapan, hanya menyiram permukaan. */
+    versus: {
+      title: "Dibanding tanpa persiapan",
+      base: "Tanpa persiapan, hanya menyiram permukaan",
+      mine: "Hasilmu",
+      line: (ha: string, days: number) => `${ha} ha · ${f.number(days)} hari udara tidak sehat`,
+      burned: "Lahan terbakar",
+      smoke: "Hari udara kota tidak sehat",
+      verdict: {
+        better: (ha: string) => `Persiapan dan pilihanmu menyelamatkan ${ha} ha lahan dibanding tanpa persiapan.`,
+        /** Lebih baik karena persiapan, padahal pembaca masih menyiram permukaan. */
+        betterPrepOnly: (ha: string) => `Persiapanmu menyelamatkan ${ha} ha lahan dibanding tanpa persiapan. Tetapi menyiram permukaan membuat bara muncul lagi.`,
+        same: "Hasilmu sama dengan tanpa persiapan dan hanya menyiram permukaan. Musim ini persiapan dan pilihanmu belum mengubah apa-apa.",
+        worse: "Hasilmu belum lebih baik daripada tanpa persiapan dan hanya menyiram permukaan.",
+      },
+    },
+    /** Rekap keputusan berurutan waktu. */
+    recap: {
+      title: "Keputusanmu",
+      none: "Musim ini tidak ada asap yang perlu kamu tangani.",
+      places: {
+        tetangga: (name: string) => `Ladang ${name}`,
+        puntung: "Semak tepi jalan",
+        bara: "Bara yang muncul lagi",
+      },
+      effect: {
+        out: "bara padam",
+        help: (date: string) => `bantuan tiba ${date}`,
+        rekindle: (date: string) => `bara muncul lagi ${date}`,
+        wetOut: "bara padam sendiri karena muka air naik",
+        seasonEnd: "musim berakhir sebelum bara muncul lagi",
+      },
+      couldDouse: (source: string) => `kamu juga bisa memadamkan dengan air dari ${source}`,
+    },
+    /** Saran yang paling berpengaruh, dihitung dengan model. */
+    advice: {
+      title: "Saran untuk percobaan berikutnya",
+      move: (from: string, to: string) => `Pindahkan satu jatah dari ${from} ke ${to}.`,
+      enables: (place: string, date: string) => `Dengan begitu, kamu bisa memadamkan sendiri ${place} pada ${date}.`,
+      numbers: (from: string, to: string) => `Dengan pilihan paling tepat setiap kali asap muncul, rencanamu sekarang masih membakar ${from} ha; rencana baru itu hanya ${to} ha.`,
+      places: {
+        tetangga: (name: string) => `api dari ladang ${name}`,
+        puntung: "api dari puntung",
+        bara: "bara yang muncul lagi",
+      },
+      douse: "Saat ada air di dekat asap, padamkan sampai tanahnya basah. Menyiram permukaan saja membuat bara muncul lagi.",
+      keep: "Letak persiapanmu sudah tepat untuk musim ini. Coba tahun atau arah angin yang lain.",
+    },
+    /** Nama tempat persiapan untuk kalimat saran. */
+    siteNames: {
+      blocks: ["sekat kanal di dekat kebun warga", "sekat kanal di bagian tengah", "sekat kanal di dekat hutan"],
+      wells: ["sumur bor di dekat kebun warga", "sumur bor di lahan utara, dekat jalan desa", "sumur bor di lahan selatan"],
+      firebreaks: ["sekat bakar di utara", "sekat bakar di selatan"],
+      neighbors: ["ajakan untuk Pak Udin", "ajakan untuk Bu Siti"],
+    },
     invite: "Ubah satu hal, lalu lihat apa bedanya.",
     retry: "Coba lagi",
     toQuiz: "Ke Kuis",
