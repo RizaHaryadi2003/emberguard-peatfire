@@ -376,13 +376,17 @@ export default function TanahBerasapModule() {
                   reducedMotion={reducedMotion}
                 />
               </div>
+              {/* Ringkas: satu paragraf saja. Di babak 03, sesudah perbandingan
+                  selesai, akibat pilihan diganti cara melapor; lebarnya tetap
+                  tertulis di gambar. */}
               {resultLine && (
-                <div className="mt-1 space-y-1 rounded-xl bg-black/40 px-3 py-1.5 text-[11px] leading-snug text-white/80">
-                  <p>{resultLine}</p>
-                  {act === 2 && (
+                <div className="mt-1 rounded-xl bg-black/40 px-3 py-1.5 text-[11px] leading-snug text-white/80">
+                  {act === 2 && compared ? (
                     <p data-guide="report">
                       <span className="font-medium text-white">{t.text.reportCard.title}:</span> {t.text.reportCard.who} {t.text.reportCard.what}
                     </p>
+                  ) : (
+                    <p>{resultLine}</p>
                   )}
                 </div>
               )}

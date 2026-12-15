@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { Canvas, useFrame, useLoader } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { PEAT_LAYERS } from "@/lib/model/peat";
-import type { EmberSnapshot, NearChoice, ReportChoice, SignChoice } from "@/lib/model/smokingGround";
+import { SMOKE_SPOT_M, type EmberSnapshot, type NearChoice, type ReportChoice, type SignChoice } from "@/lib/model/smokingGround";
 import PerformanceGuard from "@/components/modul/shared/scene/PerformanceGuard";
 import SkyLighting from "@/components/modul/shared/scene/SkyLighting";
 import Backdrop from "@/components/modul/shared/scene/Backdrop";
@@ -24,6 +24,7 @@ import {
   DEPTH_SCALE,
   DRY_WATER_M,
   LEFTOVER_EMBER,
+  PLAN_SCALE,
   SPOT,
   WET_M,
   WIDEN_SECONDS,
@@ -229,8 +230,8 @@ function Block({ tex }: { tex: Textures }) {
 function Crack() {
   return (
     <mesh position={[SPOT.x, 0.025, SPOT.z]} rotation={[-Math.PI / 2, 0, 0.4]} renderOrder={1}>
-      <circleGeometry args={[0.7, 20]} />
-      <meshBasicMaterial color="#1a120c" transparent opacity={0.55} depthWrite={false} />
+      <circleGeometry args={[(SMOKE_SPOT_M * PLAN_SCALE) / 2, 20]} />
+      <meshBasicMaterial fog={false} color="#1a120c" transparent opacity={0.55} depthWrite={false} />
     </mesh>
   );
 }
@@ -303,15 +304,23 @@ function useClock(key: number | undefined) {
   };
 }
 
+/**
+ * Peneduh bara Modul Tanpa Api mengisi sekitar 0,8 lebar bidangnya dan turun
+ * sampai 1,35 kali `depth`. Dua pengali ini membuat bara yang terlihat sama
+ * lebar dan sama dalam dengan hasil model, supaya perbandingannya jujur.
+ */
+const EMBER_FILL_X = 0.8;
+const EMBER_REACH_Y = 1.35;
+
 /** Bara di bidang potong depan, selebar `width` (satuan adegan); lebarnya diubah lewat skala. */
 function Ember({ level, width, depth, reducedMotion }: { level: React.RefObject<Level>; width: React.RefObject<Level>; depth: number; reducedMotion: boolean }) {
   const group = useRef<THREE.Group>(null);
   useFrame(() => {
-    if (group.current) group.current.scale.x = Math.max(0.001, width.current?.value ?? 1);
+    if (group.current) group.current.scale.x = Math.max(0.001, (width.current?.value ?? 1) / EMBER_FILL_X);
   });
   return (
     <group ref={group} position={[SPOT.x, 0, 0]}>
-      <EmberPatch grow={level} x={0} width={1} depth={depth} reducedMotion={reducedMotion} />
+      <EmberPatch grow={level} x={0} width={1} depth={depth / EMBER_REACH_Y} reducedMotion={reducedMotion} />
     </group>
   );
 }
@@ -337,7 +346,7 @@ function FacePatch({
   round?: boolean;
 }) {
   const mesh = useRef<THREE.Mesh>(null);
-  const material = useMemo(() => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), [color]);
+  const material = useMemo(() => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3 }), [color]);
   useEffect(() => () => material.dispose(), [material]);
   useFrame(() => {
     const v = level.current?.value ?? 0;
@@ -416,7 +425,7 @@ function NearContent({ play, found, labels, showLabels, reducedMotion }: { play:
   const choice = play?.value ?? null;
 
   const YOU_FROM = { x: -6, z: -7 };
-  const YOU_NEAR = { x: SPOT.x - 3.2, z: SPOT.z - 2.2 };
+  const YOU_NEAR = { x: SPOT.x - 2.7, z: SPOT.z - 2 };
   const YOU_AWAY = { x: -12, z: -9 };
   const OFF_FROM = { x: W + 3, z: -6 };
   const OFF_TO = { x: SPOT.x + 2.6, z: SPOT.z - 1.6 };
@@ -466,7 +475,7 @@ function NearContent({ play, found, labels, showLabels, reducedMotion }: { play:
         (wetTop.current.material as THREE.MeshBasicMaterial).opacity = 0.55 * wet;
       }
       wetFace.current.value = wet;
-      smoke.current.value = 0.45 * (1 - f.gone) + 0.5 * f.back;
+      smoke.current.value = 0.45 * (1 - f.gone) + 0.75 * f.back;
       later = f.later;
       done = f.back >= 1;
     } else if (choice === "menjauh") {
@@ -497,14 +506,17 @@ function NearContent({ play, found, labels, showLabels, reducedMotion }: { play:
 
   return (
     <group>
-      <group ref={you} position={[YOU_FROM.x, 0, YOU_FROM.z]} rotation={[0, Math.PI / 2.4, 0]}>
-        <Person color="#e08a3c" bucket={choice === "siram"} />
+      <group ref={you} position={[YOU_FROM.x, 0, YOU_FROM.z]}>
+        <group rotation={[0, Math.PI / 2.4, 0]}>
+          <Person color="#e08a3c" bucket={choice === "siram"} />
+        </group>
+        {showLabels && <Label at={[0, 5, 0]}>{labels.you}</Label>}
       </group>
       <group ref={officer} visible={false} rotation={[0, -Math.PI / 2, 0]}>
         <Person color="#c8b23a" />
       </group>
       {/* Pipa penyuntik air: tegak di titik asap, ujungnya masuk ke tanah. */}
-      <group ref={lance} position={[SPOT.x + 0.6, 1.2, SPOT.z]} visible={false}>
+      <group ref={lance} position={[SPOT.x, 1.2, SPOT.z + 0.4]} visible={false}>
         <mesh position={[0, 1.6, 0]} castShadow>
           <cylinderGeometry args={[0.09, 0.09, 4.4, 8]} />
           <meshStandardMaterial color="#9aa3ab" metalness={0.6} roughness={0.35} />
@@ -513,11 +525,11 @@ function NearContent({ play, found, labels, showLabels, reducedMotion }: { play:
       {/* Siraman dari ember: aliran air pendek. */}
       <mesh ref={stream} position={[SPOT.x - 1.6, 0.9, SPOT.z - 1.2]} rotation={[0, 0, -0.6]} visible={false}>
         <cylinderGeometry args={[0.12, 0.3, 1.9, 10, 1, true]} />
-        <meshStandardMaterial color="#8fc6ee" transparent opacity={0.7} roughness={0.2} />
+        <meshStandardMaterial color="#8fc6ee" transparent opacity={0.8} roughness={0.2} fog={false} />
       </mesh>
       <mesh ref={wetTop} position={[SPOT.x, 0.03, SPOT.z]} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={2}>
         <circleGeometry args={[2.6, 32]} />
-        <meshBasicMaterial color="#1b2430" transparent opacity={0} depthWrite={false} />
+        <meshBasicMaterial fog={false} color="#1b2430" transparent opacity={0} depthWrite={false} />
       </mesh>
       {/* Tanah yang runtuh: lempeng tanah tipis, lalu lubang gelap berpijar. */}
       <mesh ref={crust} position={[SPOT.x, -0.18, SPOT.z]} visible={false} castShadow>
@@ -526,16 +538,16 @@ function NearContent({ play, found, labels, showLabels, reducedMotion }: { play:
       </mesh>
       <mesh ref={hole} position={[SPOT.x, 0.035, SPOT.z]} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={3}>
         <circleGeometry args={[COLLAPSE_R, 28]} />
-        <meshBasicMaterial color="#0d0806" transparent opacity={0} depthWrite={false} />
+        <meshBasicMaterial fog={false} color="#0d0806" transparent opacity={0} depthWrite={false} />
       </mesh>
       <HoleGlow level={glow} />
       <Smoke level={smoke} sources={sources} height={9} reducedMotion={reducedMotion} />
       <Ember level={ember} width={width} depth={depth} reducedMotion={reducedMotion} />
       <FacePatch level={cavity} x={SPOT.x} top={0} width={COLLAPSE_R * 2.2} height={cavityH} color="#0b0604" opacity={0.9} round />
-      <FacePatch level={wetFace} x={SPOT.x} top={0} width={emberW + 2} height={depthUnits(WET_M)} color="#4aa3e0" opacity={0.45} />
-      <FacePatch level={soak} x={SPOT.x} top={0} width={0.5} height={depth} color="#5ab4f0" opacity={0.75} />
-      <FacePatch level={soak} x={SPOT.x} top={-depth * 0.35} width={emberW * 0.9} height={depth * 0.6} color="#4aa3e0" opacity={0.35} round />
-      {showLabels && <Label at={[-6, 5, -7]}>{labels.you}</Label>}
+      <FacePatch level={wetFace} x={SPOT.x} top={0} width={emberW + 2} height={depthUnits(WET_M)} color="#7cc8f5" opacity={0.75} />
+      <FacePatch level={soak} x={SPOT.x} top={0} width={0.6} height={depth} color="#7cc8f5" opacity={0.9} />
+      <FacePatch level={soak} x={SPOT.x} top={-depth * 0.35} width={emberW * 0.9} height={depth * 0.6} color="#7cc8f5" opacity={0.5} round />
+      
       {showLabels && choice === "injak" && phase.done && (
         <Label at={[SPOT.x + 4.2, -cavityH * 0.5, 0.1]} className={`${CHIP} text-[#ffb27a]`}>
           {labels.cavity}
@@ -582,7 +594,7 @@ function HoleGlow({ level }: { level: React.RefObject<Level> }) {
       <pointLight ref={light} position={[0, -0.6, 0]} color="#ff6a1a" intensity={0} distance={7} decay={2} />
       <mesh ref={disc} position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={4}>
         <ringGeometry args={[COLLAPSE_R * 0.35, COLLAPSE_R * 0.85, 28]} />
-        <meshBasicMaterial color="#e8551a" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <meshBasicMaterial fog={false} color="#e8551a" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} />
       </mesh>
     </group>
   );

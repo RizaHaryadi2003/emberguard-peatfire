@@ -13,7 +13,7 @@ import { BASE_Y, BLOCK_D, BLOCK_W, DEPTH_SCALE, DRY_WATER_M, PLAN_SCALE } from "
 export { BASE_Y, BLOCK_D, BLOCK_W, DEPTH_SCALE, DRY_WATER_M, PLAN_SCALE };
 
 /** Titik asap di permukaan (satuan adegan): dekat bidang potong agar baranya terlihat di dinding depan. */
-export const SPOT = { x: 3, z: -1.6 } as const;
+export const SPOT = { x: 3, z: -1.1 } as const;
 
 /** Lebar bara (m) → satuan adegan mendatar. */
 export function widthUnits(m: number): number {
@@ -26,7 +26,7 @@ export function depthUnits(m: number): number {
 }
 
 /** Jari-jari tanah yang runtuh (satuan adegan). PENYAJIAN: tanpa angka di layar. */
-export const COLLAPSE_R = 1.6;
+export const COLLAPSE_R = 1.3;
 
 /** Tebal lapisan yang dibasahi seember air (m): sama dengan DOUSE_DEPTH model Bara. */
 export const WET_M = 0.25;

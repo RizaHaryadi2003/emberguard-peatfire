@@ -10,12 +10,14 @@ import type { Play, SceneText } from "./scene/GroundScene";
 // gambut, garis biru muka air, titik asap, lalu bara di bawahnya selebar hasil
 // model. Skalanya mengikuti bongkahan 3D: 12 m lebar, 1,6 m dalam.
 
-const VB_W = 200;
-const VB_H = 120;
-const SURFACE = 50;
+// Lebih lebar daripada tinggi, mengikuti kotak gambar di ponsel, supaya
+// penampang dan tulisannya tidak mengecil.
+const VB_W = 240;
+const VB_H = 104;
+const SURFACE = 34;
 const PX_PER_M_Y = (VB_H - SURFACE) / 1.6;
 const PX_PER_M_X = VB_W / 12;
-const SPOT_X = 112;
+const SPOT_X = 128;
 const yAt = (m: number) => SURFACE + m * PX_PER_M_Y;
 
 const EMBER = "#e8551a";
@@ -89,11 +91,11 @@ export default function GroundSketch({ act, sign, near, report, reportedNow, fou
       <rect x="0" y="0" width={VB_W} height={SURFACE} fill="#16201b" />
       <rect x="0" y={SURFACE} width={VB_W} height={VB_H - SURFACE} fill="url(#tb-peat)" />
       <line x1="0" x2={VB_W} y1={yAt(DRY_WATER_M)} y2={yAt(DRY_WATER_M)} stroke={WATER} strokeWidth="0.8" strokeDasharray="3 2" />
-      <text x="4" y={yAt(DRY_WATER_M) - 2} fontSize="5" fill="#9fd3f5">
+      <text x="4" y={yAt(DRY_WATER_M) - 2} fontSize="7" fill="#9fd3f5">
         {labels.waterLine}
       </text>
       {/* Semak kering di permukaan. */}
-      {[18, 40, 66, 150, 176].map((x) => (
+      {[18, 44, 74, 176, 210].map((x) => (
         <path key={x} d={`M${x - 5} ${SURFACE} Q${x} ${SURFACE - 9} ${x + 5} ${SURFACE}`} fill="#8a7a4a" opacity="0.8" />
       ))}
 
@@ -110,7 +112,7 @@ export default function GroundSketch({ act, sign, near, report, reportedNow, fou
         />
       )}
       {act === 0 && sign && (
-        <text x={SPOT_X} y={SURFACE + ed + 8} fontSize="6" textAnchor="middle" fill="#ffb27a">
+        <text x={SPOT_X} y={SURFACE + ed + 8} fontSize="8" textAnchor="middle" fill="#ffb27a">
           {labels.ember} · {labels.width(found.width)}
         </text>
       )}
@@ -120,7 +122,7 @@ export default function GroundSketch({ act, sign, near, report, reportedNow, fou
         <g>
           <ellipse cx={SPOT_X} cy={SURFACE + 6} rx="12" ry="8" fill="#0b0604" />
           <path d={`M${SPOT_X - 12} ${SURFACE} L${SPOT_X - 6} ${SURFACE + 9} L${SPOT_X + 6} ${SURFACE + 9} L${SPOT_X + 12} ${SURFACE}`} fill="#0b0604" />
-          <text x={SPOT_X + 16} y={SURFACE + 9} fontSize="6" fill="#ffb27a">
+          <text x={SPOT_X + 16} y={SURFACE + 9} fontSize="8" fill="#ffb27a">
             {labels.cavity}
           </text>
         </g>
@@ -128,20 +130,20 @@ export default function GroundSketch({ act, sign, near, report, reportedNow, fou
       {nearChoice === "siram" && !later && (
         <g>
           <rect x={SPOT_X - ew / 2 - 8} y={SURFACE} width={ew + 16} height={WET_M * PX_PER_M_Y} fill={WATER} opacity="0.4" />
-          <text x={SPOT_X} y={SURFACE - 4} fontSize="6" textAnchor="middle" fill="#9fd3f5">
+          <text x={SPOT_X} y={SURFACE - 4} fontSize="8" textAnchor="middle" fill="#9fd3f5">
             {labels.wet}
           </text>
         </g>
       )}
       {later && (
-        <text x={SPOT_X} y="14" fontSize="7" textAnchor="middle" fill="#ffffff">
+        <text x={SPOT_X} y="12" fontSize="9" textAnchor="middle" fill="#ffffff">
           {labels.daysLater(labels.daysAfterDouse)}
         </text>
       )}
       {nearChoice === "menjauh" && (
         <g>
           <rect x={SPOT_X - 1.5} y={SURFACE - 8} width="3" height={8 + ed} fill={WATER} opacity="0.85" />
-          <text x={SPOT_X + 6} y={SURFACE - 4} fontSize="6" fill="#9fd3f5">
+          <text x={SPOT_X + 6} y={SURFACE - 4} fontSize="8" fill="#9fd3f5">
             {labels.inject}
           </text>
         </g>
@@ -158,7 +160,7 @@ export default function GroundSketch({ act, sign, near, report, reportedNow, fou
         />
       )}
       {act === 2 && ember && (
-        <text x={SPOT_X} y={VB_H - 4} fontSize="6" textAnchor="middle" fill="#ffb27a">
+        <text x={SPOT_X} y={VB_H - 4} fontSize="8" textAnchor="middle" fill="#ffb27a">
           {labels.ember} · {labels.width(ember.width)}
         </text>
       )}
