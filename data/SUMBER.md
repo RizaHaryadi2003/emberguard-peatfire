@@ -65,3 +65,27 @@ untuk ponsel.
 | hutan-rawa-sungai-2160/-1440/-720.mp4 | "A Big River Swamp In A Dense Forest", https://www.pexels.com/video/2736469/ | Tom Fisk | detik 3–18; ±16 / 12 / 3,2 Mbps |
 | hutan-kabut-2160/-1440/-720.mp4 | "Misty Rainforest Aerial View in Dense Fog", https://www.pexels.com/video/30770305/ | Vũ Ngọc Long | detik 2–17; ±14 / 10 / 2,8 Mbps |
 | poster-hutan-rawa.jpg | bingkai pertama video rawa | Tom Fisk | 1920 × 1080 |
+
+## Angka "± 1 tahun" umur sekat (Modul 11 Membasahi Kembali, Babak 02)
+
+Angka di kartu angka kunci Babak 02 dan di `WEIR_EFFECTIVE_YEARS`
+(`lib/model/rewet.ts`) diambil dari tulisan nomor 2, yang ditulis
+berdasarkan penelitian nomor 1.
+
+1. Makalah penelitian (sumber utama):
+   Salmayenti, R., Holden, J., Baird, A. J., Rigby, R., & Spracklen, D. V.
+   (2026). Tropical peatland restoration reduces fire occurrence.
+   *Geophysical Research Letters*, 53(11), e2025GL121564.
+   https://doi.org/10.1029/2025GL121564
+   - Akses terbuka (CC BY 4.0). Abstraknya memuat hasil sekat kanal dan
+     sumur bor terhadap titik api, tetapi tidak memuat angka umur sekat.
+2. Tulisan penulis yang memuat angka ± 1 tahun:
+   Salmayenti, R. (2026, 27 Juli). Mengadang El Niño, meredam karhutla:
+   Restorasi gambut harus berlanjut meski BRGM bubar. *The Conversation
+   Indonesia*. https://doi.org/10.64628/aan.ewvavvvuu
+   - Kutipan: "hanya sekat kanal berumur sekitar setahun yang benar-benar
+     ampuh membasahi gambut."
+   - Versi Inggris: Salmayenti, R., Spracklen, D. V., & Holden, J. (2026,
+     12 Agustus). Putting out wildfires: How peat restoration has reduced
+     fire risk in Indonesia's tropical forests. *The Conversation*.
+     https://doi.org/10.64628/ab.gmm37euje
