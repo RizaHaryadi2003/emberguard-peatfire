@@ -36,8 +36,8 @@ export const PIT_DEPTH = 0.32;
  * bidang potong, supaya kakinya terlihat menapak di permukaan tanah, bukan
  * berdiri di tepi bongkahan dengan kaki tertutup tumbuhan.
  */
-export const YOU_FROM = { x: -0.95, z: -0.68 } as const;
-export const YOU_NEAR = { x: -0.62, z: -0.42 } as const;
+export const YOU_FROM = { x: -0.78, z: -0.42 } as const;
+export const YOU_NEAR = { x: -0.4, z: -0.4 } as const;
 export const YOU_AWAY = { x: -1.75, z: -0.55 } as const;
 /** Tanah tanpa semak dan rumput di sekitar tempat orang berdiri, supaya kakinya terlihat. */
 export const STAND_CLEAR = [

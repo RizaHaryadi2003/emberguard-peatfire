@@ -72,10 +72,10 @@ import {
 
 /**
  * Asap tipis dari satu celah: kepulan ramping yang naik tegak dari titik asap
- * dan sedikit lebih gelap daripada latar kabut, supaya terlihat tanpa menjadi
+ * dan lebih terang (putih kebiruan) daripada latar kabut, supaya terlihat tanpa menjadi
  * tebal. Tidak ada nyala; percikan hanya muncul bila bara sudah menjadi api.
  */
-const PLUME: Plume = { z: SPOT.z, maxScale: 1.1, shade: 0.05 };
+const PLUME: Plume = { z: SPOT.z, maxScale: 0.95, shade: 1 };
 
 // Kanvas 3D Modul Saat Tanah Berasap.
 //
@@ -721,7 +721,7 @@ function Labels({
 
       {act < 2 && !(act === 1 && choice === "menjauh" && phase.done) && (
         // Gelembung di kanan asap, menjauh dari orang yang berdiri di kirinya.
-        <Label at={[SPOT.x + 0.75, smokeTop, SPOT.z]} className={BUBBLE}>
+        <Label at={[SPOT.x + 1.05, smokeTop, SPOT.z]} className={BUBBLE}>
           {labels.smoke}
         </Label>
       )}

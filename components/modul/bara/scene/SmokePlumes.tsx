@@ -35,7 +35,7 @@ const HOOK_VENTS: Hot[] = [
 /** Pengali kepekatan asap pada layar pembuka; di atas 1 agar terbaca di latar kelabu. */
 const HOOK_SMOKE = 2.4;
 
-/** Kepulan ramping: letak celah ke belakang (z), lebar akhir, dan seberapa gelap. */
+/** Kepulan ramping: letak celah ke belakang (z), lebar akhir, dan terangnya (nilai warna linear). */
 export type Plume = { z: number; maxScale: number; shade: number };
 
 type Particle = { x: number; z: number; y: number; vy: number; life: number; maxLife: number; seed: number };
@@ -207,17 +207,17 @@ export default function SmokePlumes({
         // Kepulan ramping: naik hampir tegak, sedikit melambai, melebar pelan.
         sprite.position.set(p.x + Math.sin(t * 0.4 + p.seed) * 0.08 * k + k * k * 0.25, p.y, p.z);
         sprite.scale.setScalar(0.18 + k * plume.maxScale);
-        // Lebih gelap daripada latar kabut supaya terlihat, tetapi tetap tipis
-        // (tembus pandang) dan memudar ke atas. Uap siraman tetap putih.
-        // Nilai warna linear: 0,05 tampak kelabu tua, kontras dengan kabut terang.
-        const grey = plume.shade + k * 0.12;
-        mat.color.setRGB(grey + steam * 0.55, grey * 0.96 + steam * 0.56, grey * 0.9 + steam * 0.6);
+        // Putih kebiruan, lebih terang daripada latar kabut kelabu supaya
+        // terbaca, tetap tembus pandang dan memudar ke atas.
+        const grey = Math.min(1, plume.shade - k * 0.12 + steam * 0.1);
+        mat.color.setRGB(grey * 0.9, grey * 0.95, grey);
         // Asap dari satu celah berasal dari bara yang sempit, sehingga nilai
         // asap permukaan model kecil. Selama bara masih hidup, kepulannya
         // dijaga tetap terlihat; bila bara padam, asap ikut surut.
         const level = Math.min(1, stats.alive ? Math.max(0.8, smokeLevel * 3) : smokeLevel * 3);
         // Paling pekat sedikit di atas semak, lalu memudar ke atas.
-        mat.opacity = Math.min(0.8, Math.pow(Math.sin(Math.PI * Math.pow(k, 0.8)), 1.2) * 0.85 * Math.max(level, steam * 0.8));
+        // Muncul cepat di celah, lalu menipis perlahan sampai habis di atas.
+        mat.opacity = Math.min(0.85, Math.min(1, k * 6) * Math.pow(1 - k, 0.8) * 0.75 * Math.max(level, steam * 0.8));
       } else {
         sprite.position.set(p.x + Math.sin(t * 0.3 + p.seed) * 0.25 * k + k * k * 0.6, p.y, p.z);
         // Pada layar pembuka asapnya lebih ramping, agar terbaca sebagai kepulan dari tanah.
