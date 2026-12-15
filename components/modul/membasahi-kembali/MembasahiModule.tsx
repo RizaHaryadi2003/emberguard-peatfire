@@ -423,6 +423,8 @@ export default function MembasahiModule() {
         progress={progress}
         onReset={reset}
         lockEnding
+        // Di ponsel kartu arahan duduk di kotak Tugasmu, tidak menutupi peta.
+        narrowGuideDock
         background="#0b1410"
         scene={(hookOpen) =>
           wide && (
@@ -456,7 +458,9 @@ export default function MembasahiModule() {
             {/* Layar lebar: penampang 3D di belakang; kotak ini hanya sasaran arahan. */}
             <div data-guide="section" className="pointer-events-none absolute inset-0 hidden md:block" />
             {/* Ponsel: peta lahan sebagai gambar utama. */}
-            <div className="flex h-full flex-col md:hidden">{phoneMap}</div>
+            {/* Jarak atas memberi ruang bagi kartu arahan di kotak Tugasmu; di babak 02 panel
+                kendalinya lebih tinggi (penggeser umur sekat), jadi peta diberi jarak bawah juga. */}
+            <div className={`flex h-full flex-col pt-5 md:hidden ${act === 1 ? "pb-12" : ""}`}>{phoneMap}</div>
           </>
         }
         controls={

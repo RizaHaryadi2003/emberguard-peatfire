@@ -149,8 +149,8 @@ export const membasahiKembali = {
   /** Teks tuntunan per babak; letak dan syaratnya di config/modul/membasahi-kembali.ts. */
   guide: [
     [
-      "Pilih satu huruf pada tombol Tempat sekat (A–E) untuk memasang sekat di kanal.",
-      "Air di kanal naik mendekati permukaan. Lingkaran biru adalah lahan yang basah kembali, di luarnya masih jingga. Pasang sekat kedua di dekatnya.",
+      "Pilih satu huruf di Tempat sekat (A–E) untuk memasang sekat.",
+      "Air kanal naik. Lingkaran biru: lahan yang basah kembali, di luarnya masih jingga. Pasang sekat kedua di dekatnya.",
       "Daerah basahnya sudah bersambung. Lanjut ke babak berikutnya.",
     ],
     [
