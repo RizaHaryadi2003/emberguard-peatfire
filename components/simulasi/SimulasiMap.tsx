@@ -52,7 +52,7 @@ export function useWide(): boolean {
  *  tampil. Di tahap tanpa peta, diorama disembunyikan dan dijeda.
  * ========================================================================== */
 
-type Entry = { props: SeasonMapProps; overlay?: ReactNode; slot: HTMLElement };
+type Entry = { props: SeasonMapProps; overlay?: ReactNode; dock?: ReactNode; slot: HTMLElement };
 
 /**
  * `entry` = props terakhir (tetap disimpan agar diorama tetap terpasang),
@@ -146,6 +146,7 @@ function FloatingMap({ store, rootRef }: { store: Store; rootRef: React.RefObjec
     >
       <SeasonDiorama {...last.props} paused={!visible} />
       {visible && last.overlay && <div className="absolute bottom-3 left-3 z-10">{last.overlay}</div>}
+      {visible && last.dock && <div className="absolute inset-x-3 bottom-3 z-20 flex justify-center">{last.dock}</div>}
     </div>
   );
 }
@@ -155,7 +156,7 @@ function FloatingMap({ store, rootRef }: { store: Store; rootRef: React.RefObjec
  * ditempati diorama bersama; di ponsel langsung papan 2D (penampang petak
  * di ponsel ditampilkan tahapnya sendiri di bawah peta).
  */
-export default function MapSlot({ overlay, ...props }: SeasonMapProps & { overlay?: ReactNode }) {
+export default function MapSlot({ overlay, dock, ...props }: SeasonMapProps & { overlay?: ReactNode; dock?: ReactNode }) {
   const wide = useWide();
   const store = useContext(StoreCtx);
   const ref = useRef<HTMLDivElement>(null);
@@ -163,7 +164,7 @@ export default function MapSlot({ overlay, ...props }: SeasonMapProps & { overla
   // Kirim props terbaru setiap kali tahap menggambar ulang (hari simulasi
   // berganti, jatah dipilih, ...). Hanya diorama yang ikut menggambar ulang.
   useLayoutEffect(() => {
-    if (wide && store && ref.current) store.set({ props, overlay, slot: ref.current });
+    if (wide && store && ref.current) store.set({ props, overlay, dock, slot: ref.current });
   });
 
   // Saat slot hilang (pindah tahap), kosongkan sesudah tahap berikutnya sempat

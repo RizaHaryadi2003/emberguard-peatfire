@@ -215,6 +215,8 @@ export const simulasi = {
     dry: "Gambut di atas air sudah kering. Satu percikan cukup.",
     ember: "Bara masih hidup di bawah permukaan.",
     burnt: "Lapisan atas sudah habis terbakar.",
+    soakDeep: "Air meresap sampai ke bara. Baranya padam.",
+    soakSurface: "Air hanya membasahi lapisan atas. Bara di bawahnya tetap menyala.",
     notPeat: "Petak ini bukan lahan gambut yang bisa terbakar.",
   },
 
@@ -267,6 +269,7 @@ export const simulasi = {
     } satisfies Record<DouseBlock, string>,
     /** Sumber air yang dipakai bila memadamkan sendiri bisa dipilih. */
     water: (source: string) => `Air dari ${source}.`,
+    resume: "Lanjut",
     sources: {
       well: ["sumur bor yang kamu pasang di dekat kebun warga", "sumur bor yang kamu pasang di lahan utara, dekat jalan desa", "sumur bor yang kamu pasang di lahan selatan"],
       canal: ["kanal yang kamu sekat di dekat kebun warga", "kanal yang kamu sekat di bagian tengah", "kanal yang kamu sekat di dekat hutan"],
@@ -280,6 +283,7 @@ export const simulasi = {
     padamkan: (source: string) => `Kamu menyiram sampai tanahnya basah dengan air dari ${source}. Bara di bawahnya ikut padam. Petugas tetap dikabari.`,
     siram: "Air hanya membasahi permukaan. Bara di bawah masih hidup dan bisa muncul lagi.",
     rekindle: (days: number, m: number) => `Bara yang tersisa ${f.number(days)} hari lalu merambat ${f.number(m)} m di bawah tanah dan keluar lagi.`,
+    rekindleSame: (days: number) => `Bara yang tersisa ${f.number(days)} hari lalu keluar lagi di tempat yang sama.`,
   },
 
   result: {

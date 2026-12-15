@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowDownRight, ArrowUpLeft, Droplet, Fence, Handshake, Shovel } from "lucide-react";
 import { BURN_CM, HIGH_DANGER_CM } from "@/lib/model/fireSeason";
 import {
@@ -42,6 +42,10 @@ export type SeasonMapProps = {
   onFocusSite?: (kind: SiteKind | null, id?: number) => void;
   /** Titik asap yang sedang menunggu keputusan. */
   alert?: { x: number; y: number } | null;
+  /** Titik kejadian yang didekati kamera (hanya diorama 3D; papan 2D tidak bergerak). */
+  focus?: { x: number; y: number } | null;
+  /** Penampang yang menempel di samping titik `focus` (hanya diorama 3D). */
+  focusCard?: ReactNode;
   /** Label tempat untuk pembaca layar. */
   labels: Record<SiteKind, string>;
   /** Nama dua tetangga, ditulis di bawah tombolnya. */

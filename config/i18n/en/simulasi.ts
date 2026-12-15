@@ -201,6 +201,8 @@ export const simulasi: SimulasiDict = {
     dry: "The peat above the water has dried out. One spark is enough.",
     ember: "Smoldering fire is still alive below the surface.",
     burnt: "The top layer has burned away.",
+    soakDeep: "The water soaks down to the embers. They go out.",
+    soakSurface: "The water only wets the top layer. The embers underneath keep burning.",
     notPeat: "This plot isn't peatland that can burn.",
   },
 
@@ -252,6 +254,7 @@ export const simulasi: SimulasiDict = {
       tooDeep: "The embers have gone deep. Water from a hose won't reach them.",
     },
     water: (source) => `Water from ${source}.`,
+    resume: "Continue",
     sources: {
       well: ["the well you put near the villagers' gardens", "the well you put on the northern land, near the village road", "the well you put on the southern land"],
       canal: ["the canal you blocked near the villagers' gardens", "the canal you blocked in the middle", "the canal you blocked near the forest"],
@@ -265,6 +268,7 @@ export const simulasi: SimulasiDict = {
     padamkan: (source) => `You soak the ground with water from ${source}. The embers underneath go out too. The authorities are still alerted.`,
     siram: "The water only wets the surface. The embers below are still alive and can come back.",
     rekindle: (n, m) => `The embers left ${days(n)} ago crept ${f.number(m)} m underground and came up again.`,
+    rekindleSame: (n) => `The embers left ${days(n)} ago came up again in the same spot.`,
   },
 
   result: {

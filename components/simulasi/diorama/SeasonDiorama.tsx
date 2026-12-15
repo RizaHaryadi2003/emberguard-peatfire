@@ -654,12 +654,55 @@ function SoftEnvironment() {
   return null;
 }
 
-function CameraAim() {
+/** Letak kamera dan titik bidiknya saat melihat seluruh kawasan. */
+const HOME_POS = new THREE.Vector3(0, 39, 35);
+const HOME_AIM = new THREE.Vector3(0, -0.8, 0.9);
+/** Seberapa dekat kamera ke titik kejadian, dibanding jarak pandang seluruh kawasan. */
+const FOCUS_ZOOM = 0.42;
+/**
+ * Bidikan digeser ke arah pembaca (+z) supaya titik kejadian tampil di
+ * separuh atas peta: separuh bawahnya ditutup kotak pilihan.
+ */
+const FOCUS_AIM_SHIFT = 2.4;
+
+/**
+ * Kamera: diam di pandangan kawasan, lalu mendekat dengan halus ke titik
+ * kejadian (`focus`) dan kembali sesudahnya. Kanvas menggambar hanya bila
+ * diminta, jadi selama bergerak ia meminta bingkai berikutnya sendiri.
+ */
+function CameraRig({ focus, canal, reduced }: { focus: { x: number; y: number } | null; canal: CanalDepth; reduced: boolean }) {
   const camera = useThree((s) => s.camera);
+  const invalidate = useThree((s) => s.invalidate);
+  const aim = useRef(HOME_AIM.clone());
+  const wantPos = useRef(HOME_POS.clone());
+  const wantAim = useRef(HOME_AIM.clone());
+
   useLayoutEffect(() => {
-    camera.lookAt(0, -0.8, 0.9);
-    camera.updateProjectionMatrix();
-  }, [camera]);
+    if (focus) {
+      const [cx, cz] = cellCenter(focus.x, focus.y);
+      const target = new THREE.Vector3(cx, Math.max(groundHeight(cx, cz, canal), 0), cz + FOCUS_AIM_SHIFT);
+      wantAim.current.copy(target);
+      wantPos.current.copy(HOME_POS).sub(HOME_AIM).multiplyScalar(FOCUS_ZOOM).add(target);
+    } else {
+      wantAim.current.copy(HOME_AIM);
+      wantPos.current.copy(HOME_POS);
+    }
+    if (reduced) {
+      camera.position.copy(wantPos.current);
+      aim.current.copy(wantAim.current);
+      camera.lookAt(aim.current);
+    }
+    invalidate();
+  }, [focus, canal, reduced, camera, invalidate]);
+
+  useFrame((_, dt) => {
+    // Pelunakan eksponensial: ± 1 detik sampai hampir tiba.
+    const k = 1 - Math.exp(-Math.min(dt, 0.1) * 3.2);
+    camera.position.lerp(wantPos.current, k);
+    aim.current.lerp(wantAim.current, k);
+    camera.lookAt(aim.current);
+    if (camera.position.distanceToSquared(wantPos.current) > 1e-4 || aim.current.distanceToSquared(wantAim.current) > 1e-4) invalidate();
+  });
   return null;
 }
 
@@ -675,8 +718,27 @@ function CameraAim() {
  * sebagai model. Kamera diam supaya pembaca fokus pada perubahan lahan.
  */
 export default function SeasonDiorama({ paused = false, ...props }: SeasonMapProps & { paused?: boolean }) {
-  const { plan, cond, depth, fire, version, editable, full, onToggle, onFocusSite, alert, labels, neighborNames, placeLabels, picked, onPick, windLabel, cityLabel } =
-    props;
+  const {
+    plan,
+    cond,
+    depth,
+    fire,
+    version,
+    editable,
+    full,
+    onToggle,
+    onFocusSite,
+    alert,
+    focus,
+    focusCard,
+    labels,
+    neighborNames,
+    placeLabels,
+    picked,
+    onPick,
+    windLabel,
+    cityLabel,
+  } = props;
   const [low, setLow] = useState(false);
   const reduced = useMemo(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
   const items = useMemo(() => layout(cond.burnedBefore), [cond.burnedBefore]);
@@ -714,7 +776,7 @@ export default function SeasonDiorama({ paused = false, ...props }: SeasonMapPro
         }}
         fallback={<SeasonMap {...props} />}
       >
-        <CameraAim />
+        <CameraRig focus={focus ?? null} canal={cond.canal} reduced={reduced} />
         <SoftEnvironment />
         <PerformanceGuard maxDpr={1.5} onOverload={() => setLow(true)} />
         <hemisphereLight args={["#dfeaf0", "#7a6a4c", 0.75]} />
@@ -797,6 +859,14 @@ export default function SeasonDiorama({ paused = false, ...props }: SeasonMapPro
         })}
 
         {alert && <AlertRing x={alert.x} y={alert.y} canal={cond.canal} reduced={reduced} />}
+
+        {/* Penampang kejadian menempel di samping titik asap: di kanannya,
+            kecuali bila titiknya sudah dekat tepi kanan kawasan. */}
+        {focus && focusCard && (
+          <Html position={lift(focus.x, focus.y, 0.3)} zIndexRange={[40, 31]}>
+            <div className={`pointer-events-auto -translate-y-1/2 ${focus.x > 15 ? "-translate-x-[calc(100%+28px)]" : "translate-x-7"}`}>{focusCard}</div>
+          </Html>
+        )}
       </Canvas>
 
       {cityLabel && (

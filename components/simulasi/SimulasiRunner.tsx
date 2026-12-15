@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/i18n/LocaleLink";
 import { ArrowRight, FastForward, RotateCcw, X } from "lucide-react";
 import type { SiteKind } from "@/components/simulasi/SeasonMap";
-import MapSlot, { MapHost } from "@/components/simulasi/SimulasiMap";
-import CrossSection from "@/components/simulasi/CrossSection";
+import MapSlot, { MapHost, useWide } from "@/components/simulasi/SimulasiMap";
+import CrossSection, { CrossSectionView } from "@/components/simulasi/CrossSection";
 import { useModuleDict } from "@/components/i18n/LocaleProvider";
 import { SIM_DICT } from "@/config/i18n/simulasi";
 import type { SimulasiDict } from "@/config/i18n/id/simulasi";
@@ -30,6 +30,7 @@ import {
   type Action,
   type Conditions,
   type Incident,
+  type Assessment,
   type Plan,
   type WaterSource,
   type SeasonEvent,
@@ -48,8 +49,6 @@ type Dict = SimulasiDict;
 
 /** Lama satu hari simulasi di layar (ms). Agustus–Oktober ± 1 menit. */
 const DAY_MS = 600;
-/** Lama kalimat akibat tampil sebelum musim berjalan lagi (ms). */
-const OUTCOME_MS = 2800;
 /** Banyak baris kejadian yang tampil sekaligus. */
 const FEED_LINES = 3;
 
@@ -77,7 +76,9 @@ function eventLine(T: Dict, e: SeasonEvent): string | null {
     case "stub":
       return T.season.stub(dayText(T, e.day)) + (e.ignited ? "" : ` ${T.season.sparkDied}`);
     case "rekindle":
-      return e.asked ? T.outcome.rekindle(REKINDLE_DAYS, e.distanceM) : T.season.rekindleSilent(dayText(T, e.day));
+      // Bara yang tidak sempat pindah petak keluar lagi di tempat yang sama.
+      if (!e.asked) return T.season.rekindleSilent(dayText(T, e.day));
+      return e.distanceM > 0 ? T.outcome.rekindle(REKINDLE_DAYS, e.distanceM) : T.outcome.rekindleSame(REKINDLE_DAYS);
     case "baraOut":
       return T.season.baraOut;
     case "help":
@@ -564,6 +565,7 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
 
 function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: (run: Run) => void }) {
   const T = useSimText();
+  const wide = useWide();
   const simRef = useRef<SeasonSim | null>(null);
   if (!simRef.current) {
     const sim = new SeasonSim(cond, plan);
@@ -575,11 +577,14 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
   const [version, setVersion] = useState(0);
   const [feed, setFeed] = useState<string[]>([]);
   const [context, setContext] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState<string | null>(null);
+  /** Pilihan yang baru dijawab: akibatnya ditampilkan sampai pembaca menekan Lanjut. */
+  const [decided, setDecided] = useState<{ inc: Incident; line: string } | null>(null);
   const [fast, setFast] = useState(false);
   const pending = sim.pending;
-  const running = !sim.done && !pending && !outcome;
+  const running = !sim.done && !pending && !decided;
   const cardRef = useRef<HTMLDivElement>(null);
+  /** Kejadian yang sedang disorot: menunggu jawaban, atau baru dijawab. */
+  const focusInc = decided?.inc ?? pending;
 
   // Di ponsel kartu keputusan ada di bawah peta: gulirkan ke sana saat api muncul.
   useEffect(() => {
@@ -602,16 +607,14 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
     return () => window.clearInterval(timer);
   }, [running, fast, sim, onDone, T]);
 
+  // Papan ketik: 1–3 memilih, Enter meneruskan musim sesudah akibatnya dibaca.
   useEffect(() => {
-    if (!outcome) return;
-    const t = window.setTimeout(() => setOutcome(null), OUTCOME_MS);
-    return () => window.clearTimeout(t);
-  }, [outcome]);
-
-  // Pilih dengan papan ketik 1–3.
-  useEffect(() => {
-    if (!pending) return;
+    if (!pending && !decided) return;
     const onKey = (e: KeyboardEvent) => {
+      if (decided) {
+        if (e.key === "Enter") resume();
+        return;
+      }
       const n = Number(e.key);
       if (n >= 1 && n <= ACTION_ORDER.length) choose(ACTION_ORDER[n - 1]);
     };
@@ -621,21 +624,53 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
 
   function choose(a: Action) {
     const inc = sim.pending;
-    if (!inc) return;
+    if (!inc || decided) return;
     // Memadamkan sendiri yang terkunci tidak bisa dipilih, juga lewat papan ketik.
     if (a === "padamkan" && sim.assess(inc).blocked) return;
     sim.respond(a);
-    setOutcome(outcomeLine(T, inc));
+    setDecided({ inc, line: outcomeLine(T, inc) });
+    setVersion((v) => v + 1);
+  }
+
+  function resume() {
+    setDecided(null);
     setContext(null);
     setVersion((v) => v + 1);
   }
 
   const { month, date } = dateOfDay(sim.day);
   // Penilaian titik asap: menentukan apakah "Padamkan sekarang" bisa dipilih.
-  const assessment = pending ? sim.assess(pending) : null;
+  const assessment = pending && !decided ? sim.assess(pending) : null;
   const profile = useProfile(cond, sim.depth, sim.fire);
   const ispu = sim.cityIspu;
   const ispuCat = ispuCategory(ispu);
+
+  // Penampang di titik kejadian, dengan animasi air sesudah pembaca memilih.
+  const soak = decided?.inc.action === "padamkan" ? "deep" : decided?.inc.action === "siram" ? "surface" : null;
+  // Teks diberikan langsung: penampang ini bisa tampil di dalam kanvas 3D.
+  const section = focusInc ? (
+    <CrossSectionView
+      text={T.profile}
+      key={`${focusInc.id}-${decided ? "after" : "before"}`}
+      land={landAt(focusInc.x, focusInc.y, cond.burnedBefore)}
+      depthCm={sim.depth[idx(focusInc.x, focusInc.y)]}
+      fire={sim.fire[idx(focusInc.x, focusInc.y)]}
+      soak={soak}
+    />
+  ) : null;
+
+  const card = focusInc ? (
+    <DecisionCard
+      ref={cardRef}
+      wide={wide}
+      inc={focusInc}
+      context={decided ? null : context}
+      assessment={assessment}
+      outcome={decided?.line ?? null}
+      onChoose={choose}
+      onResume={resume}
+    />
+  ) : null;
 
   const stat = "rounded-xl border border-white/[0.13] bg-white/[0.04] px-3 py-2";
   const panel = (
@@ -672,12 +707,112 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
         </ul>
       </div>
 
-      {pending ? (
-        <div ref={cardRef} className="stage-in mt-3 scroll-mb-6 rounded-2xl border border-[#ff8a3d]/70 bg-white/[0.04] p-4">
-          {context && <p className="mb-2 text-[12.5px] leading-snug text-white/80">{context}</p>}
-          <p className="text-[16px] font-medium leading-snug text-white">{T.decision.title(placeOf(T, pending))}</p>
+      {/* Di laptop kartu keputusan ada di tengah bawah peta; di ponsel di sini, di bawah peta. */}
+      {card && !wide ? (
+        card
+      ) : !focusInc ? (
+        <div className="mt-3 flex items-center gap-3">
+          <button type="button" onClick={() => setFast((f) => !f)} aria-pressed={fast} className="btn-mono">
+            <FastForward size={14} /> {fast ? T.season.slower : T.season.faster}
+          </button>
+        </div>
+      ) : null}
+
+      <div className="mt-5 hidden border-t border-white/10 pt-4 lg:block">
+        <p className="mb-2 text-[11px] uppercase tracking-wide text-white/55">{T.board.legendTitle}</p>
+        <Legend fern={cond.burnedBefore} />
+        <p className="mt-3 text-[11.5px] leading-snug text-white/55">{T.profile.hint}</p>
+      </div>
+    </div>
+  );
+
+  return (
+    <Frame
+      panel={panel}
+      map={
+        <Board>
+          <MapSlot
+            overlay={focusInc ? null : profile.overlay}
+            dock={wide ? card : null}
+            plan={plan}
+            cond={cond}
+            depth={sim.depth}
+            fire={sim.fire}
+            version={version}
+            editable={false}
+            full
+            alert={pending && !decided ? { x: pending.x, y: pending.y } : null}
+            focus={focusInc ? { x: focusInc.x, y: focusInc.y } : null}
+            focusCard={section}
+            labels={siteLabels(T)}
+            picked={focusInc ? null : profile.picked}
+            onPick={(x, y) => profile.setPicked({ x, y })}
+            windLabel={windLabel(T, cond)}
+            cityLabel={T.board.city}
+            neighborNames={T.neighborNames}
+            placeLabels={placeLabels(T, cond)}
+          />
+        </Board>
+      }
+      below={
+        <>
+          {/* Di ponsel penampang tampil di bawah peta supaya tidak menutupinya. */}
+          {!wide && focusInc ? <div className="mt-3 flex justify-center lg:hidden">{section}</div> : profile.overlay && <div className="mt-3 lg:hidden">{profile.overlay}</div>}
+          <Legend fern={cond.burnedBefore} className="mt-3 justify-center lg:hidden" />
+        </>
+      }
+    />
+  );
+}
+
+/**
+ * Kartu kejadian. Sebelum memilih: tiga pilihan (memadamkan sendiri bisa
+ * terkunci dengan alasannya). Sesudah memilih: satu kalimat akibat dan tombol
+ * Lanjut, di kartu yang sama. Di laptop kartu ini melebar di tengah bawah peta
+ * dengan pilihan berjajar, di ponsel pilihannya bersusun.
+ */
+function DecisionCard({
+  ref,
+  wide,
+  inc,
+  context,
+  assessment,
+  outcome,
+  onChoose,
+  onResume,
+}: {
+  ref: React.Ref<HTMLDivElement>;
+  wide: boolean;
+  inc: Incident;
+  context: string | null;
+  assessment: Assessment | null;
+  outcome: string | null;
+  onChoose: (a: Action) => void;
+  onResume: () => void;
+}) {
+  const T = useSimText();
+  return (
+    <div
+      ref={ref}
+      className={`stage-in scroll-mb-6 rounded-2xl border border-[#ff8a3d]/70 p-4 ${wide ? "w-full max-w-[720px] bg-[#14110e]/90 shadow-[0_8px_30px_rgba(0,0,0,0.5)]" : "mt-3 bg-white/[0.04]"}`}
+    >
+      {context && <p className="mb-2 text-[12.5px] leading-snug text-white/80">{context}</p>}
+      <p className="text-[16px] font-medium leading-snug text-white">{T.decision.title(placeOf(T, inc))}</p>
+      {outcome ? (
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-3" aria-live="polite">
+          <p className="max-w-[52ch] text-[14px] leading-snug text-white">
+            <span className="text-white/60">{T.decision.options[inc.action ?? "lapor"].label} · </span>
+            {outcome}
+          </p>
+          {/* Fokus ke Lanjut: pembaca baru saja memilih, dan itu langkah berikutnya. */}
+          <button type="button" onClick={onResume} autoFocus className="btn-cream shrink-0">
+            {T.decision.resume} <ArrowRight size={15} />
+          </button>
+        </div>
+      ) : (
+        <>
           <p className="mt-0.5 text-[12.5px] text-white/70">{T.decision.question}</p>
-          <ul className="mt-3 flex flex-col gap-2">
+          <ul className={`mt-3 grid gap-2 ${wide ? "grid-cols-3" : "grid-cols-1"}`}>
             {ACTION_ORDER.map((a, i) => {
               const locked = a === "padamkan" && !!assessment?.blocked;
               // Di bawah pilihan memadamkan: alasan terkunci, atau sumber air yang dipakai.
@@ -688,14 +823,17 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
                     ? T.decision.blocked[assessment.blocked]
                     : assessment.water && T.decision.water(sourceName(T, assessment.water));
               return (
-                <li key={a}>
+                <li key={a} className="flex">
                   <button
                     type="button"
-                    onClick={() => choose(a)}
+                    onClick={() => onChoose(a)}
                     disabled={locked}
-                    className="flex w-full items-start gap-3 rounded-xl border border-white/20 px-3 py-2.5 text-left transition-colors enabled:hover:border-white/60 enabled:hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:border-white/10"
+                    className="flex w-full items-start gap-2.5 rounded-xl border border-white/20 px-3 py-2.5 text-left transition-colors enabled:hover:border-white/60 enabled:hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:border-white/10"
                   >
-                    <span className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold ${locked ? "border-white/20 text-white/40" : "border-white/40"}`} aria-hidden>
+                    <span
+                      className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold ${locked ? "border-white/20 text-white/40" : "border-white/40"}`}
+                      aria-hidden
+                    >
                       {i + 1}
                     </span>
                     <span>
@@ -708,61 +846,9 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
               );
             })}
           </ul>
-        </div>
-      ) : outcome ? (
-        <div className="stage-in mt-3 rounded-2xl border border-white/20 bg-white/[0.04] p-4 text-[14px] leading-snug text-white">{outcome}</div>
-      ) : (
-        <div className="mt-3 flex items-center gap-3">
-          <button type="button" onClick={() => setFast((f) => !f)} aria-pressed={fast} className="btn-mono">
-            <FastForward size={14} /> {fast ? T.season.slower : T.season.faster}
-          </button>
-        </div>
-      )}
-
-      {/* Saat memutuskan, kartu pilihan butuh ruang: legenda disembunyikan sebentar. */}
-      {!pending && (
-        <div className="mt-5 hidden border-t border-white/10 pt-4 lg:block">
-          <p className="mb-2 text-[11px] uppercase tracking-wide text-white/55">{T.board.legendTitle}</p>
-          <Legend fern={cond.burnedBefore} />
-          <p className="mt-3 text-[11.5px] leading-snug text-white/55">{T.profile.hint}</p>
-        </div>
+        </>
       )}
     </div>
-  );
-
-  return (
-    <Frame
-      panel={panel}
-      map={
-        <Board>
-          <MapSlot
-            overlay={profile.overlay}
-            plan={plan}
-            cond={cond}
-            depth={sim.depth}
-            fire={sim.fire}
-            version={version}
-            editable={false}
-            full
-            alert={pending ? { x: pending.x, y: pending.y } : null}
-            labels={siteLabels(T)}
-            picked={profile.picked}
-            onPick={(x, y) => profile.setPicked({ x, y })}
-            windLabel={windLabel(T, cond)}
-            cityLabel={T.board.city}
-            neighborNames={T.neighborNames}
-            placeLabels={placeLabels(T, cond)}
-          />
-        </Board>
-      }
-      below={
-        <>
-          {/* Di ponsel penampang tampil di bawah peta supaya tidak menutupinya. */}
-          {profile.overlay && <div className="mt-3 lg:hidden">{profile.overlay}</div>}
-          <Legend fern={cond.burnedBefore} className="mt-3 justify-center lg:hidden" />
-        </>
-      }
-    />
   );
 }
 
