@@ -40,10 +40,11 @@ export function explain(r: SeasonResult): ExplainKey[] {
 
   if (tetangga >= DOMINANT_CELLS && tetangga >= puntung) out.push("neighbor");
   // Kalimat "siraman hanya membasahi permukaan" hanya bila pembaca memang
-  // menyiram; bara yang tersisa sesudah bantuan petugas dijelaskan kalimat lapor.
-  const doused = asked.some((i) => i.action === "siram" || (i.action === "padamkan" && !i.wellHit));
+  // memilih menyiram permukaan. Memadamkan sendiri selalu sampai ke dalam,
+  // jadi tidak termasuk di sini.
+  const doused = asked.some((i) => i.action === "siram");
   if (r.rekindles > 0 && doused) out.push("rekindle");
-  if (r.wellSaves > 0) out.push("well");
+  if (r.douseSaves > 0) out.push("well");
   if (puntung >= DOMINANT_CELLS && puntung > tetangga) out.push("stub");
   if (r.burnedPakis >= DOMINANT_CELLS && r.conditions.burnedBefore) out.push("pakis");
   if (r.firebreakCrossed > 0) out.push("firebreakCrossed");

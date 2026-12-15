@@ -368,3 +368,33 @@ terbakar, arah angin, sekat bakar, penampang muka air, dan ISPU kota.
 Ada di kamus `config/i18n/{id,en}/simulasi.ts` (dulu `config/simulasi.ts`) (`conditions`, `actions.firebreak`, `profile`,
 `ispu`, `season.firebreakHeld/Crossed`, `result.explain.pakis/canal/wind/
 firebreakHeld/firebreakCrossed`, `result.chart`).
+
+## 11. Pilihan yang bergantung keadaan (15 Desember 2026)
+
+Masukan Riza: dulu tiga pilihan selalu sama dan jawabannya selalu "Padamkan
+sekarang". Kini keadaan di titik asap menentukan pilihan yang tepat. Semua di
+`lib/model/seasonSim.ts` (`SeasonSim.assess`, `waterSourceNear`); diuji di
+`lib/model/seasonSim.test.ts`.
+
+- **Lapor lalu jaga jarak** selalu bisa dan selalu tepat, sejalan dengan
+  halaman Panduan. Bantuan tetap tiba `REPORT_DELAY_DAYS` (3 hari) kemudian.
+- **Padamkan sekarang** kini juga melapor (bantuan tetap dipanggil), dan
+  memadamkan sampai ke dalam. Ini kombinasi terbaik di model. Ia terkunci bila:
+  1. **api sudah melebar**: ≥ 4 petak menyala dalam radius 2 petak dari titik
+     asap, ± 0,7 ha (`LARGE_FIRE_CELLS`, **ilustratif**). Alasan keselamatan,
+     diperiksa lebih dulu;
+  2. **tidak ada sumber air**: tidak ada sumur bor dalam jangkauan selang
+     ± 250 m (`WELL_HOSE_CELLS` = 6 petak, **ilustratif**) dan tidak ada kanal
+     bersekat dalam jangkauan yang sama. Kanal dianggap masih berair sampai
+     ± 125 m dari sekatnya (`CANAL_WET_CELLS` = 3 petak, **ilustratif**, sama
+     dengan rentang kerja penuh sekat di sepanjang kanal);
+  3. **bara sudah dalam**: hanya untuk bara yang muncul lagi dari bawah tanah,
+     bila muka air di titik itu lebih dalam dari 60 cm (ambang lahan terbakar,
+     Taufik dkk., 2022). Api yang baru tersulut masih di permukaan, jadi tidak
+     kena aturan ini.
+- **Siram permukaannya** tidak melapor; bara di bawahnya muncul lagi bila
+  gambut masih kering (aturan lama, Usup dkk., 2004).
+- Dulu "Padamkan sekarang" tanpa sumur diam-diam diperlakukan sama dengan
+  menyiram permukaan, sehingga Hasil menulis "siraman hanya membasahi
+  permukaan" walau pembaca memilih memadamkan. Kini pilihan itu terkunci bila
+  tidak ada air, dan model menganggapnya melapor bila tetap dipanggil.

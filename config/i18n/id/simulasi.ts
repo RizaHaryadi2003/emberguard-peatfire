@@ -6,7 +6,7 @@
 import { formatterFor } from "@/lib/i18n/format";
 import type { YearKind } from "@/lib/model/fireSeason";
 import type { IspuCategory } from "@/lib/model/haze";
-import { REPORT_DELAY_DAYS, type Action, type CanalDepth, type Conditions, type Land, type Wind } from "@/lib/model/seasonSim";
+import { REPORT_DELAY_DAYS, type Action, type CanalDepth, type Conditions, type DouseBlock, type Land, type WaterSource, type Wind } from "@/lib/model/seasonSim";
 
 const f = formatterFor("id");
 
@@ -115,6 +115,8 @@ export const simulasi = {
     task: "Taruh 4 jatah gotong royong di peta. Warna peta menunjukkan lahan yang akan mudah terbakar di puncak kemarau.",
     remaining: (n: number, total: number) => `Sisa jatah: ${f.number(n)} dari ${f.number(total)}`,
     mapHint: "Lingkaran berdenyut adalah tempat yang bisa kamu pilih. Ketuk lagi untuk membatalkan.",
+    /** Petunjuk: sumber air menentukan di mana nanti api bisa dipadamkan sendiri. */
+    waterHint: "Letak sumur bor dan sekat menentukan di mana nanti kamu bisa memadamkan api sendiri. Selang hanya menjangkau ± 250 m.",
     /** Daftar tindakan di panel Bersiap. */
     actionsTitle: "Tindakan yang bisa kamu pilih",
     whyLabel: "Untuk apa",
@@ -253,20 +255,31 @@ export const simulasi = {
       bara: "tempat yang tadi sudah disiram",
     },
     options: {
-      lapor: { label: "Lapor", body: "Kabari petugas. Bantuan datang beberapa hari lagi, dan sementara itu api terus merambat." },
-      padamkan: { label: "Padamkan sekarang", body: "Siram sampai tanahnya basah, selagi api masih kecil. Butuh air yang banyak dan dekat." },
-      siram: { label: "Siram permukaannya", body: "Siram nyala yang terlihat. Cepat dan tidak butuh banyak air." },
+      lapor: { label: "Lapor lalu jaga jarak", body: "Kabari petugas, lalu menjauh dari asap. Selalu tepat. Bantuan tiba beberapa hari lagi." },
+      padamkan: { label: "Padamkan sekarang", body: "Kabari petugas, lalu siram sampai tanahnya basah selagi api masih kecil." },
+      siram: { label: "Siram permukaannya", body: "Siram nyala yang terlihat tanpa melapor. Cepat, tetapi hanya membasahi permukaan." },
     } satisfies Record<Action, { label: string; body: string }>,
+    /** Alasan "Padamkan sekarang" tidak bisa dipilih. */
+    blocked: {
+      tooWide: "Apinya sudah melebar, terlalu berbahaya dipadamkan sendiri.",
+      noWater: "Tidak ada sumber air di dekat sini.",
+      tooDeep: "Bara sudah masuk dalam, air dari selang tidak sampai.",
+    } satisfies Record<DouseBlock, string>,
+    /** Sumber air yang dipakai bila memadamkan sendiri bisa dipilih. */
+    water: (source: string) => `Air dari ${source}.`,
+    sources: {
+      well: ["sumur bor yang kamu pasang di dekat kebun warga", "sumur bor yang kamu pasang di lahan utara, dekat jalan desa", "sumur bor yang kamu pasang di lahan selatan"],
+      canal: ["kanal yang kamu sekat di dekat kebun warga", "kanal yang kamu sekat di bagian tengah", "kanal yang kamu sekat di dekat hutan"],
+    } satisfies Record<WaterSource["kind"], readonly string[]>,
   },
 
   outcome: {
-    lapor: (days: number) => `Laporan diterima. Bantuan tiba ${f.number(days)} hari lagi.`,
+    lapor: (days: number) => `Laporan diterima dan kamu menjauh dari asap. Bantuan tiba ${f.number(days)} hari lagi.`,
     help: (ha: string) => `Bantuan tiba. Api sudah membakar ${ha} ha.`,
     helpDeep: "Nyala di permukaan padam, tetapi di tanah yang sangat kering bara sudah turun terlalu dalam untuk air yang dibawa.",
-    padamkanWell: "Air dari sumur cukup untuk membasahi tanah sampai ke dalam. Apinya padam.",
-    padamkanNoWell: "Air terdekat terlalu jauh. Tanah hanya basah di permukaan.",
-    siram: "Nyalanya padam. Tetapi di bawah, gambut yang kering masih membara.",
-    rekindle: (days: number, m: number) => `${f.number(days)} hari kemudian, asap keluar lagi dari tanah, ${f.number(m)} m dari titik semula.`,
+    padamkan: (source: string) => `Kamu menyiram sampai tanahnya basah dengan air dari ${source}. Bara di bawahnya ikut padam. Petugas tetap dikabari.`,
+    siram: "Air hanya membasahi permukaan. Bara di bawah masih hidup dan bisa muncul lagi.",
+    rekindle: (days: number, m: number) => `Bara yang tersisa ${f.number(days)} hari lalu merambat ${f.number(m)} m di bawah tanah dan keluar lagi.`,
   },
 
   result: {

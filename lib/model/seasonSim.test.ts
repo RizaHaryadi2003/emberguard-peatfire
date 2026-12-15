@@ -20,6 +20,8 @@ import {
   runSeason,
   waterDepthGrid,
   windFactor,
+  waterSourceNear,
+  LARGE_FIRE_CELLS,
   type Action,
   type Conditions,
   type Plan,
@@ -110,7 +112,7 @@ describe("musim", () => {
 
   it("padamkan dengan sumur bor di dekatnya: api padam sampai ke dalam", () => {
     const r = runSeason(C("elnino"), { blocks: [], wells: [1, 2], neighbors: [0, 1], firebreaks: [] }, always("padamkan"));
-    expect(r.wellSaves).toBeGreaterThan(0);
+    expect(r.douseSaves).toBeGreaterThan(0);
     expect(r.rekindles).toBe(0);
   });
 
@@ -195,5 +197,82 @@ describe("sekat bakar", () => {
     const sim = new SeasonSim(C("elnino", { wind: "tenggara" }), { ...EMPTY_PLAN, firebreaks: [0] });
     sim.runToEnd(always("siram"));
     for (const [x, y] of FIREBREAK_SITES[0].cells) expect(sim.fire[idx(x, y)]).toBe(0);
+  });
+});
+
+describe("memadamkan sendiri bergantung pada keadaan", () => {
+  /** Jalankan sampai kejadian pertama yang menunggu keputusan. */
+  const firstPending = (sim: SeasonSim) => {
+    while (!sim.pending && !sim.done) sim.advance();
+    return sim.pending!;
+  };
+  /** Pilihan terbaik di model: padamkan bila bisa, selain itu lapor. */
+  const best = (inc: Parameters<SeasonSim["assess"]>[0], sim: SeasonSim): Action => (sim.assess(inc).blocked ? "lapor" : "padamkan");
+
+  it("sumber air: sumur dalam jangkauan selang, kanal hanya di dekat sekatnya", () => {
+    expect(waterSourceNear(EMPTY_PLAN, 12, 9)).toBeNull();
+    expect(waterSourceNear({ ...EMPTY_PLAN, wells: [1] }, 12, 9)).toEqual({ kind: "well", id: 1 });
+    // Kanal bersekat di x = 12: titik tepat di utaranya terjangkau.
+    expect(waterSourceNear({ ...EMPTY_PLAN, blocks: [1] }, 12, 8)).toEqual({ kind: "canal", id: 1 });
+    // Sekat di x = 6: kanal berair hanya sampai x = 9, jadi x = 20 terlalu jauh.
+    expect(waterSourceNear({ ...EMPTY_PLAN, blocks: [0] }, 20, 9)).toBeNull();
+  });
+
+  it("tanpa sumber air, padamkan terkunci dan dianggap melapor", () => {
+    const sim = new SeasonSim(C("elnino"), EMPTY_PLAN);
+    const inc = firstPending(sim);
+    expect(sim.assess(inc).blocked).toBe("noWater");
+    sim.respond("padamkan");
+    expect(inc.action).toBe("lapor");
+    expect(inc.helpDay).toBe(sim.day + 3);
+  });
+
+  it("padamkan juga melapor, dan bara padam sampai ke dalam", () => {
+    const plan: Plan = { blocks: [], wells: [1], neighbors: [], firebreaks: [] };
+    const sim = new SeasonSim(C("elnino"), plan);
+    const inc = firstPending(sim);
+    expect(sim.assess(inc).blocked).toBeNull();
+    sim.respond("padamkan");
+    expect(inc.action).toBe("padamkan");
+    expect(inc.helpDay).toBeDefined();
+    expect(sim.fire[idx(inc.x, inc.y)]).toBe(4); // FIRE_OUT
+  });
+
+  it("api yang sudah melebar terkunci karena keselamatan, sebelum soal air", () => {
+    // Angin tenggara, tanpa persiapan, hanya menyiram: puntung 20 September
+    // jatuh di dekat api yang sudah merambat.
+    const sim = new SeasonSim(C("elnino", { wind: "tenggara" }), EMPTY_PLAN);
+    const seen: string[] = [];
+    sim.runToEnd((inc, s) => {
+      const a = s.assess(inc);
+      if (a.burningNear >= LARGE_FIRE_CELLS) seen.push(a.blocked ?? "");
+      return "siram";
+    });
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((b) => b === "tooWide")).toBe(true);
+  });
+
+  it("bara dalam hanya berlaku untuk bara yang muncul lagi, bukan api yang baru tersulut", () => {
+    for (const plan of [EMPTY_PLAN, { blocks: [1], wells: [0, 1, 2], neighbors: [], firebreaks: [] }]) {
+      const sim = new SeasonSim(C("elnino"), plan);
+      sim.runToEnd((inc, s) => {
+        if (s.assess(inc).blocked === "tooDeep") expect(inc.origin).toBe("bara");
+        return "siram";
+      });
+    }
+  });
+
+  it("di tahun El Niño padamkan bisa dipilih di sebagian kejadian, tidak di semuanya", () => {
+    const states: boolean[] = [];
+    const plans: Plan[] = [EMPTY_PLAN, { blocks: [0, 1, 2], wells: [0], neighbors: [], firebreaks: [] }, { blocks: [], wells: [1, 2], neighbors: [0, 1], firebreaks: [] }];
+    for (const plan of plans) new SeasonSim(C("elnino"), plan).runToEnd((inc, s) => (states.push(!s.assess(inc).blocked), best(inc, s)));
+    expect(states.some(Boolean)).toBe(true);
+    expect(states.some((v) => !v)).toBe(true);
+  });
+
+  it("lapor sekaligus padamkan bila bisa tidak pernah lebih buruk daripada hanya melapor", () => {
+    const plans: Plan[] = [EMPTY_PLAN, { blocks: [0, 1, 2], wells: [0], neighbors: [], firebreaks: [] }, { blocks: [1], wells: [1], neighbors: [0, 1], firebreaks: [] }];
+    for (const year of ["normal", "elnino"] as const)
+      for (const plan of plans) expect(runSeason(C(year), plan, best).burnedHa).toBeLessThanOrEqual(runSeason(C(year), plan, always("lapor")).burnedHa);
   });
 });

@@ -482,6 +482,24 @@ export const LAST_ASKED_GENERATION = 1;
 export const WELL_HOSE_CELLS = 6;
 
 /**
+ * Sepanjang kanal, air yang ditahan sekat cukup untuk dipompa sampai 3 petak
+ * (± 125 m) dari sekatnya. Lebih jauh dari itu kanal sudah surut di musim
+ * kering. **Ilustratif**, sama dengan rentang kerja penuh sekat di sepanjang
+ * kanal (BLOCK_ALONG_FULL).
+ */
+export const CANAL_WET_CELLS = 3;
+
+/**
+ * Api dianggap sudah melebar bila di sekitar titik asap (radius 2 petak)
+ * sudah menyala sekian petak, ± 0,7 ha. Memadamkan sendiri api sebesar itu
+ * berbahaya; yang tepat melapor lalu menjauh. **Ilustratif.**
+ */
+export const LARGE_FIRE_CELLS = 4;
+
+/** Radius (petak) tempat nyala di sekitar titik asap dihitung. */
+const LARGE_FIRE_RADIUS = 2;
+
+/**
  * Karbon yang lepas per hektare terbakar (t C/ha): kehilangan gambut rata-rata
  * 8,3 kg/m² (Usup dkk., 2004) × kandungan karbon 0,55 (lib/model/carbon.ts).
  */
@@ -512,7 +530,32 @@ export const ISPU_CAP = 500;
 /** Batas "tidak sehat": ISPU di atas 100 (Permen LHK P.14/2020). */
 export const UNHEALTHY_ISPU = 100;
 
+/**
+ * Tindakan saat asap muncul.
+ * - `lapor`: lapor lalu jaga jarak. Selalu benar; bantuan tiba REPORT_DELAY_DAYS kemudian.
+ * - `padamkan`: lapor dan padamkan sendiri sampai tanahnya basah. Hanya bisa bila
+ *   ada sumber air di dekatnya, apinya masih kecil, dan baranya belum dalam.
+ * - `siram`: siram nyala yang terlihat saja, tanpa melapor.
+ */
 export type Action = "lapor" | "padamkan" | "siram";
+
+/** Sumber air untuk memadamkan sendiri: sumur bor, atau kanal yang airnya ditahan sekat. */
+export type WaterSource = { kind: "well" | "canal"; id: number };
+
+/** Mengapa memadamkan sendiri tidak bisa dipilih. */
+export type DouseBlock = "tooWide" | "noWater" | "tooDeep";
+
+/** Penilaian keadaan di titik asap pada saat pembaca harus memilih. */
+export type Assessment = {
+  /** Sumber air terdekat yang terjangkau selang, atau null. */
+  water: WaterSource | null;
+  /** Petak yang menyala di sekitar titik asap. */
+  burningNear: number;
+  /** Kedalaman muka air di titik asap (cm). */
+  depthCm: number;
+  /** null = memadamkan sendiri bisa dan aman. */
+  blocked: DouseBlock | null;
+};
 
 export type IncidentOrigin = "tetangga" | "puntung" | "bara";
 
@@ -527,8 +570,10 @@ export type Incident = {
   action?: Action;
   /** Hari bantuan tiba, bila melapor. */
   helpDay?: number;
-  /** Akibat tindakan "padamkan": berhasil sampai ke dalam atau tidak. */
-  wellHit?: boolean;
+  /** Penilaian keadaan saat pembaca memilih (diisi oleh respond). */
+  assessment?: Assessment;
+  /** Insiden asal bila ini bara yang muncul lagi. */
+  parentId?: number;
   /**
    * Keturunan bara: 0 = percikan pertama, 1 = bara yang muncul lagi sekali.
    * Pembaca diberi kesempatan memilih ulang satu kali (generasi 1); bara yang
@@ -586,7 +631,8 @@ export type SeasonResult = {
   burnedByOrigin: Record<IncidentOrigin, number>;
   incidents: Incident[];
   rekindles: number;
-  wellSaves: number;
+  /** Berapa kali pembaca memadamkan sendiri sampai ke dalam. */
+  douseSaves: number;
   /** Berapa kali bantuan petugas tiba, dan petak yang baranya masih tersisa sesudahnya. */
   helps: number;
   helpDeepCells: number;
@@ -625,7 +671,7 @@ export class SeasonSim {
   private firebreakCrossed = 0;
   private thresholdSeen = false;
   private rekindles = 0;
-  private wellSaves = 0;
+  private douseSaves = 0;
   private helps = 0;
   private helpDeepCells = 0;
   private baraOuts = 0;
@@ -751,23 +797,22 @@ export class SeasonSim {
   respond(action: Action): SeasonEvent[] {
     const inc = this.queue.shift();
     if (!inc) return [];
-    inc.action = action;
+    const assessment = this.assess(inc);
+    inc.assessment = assessment;
+    // Memadamkan sendiri yang tidak mungkin (tombolnya terkunci di layar)
+    // diperlakukan sebagai melapor, supaya model tetap aman dipanggil.
+    const act: Action = action === "padamkan" && assessment.blocked ? "lapor" : action;
+    inc.action = act;
     const day = this.day;
     const cells = this.cellsOf(inc.id, [FIRE_BURNING]);
-    if (action === "lapor") {
-      inc.helpDay = day + REPORT_DELAY_DAYS;
-    } else {
-      const wellHit = action === "padamkan" && this.wellWithin(inc.x, inc.y, WELL_HOSE_CELLS);
-      inc.wellHit = action === "padamkan" ? wellHit : undefined;
-      for (const i of cells) {
-        if (wellHit) {
-          this.fire[i] = FIRE_OUT;
-        } else {
-          // Hanya permukaan yang basah; bara di bawahnya menunggu.
-          this.hide(i, day, inc.generation < LAST_ASKED_GENERATION);
-        }
-      }
-      if (wellHit) this.wellSaves++;
+    // Melapor dan memadamkan sendiri sama-sama mengabari petugas.
+    if (act === "lapor" || act === "padamkan") inc.helpDay = day + REPORT_DELAY_DAYS;
+    if (act === "padamkan") {
+      for (const i of cells) this.fire[i] = FIRE_OUT;
+      this.douseSaves++;
+    } else if (act === "siram") {
+      // Hanya permukaan yang basah; bara di bawahnya menunggu.
+      for (const i of cells) this.hide(i, day, inc.generation < LAST_ASKED_GENERATION);
     }
     const events: SeasonEvent[] = [{ type: "outcome", day, incident: inc }];
     this.log.push(...events);
@@ -807,7 +852,7 @@ export class SeasonSim {
       burnedByOrigin,
       incidents: this.incidents.map((i) => ({ ...i })),
       rekindles: this.rekindles,
-      wellSaves: this.wellSaves,
+      douseSaves: this.douseSaves,
       helps: this.helps,
       helpDeepCells: this.helpDeepCells,
       baraOuts: this.baraOuts,
@@ -909,6 +954,7 @@ export class SeasonSim {
       const inc: Incident = { id: this.incidents.length, origin: "bara", x: jx, y: jy, day, generation };
       this.incidents.push(inc);
       this.ignite(j, inc.id, day);
+      inc.parentId = from;
       this.rekindleParent.set(inc.id, from);
       this.rekindles++;
       const asked = this.askOnRekindle[i] === 1;
@@ -954,13 +1000,61 @@ export class SeasonSim {
     return n;
   }
 
-  /** Apakah ada sumur bor dalam rencana yang berjarak paling jauh `cells` petak. */
-  wellWithin(x: number, y: number, cells: number): boolean {
-    return this.plan.wells.some((id) => Math.hypot(WELL_SITES[id].x - x, WELL_SITES[id].y - y) <= cells);
+  /**
+   * Penilaian titik asap: adakah air terdekat, sudah melebarkah apinya, sudah
+   * dalamkah baranya. Urutan sebabnya: keselamatan dulu (api melebar), lalu
+   * air, lalu kedalaman bara.
+   */
+  assess(inc: Incident): Assessment {
+    const water = waterSourceNear(this.plan, inc.x, inc.y);
+    let burningNear = 0;
+    for (let dy = -LARGE_FIRE_RADIUS; dy <= LARGE_FIRE_RADIUS; dy++)
+      for (let dx = -LARGE_FIRE_RADIUS; dx <= LARGE_FIRE_RADIUS; dx++) {
+        const x = inc.x + dx;
+        const y = inc.y + dy;
+        if (x < 0 || y < 0 || x >= GRID || y >= GRID) continue;
+        if (this.fire[idx(x, y)] === FIRE_BURNING) burningNear++;
+      }
+    const depthCm = this.depth[idx(inc.x, inc.y)];
+    // Bara yang muncul lagi dari bawah tanah sudah turun mengikuti gambut yang
+    // kering. Bila muka airnya lebih dalam dari 60 cm (ambang lahan terbakar,
+    // Taufik dkk. 2022), air selang tidak sampai, sama seperti air yang dibawa
+    // petugas. Api yang baru tersulut masih di permukaan, jadi tidak kena aturan ini.
+    const deep = inc.origin === "bara" && depthCm >= BURN_CM;
+    const blocked: DouseBlock | null = burningNear >= LARGE_FIRE_CELLS ? "tooWide" : !water ? "noWater" : deep ? "tooDeep" : null;
+    return { water, burningNear, depthCm, blocked };
   }
 }
 
 /** Jalankan satu musim penuh tanpa tampilan. */
+/**
+ * Sumber air terdekat dari (x, y) yang terjangkau selang (WELL_HOSE_CELLS):
+ * sumur bor dalam rencana, atau petak kanal sampai CANAL_WET_CELLS dari sekat.
+ * Yang lebih dekat dipilih; sumur didahulukan bila sama dekat.
+ */
+export function waterSourceNear(plan: Plan, x: number, y: number): WaterSource | null {
+  let best: WaterSource | null = null;
+  let bestD = Infinity;
+  for (const id of plan.wells) {
+    const d = Math.hypot(WELL_SITES[id].x - x, WELL_SITES[id].y - y);
+    if (d <= WELL_HOSE_CELLS && d < bestD) {
+      best = { kind: "well", id };
+      bestD = d;
+    }
+  }
+  for (const id of plan.blocks) {
+    const s = BLOCK_SITES[id];
+    // Titik kanal berair yang paling dekat ke (x, y).
+    const cx = Math.max(s.x - CANAL_WET_CELLS, Math.min(s.x + CANAL_WET_CELLS, x));
+    const d = Math.hypot(cx - x, CANAL_Y - y);
+    if (d <= WELL_HOSE_CELLS && d < bestD) {
+      best = { kind: "canal", id };
+      bestD = d;
+    }
+  }
+  return best;
+}
+
 export function runSeason(cond: Conditions, plan: Plan, policy: (inc: Incident, sim: SeasonSim) => Action): SeasonResult {
   return new SeasonSim(cond, plan).runToEnd(policy);
 }

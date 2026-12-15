@@ -105,6 +105,7 @@ export const simulasi: SimulasiDict = {
     task: "Place 4 community work slots on the map. The map colors show land that will burn easily at the height of the dry season.",
     remaining: (n, total) => `Slots left: ${f.number(n)} of ${f.number(total)}`,
     mapHint: "Pulsing circles are places you can choose. Tap again to undo.",
+    waterHint: "Where you put wells and canal blocks decides where you can later put out a fire yourself. A hose only reaches about 250 m.",
     actionsTitle: "Actions you can choose",
     whyLabel: "What it's for",
     whoLabel: "Who builds it",
@@ -241,20 +242,29 @@ export const simulasi: SimulasiDict = {
       bara: "the spot you doused earlier",
     },
     options: {
-      lapor: { label: "Report", body: "Alert the authorities. Help arrives in a few days, and meanwhile the fire keeps spreading." },
-      padamkan: { label: "Put it out now", body: "Soak it until the ground is wet, while the fire is still small. Needs a lot of water close by." },
-      siram: { label: "Douse the surface", body: "Douse the flames you can see. Quick, and it doesn't take much water." },
+      lapor: { label: "Report and keep your distance", body: "Alert the authorities, then move away from the smoke. Always right. Help arrives in a few days." },
+      padamkan: { label: "Put it out now", body: "Alert the authorities, then soak it until the ground is wet while the fire is still small." },
+      siram: { label: "Douse the surface", body: "Douse the flames you can see without reporting. Quick, but it only wets the surface." },
+    },
+    blocked: {
+      tooWide: "The fire has already spread. Too dangerous to put out yourself.",
+      noWater: "There's no water source near here.",
+      tooDeep: "The embers have gone deep. Water from a hose won't reach them.",
+    },
+    water: (source) => `Water from ${source}.`,
+    sources: {
+      well: ["the well you put near the villagers' gardens", "the well you put on the northern land, near the village road", "the well you put on the southern land"],
+      canal: ["the canal you blocked near the villagers' gardens", "the canal you blocked in the middle", "the canal you blocked near the forest"],
     },
   },
 
   outcome: {
-    lapor: (n) => `Report received. Help will arrive in ${days(n)}.`,
+    lapor: (n) => `Report received, and you move away from the smoke. Help will arrive in ${days(n)}.`,
     help: (ha) => `Help has arrived. The fire has already burned ${ha} ha.`,
     helpDeep: "The flames on the surface are out, but in very dry ground the smoldering fire has gone too deep for the water they brought.",
-    padamkanWell: "The well water is enough to soak the ground all the way down. The fire is out.",
-    padamkanNoWell: "The nearest water is too far away. The ground only gets wet on the surface.",
-    siram: "The flames are out. But underneath, the dry peat is still smoldering.",
-    rekindle: (n, m) => `${days(n)} later, smoke rises from the ground again, ${f.number(m)} m from the original spot.`,
+    padamkan: (source) => `You soak the ground with water from ${source}. The embers underneath go out too. The authorities are still alerted.`,
+    siram: "The water only wets the surface. The embers below are still alive and can come back.",
+    rekindle: (n, m) => `The embers left ${days(n)} ago crept ${f.number(m)} m underground and came up again.`,
   },
 
   result: {

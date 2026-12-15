@@ -31,6 +31,7 @@ import {
   type Conditions,
   type Incident,
   type Plan,
+  type WaterSource,
   type SeasonEvent,
   type SeasonResult,
 } from "@/lib/model/seasonSim";
@@ -96,9 +97,15 @@ function placeOf(T: Dict, inc: Incident): string {
   return T.decision.places.bara;
 }
 
+/** Nama sumber air dalam kalimat ("sumur bor yang kamu pasang di …"). */
+function sourceName(T: Dict, w: WaterSource): string {
+  return T.decision.sources[w.kind][w.id];
+}
+
 function outcomeLine(T: Dict, inc: Incident): string {
   if (inc.action === "lapor") return T.outcome.lapor(REPORT_DELAY_DAYS);
-  if (inc.action === "padamkan") return inc.wellHit ? T.outcome.padamkanWell : T.outcome.padamkanNoWell;
+  const water = inc.assessment?.water;
+  if (inc.action === "padamkan" && water) return T.outcome.padamkan(sourceName(T, water));
   return T.outcome.siram;
 }
 
@@ -456,6 +463,7 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
         <p className="mt-3 text-[13px] leading-snug text-white/80" aria-live="polite">
           {placed ?? T.prepare.mapHint}
         </p>
+        <p className="mt-2 text-[12.5px] leading-snug text-[#9fd3ff]">{T.prepare.waterHint}</p>
       </div>
 
       {/* Empat tindakan dan kegunaannya. Menyorot tempat di peta membuka
@@ -614,6 +622,8 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
   function choose(a: Action) {
     const inc = sim.pending;
     if (!inc) return;
+    // Memadamkan sendiri yang terkunci tidak bisa dipilih, juga lewat papan ketik.
+    if (a === "padamkan" && sim.assess(inc).blocked) return;
     sim.respond(a);
     setOutcome(outcomeLine(T, inc));
     setContext(null);
@@ -621,6 +631,8 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
   }
 
   const { month, date } = dateOfDay(sim.day);
+  // Penilaian titik asap: menentukan apakah "Padamkan sekarang" bisa dipilih.
+  const assessment = pending ? sim.assess(pending) : null;
   const profile = useProfile(cond, sim.depth, sim.fire);
   const ispu = sim.cityIspu;
   const ispuCat = ispuCategory(ispu);
@@ -666,23 +678,35 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
           <p className="text-[16px] font-medium leading-snug text-white">{T.decision.title(placeOf(T, pending))}</p>
           <p className="mt-0.5 text-[12.5px] text-white/70">{T.decision.question}</p>
           <ul className="mt-3 flex flex-col gap-2">
-            {ACTION_ORDER.map((a, i) => (
-              <li key={a}>
-                <button
-                  type="button"
-                  onClick={() => choose(a)}
-                  className="flex w-full items-start gap-3 rounded-xl border border-white/20 px-3 py-2.5 text-left transition-colors hover:border-white/60 hover:bg-white/[0.06]"
-                >
-                  <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-white/40 text-[10px] font-semibold" aria-hidden>
-                    {i + 1}
-                  </span>
-                  <span>
-                    <span className="block text-[13.5px] font-medium text-white">{T.decision.options[a].label}</span>
-                    <span className="block text-[12px] leading-snug text-white/70">{T.decision.options[a].body}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
+            {ACTION_ORDER.map((a, i) => {
+              const locked = a === "padamkan" && !!assessment?.blocked;
+              // Di bawah pilihan memadamkan: alasan terkunci, atau sumber air yang dipakai.
+              const note =
+                a !== "padamkan" || !assessment
+                  ? null
+                  : assessment.blocked
+                    ? T.decision.blocked[assessment.blocked]
+                    : assessment.water && T.decision.water(sourceName(T, assessment.water));
+              return (
+                <li key={a}>
+                  <button
+                    type="button"
+                    onClick={() => choose(a)}
+                    disabled={locked}
+                    className="flex w-full items-start gap-3 rounded-xl border border-white/20 px-3 py-2.5 text-left transition-colors enabled:hover:border-white/60 enabled:hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:border-white/10"
+                  >
+                    <span className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold ${locked ? "border-white/20 text-white/40" : "border-white/40"}`} aria-hidden>
+                      {i + 1}
+                    </span>
+                    <span>
+                      <span className={`block text-[13.5px] font-medium ${locked ? "text-white/45" : "text-white"}`}>{T.decision.options[a].label}</span>
+                      <span className={`block text-[12px] leading-snug ${locked ? "text-white/40" : "text-white/70"}`}>{T.decision.options[a].body}</span>
+                      {note && <span className={`mt-1 block text-[12px] leading-snug ${locked ? "text-[#ffcf9e]" : "text-[#9fd3ff]"}`}>{note}</span>}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ) : outcome ? (
