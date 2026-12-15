@@ -290,7 +290,8 @@ export default function TanahBerasapModule() {
 
   const legend = (
     <ul className="space-y-1.5 text-[11px] leading-snug text-white/70">
-      <LegendRow swatch={<span className="h-2 w-2 rounded-full" style={{ background: "#e8551a", boxShadow: "0 0 6px #e8551a" }} />} label={t.text.legend.ember} />
+      {/* Bara baru tergambar sesudah tafsiran tepat di Babak 01, jadi barisnya ikut menunggu. */}
+      {(act !== 0 || signRight) && <LegendRow swatch={<span className="h-2 w-2 rounded-full" style={{ background: "#e8551a", boxShadow: "0 0 6px #e8551a" }} />} label={t.text.legend.ember} />}
       <LegendRow swatch={<span className="h-2.5 w-2.5 rounded-full bg-[#cfc8bd]/70" />} label={t.text.legend.smoke} />
       {act === 1 && <LegendRow swatch={<span className="h-2.5 w-2.5 rounded-full bg-[#0b0604] ring-1 ring-[#e8551a]/60" />} label={t.text.legend.cavity} />}
       {act === 1 && <LegendRow swatch={<span className="h-2 w-3 rounded-sm bg-[#4aa3e0]/70" />} label={t.text.legend.water} />}
@@ -309,7 +310,9 @@ export default function TanahBerasapModule() {
           {reportCard}
         </section>
       )}
-      {act !== 2 && <section className={CARD}>{seeAlso}</section>}
+      {/* "Mengapa siraman tidak sampai ke bara" menjawab Babak 01 dan 02, jadi tautan
+          modul lain baru tampil sesudah pilihan babak itu tepat. */}
+      {((act === 0 && signRight) || (act === 1 && nearRight)) && <section className={CARD}>{seeAlso}</section>}
       <section className={CARD}>
         <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.18em] text-white/45">{t.text.legendTitle}</p>
         {legend}
@@ -321,10 +324,11 @@ export default function TanahBerasapModule() {
   const fireNow = act === 2 && report?.value === "tunggu";
   // Angka kunci Babak 01 (lebar bara) dan Babak 02 (asap muncul lagi sesudah
   // disiram) sudah menyebut jawabannya, jadi baru ditampilkan sesudah pilihan tepat.
-  // Kartu istilah Babak 01 ("Bara gambut") juga menunjuk jawabannya, jadi ikut disembunyikan.
+  // Kartu istilah Babak 01 ("Bara gambut") dan Babak 02 ("Rongga bara") juga menunjuk
+  // jawabannya, jadi ikut disembunyikan.
   const shownActs = t.acts.map((a, i) => {
     if (i === 0 && !signRight) return { ...a, term: undefined, fact: t.text.factLocked, factMore: undefined };
-    if (i === 1 && !nearRight) return { ...a, fact: t.text.factLocked, factMore: undefined };
+    if (i === 1 && !nearRight) return { ...a, term: undefined, fact: t.text.factLocked, factMore: undefined };
     return a;
   });
 
