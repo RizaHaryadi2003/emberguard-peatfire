@@ -20,7 +20,7 @@ import { softenBody } from "@/components/modul/bara/scene/macroTint";
 import type { TanpaApiDict } from "@/config/i18n/id/modul/tanpa-api";
 import { EmberPatch, Flame, Smoke, type Level } from "./Effects";
 import { Person as PersonBody, RESIDENT, STRIDE_PER_METER, createPose, type Outfit, type Pose } from "@/components/modul/tanah-berasap/scene/People";
-import { CompostBin, LeafPile, Sack, StiltHouse, WallRoots, YardPlants, usePileMaterials, useShrubSet, useYardKit, type Clearing, type YardKit } from "./YardProps";
+import { CompostMound, LeafPile, Sack, StiltHouse, WallRoots, YardPlants, usePileMaterials, useShrubSet, useYardKit, type Clearing, type YardKit } from "./YardProps";
 import type { Spot } from "@/components/modul/shared/scene/props/PlantSet";
 import {
   BASE_Y,
@@ -336,8 +336,17 @@ const COMPOST = new THREE.Color(0.5, 0.38, 0.27);
 /** Tempat di halaman Babak 01 yang tidak ditumbuhi rumput. */
 const YARD_CLEAR: readonly Clearing[] = [
   { x: -10, z: -14, r: 6.5 },
-  { x: 0, z: -2.4, r: 3.4 },
-  { x: 12, z: -16, r: 3.2 },
+  { x: 0, z: -2.4, r: 4 },
+];
+
+/** Ukuran tumpukan kecil di Babak 02 dan 03 (Babak 01 memakai tumpukan besar bawaan). */
+const SMALL_PILE: [number, number, number] = [5.2, 3.8, 5.2];
+
+/** Letak tiga karung daun relatif terhadap tumpukan (x, z, putaran). */
+const SACK_SPOTS: readonly [number, number, number][] = [
+  [-1.5, 0.3, 0.4],
+  [0.2, -0.5, -0.3],
+  [1.7, 0.4, 1.1],
 ];
 const YARD_TREES: readonly [number, number, number][] = [
   [-15.5, -4.5, 9.5],
@@ -370,12 +379,12 @@ function YardContent({ kit, play, labels, showLabels, reducedMotion }: { kit: Ya
   const smoke = useRef<Level>({ value: 0 });
   const ember = useRef<Level>({ value: 0 });
   const pileGroup = useRef<THREE.Group>(null);
-  const sack = useRef<THREE.Group>(null);
+  const sacks = useRef<THREE.Group>(null);
+  const mound = useRef<THREE.Group>(null);
+  const pit = useRef<THREE.Mesh>(null);
   const scar = useRef<THREE.Mesh>(null);
   const clock = useClock(play?.key);
   const [phase, setPhase] = useState({ heat: false, done: false });
-
-  const BIN = { x: 12, z: -16 };
 
   useFrame(() => {
     const t = clock();
@@ -391,7 +400,9 @@ function YardContent({ kit, play, labels, showLabels, reducedMotion }: { kit: Ya
     flame.current.value = 0;
     smoke.current.value = 0;
     ember.current.value = 0;
-    if (sack.current) sack.current.visible = false;
+    if (sacks.current) sacks.current.visible = false;
+    if (mound.current) mound.current.visible = false;
+    if (pit.current) pit.current.visible = false;
     if (scar.current) scar.current.visible = false;
     pile.leaf.color.copy(pile.base);
     pile.wood.color.set(1, 1, 1);
@@ -412,18 +423,35 @@ function YardContent({ kit, play, labels, showLabels, reducedMotion }: { kit: Ya
       done = f.ember >= 1;
     } else if (choice === "kompos") {
       const k = reducedMotion ? 1 : compostFrame(t);
-      g.position.set(PILE_AT.x + (BIN.x - PILE_AT.x) * k, 0.4 * Math.sin(Math.PI * k), PILE_AT.z + (BIN.z - PILE_AT.z) * k);
-      g.scale.setScalar(1 - 0.35 * k);
+      // Daun ditimbun di lubangnya sendiri: tumpukan merendah, menggelap, lalu
+      // tertutup gundukan kompos cokelat kehitaman.
+      g.scale.set(1 - 0.15 * k, Math.max(0.001, 1 - 0.85 * k), 1 - 0.15 * k);
+      g.visible = k < 1;
       pile.leaf.color.copy(pile.base).lerp(COMPOST, k);
+      if (pit.current) {
+        pit.current.visible = true;
+        (pit.current.material as THREE.MeshBasicMaterial).opacity = 0.85 * Math.min(1, k * 2);
+      }
+      if (mound.current) {
+        const m = Math.max(0, (k - 0.3) / 0.7);
+        mound.current.visible = m > 0;
+        mound.current.position.set(PILE_AT.x, 0, PILE_AT.z);
+        mound.current.scale.set(3.9, 3.2 * Math.max(0.001, m), 4.4);
+      }
       done = k >= 1;
     } else if (choice === "angkut") {
       const f = reducedMotion ? { bag: 1, away: 1 } : haulFrame(t);
       g.scale.setScalar(Math.max(0.001, 1 - f.bag));
       g.visible = f.bag < 1;
-      if (sack.current) {
-        sack.current.visible = f.away < 1;
-        sack.current.position.set(PILE_AT.x + 0.6 + f.away * (W - PILE_AT.x + 4), 0, PILE_AT.z + 0.4);
-        sack.current.scale.setScalar(Math.max(0.001, Math.min(1, f.bag * 1.2)));
+      if (sacks.current) {
+        // Karung muncul selagi tumpukan mengecil, lalu dirapikan berjajar.
+        sacks.current.visible = f.bag > 0;
+        sacks.current.position.set(PILE_AT.x, 0, PILE_AT.z);
+        sacks.current.scale.setScalar(Math.max(0.001, Math.min(1, f.bag * 1.2)));
+        sacks.current.children.forEach((c, i) => {
+          const [x, z] = SACK_SPOTS[i];
+          c.position.set(x * (1 + 0.25 * f.away), 0, z * (1 - 0.6 * f.away));
+        });
       }
       done = f.away >= 1;
     }
@@ -437,8 +465,6 @@ function YardContent({ kit, play, labels, showLabels, reducedMotion }: { kit: Ya
     <group>
       <StiltHouse kit={kit} x={-10} z={-14} yaw={0.12} />
       <YardPlants kit={kit} avoid={YARD_CLEAR} trees={YARD_TREES} palm={[4.5, -18]} banana={[-3.5, -11.5]} grass={520} dry={0.55} />
-      {/* Bak kompos papan di sudut halaman. */}
-      <CompostBin kit={kit} x={BIN.x} z={BIN.z} />
       <mesh ref={scar} position={[PILE_AT.x, 0.03, PILE_AT.z]} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={1}>
         <circleGeometry args={[3, 32]} />
         <meshBasicMaterial color="#120d0a" transparent opacity={0} depthWrite={false} />
@@ -446,9 +472,21 @@ function YardContent({ kit, play, labels, showLabels, reducedMotion }: { kit: Ya
       <group ref={pileGroup}>
         <LeafPile kit={kit} mats={pile} />
       </group>
-      {/* Karung goni berisi daun, dibawa keluar halaman. */}
-      <group ref={sack} visible={false}>
-        <Sack kit={kit} />
+      {/* Kompos: lubang dangkal tempat daun ditimbun, lalu gundukan kompos di atasnya. */}
+      <mesh ref={pit} position={[PILE_AT.x, 0.04, PILE_AT.z]} rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={1}>
+        <circleGeometry args={[3.4, 40]} />
+        <meshBasicMaterial color="#2a1c12" transparent opacity={0} depthWrite={false} />
+      </mesh>
+      <group ref={mound} visible={false}>
+        <CompostMound kit={kit} />
+      </group>
+      {/* Angkut: karung goni berisi daun menggantikan tumpukan, siap diangkut. */}
+      <group ref={sacks} visible={false}>
+        {SACK_SPOTS.map(([x, z, yaw], i) => (
+          <group key={i} position={[x, 0, z]} rotation={[0, yaw, 0]}>
+            <Sack kit={kit} />
+          </group>
+        ))}
       </group>
       <Flame level={flame} position={top} size={5} reducedMotion={reducedMotion} />
       <Smoke level={smoke} sources={smokeSources} height={14} reducedMotion={reducedMotion} />
@@ -463,8 +501,8 @@ function YardContent({ kit, play, labels, showLabels, reducedMotion }: { kit: Ya
           {labels.ember}
         </Label>
       )}
-      {showLabels && choice === "kompos" && phase.done && <Label at={[BIN.x, 3, BIN.z]} className={BUBBLE}>{labels.compost}</Label>}
-      {showLabels && choice === "angkut" && phase.done && <Label at={[PILE_AT.x, 2.5, PILE_AT.z]} className={BUBBLE}>{labels.haul}</Label>}
+      {showLabels && choice === "kompos" && phase.done && <Label at={[PILE_AT.x, 3.2, PILE_AT.z]} className={BUBBLE}>{labels.compost}</Label>}
+      {showLabels && choice === "angkut" && phase.done && <Label at={[PILE_AT.x, 3.6, PILE_AT.z]} className={BUBBLE}>{labels.haul}</Label>}
     </group>
   );
 }
@@ -615,7 +653,7 @@ function FieldContent({
           position={[h.x, 0, h.z]}
           scale={0.001}
         >
-          <LeafPile kit={kit} mats={heapMats} />
+          <LeafPile kit={kit} mats={heapMats} scale={SMALL_PILE} />
         </group>
       ))}
       <primitive object={res.chips} />
@@ -732,7 +770,7 @@ function LotContent({
         <meshBasicMaterial color="#120d0a" transparent opacity={0} depthWrite={false} />
       </mesh>
       <group position={[LOT_PILE_AT.x, 0, LOT_PILE_AT.z]} scale={[0.9, 1, 0.9]}>
-        <LeafPile kit={kit} mats={pile} />
+        <LeafPile kit={kit} mats={pile} scale={SMALL_PILE} />
       </group>
       {/* Tetangga di depan rumahnya, menghadap lahan kosong. */}
       <Person x={-4.5} z={-5} color="#3d6fa8" face={Math.PI / 2} />

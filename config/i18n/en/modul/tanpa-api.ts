@@ -61,7 +61,7 @@ export const tanpaApi: TanpaApiDict = {
     yardChoices: { bakar: "Burn", kompos: "Compost", angkut: "Haul away" },
     yardResult: {
       bakar: "The flame dies, the peat keeps smoldering below",
-      kompos: "Buried in a corner of the yard, no smoldering",
+      kompos: "Buried in a compost pit, no smoldering",
       angkut: "Taken by the trash collector, no smoldering",
     },
     notTried: "not tried yet",

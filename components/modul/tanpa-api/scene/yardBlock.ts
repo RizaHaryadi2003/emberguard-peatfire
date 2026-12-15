@@ -86,12 +86,16 @@ export function burnFrame(t: number): BurnFrame {
 /** Keadaan akhir pembakaran (tanpa gerak, untuk pembaca yang mematikan animasi). */
 export const BURN_END: BurnFrame = burnFrame(BURN_SECONDS + 1);
 
-/** Kompos: tumpukan berpindah ke bak di sudut halaman, 0–1. */
+/** Kompos: tumpukan ditimbun di lubangnya sendiri dan berubah menjadi gundukan kompos, 0–1. */
 export function compostFrame(t: number): number {
   return ramp(t, 0, 1.6);
 }
 
-/** Angkut: tumpukan masuk karung (0–1), lalu karung dibawa keluar (0–1). */
+/**
+ * Angkut: tumpukan masuk karung (0–1), lalu karung-karung dirapikan di tempat
+ * tumpukan tadi, siap diangkut petugas sampah (0–1). Karungnya tetap terlihat,
+ * supaya jelas bahwa daunnya pindah ke karung, bukan dibakar.
+ */
 export function haulFrame(t: number): { bag: number; away: number } {
-  return { bag: ramp(t, 0, 1), away: ramp(t, 1.2, 2.6) };
+  return { bag: ramp(t, 0, 1), away: ramp(t, 1.2, 2.2) };
 }

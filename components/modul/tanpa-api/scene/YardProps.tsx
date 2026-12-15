@@ -17,6 +17,7 @@ import {
   type PlantGeom,
 } from "@/components/modul/shared/scene/props/plants";
 import { createCompostBin, createSack, createStiltHouse } from "@/components/modul/shared/scene/props/structures";
+import { paint } from "@/components/modul/shared/scene/props/geometry";
 import { createBurlapTexture, createWoodTexture, createZincTexture } from "@/components/modul/shared/scene/props/textures";
 import { BASE_Y, BLOCK_D, BLOCK_W, DEPTH_SCALE, SHOWN_DEPTH_M } from "./yardBlock";
 
@@ -40,7 +41,10 @@ function buildKit(quality: Quality) {
   const house = createStiltHouse(21);
   const bin = createCompostBin(31);
   const sack = createSack(41);
-  const pile = createLeafPile(61, detail);
+  const pile = createLeafPile(61, quality === "high" ? 1.6 : 1);
+  // Gundukan dasar di bawah helai daun, supaya tumpukannya terbaca padat dari
+  // kejauhan dan tidak tembus ke rumput di bawahnya.
+  const pileBase = paint(new THREE.SphereGeometry(0.47, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.94, 0.74, 0.8), "#6a3f1e");
   const mats = {
     wood: new THREE.MeshStandardMaterial({ vertexColors: true, map: wood, roughness: 0.86 }),
     roof: new THREE.MeshStandardMaterial({ vertexColors: true, map: zinc, roughness: 0.42, metalness: 0.55 }),
@@ -48,7 +52,7 @@ function buildKit(quality: Quality) {
     burlap: new THREE.MeshStandardMaterial({ vertexColors: true, map: burlap, roughness: 0.97 }),
     plain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }),
   };
-  return { detail, quality, wood, zinc, burlap, house, bin, sack, pile, mats };
+  return { detail, quality, wood, zinc, burlap, house, bin, sack, pile, pileBase, mats };
 }
 
 /** Bahan dan geometri bersama ketiga babak; dibuang saat kanvas ditutup. */
@@ -57,7 +61,7 @@ export function useYardKit(quality: Quality): YardKit {
   useEffect(
     () => () => {
       for (const t of [kit.wood, kit.zinc, kit.burlap]) t.dispose();
-      for (const g of [...Object.values(kit.house), ...Object.values(kit.bin), ...Object.values(kit.sack), ...Object.values(kit.pile)]) g.dispose();
+      for (const g of [...Object.values(kit.house), ...Object.values(kit.bin), ...Object.values(kit.sack), ...Object.values(kit.pile), kit.pileBase]) g.dispose();
       for (const m of Object.values(kit.mats)) m.dispose();
     },
     [kit],
@@ -80,6 +84,11 @@ export function StiltHouse({ kit, x, z, yaw = 0, tint = "#ffffff" }: { kit: Yard
       <mesh geometry={kit.house.glass} material={kit.mats.glass} />
     </group>
   );
+}
+
+/** Gundukan kompos cokelat kehitaman (isi bak kompos), lebar ±1,5 satuan. */
+export function CompostMound({ kit }: { kit: YardKit }) {
+  return <mesh geometry={kit.bin.fill} material={kit.mats.plain} castShadow receiveShadow />;
 }
 
 /** Bak kompos papan dengan gundukan kompos di dalamnya. */
@@ -117,10 +126,11 @@ export function usePileMaterials(tint: THREE.ColorRepresentation = "#ffffff") {
   return mats;
 }
 
-/** Tumpukan daun dan ranting, lebar ±5 satuan. */
-export function LeafPile({ kit, mats }: { kit: YardKit; mats: { wood: THREE.Material; leaf: THREE.Material } }) {
+/** Tumpukan daun dan ranting, lebar ±6 satuan (±2 m) dan setinggi ±0,7 m. */
+export function LeafPile({ kit, mats, scale = [6.2, 5, 6.2] }: { kit: YardKit; mats: { wood: THREE.Material; leaf: THREE.Material }; scale?: [number, number, number] }) {
   return (
-    <group scale={[5.2, 3.8, 5.2]}>
+    <group scale={scale}>
+      <mesh geometry={kit.pileBase} material={mats.leaf} castShadow receiveShadow />
       <mesh geometry={kit.pile.leaf} material={mats.leaf} castShadow receiveShadow />
       <mesh geometry={kit.pile.wood} material={mats.wood} castShadow />
     </group>

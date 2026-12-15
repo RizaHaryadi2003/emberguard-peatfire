@@ -64,7 +64,7 @@ export const tanpaApi = {
     yardChoices: { bakar: "Bakar", kompos: "Kompos", angkut: "Angkut" },
     yardResult: {
       bakar: "Nyalanya padam, baranya turun ke gambut",
-      kompos: "Ditimbun di sudut halaman, tanpa bara",
+      kompos: "Ditimbun di lubang kompos, tanpa bara",
       angkut: "Diangkut petugas sampah, tanpa bara",
     },
     notTried: "belum dicoba",
