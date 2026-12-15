@@ -21,6 +21,24 @@ const SPOT_X = 128;
 const yAt = (m: number) => SURFACE + m * PX_PER_M_Y;
 
 const EMBER = "#e8551a";
+
+/** Kedalaman batas gambut atas yang masih berserat (m). PENYAJIAN, sama dengan garis 40 cm 3D. */
+const FIBRIC_M = 0.4;
+
+/**
+ * Detail kecil agar penampang tidak polos: helai serasah di permukaan dan
+ * serat akar di gambut atas. Letaknya tetap (bukan acak) supaya gambar sama
+ * di server dan peramban.
+ */
+const LITTER: readonly [number, number, number][] = Array.from({ length: 34 }, (_, i) => {
+  const x = (i * 53.7) % VB_W;
+  return [x, ((i * 37) % 5) * 0.5, ((i * 71) % 180) - 90];
+});
+const ROOTS: readonly [number, number, number][] = Array.from({ length: 16 }, (_, i) => [
+  (i * 61.3 + 9) % VB_W,
+  SURFACE + 3 + ((i * 29) % 13),
+  ((i * 47) % 60) - 30,
+]);
 const WATER = "#54aef0";
 
 /** Detik sejak pilihan terakhir, untuk urutan siram lalu "beberapa hari kemudian". */
@@ -90,6 +108,21 @@ export default function GroundSketch({ act, sign, near, report, reportedNow, fou
       {/* Langit sore dan tanah. */}
       <rect x="0" y="0" width={VB_W} height={SURFACE} fill="#16201b" />
       <rect x="0" y={SURFACE} width={VB_W} height={VB_H - SURFACE} fill="url(#tb-peat)" />
+      {/* Gambut atas yang masih berserat, sedikit lebih terang, dengan batas bergelombang. */}
+      <path
+        d={`M0 ${SURFACE} H${VB_W} V${yAt(FIBRIC_M)} ${Array.from({ length: 9 }, (_, i) => `Q${VB_W - (i + 0.5) * (VB_W / 9)} ${yAt(FIBRIC_M) + (i % 2 ? 2 : -2)} ${VB_W - (i + 1) * (VB_W / 9)} ${yAt(FIBRIC_M)}`).join(" ")} Z`}
+        fill="#7a5634"
+        opacity="0.45"
+      />
+      {/* Serat akar. */}
+      {ROOTS.map(([x, y, a], i) => (
+        <path key={i} d={`M${x} ${y} q3 2 6 1`} transform={`rotate(${a} ${x} ${y})`} stroke="#a07c52" strokeWidth="0.5" fill="none" opacity="0.6" />
+      ))}
+      {/* Lapisan serasah tipis di permukaan. */}
+      <rect x="0" y={SURFACE} width={VB_W} height="2" fill="#3a2716" />
+      {LITTER.map(([x, dy, a], i) => (
+        <ellipse key={i} cx={x} cy={SURFACE - 0.4 + dy} rx="2.2" ry="0.8" transform={`rotate(${a * 0.2} ${x} ${SURFACE})`} fill={i % 3 ? "#9a7440" : "#6e4a24"} />
+      ))}
       <line x1="0" x2={VB_W} y1={yAt(DRY_WATER_M)} y2={yAt(DRY_WATER_M)} stroke={WATER} strokeWidth="0.8" strokeDasharray="3 2" />
       <text x="4" y={yAt(DRY_WATER_M) - 2} fontSize="7" fill="#9fd3f5">
         {labels.waterLine}
