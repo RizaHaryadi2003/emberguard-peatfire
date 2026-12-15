@@ -310,3 +310,15 @@ pesan babak 01. Lahan kosong: tanpa pohon, hanya semak.
 - Rona tanah divariasikan dalam skala lebar agar pengulangan tekstur tidak terbaca; lapisan mineral diredam.
 - Rumput kering dan serasah daun (`GroundCover.tsx`) di permukaan, hangus dan hilang di atas tanah yang melesak.
 - Orang beranggota lutut, siku, dan pergelangan; langkah tidak tergelincir (`STRIDE_PER_METER`), badan berbelok halus, langkah mundur terbalik arahnya. Semua bagian membulat (sepatu, tepi helm, bibir ember).
+
+### 15.2 Model orang GLB dipertimbangkan, tidak dipakai (15 Desember 2026)
+
+- Model manusia GLB berangka sempat dipertimbangkan untuk warga dan petugas
+  (calon terkuat: Jungle Explorer dan Construction Worker dari Grab3D, CC0 1.0).
+- Tidak dipakai. LICENSE.txt Grab3D menyatakan model dan teksturnya dibuat
+  dengan alat AI image-to-3D (Meshy) lalu dirapikan di Blender; keterangan yang
+  sama ada di seluruh koleksi itu. Pilihan lain butuh aplikasi tambahan
+  (MakeHuman) atau login dengan lisensi yang melarang berkas mentah dibagikan
+  ulang (Mixamo).
+- Orang tetap memakai model prosedural `People.tsx` (rupa rinci lewat prop
+  `detail`, lihat 15.1). Tidak ada berkas model atau pustaka baru yang dipasang.
