@@ -36,7 +36,7 @@ Masyarakat Peduli Api (MPA) yang merawat sekat dan sumur bor.
 
 | Kode | Acuan | Dipakai untuk | Yang terbaca |
 | --- | --- | --- | --- |
-| A | Salmayenti, R., dkk. (2026). Tropical Peatland Restoration Reduces Fire Occurrence. *Geophysical Research Letters*, 53, e2025GL121564. doi:10.1029/2025GL121564 | Inti modul: sekat vs sumur bor, umur sekat, −22% titik panas, 38% penurunan | **Naskah asli tidak terbuka** (Wiley 403). Angka dari dua tulisan penulis pertama di The Conversation (27 Juli dan 12 Agustus 2026), sudah tercatat di acuan-simulasi.md §6 [B] |
+| A | Salmayenti, R., Holden, J., Baird, A. J., Rigby, R., & Spracklen, D. V. (2026). Tropical Peatland Restoration Reduces Fire Occurrence. *Geophysical Research Letters*, 53(11), e2025GL121564. doi:10.1029/2025GL121564 | Inti modul: sekat vs sumur bor, umur sekat, −22% titik panas, 38% penurunan | **Naskah akses terbuka (CC BY 4.0).** Catatan lama "tidak terbuka (Wiley 403)" keliru: 403 itu penolakan akses otomatis, bukan naskah tertutup (diperbarui 15 Desember 2026). Abstraknya memuat hasil sekat kanal dan sumur bor terhadap titik api, tetapi tidak memuat angka umur sekat; angka ± 1 tahun diambil dari tulisan penulis pertama di The Conversation (27 Juli dan 12 Agustus 2026), lihat data/SUMBER.md. Juga tercatat di acuan-simulasi.md §6 [B] |
 | B | Ritzema dkk. (2014), lewat acuan-modul-kanal.md | Sekat menaikkan muka air sampai ±400 m dari kanal | Lihat acuan Kanal |
 | C | Usup dkk. (2004); Santoso dkk. (2022), lewat acuan-modul-bara.md | Muka air menentukan kebakaran; semprotan 26,5 ± 9,2 mm memadamkan bara di lapangan, 2–3 titik tersisa | Teks lengkap Usup; HTML Santoso |
 | D | Agus & Subiksa (2008), lewat acuan-pengantar-lingkungan.md §2 | Gambut yang sangat kering sulit menyerap air lagi | Teks lengkap |
@@ -47,8 +47,9 @@ Masyarakat Peduli Api (MPA) yang merawat sekat dan sumur bor.
 
 ### Batas acuan (ditulis jujur di naskah)
 
-- A belum dibaca dari naskah aslinya. Semua angka A berasal dari tulisan populer
-  penulisnya sendiri. Ada **dua bacaan berbeda** untuk angka 38%: versi The
+- Naskah A akses terbuka (CC BY 4.0), tetapi isi lengkapnya belum dibaca untuk
+  modul ini. Semua angka A di modul berasal dari tulisan populer penulisnya
+  sendiri; angka umur sekat ± 1 tahun tidak ada di abstraknya. Ada **dua bacaan berbeda** untuk angka 38%: versi The
   Conversation menyebut restorasi "menyumbang 38% dari seluruh penurunan",
   sedangkan versi The Star/Jakarta Post menyebut "mengurangi kebakaran 38%
   dibanding 2015". Modul memakai bacaan pertama, atau tidak memakai 38% sama
@@ -249,9 +250,9 @@ Dengarkan. Tahap 2 disetujui untuk modul ini.
 
 ## 12. Daftar kutipan untuk naskah
 
-- Salmayenti, R., Spracklen, D., Holden, J., dkk. (2026). Tropical peatland
-  restoration reduces fire occurrence. *Geophysical Research Letters*, 53,
-  e2025GL121564. https://doi.org/10.1029/2025GL121564
+- Salmayenti, R., Holden, J., Baird, A. J., Rigby, R., & Spracklen, D. V.
+  (2026). Tropical peatland restoration reduces fire occurrence. *Geophysical
+  Research Letters*, 53(11), e2025GL121564. https://doi.org/10.1029/2025GL121564
 - Castro, M., Ritonga, R., Masuda, Y., dkk. (2026). Effective restoration can
   avoid peatland fires: Large scale counterfactual assessment in Kalimantan,
   Indonesia. *iScience*, 29(6). https://doi.org/10.1016/j.isci.2026.116041
