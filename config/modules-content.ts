@@ -66,7 +66,7 @@ const PART_SLOTS: readonly PartSlot[] = [
     modules: [
       { key: "membasahi-kembali", href: "/modul/membasahi-kembali" },
       { key: "tanpa-api", href: "/modul/tanpa-api" },
-      { key: "tanah-berasap", href: null },
+      { key: "tanah-berasap", href: "/modul/tanah-berasap" },
     ],
   },
 ];

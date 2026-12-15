@@ -402,6 +402,34 @@ export const pengantar = {
         },
       ],
     },
+    "/modul/tanah-berasap": {
+      intro: {
+        question: "Kalau tanahnya berasap, tetapi tidak ada api?",
+        body: "Di lahan gambut, api bisa hidup di bawah tanah tanpa nyala. Yang terlihat hanya asap tipis. Di modul ini kamu memilih apa yang dilakukan, lalu melihat akibatnya di bawah tanah.",
+        steps: [
+          "Mengenali tanda api di bawah tanah",
+          "Melihat mengapa tanahnya tidak boleh diinjak atau sekadar disiram",
+          "Memilih kapan melapor",
+        ],
+        term: { word: "Bara gambut", meaning: "api tanpa nyala yang membakar gambut perlahan di dalam tanah." },
+      },
+      nearby: [
+        {
+          q: "Aku melihat asap keluar dari tanah. Siapa yang kuhubungi?",
+          a: [
+            "Beri tahu orang dewasa terdekat, lalu ketua RT, RW, atau kantor kelurahan.",
+            "Katakan bahwa asapnya keluar dari dalam tanah, dan sebutkan patokan lokasinya: nama jalan dan bangunan terdekat.",
+          ],
+        },
+        {
+          q: "Lahan di dekat rumahku baru saja dipadamkan. Apa yang perlu kuawasi?",
+          a: [
+            "Awasi dari jauh beberapa hari. Bara di dalam tanah bisa naik lagi walau permukaannya sudah basah.",
+            "Bila asapnya muncul lagi, laporkan lagi, dan sebutkan bahwa lahan itu baru terbakar. Jangan masuk untuk memeriksanya.",
+          ],
+        },
+      ],
+    },
   } satisfies Record<string, ModuleExtras>,
 };
 

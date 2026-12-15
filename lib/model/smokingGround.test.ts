@@ -89,3 +89,14 @@ describe("Babak 03: kapan melapor", () => {
     expect(reportActDone(["tunggu", "sekarang"])).toBe(true);
   });
 });
+
+describe("angka di kamus sama dengan model", () => {
+  it("±6 kali, ±3 hari, dan ±2 kali dihitung dari model", async () => {
+    const { tanahBerasap } = await import("@/config/i18n/id/modul/tanah-berasap");
+    const [a1, a2, a3] = tanahBerasap.acts;
+    expect(a1.fact.value).toBe(`±${Math.round(hiddenWidthRatio())} kali`);
+    expect(a2.fact.value).toBe(`±${nearOutcome("siram").returnDays} hari`);
+    const ratio = reportOutcome("tunggu").width / reportOutcome("sekarang").width;
+    expect(a3.fact.value).toBe(`±${Math.round(ratio)} kali`);
+  });
+});

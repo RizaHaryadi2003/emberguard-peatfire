@@ -375,5 +375,33 @@ export const pengantar: PengantarDict = {
         },
       ],
     },
+    "/modul/tanah-berasap": {
+      intro: {
+        question: "What if the ground is smoking, but there is no fire?",
+        body: "On peatland, fire can live underground without a flame. All you see is thin smoke. In this module you choose what to do, then see what happens below the ground.",
+        steps: [
+          "Recognize the sign of a fire underground",
+          "See why the ground should not be stepped on or just doused",
+          "Choose when to report",
+        ],
+        term: { word: "Peat embers", meaning: "a flameless fire that slowly burns peat inside the ground." },
+      },
+      nearby: [
+        {
+          q: "I see smoke coming out of the ground. Who do I contact?",
+          a: [
+            "Tell the nearest adult, then your RT or RW head or the kelurahan (urban village) office.",
+            "Say that the smoke is coming out of the ground, and give a location landmark: the street name and the nearest building.",
+          ],
+        },
+        {
+          q: "Land near my home was just put out. What should I watch for?",
+          a: [
+            "Watch from a distance for a few days. Embers in the ground can rise again even when the surface is wet.",
+            "If smoke appears again, report it again, and say that the land burned recently. Do not go in to check it.",
+          ],
+        },
+      ],
+    },
   },
 };

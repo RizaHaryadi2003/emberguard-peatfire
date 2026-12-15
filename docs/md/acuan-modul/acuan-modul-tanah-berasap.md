@@ -254,3 +254,29 @@ belum dimulai. Soal cek Mencegah belum diaktifkan.
 | --- | --- | --- | --- | --- |
 | Indonesia's new peatland agency faces questions over what it will do differently (Mongabay) | Jong, H. N. | 2026 | https://news.mongabay.com/2026/10/indonesias-new-peatland-agency-faces-questions-over-what-it-will-do-differently/ | **Teks lengkap** berita. Kutipan Yulianto S. Nugroho tidak menyebut kajiannya |
 | Laboratory study on the suppression of smouldering peat wildfires: effects of flow rate and wetting agent (*Int. J. Wildland Fire* 30) | Santoso, M. A., dkk. | 2021 | https://www.publish.csiro.au/wf/Fulltext/WF20117 | **Tidak terbaca** (404). Hanya cuplikan pencarian (5,7 ± 2,1 L/kg); tetap di daftar belum terverifikasi |
+
+## 14. Tahap 2: yang dibangun (15 Desember 2026)
+
+Tiga babak sesuai keputusan Riza: 01 Tanda di permukaan, 02 Atap tanah yang
+rapuh (gabungan usulan Babak 02 dan 03), 03 Waktu melapor. Logika di
+`lib/model/smokingGround.ts` (+ uji), adegan di
+`components/modul/tanah-berasap/`. Narasi suara tidak dipakai. Soal cek
+C-CEG-03 belum diaktifkan.
+
+| Angka di layar | Nilai | Asal | Keterangan |
+| --- | --- | --- | --- |
+| Lebar bara dibanding titik asap (Babak 01) | ±6 kali (1,7 m : 0,3 m) | model Bara (`smolder.ts`), benih 3, muka air 1,1 m, jam ke-36 | Titik asap 0,3 m dan jam ke-36 adalah **penyajian** |
+| Asap kembali sesudah disiram seember (Babak 02) | ±3 hari | model Bara: `douseSurface()` pada jam ke-36, lalu menunggu `rekindleX` | Sejalan dengan B dan G (berhari-hari) |
+| Lebar bara saat dipadamkan (Babak 03) | sekarang ±1,7 m, besok ±2,2 m, tunggu api ±3,3 m (3 hari) | model Bara; "tunggu" = saat bara pertama kali naik ke permukaan (`resurfaceX`) | Waktu **penyajian**; arah "makin lama makin lebar" dari G dan E |
+| Lebar bila menunggu api dibanding sekarang | ±2 kali | model Bara | |
+
+Mengapa asap "ditemukan" pada jam ke-36: pada model, bara yang baru 12 jam
+masih dangkal dan padam oleh seember air (di 8 dari 8 benih yang dicoba). Pada
+jam ke-36, bara sudah di bawah jangkauan siraman (25 cm) di 10 dari 10 benih
+dan naik lagi sesudah ±2,5 hari. Ini sejalan dengan D (bara masuk ke tanah
+tanpa nyala) dan tidak membuat klaim baru. Angka di kamus diuji terhadap model
+(`lib/model/smokingGround.test.ts`).
+
+Tanah runtuh di Babak 02 terjadi di depan orang, bukan di bawah kakinya
+(keputusan B). Suntikan air petugas menyisakan sedikit bara (titik panas
+tersisa, C).
