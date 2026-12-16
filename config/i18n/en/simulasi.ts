@@ -365,15 +365,21 @@ export const simulasi: SimulasiDict = {
     versus: {
       title: "Compared with no preparation",
       base: "No preparation, only dousing the surface",
+      report: "No preparation, always reporting",
       mine: "Your result",
       line: (ha, n) => `${ha} ha · ${days(n)} of unhealthy air`,
       burned: "Land burned",
       smoke: "Days of unhealthy city air",
       verdict: {
-        better: (ha) => `Your preparation and choices saved ${ha} ha of land compared with no preparation.`,
-        betterPrepOnly: (ha) => `Your preparation saved ${ha} ha of land compared with no preparation. But dousing only the surface let the embers come back.`,
         same: "Your result is the same as no preparation and only dousing the surface. This season your preparation and choices didn't change anything yet.",
         worse: "Your result is not yet better than no preparation and only dousing the surface.",
+      },
+      summary: {
+        reportSaved: (ha) => `Reporting alone already saved ${ha} ha.`,
+        both: (ha) => `Your preparation and choices saved ${ha} ha more.`,
+        prepOnly: (ha) => `This season reporting alone didn't change much. Your preparation and choices saved ${ha} ha.`,
+        doused: "But dousing only the surface let the embers come back.",
+        notBetter: "Your result is not yet better than always reporting with no preparation. Try placing your slots somewhere better.",
       },
     },
     recap: {

@@ -37,7 +37,7 @@ import {
   type SeasonResult,
 } from "@/lib/model/seasonSim";
 import { RECOMMENDED, SCENARIOS, conditionSummary, nextScenario, scenarioCond, scenarioOf, type ScenarioId } from "@/lib/simScenarios";
-import { advise, baseline, compare, explain, haDifference, recap, verdict, type Advice, type Comparison, type RecapRow } from "@/lib/seasonReport";
+import { advise, baseline, compare, explain, recap, reportBaseline, versusSummary, type Advice, type Comparison, type RecapRow } from "@/lib/seasonReport";
 
 type Phase = "intro" | "conditions" | "prepare" | "season" | "result";
 
@@ -47,7 +47,7 @@ type Phase = "intro" | "conditions" | "prepare" | "season" | "result";
  * selesai lalu disimpan, supaya halaman Hasil tetap cepat dan angkanya sama
  * setiap kali dibuka.
  */
-type Run = { result: SeasonResult; depth: Float32Array; fire: Uint8Array; base: SeasonResult; advice: Advice };
+type Run = { result: SeasonResult; depth: Float32Array; fire: Uint8Array; base: SeasonResult; report: SeasonResult; advice: Advice };
 
 /** Kamus Simulasi bahasa aktif. */
 const useSimText = () => useModuleDict(SIM_DICT);
@@ -819,7 +819,7 @@ function Season({ cond, plan, onDone }: { cond: Conditions; plan: Plan; onDone: 
         const shownAt = performance.now();
         const lastDay = fast ? DAY_MS / 3 : DAY_MS;
         window.setTimeout(() => {
-          const run: Run = { result, depth: sim.depth.slice(), fire: sim.fire.slice(), base: baseline(result.conditions), advice: advise(result) };
+          const run: Run = { result, depth: sim.depth.slice(), fire: sim.fire.slice(), base: baseline(result.conditions), report: reportBaseline(result.conditions), advice: advise(result) };
           window.setTimeout(() => onDone(run), Math.max(0, lastDay - (performance.now() - shownAt)));
         }, 0);
       }
@@ -1148,10 +1148,10 @@ function Stat({ value, unit, label }: { value: string; unit: string; label: stri
   );
 }
 
-/** Dua batang mendatar: pembanding dan hasil pembaca, skala bersama. */
-function Bars({ label, base, mine, fmt }: { label: string; base: number; mine: number; fmt: (v: number) => string }) {
+/** Batang mendatar: dua pembanding dan hasil pembaca, skala bersama. */
+function Bars({ label, base, report, mine, fmt }: { label: string; base: number; report: number; mine: number; fmt: (v: number) => string }) {
   const T = useSimText();
-  const top = Math.max(base, mine, 1e-9);
+  const top = Math.max(base, report, mine, 1e-9);
   const row = (name: string, v: number, color: string) => (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
       <span className="text-[12px] text-white/70">{name}</span>
@@ -1166,6 +1166,7 @@ function Bars({ label, base, mine, fmt }: { label: string; base: number; mine: n
       <p className="mb-1.5 text-[11px] uppercase tracking-wide text-white/55">{label}</p>
       <div className="flex flex-col gap-2">
         {row(T.result.versus.base, base, "#8a7f72")}
+        {row(T.result.versus.report, report, "#b9a58c")}
         {row(T.result.versus.mine, mine, "#f0c58f")}
       </div>
     </div>
@@ -1173,35 +1174,49 @@ function Bars({ label, base, mine, fmt }: { label: string; base: number; mine: n
 }
 
 /**
- * Hasil pembaca berdampingan dengan pembanding (kondisi sama, tanpa persiapan,
- * hanya menyiram permukaan). Kalimatnya jujur: tidak memuji bila hasilnya
- * sama atau lebih buruk.
+ * Hasil pembaca berdampingan dengan dua pembanding pada kondisi yang sama dan
+ * tanpa persiapan: hanya menyiram permukaan, dan selalu melapor. Kalimatnya
+ * memisahkan jasa melapor dari jasa persiapan, dan tidak memuji persiapan bila
+ * hasilnya tidak lebih baik daripada selalu melapor.
  */
-function Versus({ mine, base }: { mine: SeasonResult; base: SeasonResult }) {
+function Versus({ mine, base, report }: { mine: SeasonResult; base: SeasonResult; report: SeasonResult }) {
   const T = useSimText();
   const V = T.result.versus;
-  const v = verdict(mine, base);
+  const S = V.summary;
+  const sum = versusSummary(mine, base, report);
+  const saved = sum.reportSaved.value >= 0.1 ? S.reportSaved(T.fmt.haShown(sum.reportSaved)) : "";
+  const text =
+    sum.kind === "same" || sum.kind === "worse"
+      ? V.verdict[sum.kind]
+      : sum.kind === "notBetter"
+        ? [saved, S.notBetter].filter(Boolean).join(" ")
+        : [
+            sum.kind === "both" ? `${saved} ${S.both(T.fmt.haShown(sum.prepSaved))}` : S.prepOnly(T.fmt.haShown(sum.prepSaved)),
+            // Jangan memuji pilihan menyiram permukaan.
+            sum.doused ? S.doused : "",
+          ]
+            .filter(Boolean)
+            .join(" ");
+  const good = sum.kind === "both" || sum.kind === "prepOnly";
   return (
     <div className="mt-6 rounded-2xl border border-white/[0.13] bg-white/[0.03] p-5">
       <p className="text-sm font-medium text-white">{V.title}</p>
-      <div className="mt-2 grid gap-1 text-[13px] text-white/80 sm:grid-cols-2">
+      <div className="mt-2 grid gap-1 text-[13px] text-white/80">
         <p>
           {V.base}: <span className="tabular-nums text-white">{V.line(T.fmt.ha(base.burnedHa), base.smokeDays)}</span>
+        </p>
+        <p>
+          {V.report}: <span className="tabular-nums text-white">{V.line(T.fmt.ha(report.burnedHa), report.smokeDays)}</span>
         </p>
         <p>
           {V.mine}: <span className="tabular-nums text-white">{V.line(T.fmt.ha(mine.burnedHa), mine.smokeDays)}</span>
         </p>
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <Bars label={V.burned} base={base.burnedHa} mine={mine.burnedHa} fmt={(x) => `${T.fmt.ha(x)} ha`} />
-        <Bars label={V.smoke} base={base.smokeDays} mine={mine.smokeDays} fmt={(x) => T.fmt.number(x)} />
+        <Bars label={V.burned} base={base.burnedHa} report={report.burnedHa} mine={mine.burnedHa} fmt={(x) => `${T.fmt.ha(x)} ha`} />
+        <Bars label={V.smoke} base={base.smokeDays} report={report.smokeDays} mine={mine.smokeDays} fmt={(x) => T.fmt.number(x)} />
       </div>
-      <p className={`mt-4 text-[14px] leading-snug ${v === "better" ? "text-white" : "text-[#ffcf9e]"}`}>
-        {v !== "better"
-          ? V.verdict[v]
-          : // Jangan memuji pilihan menyiram permukaan: yang menolong hanya persiapannya.
-            (mine.incidents.some((i) => i.action === "siram") ? V.verdict.betterPrepOnly : V.verdict.better)(T.fmt.haShown(haDifference(base.burnedHa, mine.burnedHa)))}
-      </p>
+      <p className={`mt-4 text-[14px] leading-snug ${good ? "text-white" : "text-[#ffcf9e]"}`}>{text}</p>
     </div>
   );
 }
@@ -1307,7 +1322,7 @@ function Result({ runs, onRetry, onTry }: { runs: readonly Run[]; onRetry: () =>
           <Stat value={T.fmt.number(r.carbonT)} unit={T.result.carbon.unit} label={T.result.carbon.label} />
         </div>
 
-        <Versus mine={r} base={run.base} />
+        <Versus mine={r} base={run.base} report={run.report} />
 
         <div className="mt-5 flex flex-col gap-2">
           {keys.map((k) => (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONDITIONS, EMPTY_PLAN, runSeason, waterSourceNear, type Action, type Conditions, type Plan } from "@/lib/model/seasonSim";
-import { advise, baseline, bestAction, compare, explain, haDifference, recap, shownHa, verdict } from "./seasonReport";
+import { advise, baseline, bestAction, compare, explain, haDifference, recap, reportBaseline, shownHa, verdict, versusSummary } from "./seasonReport";
 
 const always = (a: Action) => () => a;
 const C = (year: Conditions["year"], more: Partial<Conditions> = {}): Conditions => ({ ...DEFAULT_CONDITIONS, wind: "tenang", year, ...more });
@@ -195,5 +195,57 @@ describe("angka luas yang tampil", () => {
         // Hari udara tidak sehat sudah bilangan bulat, jadi selisihnya pasti cocok.
         expect(Number.isInteger(base.smokeDays - r.smokeDays)).toBe(true);
       }
+  });
+});
+
+describe("pembanding kedua: tanpa persiapan, selalu melapor", () => {
+  const K2026: Conditions = { year: "elnino", canal: "sedang", burnedBefore: false, wind: "tenggara" };
+  const PLAN: Plan = { blocks: [0], wells: [1], neighbors: [0, 1], firebreaks: [] };
+  const douse = baseline(K2026);
+  const report = reportBaseline(K2026);
+  const seq = (acts: Action[]) => {
+    let i = 0;
+    return () => acts[i++] ?? "lapor";
+  };
+
+  it("hanya melapor, tanpa persiapan, dan lebih sedikit terbakar daripada hanya menyiram", () => {
+    expect(report.plan).toEqual(EMPTY_PLAN);
+    expect(report.incidents.filter((i) => i.action).every((i) => i.action === "lapor")).toBe(true);
+    expect(report.burnedHa).toBeLessThan(douse.burnedHa);
+  });
+
+  it("contoh uji di peramban: melapor saja X ha, persiapan dan pilihan Y ha lagi, dan X + Y cocok dengan angka yang tampil", () => {
+    const mine = runSeason(K2026, PLAN, seq(["siram", "lapor", "padamkan"]));
+    const s = versusSummary(mine, douse, report);
+    expect(s.kind).toBe("both");
+    expect(s.doused).toBe(true);
+    expect(s.reportSaved).toEqual(haDifference(douse.burnedHa, report.burnedHa));
+    expect(s.prepSaved).toEqual(haDifference(report.burnedHa, mine.burnedHa));
+    // Pembaca yang mengurangkan sendiri dari angka di layar mendapat angka yang sama.
+    const shown = (ha: number) => shownHa(ha).value;
+    expect(s.reportSaved.value).toBeCloseTo(shown(douse.burnedHa) - shown(report.burnedHa), 5);
+    expect(s.prepSaved.value).toBeCloseTo(shown(report.burnedHa) - shown(mine.burnedHa), 5);
+  });
+
+  it("pilihan terbaik dengan persiapan: dua pelajaran, tanpa catatan menyiram", () => {
+    const s = versusSummary(runSeason(K2026, PLAN, bestAction), douse, report);
+    expect(s.kind).toBe("both");
+    expect(s.doused).toBe(false);
+    expect(s.prepSaved.value).toBeGreaterThan(0);
+  });
+
+  it("sama dengan selalu melapor: persiapan tidak dipuji", () => {
+    expect(versusSummary(runSeason(K2026, EMPTY_PLAN, always("lapor")), douse, report).kind).toBe("notBetter");
+  });
+
+  it("lebih buruk daripada selalu melapor walau persiapan ada: persiapan tidak dipuji", () => {
+    // Persiapan jauh dari api, dan setiap asap hanya disiram.
+    const mine = runSeason(K2026, { blocks: [], wells: [2], neighbors: [], firebreaks: [0, 1] }, always("siram"));
+    expect(mine.burnedHa).toBeGreaterThan(report.burnedHa);
+    expect(["notBetter", "same", "worse"]).toContain(versusSummary(mine, douse, report).kind);
+  });
+
+  it("tidak lebih baik daripada hanya menyiram: kalimat lama (sama / belum lebih baik)", () => {
+    expect(versusSummary(douse, douse, report).kind).toBe("same");
   });
 });

@@ -188,6 +188,44 @@ export function verdict(user: SeasonResult, base: SeasonResult): Verdict {
   return dHa >= SAME_HA && dDays >= 0 ? "better" : "worse";
 }
 
+/**
+ * Pembanding kedua: kondisi dan kejadian sama, tanpa persiapan, dan setiap
+ * asap dilaporkan. Tanpa sumur dan sekat tidak ada air, jadi memadamkan
+ * sendiri tidak pernah bisa; melapor adalah pilihan terbaik yang tersisa.
+ * Memisahkan jasa melapor dari jasa persiapan.
+ */
+export function reportBaseline(cond: Conditions): SeasonResult {
+  return runSeason(cond, EMPTY_PLAN, () => "lapor");
+}
+
+/**
+ * Kalimat penilaian di bawah tiga batang (hanya menyiram, selalu melapor,
+ * hasil pembaca). Semua selisih dihitung dari angka yang tampil:
+ * reportSaved = menyiram − melapor, prepSaved = melapor − hasil pembaca.
+ * - `both`: lebih baik daripada selalu melapor, dan melapor saja sudah menolong;
+ * - `prepOnly`: lebih baik daripada selalu melapor, tetapi melapor saja belum menolong;
+ * - `notBetter`: lebih baik daripada menyiram, tetapi tidak lebih baik daripada
+ *   selalu melapor (persiapan tidak dipuji);
+ * - `same` / `worse`: tidak lebih baik daripada hanya menyiram.
+ */
+export type VersusSummary = {
+  kind: "both" | "prepOnly" | "notBetter" | "same" | "worse";
+  reportSaved: ShownHa;
+  prepSaved: ShownHa;
+  /** Pembaca masih menyiram permukaan sekali atau lebih. */
+  doused: boolean;
+};
+
+export function versusSummary(user: SeasonResult, douse: SeasonResult, report: SeasonResult): VersusSummary {
+  const reportSaved = haDifference(douse.burnedHa, report.burnedHa);
+  const prepSaved = haDifference(report.burnedHa, user.burnedHa);
+  const doused = user.incidents.some((i) => i.action === "siram");
+  const vsDouse = verdict(user, douse);
+  const kind: VersusSummary["kind"] =
+    vsDouse !== "better" ? vsDouse : verdict(user, report) !== "better" ? "notBetter" : reportSaved.value >= SAME_HA ? "both" : "prepOnly";
+  return { kind, reportSaved, prepSaved, doused };
+}
+
 /** Akibat satu keputusan, dalam kunci kalimat (teksnya di kamus). */
 export type RecapEffect =
   | { kind: "out" }

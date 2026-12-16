@@ -396,16 +396,22 @@ export const simulasi = {
     versus: {
       title: "Dibanding tanpa persiapan",
       base: "Tanpa persiapan, hanya menyiram permukaan",
+      report: "Tanpa persiapan, selalu melapor",
       mine: "Hasilmu",
       line: (ha: string, days: number) => `${ha} ha · ${f.number(days)} hari udara tidak sehat`,
       burned: "Lahan terbakar",
       smoke: "Hari udara kota tidak sehat",
       verdict: {
-        better: (ha: string) => `Persiapan dan pilihanmu menyelamatkan ${ha} ha lahan dibanding tanpa persiapan.`,
-        /** Lebih baik karena persiapan, padahal pembaca masih menyiram permukaan. */
-        betterPrepOnly: (ha: string) => `Persiapanmu menyelamatkan ${ha} ha lahan dibanding tanpa persiapan. Tetapi menyiram permukaan membuat bara muncul lagi.`,
         same: "Hasilmu sama dengan tanpa persiapan dan hanya menyiram permukaan. Musim ini persiapan dan pilihanmu belum mengubah apa-apa.",
         worse: "Hasilmu belum lebih baik daripada tanpa persiapan dan hanya menyiram permukaan.",
+      },
+      /** Kalimat yang memisahkan jasa melapor dan jasa persiapan (seasonReport.versusSummary). */
+      summary: {
+        reportSaved: (ha: string) => `Melapor saja sudah menyelamatkan ${ha} ha.`,
+        both: (ha: string) => `Persiapan dan pilihanmu menambah ${ha} ha lagi.`,
+        prepOnly: (ha: string) => `Musim ini melapor saja belum mengubah banyak. Persiapan dan pilihanmu menyelamatkan ${ha} ha.`,
+        doused: "Tetapi menyiram permukaan membuat bara muncul lagi.",
+        notBetter: "Hasilmu belum lebih baik daripada selalu melapor tanpa persiapan. Coba taruh jatahmu di tempat yang lebih tepat.",
       },
     },
     /** Rekap keputusan berurutan waktu. */
