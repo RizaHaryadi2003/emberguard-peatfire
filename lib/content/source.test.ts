@@ -80,7 +80,7 @@ describe("lapisan data dengan Supabase", () => {
     expect((f.mock.calls as [string][]).some(([u]) => u.includes("quiz_questions") && u.includes("status=eq.terbit"))).toBe(true);
   });
 
-  it("batas waktu 3 detik, dan 10 detik saat next build", async () => {
+  it("batas waktu 8 detik, dan 10 detik saat next build", async () => {
     const spy = vi.spyOn(AbortSignal, "timeout");
     await loadModuleLayout(fakeFetch());
     expect(spy).toHaveBeenLastCalledWith(TIMEOUT_MS);

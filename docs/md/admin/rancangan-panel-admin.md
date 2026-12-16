@@ -324,10 +324,14 @@ Aturan: **bank soal per bagian, dengan kuis utama tetap 10 soal.**
 
 ## 6. Cara situs membaca data, dan cadangan
 
-- Lapisan data baru `lib/content/` berisi `getQuiz()`, `getPartChecks()`, dan
-  `getModuleLayout()`. Ketiganya membaca REST Supabase dengan `fetch`, memakai
+- Lapisan data `lib/content/source.ts` berisi `loadQuizRecords()` dan
+  `loadModuleLayout()`. Keduanya membaca REST Supabase dengan `fetch`, memakai
   `next: { revalidate: 3600, tags: ["kuis"] / ["modul"] }` dan batas waktu
-  3 detik.
+  8 detik (10 detik saat `next build`).
+  - Rancangan awal memakai 3 detik. Diukur 16 Desember 2026 dari laptop ke
+    Supabase Singapura: 0,75–2,7 detik per permintaan, sehingga 3 detik
+    terlalu sering jatuh ke cadangan. Batas ini tidak ditunggu pengunjung,
+    karena halaman ISR diperbarui di latar belakang.
 - Hasil baca diperiksa bentuknya: 10 soal utama, 4 pilihan, penanda dikenal,
   dan modul terdaftar.
 - Halaman tetap statis (ISR). Tidak ada `cacheComponents`, supaya halaman lain

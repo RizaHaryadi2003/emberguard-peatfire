@@ -7,7 +7,7 @@
  * - Hasil fetch disimpan Next paling lama 1 jam (`revalidate: 3600`) dan
  *   diberi tag "kuis" atau "modul". Panel memanggil updateTag(tag) sesudah
  *   menyimpan, sehingga perubahan tampil pada kunjungan berikutnya.
- * - Batas waktu 3 detik (10 detik saat next build). Bila Supabase belum
+ * - Batas waktu 8 detik (10 detik saat next build). Bila Supabase belum
  *   tersambung, gagal, terlambat, dijeda, atau isinya tidak lolos
  *   pemeriksaan bentuk, situs memakai
  *   data/konten-cadangan.json tanpa layar galat; di log server tercatat satu
@@ -23,8 +23,15 @@ import { rowsToLayout, rowsToRecords, type ModuleRow, type OptionRow, type PartR
 export const CONTENT_TAGS = { quiz: "kuis", modules: "modul" } as const;
 /** Umur cache, detik. */
 export const REVALIDATE_SECONDS = 3600;
-/** Batas waktu satu permintaan ke Supabase, milidetik. */
-export const TIMEOUT_MS = 3000;
+/**
+ * Batas waktu satu permintaan ke Supabase, milidetik. Pengunjung tidak
+ * menunggunya: halaman ISR diperbarui di latar belakang sementara pengunjung
+ * mendapat versi yang sudah jadi. Batas ini hanya mencegah pembaruan
+ * tergantung bila Supabase tidak menjawab. Diukur 16 Des 2026 dari laptop
+ * ke Supabase Singapura: 0,75–2,7 detik per permintaan, jadi 3 detik
+ * (rancangan awal) terlalu ketat.
+ */
+export const TIMEOUT_MS = 8000;
 /**
  * Batas waktu saat `next build`. Banyak halaman dibuat bersamaan (9 pekerja),
  * dan tidak ada pengunjung yang menunggu, jadi batasnya lebih longgar supaya
