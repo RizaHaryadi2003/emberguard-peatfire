@@ -273,7 +273,10 @@ export const simulasi: SimulasiDict = {
     stub: (date) => `${date}: A cigarette butt falls into the brush by the road.`,
     leftover: (date) => `${date}: At the end of the canal near the forest, what's left of a land-clearing burn is thought to be out and is left behind.`,
     sparkDied: "The spark died out on its own. The peat here is still wet enough.",
-    rekindleSilent: (date) => `${date}: Smoke rises from the ground again somewhere else.`,
+    rekindleSilent: (date, samePlace, reported) =>
+      reported
+        ? `${date}: Embers left too deep flare up again ${samePlace ? "in the same spot" : "somewhere else"}. The crew you alerted comes back and puts them out completely.`
+        : `${date}: Smoke rises from the ground again ${samePlace ? "in the same spot" : "somewhere else"}. No one reported it, so the fire spreads on its own.`,
     baraOut: "The smoldering fire underground finally went out: the water table has risen again.",
     firebreakHeld: (date) => `${date}: The flames stopped at the firebreak.`,
     firebreakCrossed: (date) =>

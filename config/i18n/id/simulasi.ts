@@ -294,7 +294,15 @@ export const simulasi = {
     /** Kejadian tetap LEFTOVER (lib/model/seasonSim.ts). Netral: tidak menyebut pelakunya. */
     leftover: (date: string) => `${date}: Di ujung kanal dekat hutan, sisa pembakaran lahan dikira sudah padam lalu ditinggalkan.`,
     sparkDied: "Percikan padam sendiri. Gambut di sini masih cukup basah.",
-    rekindleSilent: (date: string) => `${date}: Asap keluar lagi dari tanah di tempat lain.`,
+    /**
+     * Bara yang muncul lagi tanpa ditanyakan. `reported`: bara dalam yang
+     * tertinggal dari api yang sudah dilaporkan, dan petugas kembali
+     * (lib/model/seasonSim.ts, resolveHidden). Selain itu tidak ada yang tahu.
+     */
+    rekindleSilent: (date: string, samePlace: boolean, reported: boolean) =>
+      reported
+        ? `${date}: Bara yang tertinggal terlalu dalam keluar lagi ${samePlace ? "di tempat yang sama" : "di tempat lain"}. Petugas yang sudah kamu kabari kembali dan memadamkannya sampai habis.`
+        : `${date}: Asap keluar lagi dari tanah ${samePlace ? "di tempat yang sama" : "di tempat lain"}. Tidak ada yang melapor, jadi apinya merambat sendiri.`,
     baraOut: "Bara di bawah tanah akhirnya padam: muka air sudah naik lagi.",
     firebreakHeld: (date: string) => `${date}: Nyala api berhenti di sekat bakar.`,
     firebreakCrossed: (date: string) => `${date}: Asap keluar dari tanah di seberang sekat bakar. Bara lewat di bawah jalur, karena gambutnya sudah kering.`,

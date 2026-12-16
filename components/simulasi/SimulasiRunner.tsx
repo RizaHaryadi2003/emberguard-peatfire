@@ -85,7 +85,7 @@ function eventLine(T: Dict, e: SeasonEvent): string | null {
       return T.season.leftover(dayText(T, e.day)) + (e.ignited ? "" : ` ${T.season.sparkDied}`);
     case "rekindle":
       // Bara yang tidak sempat pindah petak keluar lagi di tempat yang sama.
-      if (!e.asked) return T.season.rekindleSilent(dayText(T, e.day));
+      if (!e.asked) return T.season.rekindleSilent(dayText(T, e.day), e.distanceM === 0, e.incident.helpDay !== undefined);
       return e.distanceM > 0 ? T.outcome.rekindle(REKINDLE_DAYS, e.distanceM) : T.outcome.rekindleSame(REKINDLE_DAYS);
     case "baraOut":
       return T.season.baraOut;

@@ -27,6 +27,7 @@ import {
   type Conditions,
   type Incident,
   type Plan,
+  type SeasonEvent,
 } from "./seasonSim";
 
 const always = (a: Action) => () => a;
@@ -428,5 +429,29 @@ describe("menyiram permukaan tidak pernah lebih baik daripada melapor", () => {
     const mine = runSeason(SCEN[1], plan, () => seq[i++] ?? "lapor");
     expect(mine.incidents.filter((x) => x.action).map((x) => x.action)).toEqual(seq);
     expect(mine.burnedHa).toBeGreaterThanOrEqual(runSeason(SCEN[1], plan, best).burnedHa);
+  });
+});
+
+describe("bara yang muncul lagi tanpa ditanyakan", () => {
+  it("dari api yang dilaporkan: petugas kembali; dari api yang hanya disiram: tidak ada yang datang", () => {
+    const silent = (policy: Action) => {
+      const sim = new SeasonSim(C("elnino", { wind: "tenggara" }), EMPTY_PLAN);
+      const out: { reported: boolean; helped: boolean }[] = [];
+      const log: SeasonEvent[] = [];
+      while (!sim.done) {
+        log.push(...sim.advance());
+        while (sim.pending) log.push(...sim.respond(policy));
+      }
+      for (const e of log)
+        if (e.type === "rekindle" && !e.asked)
+          out.push({ reported: e.incident.helpDay !== undefined, helped: log.some((h) => h.type === "help" && h.incidentId === e.incident.id) });
+      return out;
+    };
+    const fromReported = silent("lapor");
+    expect(fromReported.length).toBeGreaterThan(0);
+    for (const r of fromReported) expect(r).toEqual({ reported: true, helped: true });
+    const fromDoused = silent("siram");
+    expect(fromDoused.length).toBeGreaterThan(0);
+    for (const r of fromDoused) expect(r).toEqual({ reported: false, helped: false });
   });
 });
