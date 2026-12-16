@@ -50,7 +50,7 @@ export const simulasi = {
     what: "Simulasi ini memperlihatkan bagaimana kebakaran gambut terjadi: air gambut surut di musim kemarau, satu percikan menyalakan bara, lalu asapnya sampai ke kota. Kamu berperan sebagai warga desa gambut di dekat Pontianak yang berusaha mencegah dan menangani api itu.",
     stepsTitle: "Cara kerjanya",
     steps: [
-      { title: "Atur kondisi", body: "Pilih tahun, kedalaman kanal, riwayat lahan, dan arah angin." },
+      { title: "Pilih musim", body: "Mulai dari musim kemarau yang disarankan, atau atur sendiri tahun, kanal, riwayat lahan, dan angin." },
       { title: "Bersiap", body: "Sebelum kemarau, pilih empat tindakan pencegahan di peta, misalnya menyekat kanal atau membuat sumur bor." },
       { title: "Musim berjalan", body: "Kemarau tiba dan air gambut turun. Saat asap muncul, kamu memutuskan: lapor, padamkan, atau siram." },
       { title: "Hasil", body: "Lihat berapa lahan terbakar dan berapa hari kota berasap, lalu coba lagi dengan keputusan lain." },
@@ -226,7 +226,7 @@ export const simulasi = {
     legendTitle: "Warna papan",
     /** Tampil sebentar selama model 3D diorama (laptop) diunduh. */
     loading3d: "Menyiapkan diorama…",
-    stats: { date: "Tanggal", water: "Muka air", air: "Udara kota" },
+    stats: { date: "Tanggal", water: "Muka air rata-rata lahan", air: "Udara kota" },
     feedTitle: "Kejadian",
   },
 
@@ -237,6 +237,7 @@ export const simulasi = {
     fire: "Api",
     burnt: "Bekas terbakar",
     fern: "Pakis",
+    wetted: "Lebih basah karena persiapanmu",
   },
 
   wind: {
@@ -260,7 +261,7 @@ export const simulasi = {
     title: "Penampang petak ini",
     close: "Tutup penampang",
     hint: "Ketuk petak mana saja di peta, misalnya kanal, kebun, atau hutan, untuk tahu apa itu dan melihat penampang tanahnya.",
-    water: (cm: number) => `Muka air ${f.number(cm)} cm di bawah permukaan`,
+    water: (cm: number) => `Muka air di petak ini: ${f.number(cm)} cm di bawah permukaan`,
     line: "batas aman 40 cm",
     wet: "Gambut di atas air masih lembap.",
     dry: "Gambut di atas air sudah kering. Satu percikan cukup.",
@@ -340,8 +341,8 @@ export const simulasi = {
   },
 
   result: {
-    title: (year: string) => `Akhir musim · ${year}`,
-    yearName: { normal: "tahun biasa", elnino: "tahun El Niño" } satisfies Record<YearKind, string>,
+    /** `name`: nama skenario (Kemarau 2026) atau "Buatanmu". */
+    title: (name: string) => `Akhir musim · ${name}`,
     burned: { unit: "ha", label: "lahan terbakar" },
     /** Satuan berupa fungsi supaya bahasa lain bisa menyesuaikan jamaknya. */
     smoke: { unit: (days: number) => f.plural(days, { other: "hari" }), label: "udara kota tidak sehat" },
@@ -426,7 +427,15 @@ export const simulasi = {
         bara: "bara yang muncul lagi",
       },
       douse: "Saat ada air di dekat asap, padamkan sampai tanahnya basah. Menyiram permukaan saja membuat bara muncul lagi.",
-      keep: "Letak persiapanmu sudah tepat untuk musim ini. Coba tahun atau arah angin yang lain.",
+      /** Hasil hampir sempurna: ajak mencoba skenario satu tingkat lebih berat (lib/simScenarios.ts, nextScenario). */
+      keepNext: {
+        k2026: "Letak persiapanmu sudah tepat. Coba Kemarau 2026: tahun El Niño, hujan jauh berkurang dan angin membawa asap ke kota.",
+        terparah: "Letak persiapanmu sudah tepat. Coba Kemarau terparah: lahan sudah kering sejak Juni.",
+      } satisfies Record<Exclude<ScenarioId, "biasa">, string>,
+      /** Hasil hampir sempurna di Kemarau terparah: tidak ada skenario yang lebih berat. */
+      keepTop: "Letak persiapanmu sudah tepat, bahkan di kemarau terparah. Coba ubah satu hal lewat Atur sendiri, misalnya pindahkan satu jatah, lalu lihat apakah hasilnya bertahan.",
+      /** Tombol langsung ke skenario yang disarankan, di samping Coba lagi. */
+      tryScenario: (name: string) => `Coba ${name}`,
     },
     /** Nama tempat persiapan untuk kalimat saran. */
     siteNames: {

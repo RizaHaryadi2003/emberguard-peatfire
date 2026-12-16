@@ -17,6 +17,7 @@ import {
   GRID,
   NEIGHBOR_SITES,
   WELL_SITES,
+  burnable,
   firebreakMask,
   idx,
   landAt,
@@ -34,6 +35,7 @@ import {
   cellCenter,
   cellColor,
   groundHeight,
+  wettedColor,
   layout,
   valueNoise,
   visibleFor,
@@ -129,6 +131,8 @@ function Ground({
   fire,
   breaks,
   version,
+  wetGain,
+  reduced,
   onPick,
 }: {
   canal: CanalDepth;
@@ -137,47 +141,82 @@ function Ground({
   fire: Uint8Array | null;
   breaks: Uint8Array;
   version: number;
+  wetGain: Float32Array | null;
+  reduced: boolean;
   onPick?: (x: number, y: number) => void;
 }) {
   const data = useMemo(() => buildGround(canal), [canal]);
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => () => data.geometry.dispose(), [data]);
 
+  // Biru persiapan yang sedang tampil, dan animasi singkatnya: saat jatah
+  // dipasang, biru menyebar dari 0 ke kenaikan muka air hasil model (0,7 s).
+  const shown = useRef(new Float32Array(GRID * GRID));
+  const anim = useRef<{ from: Float32Array; to: Float32Array; t0: number } | null>(null);
+  const paintRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    const target = wetGain ?? new Float32Array(GRID * GRID);
+    if (reduced) {
+      shown.current.set(target);
+      anim.current = null;
+    } else anim.current = { from: shown.current.slice(), to: target, t0: performance.now() };
+    invalidate();
+  }, [wetGain, reduced, invalidate]);
+
+  useFrame(() => {
+    const a = anim.current;
+    if (!a) return;
+    const p = Math.min(1, (performance.now() - a.t0) / 700);
+    const e = 1 - (1 - p) ** 3;
+    for (let i = 0; i < a.to.length; i++) shown.current[i] = a.from[i] + (a.to[i] - a.from[i]) * e;
+    paintRef.current();
+    if (p < 1) invalidate();
+    else anim.current = null;
+  });
+
   useEffect(() => {
     // Warna tiap petak dulu (576), lalu dicampur ke tiap titik jala.
-    const cellRgb = new Float32Array(GRID * GRID * 3);
-    for (let y = 0; y < GRID; y++)
-      for (let x = 0; x < GRID; x++) {
-        const i = idx(x, y);
-        const c = cellColor(landAt(x, y, burnedBefore), depth[i], fire?.[i] ?? 0, breaks[i] === 1);
-        cellRgb[i * 3] = c[0];
-        cellRgb[i * 3 + 1] = c[1];
-        cellRgb[i * 3 + 2] = c[2];
+    const paint = () => {
+      const cellRgb = new Float32Array(GRID * GRID * 3);
+      const gain = shown.current;
+      for (let y = 0; y < GRID; y++)
+        for (let x = 0; x < GRID; x++) {
+          const i = idx(x, y);
+          const land = landAt(x, y, burnedBefore);
+          let c = cellColor(land, depth[i], fire?.[i] ?? 0, breaks[i] === 1);
+          if (!fire?.[i] && breaks[i] !== 1 && burnable(land)) c = wettedColor(c, gain[i]);
+          cellRgb[i * 3] = c[0];
+          cellRgb[i * 3 + 1] = c[1];
+          cellRgb[i * 3 + 2] = c[2];
+        }
+      const col = data.geometry.getAttribute("color") as THREE.BufferAttribute;
+      const arr = col.array as Float32Array;
+      const { cells, weights, grain, bank } = data;
+      for (let v = 0; v < grain.length; v++) {
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        for (let k = 0; k < 4; k++) {
+          const c = cells[v * 4 + k] * 3;
+          const wt = weights[v * 4 + k];
+          r += cellRgb[c] * wt;
+          g += cellRgb[c + 1] * wt;
+          b += cellRgb[c + 2] * wt;
+        }
+        const t = bank[v];
+        r = (r + (BANK_RGB[0] - r) * t) * grain[v];
+        g = (g + (BANK_RGB[1] - g) * t) * grain[v];
+        b = (b + (BANK_RGB[2] - b) * t) * grain[v];
+        arr[v * 3] = lin(Math.min(255, r));
+        arr[v * 3 + 1] = lin(Math.min(255, g));
+        arr[v * 3 + 2] = lin(Math.min(255, b));
       }
-    const col = data.geometry.getAttribute("color") as THREE.BufferAttribute;
-    const arr = col.array as Float32Array;
-    const { cells, weights, grain, bank } = data;
-    for (let v = 0; v < grain.length; v++) {
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      for (let k = 0; k < 4; k++) {
-        const c = cells[v * 4 + k] * 3;
-        const wt = weights[v * 4 + k];
-        r += cellRgb[c] * wt;
-        g += cellRgb[c + 1] * wt;
-        b += cellRgb[c + 2] * wt;
-      }
-      const t = bank[v];
-      r = (r + (BANK_RGB[0] - r) * t) * grain[v];
-      g = (g + (BANK_RGB[1] - g) * t) * grain[v];
-      b = (b + (BANK_RGB[2] - b) * t) * grain[v];
-      arr[v * 3] = lin(Math.min(255, r));
-      arr[v * 3 + 1] = lin(Math.min(255, g));
-      arr[v * 3 + 2] = lin(Math.min(255, b));
-    }
-    col.needsUpdate = true;
-    invalidate();
+      col.needsUpdate = true;
+      invalidate();
+    };
+    paintRef.current = paint;
+    paint();
   }, [data, version, depth, fire, breaks, burnedBefore, invalidate]);
 
   const click = (e: ThreeEvent<MouseEvent>) => {
@@ -724,6 +763,7 @@ export default function SeasonDiorama({ paused = false, ...props }: SeasonMapPro
     depth,
     fire,
     version,
+    wetGain,
     editable,
     full,
     onToggle,
@@ -804,6 +844,8 @@ export default function SeasonDiorama({ paused = false, ...props }: SeasonMapPro
           fire={fire}
           breaks={breaks}
           version={version}
+          wetGain={wetGain ?? null}
+          reduced={reduced}
           onPick={onPick}
         />
         <Skirt canal={cond.canal} />

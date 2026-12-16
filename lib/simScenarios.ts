@@ -52,6 +52,23 @@ export function scenarioOf(cond: Conditions): ScenarioId | "custom" {
 }
 
 /**
+ * Skenario yang disarankan berikutnya saat letak persiapan sudah tepat: satu
+ * tingkat lebih berat. Dari kondisi buatan pembaca, Kemarau terparah. Dari
+ * Kemarau terparah tidak ada lagi (null).
+ */
+export function nextScenario(cond: Conditions): ScenarioId | null {
+  const current = scenarioOf(cond);
+  if (current === "custom") return "terparah";
+  const i = SCENARIOS.findIndex((s) => s.id === current);
+  return SCENARIOS[i + 1]?.id ?? null;
+}
+
+/** Kondisi awal satu skenario. */
+export function scenarioCond(id: ScenarioId): Conditions {
+  return SCENARIOS.find((s) => s.id === id)!.cond;
+}
+
+/**
  * Hari pertama dalam musim (1 Juni – 31 Oktober) ketika separuh atau lebih
  * lahan yang bisa terbakar memiliki muka air di bawah batas aman 40 cm.
  * `null` bila hal itu tidak terjadi sepanjang musim.

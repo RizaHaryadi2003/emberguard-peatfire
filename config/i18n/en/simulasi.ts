@@ -40,7 +40,7 @@ export const simulasi: SimulasiDict = {
     what: "This simulation shows how a peat fire happens: the peat's water drops in the dry season, one spark lights a smoldering fire, and the smoke reaches the city. You play a resident of a peatland village near Pontianak trying to prevent that fire and deal with it.",
     stepsTitle: "How it works",
     steps: [
-      { title: "Set conditions", body: "Choose the year, the canal depth, the land's history, and the wind direction." },
+      { title: "Choose a season", body: "Start with the recommended dry season, or set the year, canal, land history, and wind yourself." },
       { title: "Prepare", body: "Before the dry season, choose four prevention actions on the map, like blocking the canal or building a bore well." },
       { title: "The season", body: "The dry season arrives and the peat's water drops. When smoke appears, you decide: report it, put it out, or spray it." },
       { title: "Results", body: "See how much land burned and how many days the city had smoke, then try again with different choices." },
@@ -207,7 +207,7 @@ export const simulasi: SimulasiDict = {
     },
     legendTitle: "Map colors",
     loading3d: "Preparing the diorama…",
-    stats: { date: "Date", water: "Water table", air: "City air" },
+    stats: { date: "Date", water: "Average water table", air: "City air" },
     feedTitle: "Events",
   },
 
@@ -218,6 +218,7 @@ export const simulasi: SimulasiDict = {
     fire: "Fire",
     burnt: "Burned",
     fern: "Ferns",
+    wetted: "Wetter thanks to your preparation",
   },
 
   wind: {
@@ -240,7 +241,7 @@ export const simulasi: SimulasiDict = {
     title: "Cross-section of this plot",
     close: "Close cross-section",
     hint: "Tap any plot on the map, like the canal, a garden, or the forest, to learn what it is and see a cross-section of its soil.",
-    water: (cm) => `Water table ${f.number(cm)} cm below the surface`,
+    water: (cm) => `Water table in this plot: ${f.number(cm)} cm below the surface`,
     line: "40 cm safe limit",
     wet: "The peat above the water is still damp.",
     dry: "The peat above the water has dried out. One spark is enough.",
@@ -318,8 +319,7 @@ export const simulasi: SimulasiDict = {
   },
 
   result: {
-    title: (year) => `End of the season · ${year}`,
-    yearName: { normal: "normal year", elnino: "El Niño year" },
+    title: (name) => `End of the season · ${name}`,
     burned: { unit: "ha", label: "of land burned" },
     smoke: { unit: (n) => f.plural(n, { one: "day", other: "days" }), label: "of unhealthy air in the city" },
     chart: "Air in Pontianak, August – October",
@@ -399,7 +399,12 @@ export const simulasi: SimulasiDict = {
         bara: "the embers that came back",
       },
       douse: "When there's water near the smoke, soak the ground until it's wet. Dousing only the surface lets the embers come back.",
-      keep: "Your preparation is already well placed for this season. Try another year or wind direction.",
+      keepNext: {
+        k2026: "Your preparation is well placed. Try the 2026 dry season: an El Niño year, with far less rain and wind carrying smoke to the city.",
+        terparah: "Your preparation is well placed. Try the worst dry season: the land is already dry in June.",
+      },
+      keepTop: "Your preparation is well placed, even in the worst dry season. Change one thing under Customize, such as moving one slot, and see whether the result holds.",
+      tryScenario: (name) => `Try ${name}`,
     },
     siteNames: {
       blocks: ["the canal block near the villagers' gardens", "the canal block in the middle", "the canal block near the forest"],

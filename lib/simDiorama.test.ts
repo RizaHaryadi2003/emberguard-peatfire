@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { FIRE_ASH, FIRE_BURNING, FIRE_HIDDEN, FIRE_NONE, GRID, landAt } from "@/lib/model/seasonSim";
+import {
+  DEFAULT_CONDITIONS,
+  EMPTY_PLAN,
+  FIRE_ASH,
+  FIRE_BURNING,
+  FIRE_HIDDEN,
+  FIRE_NONE,
+  GRID,
+  WELL_SITES,
+  landAt,
+  previewDay,
+  waterDepthGrid,
+} from "@/lib/model/seasonSim";
 import {
   CANAL_HALF_WIDTH,
   CANAL_WATER_Y,
@@ -13,6 +25,8 @@ import {
   groundHeight,
   layout,
   visibleFor,
+  WET_GAIN_FULL_CM,
+  wettedColor,
 } from "./simDiorama";
 
 describe("koordinat petak", () => {
@@ -115,5 +129,29 @@ describe("letak benda", () => {
     expect(visibleFor(tree, FIRE_BURNING, false)).toBe(true);
     // Jalur sekat bakar dibersihkan dari tanaman.
     expect(visibleFor(tree, FIRE_NONE, true)).toBe(false);
+  });
+});
+
+describe("biru persiapan di tahap Bersiap", () => {
+  it("tanpa kenaikan muka air warna tidak berubah; makin naik makin biru", () => {
+    const c = cellColor("semak", 90, FIRE_NONE, false);
+    expect(wettedColor(c, 0)).toEqual(c);
+    const half = wettedColor(c, WET_GAIN_FULL_CM / 2);
+    const full = wettedColor(c, WET_GAIN_FULL_CM);
+    expect(half[2] - half[0]).toBeGreaterThan(c[2] - c[0]);
+    expect(full[2] - full[0]).toBeGreaterThan(half[2] - half[0]);
+    expect(wettedColor(c, WET_GAIN_FULL_CM * 3)).toEqual(full);
+  });
+
+  it("sumur bor menaikkan muka air di sekitarnya menurut model, bahkan di puncak El Niño", () => {
+    const cond = DEFAULT_CONDITIONS;
+    const day = previewDay(cond.year);
+    const dry = waterDepthGrid(cond, EMPTY_PLAN, day);
+    const wet = waterDepthGrid(cond, { blocks: [], wells: [0], neighbors: [], firebreaks: [] }, day);
+    const s = WELL_SITES[0];
+    const i = s.y * GRID + s.x;
+    expect(dry[i] - wet[i]).toBeGreaterThanOrEqual(WET_GAIN_FULL_CM);
+    // Pita warna (batas 40 dan 60 cm) tidak berubah: tanpa biru, pengaruhnya tak terlihat.
+    expect(dry[i]).toBeGreaterThan(60 + WET_GAIN_FULL_CM);
   });
 });

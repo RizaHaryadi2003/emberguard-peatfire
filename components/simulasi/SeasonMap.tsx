@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowDownRight, ArrowUpLeft, Droplet, Fence, Handshake, Shovel } from "lucide-react";
 import { BURN_CM, HIGH_DANGER_CM } from "@/lib/model/fireSeason";
+import { wettedColor } from "@/lib/simDiorama";
 import {
   BLOCK_SITES,
   CANAL_Y,
@@ -34,6 +35,11 @@ export type SeasonMapProps = {
   fire: Uint8Array | null;
   /** Berubah setiap kali `depth` atau `fire` diperbarui, supaya papan digambar ulang. */
   version: number;
+  /**
+   * Kenaikan muka air tiap petak (cm) karena sekat dan sumur rencana pembaca,
+   * dihitung dari model (tahap Bersiap). Petak yang naik diberi biru.
+   */
+  wetGain?: Float32Array | null;
   /** Tempat bisa dipilih (fase Bersiap). */
   editable: boolean;
   /** Jatah sudah habis: tempat yang belum dipilih tidak bisa ditekan. */
@@ -209,6 +215,7 @@ export default function SeasonMap({
   depth,
   fire,
   version,
+  wetGain = null,
   editable,
   full,
   onToggle,
@@ -288,6 +295,7 @@ export default function SeasonMap({
           const i = idx(x, y);
           const f = fire?.[i] ?? 0;
           let col: RGB = breaks[i] ? BREAK : tileColor(land, depth[i]);
+          if (!breaks[i] && burnable(land) && wetGain) col = wettedColor(col, wetGain[i]);
           if (f === FIRE_ASH) col = ASH;
           else if (f === FIRE_OUT) col = OUT;
           else if (f === FIRE_BURNING) col = FIRE;
@@ -356,7 +364,7 @@ export default function SeasonMap({
       cancelAnimationFrame(raf);
       board.removeEventListener("redraw", redraw);
     };
-  }, [version, depth, fire, cond.burnedBefore, cond.canal, breakKey]);
+  }, [version, depth, fire, wetGain, cond.burnedBefore, cond.canal, breakKey]);
 
   const pos = (x: number, y: number) => ({ left: `${((x + 0.5) / GRID) * 100}%`, top: `${((y + 0.5) / GRID) * 100}%` });
 

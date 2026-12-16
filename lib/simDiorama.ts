@@ -150,6 +150,23 @@ export const mixRGB = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) 
  * muka air sedikit lebih kuat dari papan 2D karena di 3D sebagian tanah
  * tertutup tanaman.
  */
+/** Biru "lebih basah karena persiapanmu" (tahap Bersiap). */
+export const WETTED_RGB: RGB = [38, 132, 228];
+
+/** Kenaikan muka air (cm) yang membuat warna biru persiapan penuh: setinggi naiknya sumur bor. */
+export const WET_GAIN_FULL_CM = 20;
+
+/**
+ * Campurkan biru persiapan ke warna petak menurut kenaikan muka air karena
+ * sekat dan sumur (`gainCm`, dari model). Pita warna basah/rawan/mudah
+ * terbakar memakai batas 40 dan 60 cm, sehingga kenaikan 20 cm di lahan yang
+ * sangat kering tidak mengubah pita. Biru ini membuat pengaruhnya terlihat.
+ */
+export function wettedColor(c: RGB, gainCm: number): RGB {
+  if (gainCm <= 0) return c;
+  return mixRGB(c, WETTED_RGB, 0.78 * Math.min(1, gainCm / WET_GAIN_FULL_CM));
+}
+
 export function cellColor(land: Land, depthCm: number, fire: number, firebreak: boolean): RGB {
   if (fire === FIRE_BURNING) return STATE_RGB.fire;
   if (fire === FIRE_ASH) return STATE_RGB.ash;

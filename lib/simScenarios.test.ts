@@ -13,7 +13,7 @@ import {
   type Plan,
 } from "@/lib/model/seasonSim";
 import { baseline, bestAction, explain } from "@/lib/seasonReport";
-import { RECOMMENDED, SCENARIOS, conditionSummary, dryFromStart, halfDangerDay, scenarioOf } from "./simScenarios";
+import { RECOMMENDED, SCENARIOS, conditionSummary, dryFromStart, halfDangerDay, nextScenario, scenarioCond, scenarioOf } from "./simScenarios";
 
 const cond = (id: string) => SCENARIOS.find((s) => s.id === id)!.cond;
 
@@ -26,6 +26,13 @@ describe("skenario siap pakai", () => {
   it("kondisi dikenali sebagai skenario, selain itu buatan pembaca", () => {
     for (const s of SCENARIOS) expect(scenarioOf(s.cond)).toBe(s.id);
     expect(scenarioOf({ ...DEFAULT_CONDITIONS, wind: "tenang" })).toBe("custom");
+  });
+
+  it("saran skenario berikutnya naik satu tingkat; dari buatan sendiri ke yang terparah", () => {
+    expect(nextScenario(scenarioCond("biasa"))).toBe("k2026");
+    expect(nextScenario(scenarioCond("k2026"))).toBe("terparah");
+    expect(nextScenario(scenarioCond("terparah"))).toBeNull();
+    expect(nextScenario({ ...DEFAULT_CONDITIONS, wind: "baratLaut" })).toBe("terparah");
   });
 
   it("tanpa persiapan, kesulitan naik dari ringan ke sedang ke berat", () => {

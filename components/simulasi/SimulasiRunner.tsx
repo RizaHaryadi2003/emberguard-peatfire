@@ -36,7 +36,7 @@ import {
   type SeasonEvent,
   type SeasonResult,
 } from "@/lib/model/seasonSim";
-import { RECOMMENDED, SCENARIOS, conditionSummary, scenarioOf } from "@/lib/simScenarios";
+import { RECOMMENDED, SCENARIOS, conditionSummary, nextScenario, scenarioCond, scenarioOf, type ScenarioId } from "@/lib/simScenarios";
 import { advise, baseline, compare, explain, haDifference, recap, verdict, type Advice, type Comparison, type RecapRow } from "@/lib/seasonReport";
 
 type Phase = "intro" | "conditions" | "prepare" | "season" | "result";
@@ -151,7 +151,15 @@ export default function SimulasiRunner() {
       ) : phase === "season" ? (
         <Season cond={cond} plan={plan} onDone={finish} />
       ) : (
-        <Result runs={runs} onRetry={() => setPhase("conditions")} />
+        <Result
+          runs={runs}
+          onRetry={() => setPhase("conditions")}
+          onTry={(id) => {
+            // Rencana dibiarkan: pembaca menguji persiapan yang sama di musim yang lebih berat.
+            setCond(scenarioCond(id));
+            setPhase("prepare");
+          }}
+        />
       )}
     </MapHost>
   );
@@ -205,14 +213,25 @@ function placeLabels(T: Dict, cond: Conditions) {
   ];
 }
 
-function Legend({ fern = false, className = "" }: { fern?: boolean; className?: string }) {
+/**
+ * `wetted`: tahap Bersiap, sesudah sekat atau sumur dipasang. Di tahap itu
+ * belum ada api, jadi warna api dan bekas terbakar tidak dicantumkan; legenda
+ * tetap dua baris dan panel tidak terpotong.
+ */
+function Legend({ fern = false, wetted = false, className = "" }: { fern?: boolean; wetted?: boolean; className?: string }) {
   const T = useSimText();
   const items: [string, string][] = [
+    // Biru persiapan (lib/simDiorama.ts, WETTED_RGB): hanya di Bersiap, setelah sekat atau sumur dipasang.
+    ...(wetted ? ([["rgb(38 132 228)", T.legend.wetted]] as [string, string][]) : []),
     ["rgb(118 170 196)", T.legend.safe],
     ["rgb(232 196 96)", T.legend.danger],
     ["rgb(222 112 70)", T.legend.burn],
-    ["#ee682c", T.legend.fire],
-    ["#2d2621", T.legend.burnt],
+    ...(wetted
+      ? []
+      : ([
+          ["#ee682c", T.legend.fire],
+          ["#2d2621", T.legend.burnt],
+        ] as [string, string][])),
     ...(fern ? ([["#b4ac60", T.legend.fern]] as [string, string][]) : []),
   ];
   return (
@@ -256,9 +275,35 @@ function Stepper({ current }: { current: number }) {
   );
 }
 
+/** Nama skenario yang dipakai di semua tahap: "Kemarau 2026" atau "Buatanmu". */
+function scenarioName(T: Dict, cond: Conditions): string {
+  const id = scenarioOf(cond);
+  return id === "custom" ? T.conditions.custom.name : T.conditions.scenarios[id].name;
+}
+
+/**
+ * Nama skenario dan tingkatnya ("Kemarau 2026 · Sedang"), sama di Bersiap,
+ * Musim, dan Hasil. Rinciannya (tahun, kanal, ...) dengan huruf kecil hanya
+ * bila `details`: panel Bersiap dan Musim tidak boleh bergulir, jadi di sana
+ * rincian hanya muncul untuk "Buatanmu", yang tidak punya nama sendiri.
+ */
+function ScenarioName({ cond, details = false }: { cond: Conditions; details?: boolean }) {
+  const T = useSimText();
+  const id = scenarioOf(cond);
+  const level = id === "custom" ? null : T.conditions.difficulty[SCENARIOS.find((s) => s.id === id)!.difficulty];
+  return (
+    <div className="mt-1.5">
+      <p className="text-[13px] font-medium leading-snug text-white/90">
+        {scenarioName(T, cond)}
+        {level && ` · ${level}`}
+      </p>
+      {(details || id === "custom") && <p className="text-[11.5px] leading-snug text-white/50">{T.conditions.summary(cond)}</p>}
+    </div>
+  );
+}
+
 /** Kepala panel yang sama di tiap tahap: penanda tahap, judul, bulan, dan tujuan tahap. */
 function PanelHead({ step, months, title, goal, cond }: { step: number; months: string; title: string; goal: string; cond: Conditions }) {
-  const T = useSimText();
   return (
     <div>
       <Stepper current={step} />
@@ -266,7 +311,7 @@ function PanelHead({ step, months, title, goal, cond }: { step: number; months: 
         {title} <span className="text-[0.55em] font-normal text-white/55">· {months}</span>
       </h1>
       <p className="mt-1.5 text-[13px] font-medium leading-snug text-[#f0c58f]">{goal}</p>
-      <p className="mt-1.5 text-[12px] leading-snug text-white/55">{T.conditions.summary(cond)}</p>
+      <ScenarioName cond={cond} />
     </div>
   );
 }
@@ -554,6 +599,13 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
   const [focus, setFocus] = useState<{ kind: SiteKind; id: number } | null>(null);
   const [placed, setPlaced] = useState<string | null>(null);
   const depth = useMemo(() => waterDepthGrid(cond, plan, previewDay(cond.year)), [cond, plan]);
+  // Kenaikan muka air karena sekat dan sumur: beda kedalaman tanpa dan dengan
+  // rencana pada hari pratinjau yang sama (model). Diwarnai biru di peta.
+  const wetGain = useMemo(() => {
+    const dry = waterDepthGrid(cond, EMPTY_PLAN, previewDay(cond.year));
+    return dry.map((d, i) => Math.max(0, d - depth[i]));
+  }, [cond, depth]);
+  const wetted = wetGain.some((g) => g > 0);
   const profile = useProfile(cond, depth, null);
   const used = planCost(plan);
   const left = BUDGET - used;
@@ -640,30 +692,36 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
               </div>
             );
           })}
-          {/* Saat belum ada tindakan yang dipilih: ajakan singkat di ruang yang sama. */}
-          <p className={`col-start-1 row-start-1 text-white/55 ${shownKind ? "invisible" : ""}`} aria-hidden={!!shownKind}>
-            {T.prepare.detailHint}
-          </p>
+          {/* Saat belum ada tindakan yang disorot: ajakan singkat, atau sesudah jatah
+              pertama dipasang, pengingat tindakan yang belum dipilih. Keduanya
+              memakai ruang yang sama supaya panel tidak memanjang. */}
+          <div className={`col-start-1 row-start-1 ${shownKind ? "invisible" : ""}`} aria-hidden={!!shownKind}>
+            {missing.length > 0 && used > 0 ? (
+              <ul className="flex flex-col gap-1 text-white/65">
+                {missing.map((m) => (
+                  <li key={m}>· {m}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-white/55">{T.prepare.detailHint}</p>
+            )}
+          </div>
         </div>
       </div>
-
-      {missing.length > 0 && used > 0 && (
-        <ul className="mt-3 flex flex-col gap-1 text-[12px] leading-snug text-white/65">
-          {missing.map((m) => (
-            <li key={m}>· {m}</li>
-          ))}
-        </ul>
-      )}
 
       <button type="button" onClick={onStart} disabled={left > 0} className="btn-cream mt-5 self-start disabled:cursor-not-allowed disabled:opacity-50">
         {left > 0 ? T.prepare.startLocked(left) : T.prepare.start} {left === 0 && <ArrowRight size={16} />}
       </button>
 
-      <div className="mt-6 hidden border-t border-white/10 pt-4 lg:block">
-        <p className="mb-2 text-[11px] uppercase tracking-wide text-white/55">{T.board.legendTitle}</p>
-        <Legend fern={cond.burnedBefore} />
-        <p className="mt-3 text-[11.5px] leading-snug text-white/55">{T.profile.hint}</p>
-      </div>
+    </div>
+  );
+
+  // Di laptop legenda menempel di bawah peta (ruang yang di tahap Musim dipakai
+  // kotak pilihan), supaya panel Bersiap muat tanpa bergulir di 1440 × 900.
+  const legendDock = (
+    <div className="rounded-xl bg-[#14110e]/85 px-3.5 py-2 text-center">
+      <Legend fern={cond.burnedBefore} wetted={wetted} className="justify-center" />
+      <p className="mt-1 text-[11px] leading-snug text-white/55">{T.profile.hint}</p>
     </div>
   );
 
@@ -674,11 +732,13 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
         <Board>
           <MapSlot
             overlay={profile.overlay}
+            dock={legendDock}
             plan={plan}
             cond={cond}
             depth={depth}
             fire={null}
             version={used}
+            wetGain={wetGain}
             editable
             full={left <= 0}
             onToggle={toggle}
@@ -697,7 +757,7 @@ function Prepare({ cond, plan, setPlan, onStart }: { cond: Conditions; plan: Pla
         <>
           {/* Di ponsel penampang tampil di bawah peta supaya tidak menutupinya. */}
           {profile.overlay && <div className="mt-3 lg:hidden">{profile.overlay}</div>}
-          <Legend fern={cond.burnedBefore} className="mt-3 justify-center lg:hidden" />
+          <Legend fern={cond.burnedBefore} wetted={wetted} className="mt-3 justify-center lg:hidden" />
         </>
       }
     />
@@ -1196,7 +1256,7 @@ function Recap({ rows }: { rows: readonly RecapRow[] }) {
 }
 
 /** Saran paling berpengaruh dari model (lib/seasonReport.ts, advise). */
-function AdviceBox({ advice }: { advice: Advice }) {
+function AdviceBox({ advice, cond }: { advice: Advice; cond: Conditions }) {
   const T = useSimText();
   const A = T.result.advice;
   const N = T.result.siteNames;
@@ -1207,6 +1267,10 @@ function AdviceBox({ advice }: { advice: Advice }) {
     const e = advice.enables;
     const place = !e ? "" : e.origin === "tetangga" ? A.places.tetangga(T.neighborNames[e.neighborId ?? 0]) : A.places[e.origin];
     lines = [A.move(from, to), ...(e ? [A.enables(place, dayText(T, e.day))] : []), A.numbers(T.fmt.ha(advice.fromHa), T.fmt.ha(advice.toHa))];
+  } else if (advice.kind === "keep") {
+    // Hasil hampir sempurna: arahkan ke skenario satu tingkat lebih berat.
+    const next = nextScenario(cond);
+    lines = [next ? A.keepNext[next as Exclude<ScenarioId, "biasa">] : A.keepTop];
   } else lines = [A[advice.kind]];
   return (
     <div className="mt-6 rounded-2xl border border-[#f0c58f]/40 bg-[#f0c58f]/[0.06] p-5">
@@ -1216,13 +1280,14 @@ function AdviceBox({ advice }: { advice: Advice }) {
   );
 }
 
-function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }) {
+function Result({ runs, onRetry, onTry }: { runs: readonly Run[]; onRetry: () => void; onTry: (id: ScenarioId) => void }) {
   const T = useSimText();
   const run = runs[runs.length - 1];
   const r = run.result;
   const prev = runs.length > 1 ? runs[runs.length - 2].result : null;
   const keys = explain(r);
   const cmp = prev ? compare(prev, r) : null;
+  const next = run.advice.kind === "keep" ? nextScenario(r.conditions) : null;
 
   return (
     <main className="relative isolate min-h-[100dvh] px-5 pb-10 pt-20 text-white sm:px-10 lg:pt-24">
@@ -1230,9 +1295,9 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
       {/* Jarak muncul antarkotak dipendekkan: panel tidak sempat tampak kosong. */}
       <div className="stage-kids flex flex-col" style={{ ["--stage-step" as string]: "0.04s" }}>
         <Stepper current={3} />
-        <h1 className="type-title mt-3 text-[#f1f1f1]">{T.result.title(T.result.yearName[r.conditions.year])}</h1>
+        <h1 className="type-title mt-3 text-[#f1f1f1]">{T.result.title(scenarioName(T, r.conditions))}</h1>
         <p className="mt-1.5 text-[13px] font-medium leading-snug text-[#f0c58f]">{T.stepper.goal.result}</p>
-        <p className="mt-2 text-[12px] text-white/65">{T.conditions.summary(r.conditions)}</p>
+        <ScenarioName cond={r.conditions} details />
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-3">
           <Stat value={T.fmt.ha(r.burnedHa)} unit={T.result.burned.unit} label={T.result.burned.label} />
@@ -1251,7 +1316,7 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
         </div>
 
         <Recap rows={recap(r)} />
-        <AdviceBox advice={run.advice} />
+        <AdviceBox advice={run.advice} cond={r.conditions} />
 
         {prev && cmp && (
           <div className="mt-6 rounded-2xl border border-white/[0.13] bg-white/[0.03] p-5">
@@ -1282,6 +1347,12 @@ function Result({ runs, onRetry }: { runs: readonly Run[]; onRetry: () => void }
           <button type="button" onClick={onRetry} className="btn-cream">
             <RotateCcw size={15} /> {T.result.retry}
           </button>
+          {/* Langsung ke skenario yang disarankan bila letak persiapan sudah tepat. */}
+          {next && (
+            <button type="button" onClick={() => onTry(next)} className="btn-line">
+              {T.result.advice.tryScenario(T.conditions.scenarios[next].name)} <ArrowRight size={15} />
+            </button>
+          )}
           <Link href="/kuis" className="btn-line">
             {T.result.toQuiz} <ArrowRight size={15} />
           </Link>
