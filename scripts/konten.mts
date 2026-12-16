@@ -14,6 +14,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { layoutToRows, recordToRows, rowsToLayout, rowsToRecords, type Konten, type ModuleRow, type OptionRow, type PartRow, type QuestionRow } from "../lib/content/rows.ts";
+import { restHeaders } from "../lib/supabase/env.ts";
 
 const FILE = "data/konten-cadangan.json";
 
@@ -25,10 +26,7 @@ function env(...names: string[]): string {
 
 const baseUrl = () => env("NEXT_PUBLIC_SUPABASE_URL").replace(/\/$/, "");
 
-/** Kunci baru (sb_...) bukan JWT: cukup di header apikey. Kunci lama juga perlu Bearer. */
-function headers(key: string): Record<string, string> {
-  return { apikey: key, ...(key.startsWith("sb_") ? {} : { Authorization: `Bearer ${key}` }), "Content-Type": "application/json" };
-}
+const headers = (key: string) => ({ ...restHeaders(key), "Content-Type": "application/json" });
 
 async function rest(key: string, method: string, path: string, body?: unknown, prefer?: string): Promise<unknown> {
   const res = await fetch(`${baseUrl()}/rest/v1/${path}`, {

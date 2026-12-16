@@ -15,3 +15,11 @@ export function supabaseEnv(): SupabaseEnv | null {
   if (!url || !key) return null;
   return { url: url.replace(/\/$/, ""), key };
 }
+
+/**
+ * Header REST Supabase. Kunci baru (sb_...) bukan JWT: cukup di header
+ * apikey. Kunci lama (JWT anon/service_role) juga perlu Authorization.
+ */
+export function restHeaders(key: string): Record<string, string> {
+  return { apikey: key, ...(key.startsWith("sb_") ? {} : { Authorization: `Bearer ${key}` }) };
+}
