@@ -45,6 +45,12 @@ describe("berkas migrasi", () => {
     for (const t of tables) expect(sql).toContain(`alter table public.${t} enable row level security`);
   });
 
+  it("setiap tabel punya hak eksplisit untuk service_role (skrip seed)", () => {
+    for (const t of ["parts", "modules", "quiz_questions", "quiz_options", "admins"]) {
+      expect(sql).toMatch(new RegExp(`grant [^;]*on [^;]*public\\.${t}\\b[^;]* to service_role;`));
+    }
+  });
+
   it("tidak ada kebijakan tulis untuk pengunjung (anon)", () => {
     for (const m of sql.matchAll(/create policy [^;]+;/g)) {
       if (/for (insert|update|delete)/.test(m[0])) expect(m[0]).not.toMatch(/to anon/);
