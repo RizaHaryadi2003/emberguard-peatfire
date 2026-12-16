@@ -300,6 +300,7 @@ export const simulasi: SimulasiDict = {
       stub: "You can't prevent a cigarette butt by the road. But how wet the peat is, and how close water is where it lands, affect how far the fire spreads.",
       pakis: "The land that burned last year burned again fastest: the ferns growing there dry out quickly. Once land has burned, it burns more easily.",
       canal: "A deep canal drains water far from its banks, so much more of the land is at risk.",
+      dryEarly: "The deep canal had already dried half of the land by early June, long before the peak of the dry season. That is why the strongest prevention starts earlier: blocking the canal, and restoring burned land so it isn't overtaken by ferns that catch fire easily.",
       wind: "Wind from the southeast pushes the fire along and carries its smoke straight to the city.",
       firebreakHeld: "The firebreak held back the flames on the surface.",
       firebreakCrossed:

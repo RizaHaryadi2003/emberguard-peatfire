@@ -318,6 +318,8 @@ export const simulasi = {
       stub: "Puntung di tepi jalan tidak bisa kamu cegah. Tetapi seberapa basah gambut dan seberapa dekat air di tempat ia jatuh ikut menentukan seberapa jauh apinya merambat.",
       pakis: "Bekas kebakaran tahun lalu terbakar lagi paling cepat: pakis yang tumbuh di sana cepat kering. Sekali terbakar, lahan makin mudah terbakar.",
       canal: "Kanal yang dalam menyedot air sampai jauh dari tepinya, jadi lahan yang rawan jauh lebih luas.",
+      /** Separuh lahan sudah rawan sejak awal Juni (lib/simScenarios.ts, dryFromStart). */
+      dryEarly: "Kanal yang dalam sudah membuat separuh lahan kering sejak awal Juni, jauh sebelum puncak kemarau. Karena itu pencegahan paling kuat dimulai lebih awal: menutup kanal, dan memulihkan lahan bekas terbakar supaya tidak ditumbuhi pakis yang mudah terbakar.",
       wind: "Angin dari tenggara mendorong api dan membawa asapnya langsung ke kota.",
       firebreakHeld: "Sekat bakar menahan nyala api di permukaan.",
       firebreakCrossed: "Sekat bakar menahan nyala di permukaan, tetapi bara di gambut yang kering lewat di bawahnya. Jalur bersih saja tidak cukup bila gambutnya kering.",

@@ -23,6 +23,7 @@ import {
   type SeasonSim,
   type WaterSource,
 } from "@/lib/model/seasonSim";
+import { dryFromStart } from "@/lib/simScenarios";
 
 export type ExplainKey =
   | "calm"
@@ -36,6 +37,7 @@ export type ExplainKey =
   | "stub"
   | "pakis"
   | "canal"
+  | "dryEarly"
   | "wind"
   | "firebreakHeld"
   | "firebreakCrossed";
@@ -54,6 +56,11 @@ export function explain(r: SeasonResult): ExplainKey[] {
   const asked = r.incidents.filter((i) => i.action);
   const prepared = r.plan.blocks.length + r.plan.wells.length > 0;
 
+  // Separuh lahan sudah lewat batas aman sejak awal Juni: kalimat ini didahulukan,
+  // karena menjelaskan mengapa persiapan harus dimulai jauh sebelum kemarau.
+  const early = dryFromStart(r.conditions, r.plan);
+  if (early) out.push("dryEarly");
+
   if (tetangga >= DOMINANT_CELLS && tetangga >= puntung) out.push("neighbor");
   // Kalimat "siraman hanya membasahi permukaan" hanya bila pembaca memang
   // memilih menyiram permukaan. Memadamkan sendiri selalu sampai ke dalam,
@@ -66,7 +73,7 @@ export function explain(r: SeasonResult): ExplainKey[] {
   if (r.firebreakCrossed > 0) out.push("firebreakCrossed");
   else if (r.firebreakHeld > 0) out.push("firebreakHeld");
   if (r.conditions.wind === "tenggara" && r.smokeDays >= 5) out.push("wind");
-  if (r.conditions.canal === "dalam" && r.burnedHa >= 1) out.push("canal");
+  if (r.conditions.canal === "dalam" && r.burnedHa >= 1 && !early) out.push("canal");
   if (asked.length > 0 && asked.every((i) => i.action === "lapor") && r.burnedHa >= 1) out.push("report");
   // Api kecil yang dilaporkan: bantuan tiba selagi api kecil dan gambut di
   // titiknya belum lewat 60 cm, jadi semua nyala padam tanpa sisa bara.
