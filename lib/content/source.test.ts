@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LAYOUT } from "@/config/modules-content";
 import { KONTEN_CADANGAN } from "./konten";
-import { CONTENT_TAGS, REVALIDATE_SECONDS, loadModuleLayout, loadQuizRecords } from "./source";
+import { BUILD_TIMEOUT_MS, CONTENT_TAGS, REVALIDATE_SECONDS, TIMEOUT_MS, loadModuleLayout, loadQuizRecords } from "./source";
 import { layoutToRows, recordToRows } from "./rows";
 
 // Semua uji memakai fetch palsu: tidak ada koneksi ke Supabase.
@@ -78,6 +78,16 @@ describe("lapisan data dengan Supabase", () => {
     }
     // Pengunjung hanya meminta soal terbit (RLS juga menyaringnya).
     expect((f.mock.calls as [string][]).some(([u]) => u.includes("quiz_questions") && u.includes("status=eq.terbit"))).toBe(true);
+  });
+
+  it("batas waktu 3 detik, dan 10 detik saat next build", async () => {
+    const spy = vi.spyOn(AbortSignal, "timeout");
+    await loadModuleLayout(fakeFetch());
+    expect(spy).toHaveBeenLastCalledWith(TIMEOUT_MS);
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    await loadModuleLayout(fakeFetch());
+    expect(spy).toHaveBeenLastCalledWith(BUILD_TIMEOUT_MS);
+    spy.mockRestore();
   });
 
   it("Supabase gagal atau dijeda: cadangan dan satu peringatan", async () => {

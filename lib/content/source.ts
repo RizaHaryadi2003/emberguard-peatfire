@@ -7,8 +7,9 @@
  * - Hasil fetch disimpan Next paling lama 1 jam (`revalidate: 3600`) dan
  *   diberi tag "kuis" atau "modul". Panel memanggil updateTag(tag) sesudah
  *   menyimpan, sehingga perubahan tampil pada kunjungan berikutnya.
- * - Batas waktu 3 detik. Bila Supabase belum tersambung, gagal, terlambat,
- *   dijeda, atau isinya tidak lolos pemeriksaan bentuk, situs memakai
+ * - Batas waktu 3 detik (10 detik saat next build). Bila Supabase belum
+ *   tersambung, gagal, terlambat, dijeda, atau isinya tidak lolos
+ *   pemeriksaan bentuk, situs memakai
  *   data/konten-cadangan.json tanpa layar galat; di log server tercatat satu
  *   peringatan.
  */
@@ -24,6 +25,14 @@ export const CONTENT_TAGS = { quiz: "kuis", modules: "modul" } as const;
 export const REVALIDATE_SECONDS = 3600;
 /** Batas waktu satu permintaan ke Supabase, milidetik. */
 export const TIMEOUT_MS = 3000;
+/**
+ * Batas waktu saat `next build`. Banyak halaman dibuat bersamaan (9 pekerja),
+ * dan tidak ada pengunjung yang menunggu, jadi batasnya lebih longgar supaya
+ * halaman tidak terbangun dari cadangan hanya karena antrean.
+ */
+export const BUILD_TIMEOUT_MS = 10000;
+
+const timeoutMs = () => (process.env.NEXT_PHASE === "phase-production-build" ? BUILD_TIMEOUT_MS : TIMEOUT_MS);
 
 /** Dari mana isi berasal: basis data, atau cadangan beserta alasannya. */
 export type ContentSource = { from: "db" } | { from: "cadangan"; reason: string };
@@ -91,7 +100,7 @@ async function getRows(fetcher: Fetcher, path: string, tag: string): Promise<unk
   const res = await fetcher(`${env.url}/rest/v1/${path}`, {
     headers: restHeaders(env.key),
     next: { revalidate: REVALIDATE_SECONDS, tags: [tag] },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs()),
   });
   if (!res.ok) throw new Error(`${path.split("?")[0]}: status ${res.status}`);
   return res.json();
