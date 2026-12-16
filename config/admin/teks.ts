@@ -5,6 +5,8 @@ const LANG_NAME = { id: "Indonesia", en: "Inggris" } as const;
 type L = keyof typeof LANG_NAME;
 
 export const ADMIN_TEXT = {
+  /** Peringatan sebelum mengubah soal kuis utama yang sudah terbit. */
+  mainQuizEditWarning: "Soal ini bagian dari kuis utama yang tertulis di naskah (Bab III). Mengubahnya membuat isi naskah tidak sesuai lagi.",
   validate: {
     id: "Kode soal berbentuk huruf besar, tanda hubung, dan angka, mis. B-GAM-01.",
     bankSlot: "Soal bank tidak punya slot.",

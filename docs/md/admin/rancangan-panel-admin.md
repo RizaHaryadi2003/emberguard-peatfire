@@ -227,10 +227,10 @@ Aturan: **bank soal per bagian, dengan kuis utama tetap 10 soal.**
 - Kuis utama = soal `terbit` dengan `role = 'utama'`, tepat dua per bagian
   (slot 1 dan 2). Lima bagian × 2 = 10 soal. `POINTS_PER_ITEM = 10` dan
   `PASS_SCORE = 70` tetap seperti di Bab III.
-- Soal utama **dipilih admin, bukan diacak.** Dengan begitu semua responden
-  mengerjakan soal yang sama, dan skor bisa dibandingkan pada evaluasi di
-  Bab IV. Soal baru masuk sebagai `bank`. Admin menukarnya ke slot utama bila
-  ingin mengganti soal.
+- Soal utama **dipilih admin, bukan diacak.** Dengan begitu kuis utama di
+  situs tetap sama dengan yang tertulis di naskah (Bab III). Skor kuis tidak
+  dipakai sebagai data penelitian. Soal baru masuk sebagai `bank`. Admin
+  menukarnya ke slot utama bila ingin mengganti soal.
 - Panel menampilkan "Kuis utama: 10/10 siap". Menerbitkan atau mengarsipkan
   yang membuat jumlah soal utama terbit kurang dari 10 ditolak dengan pesan.
   Bila basis data tetap tidak berisi tepat 10, situs memakai kuis cadangan
@@ -407,7 +407,10 @@ Semua di `/admin`, Bahasa Indonesia, untuk laptop. Di ponsel kolom ditumpuk.
    - **pratinjau** memakai komponen kartu soal kuis yang sama, bisa beralih
      ID/EN;
    - tombol Simpan draf, Terbitkan, dan Arsipkan;
-   - Hapus hanya untuk draf.
+   - Hapus hanya untuk draf;
+   - soal berperan utama yang sudah terbit diberi peringatan sebelum diubah:
+     "Soal ini bagian dari kuis utama yang tertulis di naskah (Bab III).
+     Mengubahnya membuat isi naskah tidak sesuai lagi."
 4. **Susunan modul** (`/admin/modul`):
    - daftar per bagian, dengan tombol naik/turun, pindah bagian,
      tampil/sembunyi, dan "Segera hadir";
