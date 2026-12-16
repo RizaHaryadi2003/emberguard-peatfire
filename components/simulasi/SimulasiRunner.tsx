@@ -287,17 +287,17 @@ function scenarioName(T: Dict, cond: Conditions): string {
  * bila `details`: panel Bersiap dan Musim tidak boleh bergulir, jadi di sana
  * rincian hanya muncul untuk "Buatanmu", yang tidak punya nama sendiri.
  */
-function ScenarioName({ cond, details = false }: { cond: Conditions; details?: boolean }) {
+function ScenarioName({ cond, nameInTitle = false }: { cond: Conditions; nameInTitle?: boolean }) {
   const T = useSimText();
   const id = scenarioOf(cond);
   const level = id === "custom" ? null : T.conditions.difficulty[SCENARIOS.find((s) => s.id === id)!.difficulty];
+  // Di Hasil nama skenario sudah ada di judul: baris ini cukup tingkat kesulitannya
+  // (skenario siap pakai) atau rincian kondisinya (buatan sendiri).
+  const name = nameInTitle ? null : scenarioName(T, cond);
   return (
     <div className="mt-1.5">
-      <p className="text-[13px] font-medium leading-snug text-white/90">
-        {scenarioName(T, cond)}
-        {level && ` · ${level}`}
-      </p>
-      {(details || id === "custom") && <p className="text-[11.5px] leading-snug text-white/50">{T.conditions.summary(cond)}</p>}
+      {(name || level) && <p className="text-[13px] font-medium leading-snug text-white/90">{[name, level].filter(Boolean).join(" · ")}</p>}
+      {id === "custom" && <p className="text-[11.5px] leading-snug text-white/50">{T.conditions.summary(cond)}</p>}
     </div>
   );
 }
@@ -1297,7 +1297,7 @@ function Result({ runs, onRetry, onTry }: { runs: readonly Run[]; onRetry: () =>
         <Stepper current={3} />
         <h1 className="type-title mt-3 text-[#f1f1f1]">{T.result.title(scenarioName(T, r.conditions))}</h1>
         <p className="mt-1.5 text-[13px] font-medium leading-snug text-[#f0c58f]">{T.stepper.goal.result}</p>
-        <ScenarioName cond={r.conditions} details />
+        <ScenarioName cond={r.conditions} nameInTitle />
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-3">
           <Stat value={T.fmt.ha(r.burnedHa)} unit={T.result.burned.unit} label={T.result.burned.label} />
