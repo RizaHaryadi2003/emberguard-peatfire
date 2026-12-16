@@ -455,3 +455,20 @@ describe("bara yang muncul lagi tanpa ditanyakan", () => {
     for (const r of fromDoused) expect(r).toEqual({ reported: false, helped: false });
   });
 });
+
+describe("catatan musim", () => {
+  it("tersusun sesuai urutan hari, dan kunjungan kedua petugas ditandai", () => {
+    // Contoh uji di peramban: Kemarau 2026; Siram, Lapor, Padamkan.
+    const sim = new SeasonSim(DEFAULT_CONDITIONS, { blocks: [0], wells: [1], neighbors: [0, 1], firebreaks: [] });
+    const seq: Action[] = ["siram", "lapor", "padamkan"];
+    let k = 0;
+    sim.runToEnd(() => seq[k++] ?? "lapor");
+    for (let i = 1; i < sim.log.length; i++) expect(sim.log[i].day).toBeGreaterThanOrEqual(sim.log[i - 1].day);
+    const help = sim.log.filter((e) => e.type === "help");
+    const reported = sim.incidents.find((i) => i.action === "lapor")!;
+    // Bantuan untuk asap yang dilaporkan tiba tepat REPORT_DELAY_DAYS kemudian, bukan kunjungan kedua.
+    expect(help.find((e) => e.incidentId === reported.id)).toMatchObject({ day: reported.helpDay, followUp: false });
+    expect(help.some((e) => e.followUp)).toBe(true);
+    for (const e of help) if (e.followUp) expect(sim.incidents[e.incidentId].action).toBeUndefined();
+  });
+});

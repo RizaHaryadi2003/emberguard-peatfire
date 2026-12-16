@@ -91,8 +91,9 @@ function eventLine(T: Dict, e: SeasonEvent): string | null {
       return T.season.baraOut;
     case "help":
       // Api yang sudah dipadamkan sendiri: petugas hanya memastikan.
-      if (e.selfDoused) return T.outcome.helpChecked(T.fmt.ha(e.burnedHa));
-      return `${T.outcome.help(T.fmt.ha(e.burnedHa))}${e.deepCells > 0 ? ` ${T.outcome.helpDeep}` : ""}`;
+      if (e.selfDoused) return T.outcome.helpChecked(dayText(T, e.day), T.fmt.ha(e.burnedHa));
+      if (e.followUp) return T.outcome.helpFollowUp(dayText(T, e.day), T.fmt.ha(e.burnedHa));
+      return `${T.outcome.help(dayText(T, e.day), T.fmt.ha(e.burnedHa))}${e.deepCells > 0 ? ` ${T.outcome.helpDeep}` : ""}`;
     case "firebreakHeld":
       return T.season.firebreakHeld(dayText(T, e.day));
     case "firebreakCrossed":

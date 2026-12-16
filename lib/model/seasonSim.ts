@@ -619,6 +619,8 @@ export type SeasonEvent =
       deepCells: number;
       /** Pembaca sudah memadamkannya sendiri sebelum petugas tiba. */
       selfDoused: boolean;
+      /** Kunjungan kedua: petugas kembali ke bara yang muncul lagi tanpa laporan baru. */
+      followUp: boolean;
     }
   | { type: "firebreakHeld"; day: number }
   | { type: "firebreakCrossed"; day: number }
@@ -765,6 +767,7 @@ export class SeasonSim {
           burnedHa: this.burnedCellsOf(inc.id) * CELL_HA,
           deepCells: deep,
           selfDoused: inc.action === "padamkan",
+          followUp,
         });
       }
     }
