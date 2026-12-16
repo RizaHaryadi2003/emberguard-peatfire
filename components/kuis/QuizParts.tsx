@@ -6,7 +6,7 @@ import { ArrowRight, Check, X } from "lucide-react";
 import { OPTION_LETTERS, type QuizItem } from "@/config/kuis";
 import { itemOf, type QuizRecord } from "@/lib/content/quizRecords";
 import { KUIS_DICT } from "@/config/i18n/kuis";
-import { catalogModuleAt, localizeModule } from "@/config/modules-content";
+import { catalogLinkable, catalogModuleAt, localizeModule } from "@/config/modules-content";
 import { useModuleCatalog } from "@/components/modul/ModuleCatalogProvider";
 import { useDict, useLang, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { isCorrect, type Picks } from "@/lib/quiz";
@@ -38,6 +38,8 @@ export function useModuleNames() {
   return {
     partTitle: (id: string) => d.parts[id as keyof typeof d.parts]?.title ?? id,
     moduleTitle: (href: string) => localizeModule(catalogModuleAt(catalog, href), d).title,
+    /** Tautan "Pelajari lagi" hanya ke modul yang tercantum dan sudah tersedia. */
+    moduleLinkable: (href: string) => catalogLinkable(catalog, href),
   };
 }
 
@@ -141,7 +143,7 @@ export function QuizQuestion({
   asideRef: RefObject<HTMLElement | null>;
 }) {
   const QUIZ_TEXT = useQuizText().ui;
-  const { partTitle, moduleTitle } = useModuleNames();
+  const { partTitle, moduleTitle, moduleLinkable } = useModuleNames();
   const answered = pick !== null;
   const right = isCorrect(item, pick);
 
@@ -234,9 +236,13 @@ export function QuizQuestion({
             </div>
 
             <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
-              <Link href={item.module.href} className="text-xs text-white/55 underline-offset-4 transition-colors hover:text-white hover:underline">
-                {QUIZ_TEXT.learnMore}: {moduleTitle(item.module.href)} · {item.module.act}
-              </Link>
+              {moduleLinkable(item.module.href) ? (
+                <Link href={item.module.href} className="text-xs text-white/55 underline-offset-4 transition-colors hover:text-white hover:underline">
+                  {QUIZ_TEXT.learnMore}: {moduleTitle(item.module.href)} · {item.module.act}
+                </Link>
+              ) : (
+                <span />
+              )}
               <button type="button" onClick={onAdvance} className="btn-mono is-on">
                 {last ? finishLabel : QUIZ_TEXT.next} <ArrowRight size={14} />
               </button>

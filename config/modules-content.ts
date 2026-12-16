@@ -181,6 +181,16 @@ export function catalogModuleAt(c: ModuleCatalog, href: string): NumberedModule 
   return found;
 }
 
+/**
+ * Boleh ditautkan dari tempat lain (mis. "Pelajari lagi" di kuis): modul
+ * tercantum dan tidak "Segera hadir". Modul tersembunyi tetap bisa dibuka
+ * lewat tautan langsung, tetapi situs sendiri tidak mengarahkan ke sana.
+ */
+export function catalogLinkable(c: ModuleCatalog, href: string): boolean {
+  const m = c.all.find((x) => x.path === href);
+  return !!m && m.listed && m.available;
+}
+
 /** Modul tercantum sesudah `href` menurut urutan susunan (modul tersembunyi pun punya tempat). */
 function listedAfter(c: ModuleCatalog, href: string): NumberedModule[] {
   const index = c.all.findIndex((m) => m.path === href);

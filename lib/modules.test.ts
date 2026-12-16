@@ -7,6 +7,8 @@ import {
   MODULES,
   PART_ORDER,
   buildCatalog,
+  catalogLinkable,
+  hrefOfKey,
   catalogModuleAt,
   catalogNext,
   catalogNextAvailable,
@@ -109,5 +111,18 @@ describe("susunan modul dari panel admin", () => {
     expect(layout.parts.map((p) => p.id)).toEqual(["api", "gambut", "kering", "dampak", "mencegah"]);
     expect(layout.modules).toHaveLength(13);
     expect(layout.modules.filter((m) => m.part === "api").map((m) => m.key)).toEqual(["bara", "forensik-api"]);
+  });
+});
+
+describe("tautan Pelajari lagi", () => {
+  it("hanya ke modul yang tercantum dan tersedia", () => {
+    const c = buildCatalog({
+      ...DEFAULT_LAYOUT,
+      modules: DEFAULT_LAYOUT.modules.map((m) => (m.key === "kanal" ? { ...m, visible: false } : m.key === "bara" ? { ...m, comingSoon: true } : m)),
+    });
+    expect(catalogLinkable(c, hrefOfKey("kanal"))).toBe(false);
+    expect(catalogLinkable(c, hrefOfKey("bara"))).toBe(false);
+    expect(catalogLinkable(c, hrefOfKey("anatomi"))).toBe(true);
+    expect(MODULE_REGISTRY.every((m) => catalogLinkable(DEFAULT_CATALOG, hrefOfKey(m.key)))).toBe(true);
   });
 });
