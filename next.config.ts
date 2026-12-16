@@ -13,6 +13,13 @@ const nextConfig: NextConfig = {
   //   10.*.*.*     — tethering ponsel dan jaringan besar
   allowedDevOrigins: ["192.168.*.*", "172.*.*.*", "10.*.*.*"],
 
+  // Tombol bulat "N" (alat pengembang Next.js) hanya muncul di server dev,
+  // tetapi di ponsel ia menimpa tombol yang menempel di bawah layar, misalnya
+  // "Mulai" di tahap Kondisi Simulasi, sehingga tangkapan layar uji menyesatkan.
+  // Situs yang di-deploy tidak berubah. Galat kompilasi dan galat saat
+  // berjalan tetap ditampilkan Next.js.
+  devIndicators: false,
+
   // Alamat lama tetap hidup. Bagian "Gambut" kini menjadi "Modul", dan menu
   // Dampak serta Pencegahan menjadi bagian di dalamnya. Tautan yang sudah
   // dibagikan di media sosial — termasuk kartu hasil beserta nilainya di
