@@ -271,6 +271,7 @@ export const simulasi: SimulasiDict = {
     neighborBurn: (date, name) => `${date}: ${name} burns the slash in their field.`,
     neighborCleared: (date, name) => `${date}: ${name}'s field is cleared without fire. No smoke comes from there.`,
     stub: (date) => `${date}: A cigarette butt falls into the brush by the road.`,
+    leftover: (date) => `${date}: At the end of the canal near the forest, what's left of a land-clearing burn is thought to be out and is left behind.`,
     sparkDied: "The spark died out on its own. The peat here is still wet enough.",
     rekindleSilent: (date) => `${date}: Smoke rises from the ground again somewhere else.`,
     baraOut: "The smoldering fire underground finally went out: the water table has risen again.",
@@ -287,6 +288,7 @@ export const simulasi: SimulasiDict = {
     places: {
       tetangga: (name) => `${name}'s field`,
       puntung: "the brush by the road",
+      sisa: "the end of the canal near the forest",
       bara: "the spot you doused earlier",
     },
     options: {
@@ -377,6 +379,7 @@ export const simulasi: SimulasiDict = {
       places: {
         tetangga: (name) => `${name}'s field`,
         puntung: "Brush by the road",
+        sisa: "End of the canal near the forest",
         bara: "Embers that came back",
       },
       effect: {
@@ -396,6 +399,7 @@ export const simulasi: SimulasiDict = {
       places: {
         tetangga: (name) => `the fire from ${name}'s field`,
         puntung: "the fire from the cigarette butt",
+        sisa: "the fire at the end of the canal near the forest",
         bara: "the embers that came back",
       },
       douse: "When there's water near the smoke, soak the ground until it's wet. Dousing only the surface lets the embers come back.",

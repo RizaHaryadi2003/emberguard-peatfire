@@ -291,6 +291,8 @@ export const simulasi = {
     neighborBurn: (date: string, name: string) => `${date}: ${name} membakar sisa tebasan di ladangnya.`,
     neighborCleared: (date: string, name: string) => `${date}: Ladang ${name} dibersihkan tanpa api. Tidak ada asap dari sana.`,
     stub: (date: string) => `${date}: Sebatang puntung jatuh di semak tepi jalan.`,
+    /** Kejadian tetap LEFTOVER (lib/model/seasonSim.ts). Netral: tidak menyebut pelakunya. */
+    leftover: (date: string) => `${date}: Di ujung kanal dekat hutan, sisa pembakaran lahan dikira sudah padam lalu ditinggalkan.`,
     sparkDied: "Percikan padam sendiri. Gambut di sini masih cukup basah.",
     rekindleSilent: (date: string) => `${date}: Asap keluar lagi dari tanah di tempat lain.`,
     baraOut: "Bara di bawah tanah akhirnya padam: muka air sudah naik lagi.",
@@ -306,6 +308,7 @@ export const simulasi = {
     places: {
       tetangga: (name: string) => `ladang ${name}`,
       puntung: "semak tepi jalan",
+      sisa: "ujung kanal dekat hutan",
       bara: "tempat yang tadi sudah disiram",
     },
     options: {
@@ -404,6 +407,7 @@ export const simulasi = {
       places: {
         tetangga: (name: string) => `Ladang ${name}`,
         puntung: "Semak tepi jalan",
+        sisa: "Ujung kanal dekat hutan",
         bara: "Bara yang muncul lagi",
       },
       effect: {
@@ -424,6 +428,7 @@ export const simulasi = {
       places: {
         tetangga: (name: string) => `api dari ladang ${name}`,
         puntung: "api dari puntung",
+        sisa: "api di ujung kanal dekat hutan",
         bara: "bara yang muncul lagi",
       },
       douse: "Saat ada air di dekat asap, padamkan sampai tanahnya basah. Menyiram permukaan saja membuat bara muncul lagi.",

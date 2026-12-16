@@ -260,6 +260,25 @@ export const NEIGHBOR_SITES: readonly NeighborSite[] = [
 /** Puntung di semak tepi jalan: kejadian tetap yang tidak bisa dicegah pembaca. */
 export const STUB = { x: 9, y: ROAD_Y + 1, day: dayOf(8, 20) } as const;
 
+/**
+ * Sisa pembakaran lahan di ujung timur kanal, dekat hutan, yang dikira sudah
+ * padam lalu ditinggalkan: kejadian tetap kedua yang tidak bisa dicegah
+ * pembaca. Pola ini disebut Deputi BNPB di Kubu Raya (Metro TV, 8 Agustus
+ * 2026): lahan yang selesai dibakar dikira padam, bara masih hidup di dalam
+ * gambut, lalu membesar tertiup angin. Aturan menyalanya sama dengan
+ * puntung (trySpark): hanya bila muka air di petak itu sudah lewat 40 cm.
+ *
+ * Tempat dan tanggal **ilustratif**, dipilih dengan model:
+ * - (22, 10) adalah petak yang cukup kering untuk menyala di ketiga skenario,
+ *   juga di Kemarau biasa (petak dekat kanal lebih dulu kering);
+ * - tidak ada sumur yang terjangkau selang dari sana; air hanya ada bila
+ *   sekat kanal dekat hutan dipasang, dan sekat itu juga membasahi petaknya;
+ * - 25 Agustus adalah hari paling lambat yang masih cukup kering di Kemarau
+ *   biasa, dan berjarak dari kejadian lain (14 Agustus, 5 dan 20 September).
+ * Akibatnya sebagian besar pembaca sekali menghadapi "Padamkan" yang terkunci.
+ */
+export const LEFTOVER = { x: 22, y: 10, day: dayOf(7, 25) } as const;
+
 /** Jatah gotong royong (keputusan pengguna, 29 November 2026). */
 export const BUDGET = 4;
 
@@ -557,7 +576,7 @@ export type Assessment = {
   blocked: DouseBlock | null;
 };
 
-export type IncidentOrigin = "tetangga" | "puntung" | "bara";
+export type IncidentOrigin = "tetangga" | "puntung" | "sisa" | "bara";
 
 export type Incident = {
   id: number;
@@ -587,6 +606,7 @@ export type SeasonEvent =
   | { type: "neighborBurn"; day: number; neighborId: number; ignited: boolean }
   | { type: "neighborCleared"; day: number; neighborId: number }
   | { type: "stub"; day: number; ignited: boolean }
+  | { type: "leftover"; day: number; ignited: boolean }
   | { type: "incident"; day: number; incident: Incident }
   | { type: "outcome"; day: number; incident: Incident }
   | { type: "rekindle"; day: number; asked: boolean; incident: Incident; fromIncident: number; distanceM: number }
@@ -772,7 +792,7 @@ export class SeasonSim {
     // muncul belum sempat merambat sebelum pembaca memutuskan.
     this.resolveHidden(day, events);
 
-    // Kejadian tetap: tetangga membakar, puntung.
+    // Kejadian tetap: tetangga membakar, sisa pembakaran yang ditinggalkan, puntung.
     for (const n of NEIGHBOR_SITES) {
       if (n.burnDay !== day) continue;
       if (this.plan.neighbors.includes(n.id)) {
@@ -781,6 +801,10 @@ export class SeasonSim {
       }
       const ignited = this.trySpark(n.x, n.y, day, "tetangga", n.id, events);
       events.splice(events.length - (ignited ? 1 : 0), 0, { type: "neighborBurn", day, neighborId: n.id, ignited });
+    }
+    if (LEFTOVER.day === day) {
+      const ignited = this.trySpark(LEFTOVER.x, LEFTOVER.y, day, "sisa", undefined, events);
+      events.splice(events.length - (ignited ? 1 : 0), 0, { type: "leftover", day, ignited });
     }
     if (STUB.day === day) {
       const ignited = this.trySpark(STUB.x, STUB.y, day, "puntung", undefined, events);
@@ -845,7 +869,7 @@ export class SeasonSim {
   }
 
   result(): SeasonResult {
-    const burnedByOrigin: Record<IncidentOrigin, number> = { tetangga: 0, puntung: 0, bara: 0 };
+    const burnedByOrigin: Record<IncidentOrigin, number> = { tetangga: 0, puntung: 0, sisa: 0, bara: 0 };
     let burned = 0;
     for (let i = 0; i < this.everBurned.length; i++) {
       if (!this.everBurned[i]) continue;

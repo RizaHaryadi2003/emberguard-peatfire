@@ -229,6 +229,7 @@ hanya mengamati), muncul di atas tombol mulai:
 | Kejadian: tetangga membakar | `{tanggal}`: Pak/Bu `{nama}` membakar sisa tebasan di ladangnya. |
 | Kejadian: tetangga sudah diajak | `{tanggal}`: Ladang Pak/Bu `{nama}` dibersihkan tanpa api. Tidak ada asap dari sana. |
 | Kejadian: puntung | `{tanggal}`: Sebatang puntung jatuh di semak tepi jalan. |
+| Kejadian: sisa pembakaran | `{tanggal}`: Di ujung kanal dekat hutan, sisa pembakaran lahan dikira sudah padam lalu ditinggalkan. |
 | Bila percikan jatuh di lahan basah | Percikan padam sendiri. Gambut di sini masih cukup basah. |
 
 Saat titik api muncul, musim berhenti:
@@ -398,3 +399,52 @@ sekarang". Kini keadaan di titik asap menentukan pilihan yang tepat. Semua di
   menyiram permukaan, sehingga Hasil menulis "siraman hanya membasahi
   permukaan" walau pembaca memilih memadamkan. Kini pilihan itu terkunci bila
   tidak ada air, dan model menganggapnya melapor bila tetap dipanggil.
+
+## 12. Kejadian tetap ketiga: sisa pembakaran yang ditinggalkan (16 Desember 2026)
+
+Ditambahkan agar sebagian besar pembaca sekali menghadapi "Padamkan" yang
+terkunci karena tidak ada air, juga di Kemarau biasa.
+
+### Acuan
+
+| Kode | Acuan | Yang terbaca |
+|---|---|---|
+| F | Sari, L. D. (2026, 8 Agustus). Deputi BNPB: 99 Persen Karhutla Ulah Manusia. *Metro TV News*. <https://www.metrotvnews.com/read/bw6C2lgL-deputi-bnpb-99-persen-karhutla-ulah-manusia> | Teks lengkap. Deputi Bidang Penanganan Darurat BNPB di Kubu Raya: "Persoalan muncul ketika lahan yang telah selesai dibakar dianggap sudah padam, kemudian ditinggalkan." dan "Karena lahan gambut, ternyata api masih membara di dalam tanah." |
+
+Penelusuran untuk cerita awal (api unggun pencari ikan) tidak menemukan
+sumber yang layak: laporan yang ada menyebut pembakaran semak untuk mencari
+ikan, bukan api unggun, dan tuduhan itu dibantah warga (Mongabay Indonesia,
+16 Oktober 2023). Karena itu ceritanya diganti dengan pola yang disebut BNPB
+di atas. Tempat, tanggal, dan aturan pemicunya tetap seperti rencana.
+
+### Aturan model (`LEFTOVER` di `lib/model/seasonSim.ts`)
+
+- Petak (22, 10), di ujung timur kanal dekat hutan, pada **25 Agustus**.
+  Tempat dan tanggal **ilustratif**: dipilih sebagai hari paling lambat yang
+  masih cukup kering untuk menyala di Kemarau biasa.
+- Aturan menyalanya sama dengan puntung: hanya bila muka air di petak itu
+  sudah lewat 40 cm (`trySpark`). Bila belum, percikannya padam sendiri.
+- Tidak ada sumur yang terjangkau selang dari sana. Air hanya ada bila sekat
+  kanal dekat hutan (sekat ke-3) dipasang; sekat itu juga menaikkan muka air
+  di petaknya.
+- Asal insiden `"sisa"`. Teks layar tidak menyebut pelaku: "Di ujung kanal
+  dekat hutan, sisa pembakaran lahan dikira sudah padam lalu ditinggalkan."
+
+### Dua angka yang diperiksa sebelum model diubah
+
+1. **Kemarau 2026 tanpa persiapan turun dari 59 ke 58 ha** padahal ada
+   kejadian tambahan. Bukan salah hitung. Api baru menyala 25 Agustus dan
+   membakar petak (22, 9), (21, 8), lalu (20, 9), (21, 9), (20, 10) 10–15 hari
+   lebih awal daripada tanpa kejadian itu. Petak yang sudah habis terbakar
+   tidak bisa menyala lagi, jadi api dari ladang tetangga yang datang
+   kemudian (sekitar 12–28 September) tertahan di tepi bekas terbakar itu.
+   13 petak di timur laut yang dulu terbakar kini selamat, sedangkan kejadian
+   baru hanya menambah 3 petak. Bekas terbakar yang lebih awal bekerja
+   seperti sekat bakar.
+2. **"Padamkan terkunci" sama persis di Kemarau 2026 dan terparah
+   (136 → 188 dari 210 rencana)**. Bukan salah hitung: kedua himpunan rencana
+   itu sama (indeks yang sama, bukan hanya jumlahnya). Terkunci karena tidak
+   ada air hanya bergantung pada letak sumur dan sekat, yang sama di kedua
+   skenario. Kejadian baru menambah 126 rencana tanpa sekat ke-3; di
+   terparah, 5 rencana tidak lagi menghadapi puntung (bekas terbakar tadi),
+   tetapi kelimanya tetap terkunci oleh kejadian lain.

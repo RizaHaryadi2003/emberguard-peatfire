@@ -9,6 +9,7 @@ import {
   FIREBREAK_SITES,
   GRID,
   NEIGHBOR_SITES,
+  LEFTOVER,
   STUB,
   SeasonSim,
   WELL_SITES,
@@ -37,6 +38,7 @@ describe("kawasan dan tempat pilihan", () => {
     for (const s of WELL_SITES) expect(burnable(landAt(s.x, s.y))).toBe(true);
     for (const s of NEIGHBOR_SITES) expect(burnable(landAt(s.x, s.y))).toBe(true);
     expect(burnable(landAt(STUB.x, STUB.y))).toBe(true);
+    expect(burnable(landAt(LEFTOVER.x, LEFTOVER.y))).toBe(true);
   });
 
   it("jatah 4 lebih sedikit daripada 10 tempat yang tersedia", () => {
@@ -100,8 +102,9 @@ describe("musim", () => {
   });
 
   it("tahun biasa: mengajak tetangga atau menyekat di dekatnya mencegah api itu", () => {
-    expect(runSeason(C("normal"), { ...EMPTY_PLAN, neighbors: [0], firebreaks: [] }, always("siram")).burnedHa).toBe(0);
-    expect(runSeason(C("normal"), { ...EMPTY_PLAN, blocks: [1] }, always("siram")).burnedHa).toBe(0);
+    // Api dari ladang tetangga yang dicegah; sisa pembakaran di ujung kanal tetap terjadi.
+    expect(runSeason(C("normal"), { ...EMPTY_PLAN, neighbors: [0], firebreaks: [] }, always("siram")).burnedByOrigin.tetangga).toBe(0);
+    expect(runSeason(C("normal"), { ...EMPTY_PLAN, blocks: [1] }, always("siram")).burnedByOrigin.tetangga).toBe(0);
   });
 
   it("tahun El Niño tanpa persiapan membakar jauh lebih luas daripada tahun biasa", () => {
@@ -113,7 +116,11 @@ describe("musim", () => {
   it("padamkan dengan sumur bor di dekatnya: api padam sampai ke dalam", () => {
     const r = runSeason(C("elnino"), { blocks: [], wells: [1, 2], neighbors: [0, 1], firebreaks: [] }, always("padamkan"));
     expect(r.douseSaves).toBeGreaterThan(0);
-    expect(r.rekindles).toBe(0);
+    // Api yang dipadamkan sendiri tidak muncul lagi. (Sisa pembakaran di ujung kanal tidak
+    // punya air di rencana ini, jadi pilihannya menjadi melapor; baranya boleh muncul lagi.)
+    const doused = new Set(r.incidents.filter((i) => i.action === "padamkan").map((i) => i.id));
+    expect(doused.size).toBeGreaterThan(0);
+    expect(r.incidents.some((i) => i.parentId !== undefined && doused.has(i.parentId))).toBe(false);
   });
 
   it("siram di gambut kering: bara muncul lagi, dan pembaca hanya ditanya ulang sekali", () => {
@@ -284,5 +291,86 @@ describe("memadamkan sendiri bergantung pada keadaan", () => {
     const plans: Plan[] = [EMPTY_PLAN, { blocks: [0, 1, 2], wells: [0], neighbors: [], firebreaks: [] }, { blocks: [1], wells: [1], neighbors: [0, 1], firebreaks: [] }];
     for (const year of ["normal", "elnino"] as const)
       for (const plan of plans) expect(runSeason(C(year), plan, best).burnedHa).toBeLessThanOrEqual(runSeason(C(year), plan, always("lapor")).burnedHa);
+  });
+});
+
+describe("sisa pembakaran di ujung kanal (kejadian tetap)", () => {
+  const SCEN: Conditions[] = [
+    { year: "normal", canal: "sedang", burnedBefore: false, wind: "tenggara" },
+    DEFAULT_CONDITIONS,
+    { year: "elnino", canal: "dalam", burnedBefore: true, wind: "tenggara" },
+  ];
+  const leftoverOf = (c: Conditions, plan: Plan) => {
+    const sim = new SeasonSim(c, plan);
+    const events = [];
+    while (!sim.done) {
+      events.push(...sim.advance());
+      while (sim.pending) sim.respond("siram");
+    }
+    return { sim, ev: events.find((e) => e.type === "leftover") };
+  };
+
+  it("terjadi di ketiga skenario tanpa persiapan, pada 25 Agustus, dan menyala karena gambutnya kering", () => {
+    for (const c of SCEN) {
+      const { sim, ev } = leftoverOf(c, EMPTY_PLAN);
+      expect(ev).toEqual({ type: "leftover", day: LEFTOVER.day, ignited: true });
+      const inc = sim.incidents.find((i) => i.origin === "sisa");
+      expect(inc).toMatchObject({ x: LEFTOVER.x, y: LEFTOVER.y, day: LEFTOVER.day, generation: 0 });
+      expect(waterDepthGrid(c, EMPTY_PLAN, LEFTOVER.day)[idx(LEFTOVER.x, LEFTOVER.y)]).toBeGreaterThanOrEqual(40);
+    }
+  });
+
+  it("aturan menyalanya sama dengan puntung: percikan padam sendiri bila gambut di petak itu masih basah", () => {
+    const c: Conditions = { year: "normal", canal: "dangkal", burnedBefore: false, wind: "tenang" };
+    expect(waterDepthGrid(c, EMPTY_PLAN, LEFTOVER.day)[idx(LEFTOVER.x, LEFTOVER.y)]).toBeLessThan(40);
+    const { sim, ev } = leftoverOf(c, EMPTY_PLAN);
+    expect(ev).toEqual({ type: "leftover", day: LEFTOVER.day, ignited: false });
+    expect(sim.incidents.some((i) => i.origin === "sisa")).toBe(false);
+  });
+
+  it("tanpa sekat kanal dekat hutan, Padamkan terkunci karena tidak ada air", () => {
+    for (const c of SCEN) {
+      const sim = new SeasonSim(c, { blocks: [0, 1], wells: [0, 1], neighbors: [], firebreaks: [] });
+      let assessed = false;
+      while (!sim.done && !assessed) {
+        sim.advance();
+        while (sim.pending) {
+          const inc = sim.pending;
+          sim.respond("padamkan");
+          if (inc.origin === "sisa") {
+            expect(inc.assessment?.water).toBeNull();
+            expect(inc.assessment?.blocked).toBe("noWater");
+            expect(inc.action).toBe("lapor");
+            assessed = true;
+          }
+        }
+      }
+      expect(assessed).toBe(true);
+    }
+  });
+
+  it("sekat kanal dekat hutan memberi air kanal, atau membuat percikannya padam sendiri", () => {
+    for (const c of SCEN) {
+      const plan: Plan = { blocks: [2], wells: [], neighbors: [], firebreaks: [] };
+      expect(waterSourceNear(plan, LEFTOVER.x, LEFTOVER.y)).toEqual({ kind: "canal", id: 2 });
+      const { sim, ev } = leftoverOf(c, plan);
+      const inc = sim.incidents.find((i) => i.origin === "sisa");
+      if (ev?.ignited) expect(inc?.assessment?.water).toEqual({ kind: "canal", id: 2 });
+      else expect(inc).toBeUndefined();
+    }
+  });
+
+  it("menyiram permukaan saat Padamkan terkunci: bara muncul lagi", () => {
+    const sim = new SeasonSim(DEFAULT_CONDITIONS, EMPTY_PLAN);
+    let id = -1;
+    while (!sim.done) {
+      sim.advance();
+      while (sim.pending) {
+        if (sim.pending.origin === "sisa") id = sim.pending.id;
+        sim.respond("siram");
+      }
+    }
+    expect(id).toBeGreaterThanOrEqual(0);
+    expect(sim.incidents.some((i) => i.origin === "bara" && i.parentId === id)).toBe(true);
   });
 });

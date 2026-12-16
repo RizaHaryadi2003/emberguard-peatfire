@@ -81,6 +81,8 @@ function eventLine(T: Dict, e: SeasonEvent): string | null {
       return T.season.neighborCleared(dayText(T, e.day), names[e.neighborId]);
     case "stub":
       return T.season.stub(dayText(T, e.day)) + (e.ignited ? "" : ` ${T.season.sparkDied}`);
+    case "leftover":
+      return T.season.leftover(dayText(T, e.day)) + (e.ignited ? "" : ` ${T.season.sparkDied}`);
     case "rekindle":
       // Bara yang tidak sempat pindah petak keluar lagi di tempat yang sama.
       if (!e.asked) return T.season.rekindleSilent(dayText(T, e.day));
@@ -102,7 +104,7 @@ function eventLine(T: Dict, e: SeasonEvent): string | null {
 
 function placeOf(T: Dict, inc: Incident): string {
   if (inc.origin === "tetangga") return T.decision.places.tetangga(T.neighborNames[inc.neighborId ?? 0]);
-  if (inc.origin === "puntung") return T.decision.places.puntung;
+  if (inc.origin === "puntung" || inc.origin === "sisa") return T.decision.places[inc.origin];
   return T.decision.places.bara;
 }
 
@@ -1208,7 +1210,7 @@ function Versus({ mine, base }: { mine: SeasonResult; base: SeasonResult }) {
 function recapPlace(T: Dict, inc: Incident): string {
   const P = T.result.recap.places;
   if (inc.origin === "tetangga") return P.tetangga(T.neighborNames[inc.neighborId ?? 0]);
-  return inc.origin === "puntung" ? P.puntung : P.bara;
+  return P[inc.origin];
 }
 
 /** Tanggal pendek ("5 Sep"), sama dengan kolom tanggal rekap. */

@@ -89,3 +89,24 @@ berdasarkan penelitian nomor 1.
      12 Agustus). Putting out wildfires: How peat restoration has reduced
      fire risk in Indonesia's tropical forests. *The Conversation*.
      https://doi.org/10.64628/ab.gmm37euje
+
+## Kejadian "sisa pembakaran yang ditinggalkan" (Simulasi, `LEFTOVER`)
+
+Cerita kejadian tetap 25 Agustus di ujung kanal dekat hutan
+(`lib/model/seasonSim.ts`; rincian di docs/md/simulasi/acuan-simulasi.md,
+bagian 12).
+
+1. Sari, L. D. (2026, 8 Agustus). Deputi BNPB: 99 Persen Karhutla Ulah
+   Manusia. *Metro TV News*.
+   https://www.metrotvnews.com/read/bw6C2lgL-deputi-bnpb-99-persen-karhutla-ulah-manusia
+   - Kutipan Deputi Bidang Penanganan Darurat BNPB di Kubu Raya: "Persoalan
+     muncul ketika lahan yang telah selesai dibakar dianggap sudah padam,
+     kemudian ditinggalkan." dan "Karena lahan gambut, ternyata api masih
+     membara di dalam tanah."
+   - Tempat (petak 22, 10) dan tanggal ilustratif, dipilih dengan model.
+2. Cerita awal (api unggun pencari ikan) tidak dipakai karena tidak ada
+   sumber yang layak. Yang ditemukan hanya laporan pembakaran semak untuk
+   mencari ikan, dan warga membantahnya:
+   Mongabay Indonesia (2023, 16 Oktober). Mencari ikan dengan membakar lahan
+   bukan tradisi masyarakat lahan basah di Sumatera Selatan.
+   https://mongabay.co.id/2023/10/16/mencari-ikan-dengan-membakar-lahan-bukan-tradisi-masyarakat-lahan-basah-di-sumatera-selatan/

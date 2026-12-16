@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CONDITIONS, EMPTY_PLAN, runSeason, type Action, type Conditions, type Plan } from "@/lib/model/seasonSim";
+import { DEFAULT_CONDITIONS, EMPTY_PLAN, runSeason, waterSourceNear, type Action, type Conditions, type Plan } from "@/lib/model/seasonSim";
 import { advise, baseline, bestAction, compare, explain, haDifference, recap, shownHa, verdict } from "./seasonReport";
 
 const always = (a: Action) => () => a;
@@ -13,7 +13,9 @@ describe("kalimat penjelas hasil", () => {
   });
 
   it("persiapan yang membuat api tak pernah muncul dijelaskan sebagai air yang dijaga", () => {
-    const r = runSeason(C("normal"), { blocks: [1], wells: [0], neighbors: [], firebreaks: [] }, always("siram"));
+    // Kanal dangkal di tahun biasa: sisa pembakaran di ujung kanal pun tidak menemukan gambut kering.
+    const r = runSeason(C("normal", { canal: "dangkal" }), { blocks: [1], wells: [0], neighbors: [], firebreaks: [] }, always("siram"));
+    expect(r.incidents).toHaveLength(0);
     expect(explain(r)).toEqual(["water"]);
   });
 
@@ -23,18 +25,24 @@ describe("kalimat penjelas hasil", () => {
   });
 
   it("api kecil yang dilaporkan dan padam habis oleh petugas punya kalimat sendiri", () => {
-    const r = runSeason({ year: "normal", canal: "dalam", burnedBefore: false, wind: "tenang" }, { blocks: [0, 1, 2], wells: [], neighbors: [0], firebreaks: [] }, always("lapor"));
+    // Kanal sedang: di kanal dalam, sisa pembakaran di ujung kanal sudah terlalu dalam untuk petugas.
+    const r = runSeason({ year: "normal", canal: "sedang", burnedBefore: false, wind: "tenang" }, { blocks: [0, 1, 2], wells: [], neighbors: [0], firebreaks: [] }, always("lapor"));
     expect(r.burnedHa).toBeLessThan(1);
     expect(r.helpDeepCells).toBe(0);
-    // Kanal dalam: kalimat "kering sejak Juni" didahulukan (lihat simScenarios).
-    expect(explain(r)).toEqual(["dryEarly", "reportSmall"]);
+    expect(explain(r)).toEqual(["reportSmall"]);
   });
 
   it("bara yang padam sendiri karena muka air naik dijelaskan", () => {
-    const r = runSeason({ year: "normal", canal: "dalam", burnedBefore: false, wind: "tenang" }, { blocks: [0, 1], wells: [2], neighbors: [0], firebreaks: [] }, always("siram"));
+    // Sisa pembakaran di ujung kanal dipadamkan dengan air kanal bersekat (sekat dekat hutan);
+    // api lain hanya disiram, dan baranya padam sendiri karena muka air naik.
+    const r = runSeason(
+      { year: "normal", canal: "dalam", burnedBefore: false, wind: "tenang" },
+      { blocks: [1, 2], wells: [2], neighbors: [0], firebreaks: [] },
+      (inc) => (inc.origin === "sisa" ? "padamkan" : "siram"),
+    );
     expect(r.rekindles).toBe(0);
     expect(r.baraOuts).toBeGreaterThan(0);
-    expect(explain(r)).toEqual(["dryEarly", "douseWet"]);
+    expect(explain(r)).toContain("douseWet");
   });
 
   it("paling banyak tiga kalimat", () => {
@@ -113,9 +121,14 @@ describe("rekap keputusan", () => {
 
   it("melapor padahal ada air di dekatnya tetap ✓, dengan sumber airnya sebagai keterangan", () => {
     const r = runSeason(DEFAULT_CONDITIONS, { blocks: [0, 1, 2], wells: [0], neighbors: [], firebreaks: [] }, always("lapor"));
-    const row = recap(r).find((x) => x.couldDouse);
-    expect(row?.good).toBe(true);
-    expect(row?.couldDouse).toEqual({ kind: "well", id: 0 });
+    const rows = recap(r).filter((x) => x.couldDouse);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.good).toBe(true);
+      // Keterangannya sumber air terdekat dari model: sumur bor, atau kanal bersekat.
+      expect(row.couldDouse).toEqual(waterSourceNear(r.plan, row.incident.x, row.incident.y));
+    }
+    expect(rows.some((row) => row.couldDouse?.kind === "well")).toBe(true);
   });
 
   it("memadamkan sendiri tercatat ✓ dengan akibat bara padam", () => {
