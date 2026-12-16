@@ -368,7 +368,6 @@ export const simulasi: SimulasiDict = {
       base: "No preparation, only dousing the surface",
       report: "No preparation, always reporting",
       mine: "Your result",
-      line: (ha, n) => `${ha} ha · ${days(n)} of unhealthy air`,
       burned: "Land burned",
       smoke: "Days of unhealthy city air",
       verdict: {

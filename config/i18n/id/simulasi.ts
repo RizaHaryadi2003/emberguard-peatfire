@@ -400,7 +400,6 @@ export const simulasi = {
       base: "Tanpa persiapan, hanya menyiram permukaan",
       report: "Tanpa persiapan, selalu melapor",
       mine: "Hasilmu",
-      line: (ha: string, days: number) => `${ha} ha · ${f.number(days)} hari udara tidak sehat`,
       burned: "Lahan terbakar",
       smoke: "Hari udara kota tidak sehat",
       verdict: {

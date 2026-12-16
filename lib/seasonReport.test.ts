@@ -173,14 +173,19 @@ describe("angka luas yang tampil", () => {
     expect(shownHa(59.37)).toEqual({ value: 59, decimals: 0 });
     expect(shownHa(6.7708)).toEqual({ value: 6.8, decimals: 1 });
     expect(shownHa(0)).toEqual({ value: 0, decimals: 0 });
+    // Desimal nol tidak ditulis.
+    expect(shownHa(3.98)).toEqual({ value: 4, decimals: 0 });
   });
 
   it("selisih dihitung dari angka yang tampil: 59,4 − 11,6 tampil 59 − 12 = 47, bukan 48", () => {
     expect(haDifference(59.37, 11.6)).toEqual({ value: 47, decimals: 0 });
   });
 
-  it("desimal selisih mengikuti angka yang paling teliti: 59 − 6,8 = 52,2", () => {
+  it("desimal selisih hanya bila tidak nol: 59 − 6,8 = 52,2, tetapi 68 − 4 = 64", () => {
     expect(haDifference(59.37, 6.7708)).toEqual({ value: 52.2, decimals: 1 });
+    // 68 − 4,0 tampil 68 − 4 = 64, bukan 64,0.
+    expect(haDifference(68.1, 3.98)).toEqual({ value: 64, decimals: 0 });
+    expect(haDifference(3.98, 1.39)).toEqual({ value: 2.6, decimals: 1 });
   });
 
   it("untuk setiap hasil model, selisih yang tampil sama dengan pengurangan angka yang tampil", () => {

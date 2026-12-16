@@ -154,23 +154,23 @@ export function baseline(cond: Conditions): SeasonResult {
  * Hektare seperti yang tampil di layar: bulat bila 10 ha atau lebih, satu
  * angka desimal bila kurang. Satu aturan untuk semua angka luas, supaya
  * pembaca yang mengurangkan sendiri mendapat hasil yang sama dengan layar.
+ * Desimal nol tidak ditulis: 4,0 tampil "4".
  */
 export type ShownHa = { value: number; decimals: 0 | 1 };
 
+/** Satu angka desimal hanya bila tidak nol. */
+const withDecimals = (value: number): ShownHa => ({ value, decimals: Number.isInteger(value) ? 0 : 1 });
+
 export function shownHa(ha: number): ShownHa {
-  if (ha === 0) return { value: 0, decimals: 0 };
-  return ha < 10 ? { value: Math.round(ha * 10) / 10, decimals: 1 } : { value: Math.round(ha), decimals: 0 };
+  return withDecimals(ha < 10 ? Math.round(ha * 10) / 10 : Math.round(ha));
 }
 
 /**
- * Selisih dua luas, dihitung dari angka yang sudah dibulatkan dan tampil.
- * Desimalnya mengikuti angka yang paling teliti: 59 − 6,8 = 52,2, bukan 52.
+ * Selisih dua luas, dihitung dari angka yang sudah dibulatkan dan tampil:
+ * 59 − 6,8 = 52,2, dan 68 − 4 = 64 (bukan 64,0).
  */
 export function haDifference(from: number, to: number): ShownHa {
-  const a = shownHa(from);
-  const b = shownHa(to);
-  const decimals = Math.max(a.decimals, b.decimals) as 0 | 1;
-  return { value: Math.round((a.value - b.value) * 10) / 10, decimals };
+  return withDecimals(Math.round((shownHa(from).value - shownHa(to).value) * 10) / 10);
 }
 
 /** Lebih baik, sama, atau tidak lebih baik daripada pembanding. */

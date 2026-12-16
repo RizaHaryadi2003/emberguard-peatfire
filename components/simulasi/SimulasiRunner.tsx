@@ -1153,23 +1153,29 @@ function Stat({ value, unit, label }: { value: string; unit: string; label: stri
 function Bars({ label, base, report, mine, fmt }: { label: string; base: number; report: number; mine: number; fmt: (v: number) => string }) {
   const T = useSimText();
   const top = Math.max(base, report, mine, 1e-9);
+  // Pembaca layar mendapat nama dan angka tiap baris sebagai satu butir daftar;
+  // batangnya hanya hiasan.
   const row = (name: string, v: number, color: string) => (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-      <span className="text-[12px] text-white/70">{name}</span>
-      <span className="text-[12px] tabular-nums text-white">{fmt(v)}</span>
-      <span className="col-span-2 h-2 overflow-hidden rounded-full bg-white/10">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1" aria-label={`${label}, ${name}: ${fmt(v)}`}>
+      <span className="text-[12px] text-white/70" aria-hidden>
+        {name}
+      </span>
+      <span className="text-[12px] tabular-nums text-white" aria-hidden>
+        {fmt(v)}
+      </span>
+      <span className="col-span-2 h-2 overflow-hidden rounded-full bg-white/10" aria-hidden>
         <span className="block h-full rounded-full" style={{ width: `${(v / top) * 100}%`, background: color }} />
       </span>
-    </div>
+    </li>
   );
   return (
     <div>
       <p className="mb-1.5 text-[11px] uppercase tracking-wide text-white/55">{label}</p>
-      <div className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-2" aria-label={label}>
         {row(T.result.versus.base, base, "#8a7f72")}
         {row(T.result.versus.report, report, "#b9a58c")}
         {row(T.result.versus.mine, mine, "#f0c58f")}
-      </div>
+      </ul>
     </div>
   );
 }
@@ -1202,18 +1208,7 @@ function Versus({ mine, base, report }: { mine: SeasonResult; base: SeasonResult
   return (
     <div className="mt-6 rounded-2xl border border-white/[0.13] bg-white/[0.03] p-5">
       <p className="text-sm font-medium text-white">{V.title}</p>
-      <div className="mt-2 grid gap-1 text-[13px] text-white/80">
-        <p>
-          {V.base}: <span className="tabular-nums text-white">{V.line(T.fmt.ha(base.burnedHa), base.smokeDays)}</span>
-        </p>
-        <p>
-          {V.report}: <span className="tabular-nums text-white">{V.line(T.fmt.ha(report.burnedHa), report.smokeDays)}</span>
-        </p>
-        <p>
-          {V.mine}: <span className="tabular-nums text-white">{V.line(T.fmt.ha(mine.burnedHa), mine.smokeDays)}</span>
-        </p>
-      </div>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-3 grid gap-4 sm:grid-cols-2">
         <Bars label={V.burned} base={base.burnedHa} report={report.burnedHa} mine={mine.burnedHa} fmt={(x) => `${T.fmt.ha(x)} ha`} />
         <Bars label={V.smoke} base={base.smokeDays} report={report.smokeDays} mine={mine.smokeDays} fmt={(x) => T.fmt.number(x)} />
       </div>
