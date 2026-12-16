@@ -6,7 +6,6 @@
 
 import { formatterFor } from "@/lib/i18n/format";
 import type { KuisDict } from "../id/kuis";
-import { PM10_UM, PM25_PER_HAIR, PM25_UM } from "@/lib/model/haze";
 
 const f = formatterFor("en");
 
@@ -502,7 +501,7 @@ export const kuis: KuisDict = {
     },
     "C-DAM-02": {
       concept: "The smallest smoke particles carry the most risk because they get past the body's filters.",
-      stem: `PM2.5 smoke particles are tiny: ${f.number(PM25_PER_HAIR)} of them in a row are only as wide as a single hair. Why are particles this small the ones that carry the most health risk?`,
+      stem: `PM2.5 smoke particles are tiny: {pm25PerHair} of them in a row are only as wide as a single hair. Why are particles this small the ones that carry the most health risk?`,
       options: [
         { text: "Particles that small get past the filters in your nose and throat and travel deep into the lungs." },
         {
@@ -518,7 +517,7 @@ export const kuis: KuisDict = {
           note: "The smell of smoke is unpleasant. But smell doesn't tell you how dangerous it is. What matters is particle size: the smaller it is, the deeper it gets.",
         },
       ],
-      core: `PM2.5 means particles ${f.number(PM25_UM, { decimals: 1 })} micrometers wide or smaller. Your nose and throat aren't fine enough to stop particles this small. Particles under ${f.number(PM10_UM)} micrometers can get deep into the lungs, and those under ${f.number(PM25_UM, { decimals: 1 })} micrometers carry the most health risk. That's why monitoring stations measure PM2.5 to calculate the ISPU.`,
+      core: `PM2.5 means particles {pm25Um} micrometers wide or smaller. Your nose and throat aren't fine enough to stop particles this small. Particles under {pm10Um} micrometers can get deep into the lungs, and those under {pm25Um} micrometers carry the most health risk. That's why monitoring stations measure PM2.5 to calculate the ISPU.`,
       takeaway: "The most dangerous part is the part you can't see.",
       act: "Act 01",
     },

@@ -15,7 +15,7 @@ describe("soal kuis sebagai data", () => {
 
   it("kuis utama dari data sama persis dengan kuis sekarang, di kedua bahasa", () => {
     expect(mainRecords(records).map((r) => itemOf(r, "id"))).toEqual(MAIN_QUIZ);
-    expect(mainRecords(records).map((r) => itemOf(r, "en"))).toEqual(localizeItems(MAIN_QUIZ, EN_KUIS.items));
+    expect(mainRecords(records).map((r) => itemOf(r, "en"))).toEqual(localizeItems(MAIN_QUIZ, EN_KUIS.items, "en"));
   });
 
   it("cek per bagian dari data sama persis dengan cek sekarang", () => {
@@ -23,7 +23,7 @@ describe("soal kuis sebagai data", () => {
     expect(Object.keys(checks)).toEqual(Object.keys(PART_CHECKS));
     for (const [part, items] of Object.entries(PART_CHECKS)) {
       expect(checks[part as keyof typeof checks]!.map((r) => itemOf(r, "id"))).toEqual(items);
-      expect(checks[part as keyof typeof checks]!.map((r) => itemOf(r, "en"))).toEqual(localizeItems(items!, EN_KUIS.items));
+      expect(checks[part as keyof typeof checks]!.map((r) => itemOf(r, "en"))).toEqual(localizeItems(items!, EN_KUIS.items, "en"));
     }
   });
 

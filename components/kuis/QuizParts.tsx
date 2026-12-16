@@ -6,7 +6,7 @@ import { ArrowRight, Check, X } from "lucide-react";
 import { OPTION_LETTERS, localizeItems, type QuizItem } from "@/config/kuis";
 import { KUIS_DICT } from "@/config/i18n/kuis";
 import { localizeModule, moduleAt } from "@/config/modules-content";
-import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
+import { useDict, useLang, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { isCorrect, type Picks } from "@/lib/quiz";
 
 /**
@@ -26,7 +26,8 @@ export const useQuizText = () => useModuleDict(KUIS_DICT);
 /** Soal dengan teks bahasa aktif; kunci jawaban tetap dari config/kuis.ts. */
 export function useLocalizedItems(items: readonly QuizItem[]): QuizItem[] {
   const texts = useQuizText().items;
-  return useMemo(() => localizeItems(items, texts), [items, texts]);
+  const lang = useLang();
+  return useMemo(() => localizeItems(items, texts, lang), [items, texts, lang]);
 }
 
 /** Nama bagian dan judul modul dalam bahasa aktif. */

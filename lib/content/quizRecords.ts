@@ -14,6 +14,7 @@ import { kuis as EN_KUIS } from "@/config/i18n/en/kuis";
 import { MODULE_REGISTRY, hrefOfKey } from "@/config/modules-content";
 import type { ModuleKey } from "@/config/i18n/id/modules";
 import type { Lang } from "@/lib/i18n/locales";
+import { fillPlaceholders } from "./placeholders";
 
 /** Peran soal: dipakai di kuis utama, di cek singkat, atau disimpan di bank saja. */
 export type QuizRole = "utama" | "cek" | "bank";
@@ -72,9 +73,10 @@ export function recordsFromConfig(): QuizRecord[] {
   return out;
 }
 
-/** Satu soal siap tampil dalam satu bahasa. */
-export function itemOf(r: QuizRecord, lang: Lang, fill: (text: string) => string = (t) => t): QuizItem {
+/** Satu soal siap tampil dalam satu bahasa, dengan penanda angka model terisi. */
+export function itemOf(r: QuizRecord, lang: Lang): QuizItem {
   const t = r.text[lang];
+  const fill = (text: string) => fillPlaceholders(text, lang);
   return {
     id: r.id,
     part: r.part,

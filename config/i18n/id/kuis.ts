@@ -12,7 +12,6 @@
 //   `act`      — babak/tahap modul yang membahasnya.
 
 import { formatterFor } from "@/lib/i18n/format";
-import { PM10_UM, PM25_PER_HAIR, PM25_UM } from "@/lib/model/haze";
 
 const f = formatterFor("id");
 
@@ -520,7 +519,7 @@ export const kuis = {
     },
     "C-DAM-02": {
       concept: "Butir asap terkecil paling berisiko karena lolos dari saringan tubuh.",
-      stem: `Butir asap PM2.5 sangat kecil: ${f.number(PM25_PER_HAIR)} butir berjajar baru selebar sehelai rambut. Mengapa justru butir sekecil ini yang paling berisiko bagi kesehatan?`,
+      stem: `Butir asap PM2.5 sangat kecil: {pm25PerHair} butir berjajar baru selebar sehelai rambut. Mengapa justru butir sekecil ini yang paling berisiko bagi kesehatan?`,
       options: [
         { text: "Butir sekecil itu lolos dari saringan hidung dan tenggorokan, lalu masuk jauh ke paru-paru." },
         {
@@ -536,7 +535,7 @@ export const kuis = {
           note: "Bau asap memang mengganggu. Tetapi bau tidak menunjukkan bahayanya. Yang menentukan adalah ukuran butir: makin kecil, makin dalam ia masuk.",
         },
       ],
-      core: `PM2.5 adalah butir yang lebarnya ${f.number(PM25_UM, { decimals: 1 })} mikrometer atau kurang. Hidung dan tenggorokan tidak cukup halus untuk menahan butir sekecil ini. Butir di bawah ${f.number(PM10_UM)} mikrometer bisa masuk jauh ke paru-paru, dan yang di bawah ${f.number(PM25_UM, { decimals: 1 })} mikrometer paling berisiko bagi kesehatan. Karena itu stasiun pemantau mengukur PM2.5 untuk menghitung ISPU.`,
+      core: `PM2.5 adalah butir yang lebarnya {pm25Um} mikrometer atau kurang. Hidung dan tenggorokan tidak cukup halus untuk menahan butir sekecil ini. Butir di bawah {pm10Um} mikrometer bisa masuk jauh ke paru-paru, dan yang di bawah {pm25Um} mikrometer paling berisiko bagi kesehatan. Karena itu stasiun pemantau mengukur PM2.5 untuk menghitung ISPU.`,
       takeaway: "Yang paling berbahaya justru yang tidak terlihat.",
       act: "Babak 01",
     },
