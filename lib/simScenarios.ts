@@ -3,8 +3,10 @@
  *
  * Tiga musim kemarau siap pakai, urut dari yang paling ringan. Urutan
  * kesulitannya diperiksa dengan model (lihat simScenarios.test.ts): tanpa
- * persiapan, lahan terbakar dan hari udara tidak sehat bertambah dari kartu
- * ke kartu.
+ * persiapan, lahan terbakar dan puncak asap di kota bertambah dari kartu ke
+ * kartu. Jumlah hari udara tidak sehat tidak ikut diurutkan: di Kemarau
+ * terparah api memuncak lebih awal lalu kehabisan lahan kering, sehingga
+ * harinya bisa lebih sedikit daripada Kemarau 2026 walau asapnya lebih pekat.
  *
  * Ringkasan kondisi dihitung dari model (lib/model/seasonSim.ts) untuk
  * pilihan yang sedang aktif, tanpa persiapan apa pun. Tidak ada angka yang

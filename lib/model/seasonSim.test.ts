@@ -25,6 +25,7 @@ import {
   LARGE_FIRE_CELLS,
   type Action,
   type Conditions,
+  type Incident,
   type Plan,
 } from "./seasonSim";
 
@@ -141,9 +142,12 @@ describe("musim", () => {
 
   it("mencegah sebelum kemarau mengalahkan tindakan apa pun sesudah api menyala", () => {
     const prepared = runSeason(C("elnino"), { blocks: [], wells: [1, 2], neighbors: [0, 1], firebreaks: [] }, always("padamkan"));
-    for (const a of ["lapor", "padamkan", "siram"] as const) {
-      expect(prepared.burnedHa).toBeLessThan(runSeason(C("elnino"), EMPTY_PLAN, always(a)).burnedHa / 10);
+    // Melapor setiap kali menahan api jauh lebih baik daripada menyiram, tetapi
+    // tetap kalah dari persiapan; menyiram saja kalah lebih dari sepuluh kali lipat.
+    for (const a of ["lapor", "padamkan"] as const) {
+      expect(prepared.burnedHa).toBeLessThan(runSeason(C("elnino"), EMPTY_PLAN, always(a)).burnedHa);
     }
+    expect(prepared.burnedHa).toBeLessThan(runSeason(C("elnino"), EMPTY_PLAN, always("siram")).burnedHa / 10);
   });
 
   it("musim berhenti saat api muncul dan berjalan lagi sesudah dijawab", () => {
@@ -372,5 +376,57 @@ describe("sisa pembakaran di ujung kanal (kejadian tetap)", () => {
     }
     expect(id).toBeGreaterThanOrEqual(0);
     expect(sim.incidents.some((i) => i.origin === "bara" && i.parentId === id)).toBe(true);
+  });
+});
+
+describe("menyiram permukaan tidak pernah lebih baik daripada melapor", () => {
+  const items: [keyof Plan, number][] = [
+    ["blocks", 0], ["blocks", 1], ["blocks", 2], ["wells", 0], ["wells", 1],
+    ["wells", 2], ["neighbors", 0], ["neighbors", 1], ["firebreaks", 0], ["firebreaks", 1],
+  ];
+  const plans: Plan[] = [];
+  for (let mask = 0; mask < 1 << items.length; mask++) {
+    const on = items.filter((_, i) => (mask >> i) & 1);
+    if (on.length !== BUDGET) continue;
+    const plan = { blocks: [] as number[], wells: [] as number[], neighbors: [] as number[], firebreaks: [] as number[] };
+    for (const [k, id] of on) plan[k].push(id);
+    plans.push(plan);
+  }
+  // Pilihan terbaik di model: memadamkan sendiri bila bisa, selain itu melapor.
+  const best = (inc: Incident, sim: SeasonSim): Action => (sim.assess(inc).blocked ? "lapor" : "padamkan");
+  const SCEN: Conditions[] = [
+    { year: "normal", canal: "sedang", burnedBefore: false, wind: "tenang" },
+    { year: "elnino", canal: "sedang", burnedBefore: false, wind: "tenggara" },
+    { year: "elnino", canal: "dalam", burnedBefore: true, wind: "tenggara" },
+  ];
+
+  it("ada 210 rencana", () => expect(plans).toHaveLength(210));
+
+  it("di semua rencana dan ketiga skenario, mengganti satu Lapor dengan Siram tidak memperkecil lahan terbakar", () => {
+    let checked = 0;
+    for (const c of SCEN)
+      for (const plan of plans) {
+        const base = runSeason(c, plan, best);
+        const reports = base.incidents.filter((i) => i.action === "lapor").length;
+        for (let k = 0; k < reports; k++) {
+          let n = 0;
+          const r = runSeason(c, plan, (inc, sim) => {
+            const a = best(inc, sim);
+            return a === "lapor" && n++ === k ? "siram" : a;
+          });
+          expect(r.burnedHa, `${JSON.stringify(c)} ${JSON.stringify(plan)} lapor ke-${k + 1}`).toBeGreaterThanOrEqual(base.burnedHa - 1e-9);
+          checked++;
+        }
+      }
+    expect(checked).toBeGreaterThan(600);
+  }, 600_000);
+
+  it("contoh uji di peramban (Kemarau 2026): siram lalu lapor tidak lebih baik daripada langsung melapor", () => {
+    const plan: Plan = { blocks: [0], wells: [1], neighbors: [0, 1], firebreaks: [] };
+    const seq: Action[] = ["siram", "lapor", "padamkan"];
+    let i = 0;
+    const mine = runSeason(SCEN[1], plan, () => seq[i++] ?? "lapor");
+    expect(mine.incidents.filter((x) => x.action).map((x) => x.action)).toEqual(seq);
+    expect(mine.burnedHa).toBeGreaterThanOrEqual(runSeason(SCEN[1], plan, best).burnedHa);
   });
 });

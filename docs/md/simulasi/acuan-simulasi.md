@@ -448,3 +448,60 @@ di atas. Tempat, tanggal, dan aturan pemicunya tetap seperti rencana.
    skenario. Kejadian baru menambah 126 rencana tanpa sekat ke-3; di
    terparah, 5 rencana tidak lagi menghadapi puntung (bekas terbakar tadi),
    tetapi kelimanya tetap terkunci oleh kejadian lain.
+
+## 13. Menyiram tidak boleh lebih baik daripada melapor (16 Desember 2026)
+
+Uji di peramban (Kemarau 2026; ajak kedua tetangga, sumur bor di lahan utara,
+sekat kanal dekat kebun warga) menemukan bahwa Siram lalu Lapor membakar
+0,9 ha, sedangkan langsung Lapor membakar 1,7 ha. Pemeriksaan semua 210
+rencana × 3 skenario: dari 670 penggantian satu "Lapor" dengan "Siram", 231
+justru memperkecil lahan terbakar.
+
+### Penyebab
+
+1. Petak yang disiram berhenti merambat sama sekali selama 3 hari, lalu bara
+   keluar lagi hanya di satu petak. Api yang dilaporkan terus merambat 3 hari
+   penuh sampai bantuan tiba. Siraman jadi menunda api lebih baik daripada
+   melapor.
+2. Bara dalam yang tertinggal sesudah petugas memadamkan api keluar lagi
+   tanpa ada yang menangani, sehingga api yang dilaporkan bisa meluas tanpa
+   batas. Akibatnya, melapor tanpa persiapan di Kemarau 2026 hampir sama
+   buruknya dengan menyiram (55 ha lawan 58 ha).
+
+### Aturan baru (`lib/model/seasonSim.ts`)
+
+- **Bara yang disiram tetap merambat** dengan laju yang sama di gambut
+  kering, tanpa terlihat, dan habis pada waktunya seperti api yang menyala.
+  Sesudah `REKINDLE_DAYS` (3 hari), semua petak tersembunyi satu api keluar
+  bersama sebagai satu bara yang muncul lagi, di petak terjauh yang dicapai
+  baranya. Api lama yang masih menyala ikut menjadi bagian api itu.
+  Muka air yang naik lagi tetap memadamkan bara (Usup dkk., 2004).
+- **Petugas kembali ke api yang sudah dilaporkan.** Bila bara yang tertinggal
+  dari api yang dilaporkan keluar lagi, petugas datang lagi
+  `REPORT_DELAY_DAYS` kemudian tanpa laporan baru. Kunjungan kedua ini
+  memadamkan semuanya, juga bara dalam. **Ilustratif.**
+- Dipilih usul (a), yaitu menyiram tidak boleh lebih baik daripada melapor.
+  Usul (b), menyamakan "pilihan paling tepat" dengan hasil terbaik di model,
+  akan memberi tanda ✓ pada menyiram di sebagian kasus, sehingga bertentangan
+  dengan Panduan.
+
+### Diuji
+
+`lib/model/seasonSim.test.ts`: di semua 210 rencana × 3 skenario, mengganti
+satu "Lapor" dengan "Siram" tidak pernah memperkecil lahan terbakar (0 dari
+675 penggantian).
+
+### Tabel kesulitan (tanpa persiapan, pilihan terbaik, dari 210 rencana)
+
+| Skenario | Dasar (siram) lama → baru | Hari tidak sehat lama → baru | Terbaik | < 1 ha lama → baru | Terkunci |
+|---|---|---|---|---|---|
+| Kemarau biasa | 1,2 → 0,7 ha | 0 → 0 | 0,17 ha | 210 → 210 | 126 |
+| Kemarau 2026 | 57,6 → 68,1 ha | 52 → 62 | 0,35 ha | 28 → 44 | 188 |
+| Kemarau terparah | 73,1 → 75,5 ha | 60 → 52 | 0,35 ha | 22 → 22 | 188 |
+
+Urutan dasar (ha) dan jumlah rencana di bawah 1 ha tetap naik dari ringan ke
+berat. Hari udara tidak sehat tidak lagi urut: di Kemarau terparah api
+memuncak lebih awal (ISPU puncak ± 470 lawan ± 365) lalu kehabisan lahan
+kering pada pertengahan Oktober. Uji urutan kini memakai puncak asap.
+Tanpa persiapan tetapi selalu melapor kini membakar 4 ha di Kemarau 2026
+(dulu 55 ha) dan 10 ha di terparah (dulu 71 ha).

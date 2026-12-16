@@ -684,8 +684,10 @@ export class SeasonSim {
   readonly fire = new Uint8Array(GRID * GRID);
   /** Insiden pemilik tiap petak yang pernah menyala (-1 = belum). */
   readonly owner = new Int16Array(GRID * GRID).fill(-1);
-  /** Hari petak mulai menyala, atau hari bara muncul lagi untuk petak tersembunyi. */
+  /** Hari petak mulai menyala. */
   private readonly timer = new Int16Array(GRID * GRID);
+  /** Hari bara di petak tersembunyi (FIRE_HIDDEN) muncul lagi ke permukaan. */
+  private readonly surfaceAt = new Int16Array(GRID * GRID);
   /** 1 bila bara tersembunyi di petak ini akan menghentikan musim saat muncul lagi. */
   private readonly askOnRekindle = new Uint8Array(GRID * GRID);
   readonly incidents: Incident[] = [];
@@ -742,9 +744,14 @@ export class SeasonSim {
         // Petugas memadamkan semua nyala. Di petak yang muka airnya sudah
         // lebih dalam dari 60 cm (ambang lahan terbakar, Taufik dkk. 2022),
         // bara sudah turun terlalu dalam untuk air yang dibawa: ia tersisa.
+        // Kunjungan kedua: bara yang tertinggal muncul lagi dan petugas kembali
+        // tanpa menunggu laporan (insiden tanpa pilihan pembaca, lihat
+        // resolveHidden). Tempatnya sudah diketahui dan mereka datang dengan
+        // perlengkapan untuk gambut dalam, jadi semuanya padam. **Ilustratif.**
+        const followUp = inc.action === undefined;
         let deep = 0;
         for (const i of this.cellsOf(inc.id, [FIRE_BURNING, FIRE_HIDDEN])) {
-          if (this.depth[i] >= BURN_CM) {
+          if (!followUp && this.depth[i] >= BURN_CM) {
             this.hide(i, day, false);
             deep++;
           } else this.fire[i] = FIRE_OUT;
@@ -762,13 +769,27 @@ export class SeasonSim {
       }
     }
     // Petak yang menyala: merambat, padam karena air naik, atau habis.
+    // Petak yang tampak padam karena disiram (FIRE_HIDDEN) diperlakukan sama:
+    // siraman hanya memadamkan nyala di permukaan, bara di bawahnya tetap
+    // merambat di gambut kering dengan laju yang sama dan habis pada waktunya.
+    // Bedanya, bara itu merambat tanpa terlihat, dan tidak ada yang melapor.
     const lit: number[] = [];
-    for (let i = 0; i < this.fire.length; i++) if (this.fire[i] === FIRE_BURNING) lit.push(i);
+    for (let i = 0; i < this.fire.length; i++) if (this.fire[i] === FIRE_BURNING || this.fire[i] === FIRE_HIDDEN) lit.push(i);
+    const baraOutSeen = new Set<number>();
     for (const i of lit) {
       const x = i % GRID;
       const y = (i / GRID) | 0;
+      const hidden = this.fire[i] === FIRE_HIDDEN;
       if (this.depth[i] < HIGH_DANGER_CM) {
-        this.fire[i] = FIRE_ASH;
+        if (hidden) {
+          // Bara di bawah petak yang disiram padam sendiri karena muka air naik lagi.
+          this.fire[i] = FIRE_OUT;
+          this.baraOuts++;
+          if (!baraOutSeen.has(this.owner[i])) {
+            baraOutSeen.add(this.owner[i]);
+            events.push({ type: "baraOut", day, incidentId: this.owner[i] });
+          }
+        } else this.fire[i] = FIRE_ASH;
         continue;
       }
       for (const [dx, dy] of NEIGHBORS4) {
@@ -783,7 +804,14 @@ export class SeasonSim {
           continue;
         }
         const p = SPREAD_MAX * fireLevel(this.depth[j]) * LAND_SPREAD[this.lands[j]] * wind;
-        if (chance(nx, ny, day, 1) < p) this.ignite(j, this.owner[i], day);
+        if (chance(nx, ny, day, 1) >= p) continue;
+        this.ignite(j, this.owner[i], day);
+        // Dari bara tersembunyi, api merambat di bawah tanah dan keluar bersama-sama.
+        if (hidden) {
+          this.fire[j] = FIRE_HIDDEN;
+          this.surfaceAt[j] = this.surfaceAt[i];
+          this.askOnRekindle[j] = this.askOnRekindle[i];
+        }
       }
       if (day - this.timer[i] >= BURN_DAYS) this.fire[i] = FIRE_ASH;
     }
@@ -951,7 +979,7 @@ export class SeasonSim {
   /** Padamkan nyala di permukaan; bara di bawahnya muncul lagi sesudah beberapa hari. */
   private hide(i: number, day: number, ask: boolean) {
     this.fire[i] = FIRE_HIDDEN;
-    this.timer[i] = day + REKINDLE_DAYS;
+    this.surfaceAt[i] = day + REKINDLE_DAYS;
     this.askOnRekindle[i] = ask ? 1 : 0;
   }
 
@@ -962,42 +990,53 @@ export class SeasonSim {
     this.everBurned[i] = 1;
   }
 
-  /** Bara di bawah petak yang disiram: muncul lagi bila gambut masih kering, padam bila sudah basah. */
+  /**
+   * Bara tersembunyi yang sampai waktunya muncul lagi ke permukaan. Semua petak
+   * tersembunyi milik satu insiden muncul bersama sebagai satu api baru (bara
+   * yang muncul lagi), di petak terjauh yang dicapai baranya. Api lama yang
+   * masih menyala ikut menjadi milik api baru ini, karena itu api yang sama.
+   */
   private resolveHidden(day: number, events: SeasonEvent[]) {
+    const groups = new Map<number, number[]>();
     for (let i = 0; i < this.fire.length; i++) {
-      if (this.fire[i] !== FIRE_HIDDEN || this.timer[i] > day) continue;
-      const from = this.owner[i];
-      if (this.depth[i] < HIGH_DANGER_CM) {
-        this.fire[i] = FIRE_OUT;
-        this.baraOuts++;
-        events.push({ type: "baraOut", day, incidentId: from });
-        continue;
-      }
-      // Bara merambat di bawah tanah lalu keluar di petak tetangga yang kering.
-      const x = i % GRID;
-      const y = (i / GRID) | 0;
-      const options: number[] = [];
-      for (const [dx, dy] of NEIGHBORS4) {
-        const nx = x + dx;
-        const ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) continue;
-        const j = idx(nx, ny);
-        if (this.fire[j] === FIRE_NONE && !this.breaks[j] && burnable(this.lands[j]) && this.depth[j] >= HIGH_DANGER_CM) options.push(j);
-      }
-      this.fire[i] = FIRE_ASH;
-      const j = options.length ? options[Math.floor(chance(x, y, day, 2) * options.length)] : i;
-      const jx = j % GRID;
-      const jy = (j / GRID) | 0;
+      if (this.fire[i] !== FIRE_HIDDEN || this.surfaceAt[i] > day) continue;
+      const g = groups.get(this.owner[i]);
+      if (g) g.push(i);
+      else groups.set(this.owner[i], [i]);
+    }
+    for (const [from, cells] of groups) {
       const parent = this.incidents[from];
+      const px = parent?.x ?? cells[0] % GRID;
+      const py = parent?.y ?? (cells[0] / GRID) | 0;
+      // Tempat asap keluar: petak terjauh dari titik asal (urutan petak menentukan bila sama jauh).
+      let at = cells[0];
+      let atD = -1;
+      for (const i of cells) {
+        const d = Math.hypot((i % GRID) - px, ((i / GRID) | 0) - py);
+        if (d > atD) {
+          at = i;
+          atD = d;
+        }
+      }
+      const asked = cells.some((i) => this.askOnRekindle[i] === 1);
       const generation = (parent?.generation ?? 0) + 1;
-      const inc: Incident = { id: this.incidents.length, origin: "bara", x: jx, y: jy, day, generation };
+      const jx = at % GRID;
+      const jy = (at / GRID) | 0;
+      const inc: Incident = { id: this.incidents.length, origin: "bara", x: jx, y: jy, day, generation, parentId: from };
       this.incidents.push(inc);
-      this.ignite(j, inc.id, day);
-      inc.parentId = from;
+      for (const k of this.cellsOf(from, [FIRE_BURNING])) this.owner[k] = inc.id;
+      for (const i of cells) {
+        // Bara yang keluar lagi menyala baru di gambut yang belum habis.
+        this.fire[i] = FIRE_BURNING;
+        this.timer[i] = day;
+        this.owner[i] = inc.id;
+        this.askOnRekindle[i] = 0;
+      }
+      // Bara yang tertinggal dari api yang sudah dilaporkan: petugas sudah tahu
+      // tempatnya, jadi mereka kembali menanganinya tanpa menunggu laporan baru.
+      if (parent?.helpDay !== undefined) inc.helpDay = day + REPORT_DELAY_DAYS;
       this.rekindleParent.set(inc.id, from);
       this.rekindles++;
-      const asked = this.askOnRekindle[i] === 1;
-      this.askOnRekindle[i] = 0;
       if (asked) this.queue.push(inc);
       events.push({
         type: "rekindle",
@@ -1005,7 +1044,7 @@ export class SeasonSim {
         asked,
         incident: inc,
         fromIncident: from,
-        distanceM: Math.round(Math.hypot(jx - x, jy - y) * CELL_M),
+        distanceM: Math.round(Math.hypot(jx - px, jy - py) * CELL_M),
       });
     }
   }

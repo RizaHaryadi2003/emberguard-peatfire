@@ -39,7 +39,8 @@ describe("skenario siap pakai", () => {
     const r = SCENARIOS.map((s) => baseline(s.cond));
     for (let i = 1; i < r.length; i++) {
       expect(r[i].burnedHa).toBeGreaterThan(r[i - 1].burnedHa);
-      expect(r[i].smokeDays).toBeGreaterThan(r[i - 1].smokeDays);
+      // Puncak asap, bukan jumlah hari: lihat catatan di simScenarios.ts.
+      expect(Math.max(...r[i].ispu)).toBeGreaterThan(Math.max(...r[i - 1].ispu));
     }
   });
 
