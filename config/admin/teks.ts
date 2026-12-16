@@ -123,7 +123,7 @@ export const QUESTION_FORM_TEXT = {
     used: "Teks ini memuat penanda; angkanya diisi dari model saat tampil.",
   },
   replace: (occupant: string) => `Pindahkan ${occupant} ke bank dan pakai slot ini untuk soal ini`,
-  buttons: { draft: "Simpan draf", publish: "Terbitkan", archive: "Arsipkan", remove: "Hapus draf", saving: "Menyimpan…" },
+  buttons: { draft: "Simpan draf", publish: "Terbitkan", save: "Simpan", demote: "Jadikan draf", archive: "Arsipkan", remove: "Hapus draf", saving: "Menyimpan…" },
   confirmMain: "Lanjutkan menyimpan?",
   confirmDelete: (id: string) => `Hapus draf ${id}? Tindakan ini tidak bisa dibatalkan.`,
   saved: { draf: "Tersimpan sebagai draf.", terbit: "Tersimpan dan terbit. Situs memakai versi ini pada kunjungan berikutnya.", arsip: "Tersimpan sebagai arsip." },

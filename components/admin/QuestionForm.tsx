@@ -50,7 +50,8 @@ export default function QuestionForm({ initial, initialSourceNote, isNew }: { in
   const asideRef = useRef<HTMLElement>(null);
 
   // Peringatan Riza: soal kuis utama yang sudah terbit tertulis di naskah Bab III.
-  const guarded = !isNew && initial.status === "terbit" && initial.role === "utama";
+  const published = !isNew && initial.status === "terbit";
+  const guarded = published && initial.role === "utama";
   const issues = result && !result.ok ? result.issues : [];
   const occupant = result && !result.ok ? (result.occupant ?? null) : null;
   const bad = (field: string) => issues.some((i) => i.field === field);
@@ -284,11 +285,12 @@ export default function QuestionForm({ initial, initialSourceNote, isNew }: { in
           <button type="button" disabled={pending} onClick={() => submit("arsip")} className="btn-line h-10 disabled:opacity-50">
             {T.buttons.archive}
           </button>
+          {/* Soal terbit: tombol utama menyimpan tanpa mengubah status; menurunkan ke draf harus disengaja. */}
           <button type="button" disabled={pending} onClick={() => submit("draf")} className="btn-line h-10 disabled:opacity-50">
-            {pending ? T.buttons.saving : T.buttons.draft}
+            {published ? T.buttons.demote : T.buttons.draft}
           </button>
           <button type="button" disabled={pending} onClick={() => submit("terbit")} className="btn-cream h-10 disabled:opacity-50">
-            {T.buttons.publish}
+            {pending ? T.buttons.saving : published ? T.buttons.save : T.buttons.publish}
           </button>
         </div>
       </div>
