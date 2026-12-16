@@ -4,7 +4,7 @@ import { KUIS_DICT } from "@/config/i18n/kuis";
 import { formatterFor } from "@/lib/i18n/format";
 import { LANGS } from "@/lib/i18n/locales";
 import { PM10_UM, PM25_PER_HAIR, PM25_UM } from "@/lib/model/haze";
-import { PLACEHOLDERS, fillPlaceholders, unknownPlaceholders } from "./placeholders";
+import { PLACEHOLDERS, fillPlaceholders, hasPlaceholders, unknownPlaceholders } from "./placeholders";
 import { recordsFromConfig } from "./quizRecords";
 
 describe("penanda angka model di teks soal", () => {
@@ -40,6 +40,8 @@ describe("penanda angka model di teks soal", () => {
     expect(unknownPlaceholders(JSON.stringify(recordsFromConfig()))).toEqual([]);
     expect(unknownPlaceholders("a {pm25PerHair} b {xyz}")).toEqual(["xyz"]);
     expect(fillPlaceholders("{xyz}", "id")).toBe("{xyz}");
+    expect(hasPlaceholders("a {pm25PerHair}")).toBe(true);
+    expect(hasPlaceholders("tanpa penanda {}")).toBe(false);
     expect(Object.keys(PLACEHOLDERS).sort()).toEqual(["pm10Um", "pm25PerHair", "pm25Um"]);
   });
 });

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { QUESTION_LIST_TEXT as T } from "@/config/admin/teks";
 import { dictFor } from "@/config/i18n";
 import { LIST_COLUMNS, ROLES, STATUSES, filterRows, parseFilter, readiness, sortRows, type QuestionListRow } from "@/lib/content/questionList";
+import { fillPlaceholders, hasPlaceholders } from "@/lib/content/placeholders";
 import { MAIN_PER_PART, QUIZ_PARTS } from "@/lib/content/quizRecords";
 import { createClient, currentAdmin } from "@/lib/supabase/server";
 
@@ -126,7 +127,9 @@ export default async function QuestionListPage({ searchParams }: { searchParams:
                 <td className="pr-4 align-top text-white/75 md:py-3">{partTitle(r.part_id)}</td>
                 <td className="whitespace-nowrap pr-4 align-top text-white/75 md:py-3">{T.role[r.role](r.slot)}</td>
                 <td className="pr-4 align-top text-white/85 md:max-w-md md:py-3">
-                  <span className="line-clamp-2">{r.stem_id}</span>
+                  {/* Penanda angka model diisi supaya terbaca; tandanya menunjukkan angka itu dari model. */}
+                  <span className="line-clamp-2">{fillPlaceholders(r.stem_id, "id")}</span>
+                  {hasPlaceholders(r.stem_id) && <span className="mt-0.5 block text-xs text-white/45">{T.fromModel}</span>}
                 </td>
                 <td className="pr-4 align-top md:py-3">
                   <span className={`inline-block rounded-full border px-2 py-0.5 text-xs ${STATUS_STYLE[r.status]}`}>{T.status[r.status]}</span>

@@ -29,7 +29,8 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           <a href="/" target="_blank" rel="noopener noreferrer" className="hover:text-white">
             {N.site}
           </a>
-          <span>{admin.email}</span>
+          {/* Email lengkap hanya saat kursor diarahkan, supaya tidak ikut di tangkapan layar. */}
+          <span title={admin.email}>{N.account}</span>
           <form action={signOut}>
             <button type="submit" className="btn-line h-9 px-4">
               {N.logout}

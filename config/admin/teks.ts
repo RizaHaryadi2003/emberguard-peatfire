@@ -36,7 +36,7 @@ export const ADMIN_UI = {
     failed: "Tidak bisa menghubungi basis data. Coba lagi sebentar lagi.",
     notConnected: "Panel belum tersambung ke basis data. Situs tetap berjalan memakai isi cadangan.",
   },
-  nav: { home: "Beranda panel", questions: "Soal kuis", modules: "Susunan modul", logout: "Keluar", site: "Lihat situs" },
+  nav: { home: "Beranda panel", questions: "Soal kuis", modules: "Susunan modul", logout: "Keluar", site: "Lihat situs", account: "Admin" },
   home: {
     heading: "Panel admin",
     signedInAs: (email: string) => `Masuk sebagai ${email}`,
@@ -64,5 +64,7 @@ export const QUESTION_LIST_TEXT = {
   by: { you: "Anda", seed: "skrip seed", other: "admin lain" },
   updated: (when: string, who: string) => `${when} · ${who}`,
   empty: "Tidak ada soal yang cocok dengan saringan ini.",
+  /** Tanda kecil di samping soal yang angkanya diisi dari model (penanda seperti {pm25PerHair}). */
+  fromModel: "(dari model)",
   loadError: "Daftar soal tidak bisa dibaca dari basis data. Coba muat ulang halaman.",
 };

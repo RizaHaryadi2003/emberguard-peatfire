@@ -22,6 +22,11 @@ export const PLACEHOLDERS: Readonly<Record<string, (lang: Lang) => string>> = {
 
 const TOKEN = /\{([A-Za-z0-9]+)\}/g;
 
+/** Teks memuat penanda (dikenal atau tidak). */
+export function hasPlaceholders(text: string): boolean {
+  return [...text.matchAll(TOKEN)].length > 0;
+}
+
 /** Penanda di sebuah teks yang tidak dikenal. */
 export function unknownPlaceholders(text: string): string[] {
   return [...text.matchAll(TOKEN)].map((m) => m[1]).filter((name) => !(name in PLACEHOLDERS));
