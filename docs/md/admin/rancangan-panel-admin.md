@@ -339,10 +339,28 @@ Aturan: **bank soal per bagian, dengan kuis utama tetap 10 soal.**
   - Skrip `npm run konten:tarik` memperbarui cadangan dari basis data. Jalankan
     sesudah perubahan penting, lalu commit, supaya cadangan tidak tertinggal
     dari isi di panel.
-- **Dijeda:** proyek gratis yang tidak dipakai ± 1 minggu dijeda. Situs tetap
-  jalan dengan cadangan, tetapi panel tidak bisa login sampai proyek dipulihkan
-  dari dasbor. Apakah kunjungan ke situs (fetch tiap jam) mencegah jeda belum
-  saya pastikan. Akan dicek saat uji.
+- **Dijeda:** proyek gratis yang aktivitas basis datanya terlalu sedikit selama
+  seminggu dijeda. Situs tetap jalan dengan cadangan, tetapi panel tidak bisa
+  login sampai proyek dipulihkan dari dasbor.
+  - Jawaban dokumentasi Supabase (dicek 16 Desember 2026): permintaan API dari
+    aplikasi **dihitung** sebagai aktivitas. "Typically a few user requests to
+    the database each day over the previous week is enough to keep the project
+    from being paused." FAQ-nya menambahkan bahwa itu "usually enough … though
+    that isn't a guarantee". Supabase mengirim surel peringatan ± seminggu
+    sebelum jeda; membuka proyek di dasbor atau mengirim permintaan API sesudah
+    surel itu mencegah jeda. Proyek berbayar tidak pernah dijeda.
+  - Sumber: Supabase Docs, "Project Pausing"
+    (https://supabase.com/docs/guides/platform/free-project-pausing), dan FAQ
+    "Do Supabase projects pause when they're inactive?" di basis pengetahuan
+    Supabase. Dibaca lewat salinan dokumentasi di repositori resmi
+    github.com/supabase/supabase (apps/docs/.../free-project-pausing.mdx).
+  - Akibatnya bagi situs ini: situs membaca basis data paling banyak sekali per
+    jam per tag, dan **hanya bila ada pengunjung**. Selama ada pengunjung
+    setiap hari, itu sudah "a few requests a day". Pada masa sepi (mis. libur
+    sebelum sidang) tidak ada permintaan sama sekali. Karena dokumentasi
+    sendiri menyebut "bukan jaminan", pegangannya: perhatikan surel peringatan
+    dan buka dasbor proyek bila surel itu datang, terutama seminggu sebelum
+    sidang. Tidak perlu penjadwal ping.
 - **Waktu tampil:** Server Action panel memanggil `updateTag("kuis")` atau
   `updateTag("modul")`. Kunjungan berikutnya mengambil data baru, jadi
   perubahan tampil di situs dalam hitungan detik. Tanpa itu, paling lambat
