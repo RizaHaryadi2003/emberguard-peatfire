@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import Link from "@/components/i18n/LocaleLink";
 import { ArrowRight, Check, X } from "lucide-react";
-import { OPTION_LETTERS, localizeItems, type QuizItem } from "@/config/kuis";
+import { OPTION_LETTERS, type QuizItem } from "@/config/kuis";
+import { itemOf, type QuizRecord } from "@/lib/content/quizRecords";
 import { KUIS_DICT } from "@/config/i18n/kuis";
 import { catalogModuleAt, localizeModule } from "@/config/modules-content";
 import { useModuleCatalog } from "@/components/modul/ModuleCatalogProvider";
@@ -24,11 +25,10 @@ export const ACCENT = "#f0a35e";
 /** Kamus Kuis bahasa aktif. */
 export const useQuizText = () => useModuleDict(KUIS_DICT);
 
-/** Soal dengan teks bahasa aktif; kunci jawaban tetap dari config/kuis.ts. */
-export function useLocalizedItems(items: readonly QuizItem[]): QuizItem[] {
-  const texts = useQuizText().items;
+/** Soal siap tampil dalam bahasa aktif, dari baris soal (panel admin atau cadangan). */
+export function useQuizItems(records: readonly QuizRecord[]): QuizItem[] {
   const lang = useLang();
-  return useMemo(() => localizeItems(items, texts, lang), [items, texts, lang]);
+  return useMemo(() => records.map((r) => itemOf(r, lang)), [records, lang]);
 }
 
 /** Nama bagian dan judul modul dalam bahasa aktif. */

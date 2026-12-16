@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "@/components/i18n/LocaleLink";
 import { ArrowRight, RotateCcw, X } from "lucide-react";
-import type { QuizItem } from "@/config/kuis";
+import type { QuizRecord } from "@/lib/content/quizRecords";
 import { useNextAvailableModule } from "@/components/modul/ModuleCatalogProvider";
 import { missedItems } from "@/lib/quiz";
-import { QuizProgress, QuizQuestion, useLocalizedItems, useModuleNames, useQuizSession, useQuizText } from "@/components/kuis/QuizParts";
+import { QuizProgress, QuizQuestion, useQuizItems, useModuleNames, useQuizSession, useQuizText } from "@/components/kuis/QuizParts";
 
 /**
  * Cek singkat di akhir sebuah bagian: tiga soal dengan bentuk dan pembahasan
@@ -17,16 +17,16 @@ import { QuizProgress, QuizQuestion, useLocalizedItems, useModuleNames, useQuizS
 export default function PartCheck({
   href,
   partTitle,
-  items: source,
+  records,
   onClose,
 }: {
   /** Modul tempat cek ini dibuka. */
   href: string;
   partTitle: string;
-  items: readonly QuizItem[];
+  records: readonly QuizRecord[];
   onClose: () => void;
 }) {
-  const items = useLocalizedItems(source);
+  const items = useQuizItems(records);
   const CHECK_TEXT = useQuizText().check;
   const { moduleTitle } = useModuleNames();
   const [done, setDone] = useState(false);

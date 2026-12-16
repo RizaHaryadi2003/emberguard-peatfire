@@ -10,6 +10,7 @@ import NextModuleAdvance from "@/components/modul/shared/NextModuleAdvance";
 import PartCheck from "@/components/kuis/PartCheck";
 import { localizeModule } from "@/config/modules-content";
 import { useModuleAt, useModuleCatalog } from "@/components/modul/ModuleCatalogProvider";
+import { usePartChecks } from "@/components/kuis/QuizChecksProvider";
 import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { KUIS_DICT } from "@/config/i18n/kuis";
 import { partCheckFor } from "@/lib/quiz";
@@ -132,7 +133,7 @@ export default function ActModuleShell({
   const [guideHidden, setGuideHidden] = useState(false);
   const onGuideHidden = useCallback((hidden: boolean) => setGuideHidden(hidden), []);
   // Cek singkat bagian, bila modul ini modul terakhir bagian yang sudah lengkap.
-  const check = partCheckFor(href, useModuleCatalog());
+  const check = partCheckFor(href, useModuleCatalog(), usePartChecks());
 
 
   const current = acts[act];
@@ -436,7 +437,7 @@ export default function ActModuleShell({
 
       {!hookOpen && guideEl}
 
-      {checkOpen && check && <PartCheck href={href} partTitle={modulesDict.parts[check.part].title} items={check.items} onClose={() => setCheckOpen(false)} />}
+      {checkOpen && check && <PartCheck href={href} partTitle={modulesDict.parts[check.part].title} records={check.items} onClose={() => setCheckOpen(false)} />}
     </div>
   );
 }

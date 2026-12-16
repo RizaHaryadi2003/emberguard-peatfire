@@ -61,16 +61,18 @@ export function modulesToRevisit(items: readonly QuizItem[], picks: Picks): stri
  * (acuan-kuis §7). Dengan begitu cek berpindah sendiri saat modul baru
  * ditambahkan ke bagian itu.
  */
-export function partCheckFor(
+export function partCheckFor<T = QuizItem>(
   href: string,
   catalog: ModuleCatalog = DEFAULT_CATALOG,
-): { part: QuizPart; title: string; items: readonly QuizItem[] } | null {
+  // Soal cek per bagian: dari panel admin (QuizChecksProvider) atau, bawaan, dari config.
+  checks: Readonly<Partial<Record<QuizPart, readonly T[]>>> = PART_CHECKS as unknown as Partial<Record<QuizPart, readonly T[]>>,
+): { part: QuizPart; title: string; items: readonly T[] } | null {
   // Bagian dan modul menurut susunan yang berlaku (panel admin): modul
   // tersembunyi tidak dihitung, jadi cek pindah ke modul tercantum terakhir.
   const part = catalog.parts.find((p) => p.modules.some((m) => m.href === href));
   if (!part) return null;
   const complete = part.modules.every((m) => m.href !== null);
   const isLast = part.modules[part.modules.length - 1].href === href;
-  const items = PART_CHECKS[part.id as QuizPart];
+  const items = checks[part.id as QuizPart];
   return complete && isLast && items?.length ? { part: part.id as QuizPart, title: part.title, items } : null;
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAIN_QUIZ, PART_CHECKS, type QuizItem } from "@/config/kuis";
 import { DEFAULT_CATALOG, DEFAULT_LAYOUT, MODULE_PARTS, MODULES, buildCatalog } from "@/config/modules-content";
 import { dictFor } from "@/config/i18n";
+import { checkRecords, recordsFromConfig } from "@/lib/content/quizRecords";
 import { categoryOf, isCorrect, missedItems, modulesToRevisit, partCheckFor, partSummary, scoreOf } from "@/lib/quiz";
 
 const allRight = MAIN_QUIZ.map((q) => q.answer);
@@ -125,5 +126,30 @@ describe("penanda modul tanpa nomor", () => {
       expect(k("", "Bara")).toBe("Bara");
       expect(k("03", "Bara")).toMatch(/^Modul?e? 03 · Bara$/);
     }
+  });
+});
+
+describe("cek singkat dari soal panel admin", () => {
+  const records = recordsFromConfig();
+  const checks = checkRecords(records);
+
+  it("soal cek dari data sama dengan cek dari config di setiap modul", () => {
+    for (const m of MODULES) {
+      const href = m.href ?? m.path;
+      expect(partCheckFor(href, DEFAULT_CATALOG, checks)?.items.map((r) => r.id)).toEqual(partCheckFor(href)?.items.map((i) => i.id));
+    }
+  });
+
+  it("cek Mencegah muncul di modul terakhir bagian Mencegah begitu soalnya terbit", () => {
+    const last = DEFAULT_CATALOG.parts.find((p) => p.id === "mencegah")!.modules.at(-1)!.href!;
+    expect(partCheckFor(last, DEFAULT_CATALOG, checks)).toBeNull();
+    const base = records.find((r) => r.id === "C-GAM-01")!;
+    const added = checkRecords([...records, { ...base, id: "C-CEG-01", part: "mencegah", slot: 1 }]);
+    expect(partCheckFor(last, DEFAULT_CATALOG, added)?.items.map((r) => r.id)).toEqual(["C-CEG-01"]);
+  });
+
+  it("soal cek draf tidak tampil", () => {
+    const draft = checkRecords(records.map((r) => (r.part === "api" && r.role === "cek" ? { ...r, status: "draf" as const } : r)));
+    expect(partCheckFor("/modul/bara", DEFAULT_CATALOG, draft)).toBeNull();
   });
 });

@@ -7,6 +7,7 @@ import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { KUIS_DICT } from "@/config/i18n/kuis";
 import { partCheckFor } from "@/lib/quiz";
 import { useModuleCatalog } from "@/components/modul/ModuleCatalogProvider";
+import { usePartChecks } from "@/components/kuis/QuizChecksProvider";
 
 /**
  * Ajakan cek singkat untuk modul yang tidak memakai ActModuleShell (misalnya
@@ -22,7 +23,7 @@ export default function PartCheckButton({ href }: { href: string }) {
   const checkText = useModuleDict(KUIS_DICT).check;
   const partTitles = useDict().modules.parts;
   const [open, setOpen] = useState(false);
-  const check = partCheckFor(href, useModuleCatalog());
+  const check = partCheckFor(href, useModuleCatalog(), usePartChecks());
   if (!check) return null;
   return (
     <>
@@ -31,7 +32,7 @@ export default function PartCheckButton({ href }: { href: string }) {
       </button>
       {open &&
         createPortal(
-          <PartCheck href={href} partTitle={partTitles[check.part].title} items={check.items} onClose={() => setOpen(false)} />,
+          <PartCheck href={href} partTitle={partTitles[check.part].title} records={check.items} onClose={() => setOpen(false)} />,
           document.body,
         )}
     </>
