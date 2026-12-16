@@ -10,12 +10,15 @@
     "test": "vitest run",
     "konten:seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/konten.mts seed",
     "konten:periksa": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/konten.mts periksa",
-    "konten:tarik": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/konten.mts tarik"
+    "konten:tarik": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file=.env.local scripts/konten.mts tarik",
+    "cek": "tsc --noEmit && eslint && vitest run"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
     "@react-three/drei": "^10.7.8",
     "@react-three/fiber": "^9.7.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
     "gsap": "^3.15.0",
     "howler": "^2.2.4",
     "lucide-react": "^1.47.0",
@@ -33,6 +36,7 @@
     "@types/three": "^0.186.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.5",
+    "supabase": "^3.6.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.0.0"

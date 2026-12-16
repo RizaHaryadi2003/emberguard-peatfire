@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { DEFAULT_LANG, LANG_COOKIE, isLang, localizePath, splitPath } from "@/lib/i18n/locales";
+import { updateSession } from "@/lib/supabase/proxy";
 
 // Penentu bahasa sebelum halaman dirender.
 //
@@ -14,8 +15,17 @@ import { DEFAULT_LANG, LANG_COOKIE, isLang, localizePath, splitPath } from "@/li
 // ditimpa "id" sehingga tidak terjebak di /en. Alamat berawalan (/en/...) selalu
 // dihormati apa adanya. Bahasa peramban (Accept-Language) sengaja TIDAK dipakai:
 // mesin pencari dan tautan yang dibagikan harus selalu mendapat isi yang sama.
-export function proxy(request: NextRequest) {
+//
+// Panel admin (/admin) berada di luar sistem bahasa: tidak ditulis ulang ke
+// /id/admin dan tidak dialihkan oleh cookie bahasa. Untuk /admin proxy hanya
+// menyegarkan sesi Supabase dan memberi tanda noindex.
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  if (isAdminPath(pathname)) {
+    const response = await updateSession(request);
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return response;
+  }
   const { lang, path } = splitPath(pathname);
   const prefixed = pathname !== path;
 
@@ -35,6 +45,9 @@ export function proxy(request: NextRequest) {
   }
   return NextResponse.rewrite(new URL(`/${DEFAULT_LANG}${path === "/" ? "" : path}${search}`, request.url));
 }
+
+/** /admin dan semua halaman di bawahnya, tetapi bukan /administrasi. */
+export const isAdminPath = (pathname: string) => pathname === "/admin" || pathname.startsWith("/admin/");
 
 export const config = {
   // Lewati berkas Next, API, dan semua berkas berekstensi (gambar, video, model,

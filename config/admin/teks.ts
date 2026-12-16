@@ -21,3 +21,26 @@ export const ADMIN_TEXT = {
     mainCount: (part: string, n: number, need: number) => `Bagian ${part} punya ${n} soal utama terbit; harus ${need}.`,
   },
 };
+
+/** Teks halaman login dan kerangka panel. */
+export const ADMIN_UI = {
+  title: "Panel Admin Emberguard",
+  login: {
+    heading: "Masuk panel admin",
+    email: "Email",
+    password: "Kata sandi",
+    submit: "Masuk",
+    submitting: "Memeriksa…",
+    wrong: "Email atau kata sandi salah.",
+    notAdmin: "Akun ini tidak punya hak admin.",
+    failed: "Tidak bisa menghubungi basis data. Coba lagi sebentar lagi.",
+    notConnected: "Panel belum tersambung ke basis data. Situs tetap berjalan memakai isi cadangan.",
+  },
+  nav: { home: "Beranda panel", questions: "Soal kuis", modules: "Susunan modul", logout: "Keluar", site: "Lihat situs" },
+  home: {
+    heading: "Panel admin",
+    signedInAs: (email: string) => `Masuk sebagai ${email}`,
+    questions: "Tulis, ubah, dan terbitkan soal kuis utama, cek per bagian, dan bank soal.",
+    modules: "Atur urutan modul, bagiannya, tampil atau tersembunyi, dan Segera hadir.",
+  },
+};
