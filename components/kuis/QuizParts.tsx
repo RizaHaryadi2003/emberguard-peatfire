@@ -5,7 +5,8 @@ import Link from "@/components/i18n/LocaleLink";
 import { ArrowRight, Check, X } from "lucide-react";
 import { OPTION_LETTERS, localizeItems, type QuizItem } from "@/config/kuis";
 import { KUIS_DICT } from "@/config/i18n/kuis";
-import { localizeModule, moduleAt } from "@/config/modules-content";
+import { catalogModuleAt, localizeModule } from "@/config/modules-content";
+import { useModuleCatalog } from "@/components/modul/ModuleCatalogProvider";
 import { useDict, useLang, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { isCorrect, type Picks } from "@/lib/quiz";
 
@@ -33,9 +34,10 @@ export function useLocalizedItems(items: readonly QuizItem[]): QuizItem[] {
 /** Nama bagian dan judul modul dalam bahasa aktif. */
 export function useModuleNames() {
   const d = useDict().modules;
+  const catalog = useModuleCatalog();
   return {
     partTitle: (id: string) => d.parts[id as keyof typeof d.parts]?.title ?? id,
-    moduleTitle: (href: string) => localizeModule(moduleAt(href), d).title,
+    moduleTitle: (href: string) => localizeModule(catalogModuleAt(catalog, href), d).title,
   };
 }
 

@@ -4,6 +4,8 @@ import { Cormorant_Garamond, Inter, Marcellus, Playfair_Display } from "next/fon
 import Navbar from "@/components/layout/Navbar";
 import StarSky from "@/components/layout/StarSky";
 import { LocaleProvider } from "@/components/i18n/LocaleProvider";
+import { ModuleCatalogProvider } from "@/components/modul/ModuleCatalogProvider";
+import { loadModuleLayout } from "@/lib/content/source";
 import { dictFor } from "@/config/i18n";
 import { alternatesFor } from "@/config/i18n/pages";
 import { LANGS, LOCALES, isLang } from "@/lib/i18n/locales";
@@ -65,6 +67,10 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const { lang } = await params;
   if (!isLang(lang)) notFound();
   const locale = LOCALES[lang];
+  // Susunan modul dari panel admin (atau cadangan), dibaca sekali di sini untuk
+  // semua halaman. Fetch-nya disimpan paling lama 1 jam dan diperbarui panel
+  // lewat tag "modul" (lib/content/source.ts).
+  const { data: moduleLayout } = await loadModuleLayout();
   return (
     // lang dan dir ditulis server per bahasa (halaman statis /en sudah lang="en-US"
     // sejak awal). Saat bahasa diganti di tempat, LocaleProvider memperbaruinya.
@@ -92,9 +98,11 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
           {/* Langit berbintang: satu untuk seluruh situs. Di tata letak akar supaya
               tidak dibuat ulang saat berpindah halaman; hanya isi halaman
               (PageTransition di tiap page.tsx) yang berganti di atasnya. */}
-          <StarSky />
-          <Navbar />
-          {children}
+          <ModuleCatalogProvider layout={moduleLayout}>
+            <StarSky />
+            <Navbar />
+            {children}
+          </ModuleCatalogProvider>
         </LocaleProvider>
       </body>
     </html>

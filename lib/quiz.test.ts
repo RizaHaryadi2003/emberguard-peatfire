@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MAIN_QUIZ, PART_CHECKS, type QuizItem } from "@/config/kuis";
-import { MODULE_PARTS, MODULES } from "@/config/modules-content";
+import { DEFAULT_CATALOG, DEFAULT_LAYOUT, MODULE_PARTS, MODULES, buildCatalog } from "@/config/modules-content";
+import { dictFor } from "@/config/i18n";
 import { categoryOf, isCorrect, missedItems, modulesToRevisit, partCheckFor, partSummary, scoreOf } from "@/lib/quiz";
 
 const allRight = MAIN_QUIZ.map((q) => q.answer);
@@ -94,5 +95,35 @@ describe("letak cek singkat", () => {
     expect(partCheckFor("/modul/forensik-api")).toBeNull();
     expect(partCheckFor("/modul/karbon")).toBeNull();
     expect(partCheckFor("/modul/kabut-asap")).toBeNull();
+  });
+});
+
+describe("cek singkat mengikuti susunan modul dari panel", () => {
+  const withModule = (key: string, patch: { visible?: boolean; comingSoon?: boolean }) =>
+    buildCatalog({ ...DEFAULT_LAYOUT, modules: DEFAULT_LAYOUT.modules.map((m) => (m.key === key ? { ...m, ...patch } : m)) });
+
+  it("modul terakhir bagian disembunyikan: cek pindah ke modul tercantum terakhir", () => {
+    const c = withModule("hutan-rawa", { visible: false });
+    expect(partCheckFor("/modul/hutan-rawa", c)).toBeNull();
+    expect(partCheckFor("/modul/anatomi", c)?.part).toBe("gambut");
+  });
+
+  it("bagian yang punya modul Segera hadir tidak punya cek", () => {
+    const c = withModule("anatomi", { comingSoon: true });
+    expect(partCheckFor("/modul/hutan-rawa", c)).toBeNull();
+  });
+
+  it("susunan bawaan sama dengan sebelum ada panel", () => {
+    for (const m of MODULES) expect(partCheckFor(m.href ?? m.path, DEFAULT_CATALOG)).toEqual(partCheckFor(m.href ?? m.path));
+  });
+});
+
+describe("penanda modul tanpa nomor", () => {
+  it("modul tersembunyi (tanpa nomor) hanya menampilkan judul", () => {
+    for (const lang of ["id", "en"] as const) {
+      const k = dictFor(lang).common.moduleShell.kicker;
+      expect(k("", "Bara")).toBe("Bara");
+      expect(k("03", "Bara")).toMatch(/^Modul?e? 03 · Bara$/);
+    }
   });
 });

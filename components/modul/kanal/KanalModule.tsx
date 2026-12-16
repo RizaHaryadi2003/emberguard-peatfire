@@ -6,7 +6,8 @@ import { Check, FastForward, Info, MousePointerClick, Pause, RotateCcw, X } from
 import { KANAL_GUIDE_RULES, REACH_GUESSES, TIME_SPEEDS } from "@/config/modul/kanal";
 import { KANAL_DICT } from "@/config/i18n/modul/kanal";
 import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
-import { localizeModule, moduleAt } from "@/config/modules-content";
+import { localizeModule } from "@/config/modules-content";
+import { useModuleAt } from "@/components/modul/ModuleCatalogProvider";
 import ModuleHook from "@/components/modul/shared/ModuleHook";
 import StepAdvance from "@/components/modul/shared/StepAdvance";
 import NextModuleAdvance from "@/components/modul/shared/NextModuleAdvance";
@@ -30,8 +31,6 @@ import { createKanalState, type KanalState, type Quality } from "./scene/kanalSt
 // Kanvas 3D dimuat terpisah (tanpa SSR) agar halaman awal tetap ringan.
 const KanalScene = dynamic(() => import("./scene/KanalScene"), { ssr: false });
 
-// Diambil lewat alamatnya, bukan urutannya, supaya urutan modul dapat diubah.
-const MODULE = moduleAt("/modul/kanal");
 
 /** Jarak usapan ke atas yang menutup layar pembuka di layar sentuh (piksel). */
 
@@ -75,7 +74,7 @@ export default function KanalModule() {
   const t = useModuleDict(KANAL_DICT);
   const common = useDict();
   const shell = common.common.moduleShell;
-  const named = localizeModule(MODULE, common.modules);
+  const named = localizeModule(useModuleAt("/modul/kanal"), common.modules);
   const kicker = shell.kicker(named.number, named.title);
   const rootRef = useRef<HTMLDivElement>(null);
 

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "@/components/i18n/LocaleLink";
 import { ArrowRight, RotateCcw, X } from "lucide-react";
 import type { QuizItem } from "@/config/kuis";
-import { nextAvailableModule } from "@/config/modules-content";
+import { useNextAvailableModule } from "@/components/modul/ModuleCatalogProvider";
 import { missedItems } from "@/lib/quiz";
 import { QuizProgress, QuizQuestion, useLocalizedItems, useModuleNames, useQuizSession, useQuizText } from "@/components/kuis/QuizParts";
 
@@ -34,7 +34,7 @@ export default function PartCheck({
   const finish = useCallback(() => setDone(true), []);
   const scrollTop = useCallback(() => layerRef.current?.scrollTo({ top: 0 }), []);
   const s = useQuizSession(items, { active: !done, onFinish: finish, onScrollTop: scrollTop });
-  const next = nextAvailableModule(href);
+  const next = useNextAvailableModule(href);
 
   // Esc menutup lapisan; fokus dipindah ke lapisan supaya papan ketik langsung dipakai.
   useEffect(() => {

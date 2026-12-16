@@ -8,7 +8,8 @@ import ModuleHook from "@/components/modul/shared/ModuleHook";
 import StepAdvance from "@/components/modul/shared/StepAdvance";
 import NextModuleAdvance from "@/components/modul/shared/NextModuleAdvance";
 import PartCheck from "@/components/kuis/PartCheck";
-import { localizeModule, moduleAt } from "@/config/modules-content";
+import { localizeModule } from "@/config/modules-content";
+import { useModuleAt, useModuleCatalog } from "@/components/modul/ModuleCatalogProvider";
 import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { KUIS_DICT } from "@/config/i18n/kuis";
 import { partCheckFor } from "@/lib/quiz";
@@ -117,7 +118,7 @@ export default function ActModuleShell({
   guide,
 }: Props) {
   const modulesDict = useDict().modules;
-  const meta = localizeModule(moduleAt(href), modulesDict);
+  const meta = localizeModule(useModuleAt(href), modulesDict);
   const t = useDict().common.moduleShell;
   const checkText = useModuleDict(KUIS_DICT).check;
   const [hookOpen, setHookOpen] = useState(true);
@@ -131,7 +132,7 @@ export default function ActModuleShell({
   const [guideHidden, setGuideHidden] = useState(false);
   const onGuideHidden = useCallback((hidden: boolean) => setGuideHidden(hidden), []);
   // Cek singkat bagian, bila modul ini modul terakhir bagian yang sudah lengkap.
-  const check = partCheckFor(href);
+  const check = partCheckFor(href, useModuleCatalog());
 
 
   const current = acts[act];

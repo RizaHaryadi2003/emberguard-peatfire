@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import dynamic from "next/dynamic";
 import { Check, FastForward, MousePointerClick, Pause, Rotate3d, RotateCcw } from "lucide-react";
 import { BURN_REFERENCES, KARBON_GUIDE_RULES, TIME_SPEEDS } from "@/config/modul/karbon";
-import { localizeModule, moduleAt } from "@/config/modules-content";
+import { localizeModule } from "@/config/modules-content";
+import { useModuleAt } from "@/components/modul/ModuleCatalogProvider";
 import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { KARBON_DICT } from "@/config/i18n/modul/karbon";
 import ModuleHook from "@/components/modul/shared/ModuleHook";
@@ -31,8 +32,6 @@ import AreaDepthCompare from "./AreaDepthCompare";
 // Kanvas 3D dimuat terpisah (tanpa SSR) agar halaman awal tetap ringan.
 const KarbonScene = dynamic(() => import("./scene/KarbonScene"), { ssr: false });
 
-// Diambil lewat alamatnya, bukan urutannya, supaya urutan modul dapat diubah.
-const MODULE = moduleAt("/modul/karbon");
 
 /**
  * Babak paling awal yang sudah menampilkan tiap alat.
@@ -63,7 +62,7 @@ export default function KarbonModule() {
   const { years: formatYearCount, centuries: formatCenturies, tonnes: formatTonnes, people: formatPeople, area: formatArea, thickness: formatThickness } = t.fmt;
   const common = useDict();
   const shell = common.common.moduleShell;
-  const named = localizeModule(MODULE, common.modules);
+  const named = localizeModule(useModuleAt("/modul/karbon"), common.modules);
   const kicker = shell.kicker(named.number, named.title);
   const guideScript = useMemo(() => withGuideText(KARBON_GUIDE_RULES, t.guide), [t]);
   const rootRef = useRef<HTMLDivElement>(null);

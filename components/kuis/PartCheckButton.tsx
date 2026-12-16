@@ -6,6 +6,7 @@ import PartCheck from "@/components/kuis/PartCheck";
 import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { KUIS_DICT } from "@/config/i18n/kuis";
 import { partCheckFor } from "@/lib/quiz";
+import { useModuleCatalog } from "@/components/modul/ModuleCatalogProvider";
 
 /**
  * Ajakan cek singkat untuk modul yang tidak memakai ActModuleShell (misalnya
@@ -21,7 +22,7 @@ export default function PartCheckButton({ href }: { href: string }) {
   const checkText = useModuleDict(KUIS_DICT).check;
   const partTitles = useDict().modules.parts;
   const [open, setOpen] = useState(false);
-  const check = partCheckFor(href);
+  const check = partCheckFor(href, useModuleCatalog());
   if (!check) return null;
   return (
     <>

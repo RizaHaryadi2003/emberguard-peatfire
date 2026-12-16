@@ -48,7 +48,7 @@ export const common: CommonDict = {
   },
 
   moduleShell: {
-    kicker: (number, title) => `Module ${number} · ${title}`,
+    kicker: (number, title) => (number ? `Module ${number} · ${title}` : title),
     nextModule: "Next module",
     nextAct: "Next act",
     actNumber: (number) => `Act ${number}`,

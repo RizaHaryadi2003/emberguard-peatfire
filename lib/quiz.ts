@@ -6,7 +6,7 @@
  * Bab III naskah: benar = 10 poin, skor 0–100, "Paham" bila skor ≥ 70.
  */
 import { PART_CHECKS, PASS_SCORE, POINTS_PER_ITEM, type QuizItem, type QuizPart } from "@/config/kuis";
-import { MODULE_PARTS } from "@/config/modules-content";
+import { DEFAULT_CATALOG, type ModuleCatalog } from "@/config/modules-content";
 
 /** Jawaban pembaca per soal: indeks pilihan, atau `null` bila belum dijawab. */
 export type Picks = readonly (number | null)[];
@@ -61,8 +61,13 @@ export function modulesToRevisit(items: readonly QuizItem[], picks: Picks): stri
  * (acuan-kuis §7). Dengan begitu cek berpindah sendiri saat modul baru
  * ditambahkan ke bagian itu.
  */
-export function partCheckFor(href: string): { part: QuizPart; title: string; items: readonly QuizItem[] } | null {
-  const part = MODULE_PARTS.find((p) => p.modules.some((m) => m.href === href));
+export function partCheckFor(
+  href: string,
+  catalog: ModuleCatalog = DEFAULT_CATALOG,
+): { part: QuizPart; title: string; items: readonly QuizItem[] } | null {
+  // Bagian dan modul menurut susunan yang berlaku (panel admin): modul
+  // tersembunyi tidak dihitung, jadi cek pindah ke modul tercantum terakhir.
+  const part = catalog.parts.find((p) => p.modules.some((m) => m.href === href));
   if (!part) return null;
   const complete = part.modules.every((m) => m.href !== null);
   const isLast = part.modules[part.modules.length - 1].href === href;

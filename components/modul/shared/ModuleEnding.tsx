@@ -8,7 +8,8 @@ import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { PANDUAN_HREF } from "@/config/panduan";
 import { PANDUAN_DICT } from "@/config/i18n/panduan";
 import { PENGANTAR_DICT, extrasFor } from "@/config/i18n/pengantar";
-import { BACK_TO_LIST_HREF, localizeModule, moduleAt, nextAvailableModule } from "@/config/modules-content";
+import { BACK_TO_LIST_HREF, localizeModule } from "@/config/modules-content";
+import { useModuleAt, useNextAvailableModule } from "@/components/modul/ModuleCatalogProvider";
 
 type Props = { href: string; onClose: () => void };
 
@@ -32,8 +33,8 @@ export default function ModuleEnding({ href, onClose }: Props) {
   const [openIndex, setOpenIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const self = localizeModule(moduleAt(href), dict.modules);
-  const source = nextAvailableModule(href);
+  const self = localizeModule(useModuleAt(href), dict.modules);
+  const source = useNextAvailableModule(href);
   const next = source && localizeModule(source, dict.modules);
 
   // Fokus ke lapisan saat dibuka, dan Escape menutupnya.

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import StepAdvance from "@/components/modul/shared/StepAdvance";
 import ModuleEnding from "@/components/modul/shared/ModuleEnding";
-import { BACK_TO_LIST_HREF, localizeModule, nextAvailableModule } from "@/config/modules-content";
+import { BACK_TO_LIST_HREF, localizeModule } from "@/config/modules-content";
+import { useNextAvailableModule } from "@/components/modul/ModuleCatalogProvider";
 import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { PENGANTAR_DICT, extrasFor } from "@/config/i18n/pengantar";
 
@@ -40,6 +41,7 @@ export default function NextModuleAdvance({ href, className, compact, locked = f
   const text = useModuleDict(PENGANTAR_DICT);
   const [endingOpen, setEndingOpen] = useState(false);
   const hasEnding = Boolean(extrasFor(text, href)?.nearby.length);
+  const source = useNextAvailableModule(href);
 
   if (hasEnding) {
     return (
@@ -74,7 +76,6 @@ export default function NextModuleAdvance({ href, className, compact, locked = f
     );
   }
 
-  const source = nextAvailableModule(href);
   const next = source && localizeModule(source, dict.modules);
   if (!next?.href) return <StepAdvance {...t.backToList} href={BACK_TO_LIST_HREF} className={className} />;
   return <StepAdvance nextTitle={t.kicker(next.number, next.title)} label={t.nextModule} href={next.href} forward className={className} />;
