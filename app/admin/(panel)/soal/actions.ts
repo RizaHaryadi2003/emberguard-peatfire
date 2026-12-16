@@ -3,10 +3,12 @@
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { QUESTION_ACTION_TEXT as T, ADMIN_TEXT } from "@/config/admin/teks";
-import { MODULE_REGISTRY } from "@/config/modules-content";
+import { dictFor } from "@/config/i18n";
+import { MODULE_REGISTRY, buildCatalog } from "@/config/modules-content";
+import { sourceIssues } from "@/lib/content/layoutPlan";
 import { LIST_COLUMNS, type QuestionListRow } from "@/lib/content/questionList";
 import { QUIZ_PARTS } from "@/lib/content/quizRecords";
-import { recordToRows } from "@/lib/content/rows";
+import { recordToRows, rowsToLayout, type ModuleRow, type PartRow } from "@/lib/content/rows";
 import { contentIssues, parseRecord, planSave } from "@/lib/content/savePlan";
 import { CONTENT_TAGS } from "@/lib/content/source";
 import type { Issue } from "@/lib/content/validate";
@@ -37,8 +39,18 @@ export async function saveQuestion(input: SaveInput): Promise<SaveResult> {
   const content = contentIssues(record);
   if (content.length) return { ok: false, issues: content };
 
-  const { data, error: listError } = await supabase.from("quiz_questions").select(LIST_COLUMNS);
-  if (listError || !data) return fail(T.loadFailed);
+  const [{ data, error: listError }, { data: partRows }, { data: moduleRows }] = await Promise.all([
+    supabase.from("quiz_questions").select(LIST_COLUMNS),
+    supabase.from("parts").select("id,position,visible"),
+    supabase.from("modules").select("key,part_id,position,visible,coming_soon"),
+  ]);
+  if (listError || !data || !partRows || !moduleRows) return fail(T.loadFailed);
+
+  // Soal utama/cek hanya terbit bila modul sumbernya tercantum (susunan dari basis data).
+  const titles = dictFor("id").modules.items;
+  const catalog = buildCatalog(rowsToLayout(partRows as PartRow[], moduleRows as ModuleRow[]));
+  const source = sourceIssues(record, catalog, (k) => titles[k as keyof typeof titles]?.title ?? k);
+  if (source.length) return { ok: false, issues: source };
   const plan = planSave(data as unknown as QuestionListRow[], record, { isNew, replace });
   if (plan.issues.length) return { ok: false, issues: plan.issues, occupant: plan.occupant };
 

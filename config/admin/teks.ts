@@ -23,6 +23,8 @@ export const ADMIN_TEXT = {
     slotTaken: (occupant: string) => `Slot ini sudah dipakai soal ${occupant}. Centang "pindahkan ke bank" untuk menukarnya.`,
     breaksMain: (n: number, need: number) =>
       `Perubahan ini membuat kuis utama tinggal ${n}/${need} soal terbit. Tukar dengan soal lain lewat slot yang sama, bukan dengan mengarsipkan atau menjadikan draf.`,
+    sourceHidden: (module: string) =>
+      `Modul sumber (${module}) sedang disembunyikan atau "Segera hadir". Soal utama dan cek hanya bisa terbit bila modul sumbernya tampil; pilih modul lain atau simpan sebagai draf/bank.`,
     unknownPlaceholder: (names: string) => `Penanda tidak dikenal: ${names}. Hapus atau ganti dengan penanda yang tersedia.`,
   },
 };
@@ -130,4 +132,30 @@ export const QUESTION_FORM_TEXT = {
   displaced: (id: string) => `${id} dipindah ke bank.`,
   issuesHeading: "Belum bisa disimpan:",
   preview: { heading: "Pratinjau", hint: "Klik pilihan untuk melihat pembahasan seperti di situs." },
+};
+
+/** Teks halaman susunan modul (/admin/modul). */
+export const MODULE_LAYOUT_TEXT = {
+  heading: "Susunan modul",
+  intro:
+    "Atur urutan bagian dan modul, tampil atau sembunyi, dan tanda \"Segera hadir\". Nomor modul dihitung ulang dari modul yang tampil. Modul tersembunyi tetap bisa dibuka lewat tautan langsung, tetapi tidak tercantum dan tidak bernomor. Isi dan alamat modul tetap diatur di kode.",
+  partHidden: "Bagian disembunyikan: semua modulnya tidak tercantum.",
+  up: "Naikkan",
+  down: "Turunkan",
+  shown: "Tampil",
+  comingSoon: "Segera hadir",
+  movePart: "Pindah ke bagian",
+  noNumber: "tanpa nomor",
+  empty: "Belum ada modul di bagian ini.",
+  missing: (names: string) => `Modul ${names} ada di kode tetapi belum diatur di basis data. Sementara ini situs menaruhnya di akhir bagian bawaannya; simpan susunan untuk menambahkannya.`,
+  sourceWarning: (id: string, module: string) => `Soal terbit ${id} bersumber dari ${module}, yang tidak akan tercantum. Di situs, tautan "Pelajari lagi" pada soal ini tidak ditampilkan.`,
+  warningsHeading: "Perhatikan sebelum menyimpan:",
+  changed: "Ada perubahan yang belum disimpan.",
+  save: "Simpan susunan",
+  saving: "Menyimpan…",
+  reset: "Batalkan perubahan",
+  saved: "Susunan tersimpan. Situs memakai susunan ini pada kunjungan berikutnya.",
+  failed: "Susunan tidak tersimpan karena basis data menolak. Coba lagi sebentar lagi.",
+  notInstalled: "Fungsi penyimpan susunan (save_layout) belum dipasang. Jalankan migrasi 20261217100000_save_layout.sql di SQL Editor.",
+  loadError: "Susunan modul tidak bisa dibaca dari basis data. Coba muat ulang halaman.",
 };
