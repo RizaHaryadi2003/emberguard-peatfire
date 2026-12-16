@@ -44,3 +44,25 @@ export const ADMIN_UI = {
     modules: "Atur urutan modul, bagiannya, tampil atau tersembunyi, dan Segera hadir.",
   },
 };
+
+/** Teks halaman daftar soal (/admin/soal). */
+export const QUESTION_LIST_TEXT = {
+  heading: "Soal kuis",
+  add: "Tambah soal",
+  count: (shown: number, total: number) => (shown === total ? `${total} soal` : `${shown} dari ${total} soal`),
+  filter: { part: "Bagian", role: "Peran", status: "Status", all: "Semua", apply: "Saring", clear: "Hapus saringan" },
+  readiness: {
+    ready: (n: number, m: number) => `Kuis utama ${n}/${m} siap`,
+    notReady: (n: number, m: number) => `Kuis utama ${n}/${m}: belum siap. Situs memakai kuis cadangan sampai tiap bagian punya 2 soal utama terbit.`,
+    part: (main: number, need: number) => `${main}/${need} utama`,
+    checks: (n: number, shown: number) => (n === shown ? `${n} cek` : `${n} cek, ${shown} tampil`),
+    noCheck: "tanpa cek",
+  },
+  columns: { id: "Kode", part: "Bagian", role: "Peran", stem: "Soal", status: "Status", updated: "Terakhir diubah" },
+  role: { utama: (slot: number | null) => `Utama ${slot ?? ""}`.trim(), cek: (slot: number | null) => `Cek ${slot ?? ""}`.trim(), bank: () => "Bank" },
+  status: { draf: "Draf", terbit: "Terbit", arsip: "Arsip" },
+  by: { you: "Anda", seed: "skrip seed", other: "admin lain" },
+  updated: (when: string, who: string) => `${when} · ${who}`,
+  empty: "Tidak ada soal yang cocok dengan saringan ini.",
+  loadError: "Daftar soal tidak bisa dibaca dari basis data. Coba muat ulang halaman.",
+};
