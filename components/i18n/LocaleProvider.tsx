@@ -78,6 +78,19 @@ export function LocaleProvider({ initial, children }: { initial: Lang; children:
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }
 
+/**
+ * Bahasa tetap untuk pratinjau di panel admin: komponen situs (mis. kartu soal
+ * kuis) bisa dirender dalam bahasa pilihan tanpa mengubah alamat, <html lang>,
+ * judul tab, atau cookie bahasa.
+ */
+export function FixedLocaleProvider({ lang, children }: { lang: Lang; children: React.ReactNode }) {
+  const value = useMemo<LocaleState>(
+    () => ({ lang, dict: dictFor(lang), f: formatterFor(lang), setLang: () => {}, localize: (href) => localizePath(href, lang) }),
+    [lang],
+  );
+  return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
+}
+
 function useLocale(): LocaleState {
   const v = useContext(LocaleContext);
   if (!v) throw new Error("useLocale dipakai di luar LocaleProvider");

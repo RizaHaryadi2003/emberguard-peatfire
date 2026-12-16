@@ -19,6 +19,11 @@ export const ADMIN_TEXT = {
     keyNote: (letter: string, lang: L) => `Kunci (${letter}) tidak diberi pembahasan pengecoh (bahasa ${LANG_NAME[lang]}).`,
     distractorNote: (letter: string, lang: L) => `Pengecoh ${letter} perlu pembahasan (bahasa ${LANG_NAME[lang]}).`,
     mainCount: (part: string, n: number, need: number) => `Bagian ${part} punya ${n} soal utama terbit; harus ${need}.`,
+    idTaken: (id: string) => `Kode ${id} sudah dipakai soal lain.`,
+    slotTaken: (occupant: string) => `Slot ini sudah dipakai soal ${occupant}. Centang "pindahkan ke bank" untuk menukarnya.`,
+    breaksMain: (n: number, need: number) =>
+      `Perubahan ini membuat kuis utama tinggal ${n}/${need} soal terbit. Tukar dengan soal lain lewat slot yang sama, bukan dengan mengarsipkan atau menjadikan draf.`,
+    unknownPlaceholder: (names: string) => `Penanda tidak dikenal: ${names}. Hapus atau ganti dengan penanda yang tersedia.`,
   },
 };
 
@@ -67,4 +72,62 @@ export const QUESTION_LIST_TEXT = {
   /** Tanda kecil di samping soal yang angkanya diisi dari model (penanda seperti {pm25PerHair}). */
   fromModel: "(dari model)",
   loadError: "Daftar soal tidak bisa dibaca dari basis data. Coba muat ulang halaman.",
+};
+
+/** Pesan aksi simpan dan hapus soal. */
+export const QUESTION_ACTION_TEXT = {
+  notAdmin: "Sesi admin berakhir. Masuk lagi lalu ulangi.",
+  badInput: "Isian tidak lengkap atau rusak. Muat ulang halaman lalu coba lagi.",
+  loadFailed: "Daftar soal tidak bisa dibaca dari basis data. Coba lagi sebentar lagi.",
+  saveFailed: "Soal tidak tersimpan karena basis data menolak. Periksa isian lalu coba lagi.",
+  notInstalled: "Fungsi penyimpan soal (save_question) belum dipasang di basis data. Jalankan migrasi 20261217090000_save_question.sql di SQL Editor.",
+  onlyDraftDelete: "Hanya soal draf yang boleh dihapus. Soal terbit atau arsip cukup diarsipkan.",
+  deleteFailed: "Soal tidak terhapus. Coba lagi sebentar lagi.",
+};
+
+/** Teks form tambah dan ubah soal (/admin/soal/[kode]). */
+export const QUESTION_FORM_TEXT = {
+  back: "Kembali ke daftar soal",
+  headingNew: "Tambah soal",
+  headingEdit: (id: string) => `Ubah soal ${id}`,
+  statusNow: (status: string) => `Status sekarang: ${status}`,
+  lang: { id: "Bahasa Indonesia", en: "English" },
+  meta: {
+    id: "Kode soal",
+    idHint: "Huruf besar, tanda hubung, dan angka. Contoh: B-GAM-01. Tidak bisa diubah sesudah disimpan.",
+    part: "Bagian",
+    role: "Peran",
+    roleHint: "Utama = kuis 10 soal (2 per bagian). Cek = cek singkat di akhir bagian (tampil paling banyak 3). Bank = disimpan, tidak tampil.",
+    slot: "Slot",
+    slotHintMain: "1 atau 2",
+    slotHintCheck: "Urutan dalam cek singkat",
+    process: "Proses berpikir",
+    module: "Modul sumber (tautan Pelajari lagi)",
+    answer: "Kunci jawaban (sama untuk kedua bahasa)",
+    sourceNote: "Catatan sumber (tidak tampil di situs)",
+  },
+  fields: {
+    concept: "Konsep yang diuji",
+    stem: "Soal",
+    option: (letter: string) => `Pilihan ${letter}`,
+    note: (letter: string) => `Pembahasan bila memilih ${letter}`,
+    keyNote: "Kunci: tanpa pembahasan pengecoh",
+    core: "Inti pembahasan",
+    takeaway: "Pegangan",
+    act: "Babak modul (mis. Babak 02)",
+  },
+  placeholders: {
+    heading: "Angka dari model",
+    intro: "Teks boleh memuat penanda berikut. Saat tampil di situs, penanda diganti angka yang dihitung model, jadi angka soal selalu sama dengan modul.",
+    item: (token: string, id: string, en: string) => `${token} = ${id} (EN ${en})`,
+    used: "Teks ini memuat penanda; angkanya diisi dari model saat tampil.",
+  },
+  replace: (occupant: string) => `Pindahkan ${occupant} ke bank dan pakai slot ini untuk soal ini`,
+  buttons: { draft: "Simpan draf", publish: "Terbitkan", archive: "Arsipkan", remove: "Hapus draf", saving: "Menyimpan…" },
+  confirmMain: "Lanjutkan menyimpan?",
+  confirmDelete: (id: string) => `Hapus draf ${id}? Tindakan ini tidak bisa dibatalkan.`,
+  saved: { draf: "Tersimpan sebagai draf.", terbit: "Tersimpan dan terbit. Situs memakai versi ini pada kunjungan berikutnya.", arsip: "Tersimpan sebagai arsip." },
+  displaced: (id: string) => `${id} dipindah ke bank.`,
+  issuesHeading: "Belum bisa disimpan:",
+  preview: { heading: "Pratinjau", hint: "Klik pilihan untuk melihat pembahasan seperti di situs." },
 };
