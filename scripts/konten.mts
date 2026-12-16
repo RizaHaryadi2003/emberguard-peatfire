@@ -88,8 +88,12 @@ async function periksa() {
   // Dibaca dengan kunci publik, persis seperti situs membacanya.
   const db = await readAll(key, true);
   const k = backup();
-  const want = k.questions.filter((r) => r.status === "terbit");
-  const same = isDeepStrictEqual(plain(db.layout), plain(k.layout)) && isDeepStrictEqual(plain(db.questions), plain(want));
+  // Urutan baris tidak bermakna (basis data mengurutkan menurut kode soal):
+  // yang dibandingkan adalah isi tiap soal.
+  const byIdOrder = (a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id);
+  const want = k.questions.filter((r) => r.status === "terbit").sort(byIdOrder);
+  const got = [...db.questions].sort(byIdOrder);
+  const same = isDeepStrictEqual(plain(db.layout), plain(k.layout)) && isDeepStrictEqual(plain(got), plain(want));
   if (same) {
     console.log(`Sama persis dengan cadangan: susunan ${db.layout.modules.length} modul, ${db.questions.length} soal terbit.`);
     return;
@@ -98,6 +102,7 @@ async function periksa() {
   for (const r of want) if (!isDeepStrictEqual(plain(byId.get(r.id)), plain(r))) console.error(`Berbeda: ${r.id}`);
   for (const r of db.questions) if (!want.some((w) => w.id === r.id)) console.error(`Hanya di basis data: ${r.id}`);
   if (!isDeepStrictEqual(plain(db.layout), plain(k.layout))) console.error("Berbeda: susunan modul");
+  console.error("Isi basis data tidak sama dengan cadangan.");
   process.exit(1);
 }
 
