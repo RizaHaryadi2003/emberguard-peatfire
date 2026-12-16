@@ -479,7 +479,31 @@ justru memperkecil lahan terbakar.
 - **Petugas kembali ke api yang sudah dilaporkan.** Bila bara yang tertinggal
   dari api yang dilaporkan keluar lagi, petugas datang lagi
   `REPORT_DELAY_DAYS` kemudian tanpa laporan baru. Kunjungan kedua ini
-  memadamkan semuanya, juga bara dalam. **Ilustratif.**
+  memadamkan semuanya, juga bara dalam. Di log tertulis "Petugas kembali dan
+  memadamkan bara yang muncul lagi sampai habis".
+
+  > **Aturan ilustratif tanpa sumber kuantitatif.** Aturan ini dibuat agar
+  > model konsisten dengan pesan Panduan (melapor selalu tepat, menyiram
+  > permukaan saja tidak). Tidak ada sumber yang menyebut bahwa petugas selalu
+  > kembali, berapa hari kemudian, atau bahwa kunjungan kedua memadamkan
+  > semua bara. Jeda 3 hari dan "padam sampai habis" adalah pilihan penyajian.
+
+  Yang didukung sumber hanya gambaran umumnya: sesudah nyala permukaan
+  padam, petugas melakukan pendinginan karena bara di dalam gambut bisa
+  muncul lagi, dan lokasi dipatroli.
+  - InfoPublik (MC Prov Riau), 28 Agustus 2026, "Karhutla Kerumutan Masuk
+    Pendinginan, Menhut: Bara Gambut Bisa Muncul Kembali"
+    (<https://infopublik.id/kategori/bencana/986346/karhutla-kerumutan-masuk-pendinginan-menhut-bara-gambut-bisa-muncul-kembali>):
+    lokasi "memasuki proses pendinginan untuk memastikan sisa bara di bawah
+    lapisan gambut tidak kembali memicu kebakaran."
+  - Metro TV News (Sofia Zakiah), 27 Oktober 2026, "Satgas Gabungan
+    Gencarkan Pendinginan Bara Gambut Ogan Ilir"
+    (<https://www.metrotvnews.com/play/NnjCRrGX-satgas-gabungan-gencarkan-pendinginan-bara-gambut-ogan-ilir>):
+    pendinginan gabungan TNI, BPBD, dan Manggala Agni; satu area menghabiskan
+    tiga sampai empat tangki air; asap "timbul lagi dan sangat pekat"; patroli
+    tiga sif untuk mencegah titik api baru.
+  Keduanya berita, bukan prosedur tertulis. Dokumen prosedur pengendalian
+  karhutla (misalnya dari KLHK) belum ditemukan dan belum dibaca.
 - Dipilih usul (a), yaitu menyiram tidak boleh lebih baik daripada melapor.
   Usul (b), menyamakan "pilihan paling tepat" dengan hasil terbaik di model,
   akan memberi tanda ✓ pada menyiram di sebagian kasus, sehingga bertentangan
