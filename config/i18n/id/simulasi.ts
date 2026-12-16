@@ -5,6 +5,7 @@
 
 import { formatterFor } from "@/lib/i18n/format";
 import { shownHa, type ShownHa } from "@/lib/seasonReport";
+import type { Difficulty, ScenarioId, SmokeReach } from "@/lib/simScenarios";
 import type { YearKind } from "@/lib/model/fireSeason";
 import type { IspuCategory } from "@/lib/model/haze";
 import { REPORT_DELAY_DAYS, type Action, type CanalDepth, type Conditions, type DouseBlock, type Land, type WaterSource, type Wind } from "@/lib/model/seasonSim";
@@ -69,9 +70,51 @@ export const simulasi = {
   },
 
   conditions: {
-    title: "Atur kondisi awal",
-    lead: "Pilih keadaan lahan dan cuaca yang akan kamu hadapi. Coba ubah satu kondisi di percobaan berikutnya untuk melihat pengaruhnya.",
-    next: "Lanjut",
+    title: "Pilih musim kemarau yang akan kamu hadapi",
+    lead: "Mulailah dari yang disarankan. Di percobaan berikutnya, ubah satu hal dan lihat bedanya.",
+    next: "Mulai",
+    /** Tiga skenario siap pakai (lib/simScenarios.ts), urut dari yang paling ringan. */
+    scenarios: {
+      biasa: { name: "Kemarau biasa", body: "Hujan masih turun sesekali. Api jarang menyebar. Cocok untuk mengenal cara main." },
+      k2026: { name: "Kemarau 2026", body: "Tahun El Niño: hujan Agustus sampai Oktober jauh berkurang, dan angin membawa asap ke kota." },
+      terparah: {
+        name: "Kemarau terparah",
+        body: "Lahan sudah kering sejak Juni dan ada pakis bekas terbakar. Tanpa persiapan apinya paling luas, jadi letak jatahmu harus tepat.",
+      },
+    } satisfies Record<ScenarioId, { name: string; body: string }>,
+    /** Kartu yang muncul bila pembaca mengubah pengaturan sendiri. */
+    custom: { name: "Buatanmu", body: "Kondisi yang kamu atur sendiri." },
+    difficulty: { ringan: "Ringan", sedang: "Sedang", berat: "Berat" } satisfies Record<Difficulty, string>,
+    recommended: "Disarankan",
+    selected: "Terpilih",
+    customize: "Atur sendiri",
+    /** Ringkasan kondisi dari model (lib/simScenarios.ts, conditionSummary). */
+    outlook: {
+      title: "Musim ini menurut model",
+      note: "Tanpa persiapan apa pun. Angka berganti saat pilihan diganti.",
+      water: {
+        label: "Muka air rata-rata",
+        value: (start: number, peak: number) => `${f.number(start)} cm di bawah permukaan pada 1 Juni, turun sampai ${f.number(peak)} cm di puncak kemarau`,
+      },
+      danger: {
+        label: "Separuh lahan rawan",
+        since: (month: number, date: number) => `sejak ${f.number(date)} ${f.month(month + 1, "long")}, saat muka air lewat batas aman 40 cm`,
+        never: "tidak terjadi; sebagian besar lahan tetap di atas batas aman 40 cm",
+      },
+      smoke: {
+        label: "Asap kebakaran",
+        values: {
+          toCity: "terbawa langsung ke kota",
+          partly: "mengendap di sekitar, sebagian sampai ke kota",
+          away: "terbawa menjauhi kota",
+        } satisfies Record<SmokeReach, string>,
+      },
+      fuel: {
+        label: "Tumbuhan mudah terbakar",
+        none: "tidak ada; hutan dan semak masih utuh",
+        pakis: (ha: string) => `pakis kering ${ha} ha di pojok timur laut, bekas kebakaran tahun lalu`,
+      },
+    },
     canal: {
       label: "Kanal",
       hint: "Makin dalam kanalnya, makin jauh air tersedot keluar dari gambut.",
@@ -319,7 +362,7 @@ export const simulasi = {
       pakis: "Bekas kebakaran tahun lalu terbakar lagi paling cepat: pakis yang tumbuh di sana cepat kering. Sekali terbakar, lahan makin mudah terbakar.",
       canal: "Kanal yang dalam menyedot air sampai jauh dari tepinya, jadi lahan yang rawan jauh lebih luas.",
       /** Separuh lahan sudah rawan sejak awal Juni (lib/simScenarios.ts, dryFromStart). */
-      dryEarly: "Kanal yang dalam sudah membuat separuh lahan kering sejak awal Juni, jauh sebelum puncak kemarau. Karena itu pencegahan paling kuat dimulai lebih awal: menutup kanal, dan memulihkan lahan bekas terbakar supaya tidak ditumbuhi pakis yang mudah terbakar.",
+      dryEarly: "Tanpa sekat, kanal yang dalam membuat separuh lahan kering sejak awal Juni, jauh sebelum puncak kemarau. Karena itu pencegahan paling kuat dimulai lebih awal: menutup kanal, dan memulihkan lahan bekas terbakar supaya tidak ditumbuhi pakis yang mudah terbakar.",
       wind: "Angin dari tenggara mendorong api dan membawa asapnya langsung ke kota.",
       firebreakHeld: "Sekat bakar menahan nyala api di permukaan.",
       firebreakCrossed: "Sekat bakar menahan nyala di permukaan, tetapi bara di gambut yang kering lewat di bawahnya. Jalur bersih saja tidak cukup bila gambutnya kering.",

@@ -56,9 +56,11 @@ export function explain(r: SeasonResult): ExplainKey[] {
   const asked = r.incidents.filter((i) => i.action);
   const prepared = r.plan.blocks.length + r.plan.wells.length > 0;
 
-  // Separuh lahan sudah lewat batas aman sejak awal Juni: kalimat ini didahulukan,
-  // karena menjelaskan mengapa persiapan harus dimulai jauh sebelum kemarau.
-  const early = dryFromStart(r.conditions, r.plan);
+  // Kondisi musim ini (tanpa sekat) membuat separuh lahan lewat batas aman sejak
+  // awal Juni: kalimat ini didahulukan, karena menjelaskan mengapa pencegahan
+  // harus dimulai jauh sebelum kemarau. Dinilai dari kondisi, bukan rencana,
+  // supaya tetap muncul walau pembaca sudah menyekat kanal.
+  const early = dryFromStart(r.conditions, EMPTY_PLAN);
   if (early) out.push("dryEarly");
 
   if (tetangga >= DOMINANT_CELLS && tetangga >= puntung) out.push("neighbor");

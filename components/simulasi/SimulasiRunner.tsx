@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "@/components/i18n/LocaleLink";
-import { ArrowRight, FastForward, RotateCcw, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, FastForward, RotateCcw, X } from "lucide-react";
 import type { SiteKind } from "@/components/simulasi/SeasonMap";
 import MapSlot, { MapHost, useWide } from "@/components/simulasi/SimulasiMap";
 import CrossSection, { CrossSectionView } from "@/components/simulasi/CrossSection";
@@ -36,6 +36,7 @@ import {
   type SeasonEvent,
   type SeasonResult,
 } from "@/lib/model/seasonSim";
+import { RECOMMENDED, SCENARIOS, conditionSummary, scenarioOf } from "@/lib/simScenarios";
 import { advise, baseline, compare, explain, haDifference, recap, verdict, type Advice, type Comparison, type RecapRow } from "@/lib/seasonReport";
 
 type Phase = "intro" | "conditions" | "prepare" | "season" | "result";
@@ -144,7 +145,7 @@ export default function SimulasiRunner() {
       {phase === "intro" ? (
         <Intro onStart={() => setPhase("conditions")} />
       ) : phase === "conditions" ? (
-        <ConditionsPick initial={cond} onDone={begin} />
+        <ConditionsPick initial={cond} customOpen={runs.length > 0} onDone={begin} />
       ) : phase === "prepare" ? (
         <Prepare cond={cond} plan={plan} setPlan={setPlan} onStart={() => setPhase("season")} />
       ) : phase === "season" ? (
@@ -359,6 +360,25 @@ function Intro({ onStart }: { onStart: () => void }) {
 
 type OptionDef = { label: string; body: string };
 
+/**
+ * Tanda pilihan yang aktif: ✓ dalam lingkaran berisi, tepi tebal, dan latar
+ * berwarna; yang tidak aktif redup dengan lingkaran kosong. Bisa dibedakan
+ * tanpa melihat warna (bentuk tanda dan tebal tepi).
+ */
+function PickMark({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${on ? "bg-[#f0c58f] text-[#1a1410]" : "border border-white/45"}`}
+    >
+      {on && <Check size={13} strokeWidth={3} />}
+    </span>
+  );
+}
+
+const PICK_ON = "border-2 border-[#f0c58f] bg-[#f0c58f]/[0.12]";
+const PICK_OFF = "border-2 border-white/15 bg-white/[0.02] opacity-70 hover:opacity-100 hover:border-white/40";
+
 function OptionGroup<K extends string>({
   label,
   hint,
@@ -377,50 +397,150 @@ function OptionGroup<K extends string>({
       <legend className="text-[13px] font-medium text-white">{label}</legend>
       {hint && <p className="mt-0.5 text-[12px] leading-snug text-white/65">{hint}</p>}
       <div className="mt-2 grid gap-2 sm:grid-cols-3">
-        {(Object.keys(options) as K[]).map((k) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => onChange(k)}
-            aria-pressed={value === k}
-            className="rounded-xl border border-white/20 bg-white/[0.03] px-3.5 py-2.5 text-left transition-colors hover:border-white/60 aria-pressed:border-white aria-pressed:bg-white/[0.1]"
-          >
-            <span className="block text-[13.5px] font-medium text-white">{options[k].label}</span>
-            <span className="block text-[12px] leading-snug text-white/70">{options[k].body}</span>
-          </button>
-        ))}
+        {(Object.keys(options) as K[]).map((k) => {
+          const on = value === k;
+          return (
+            <button
+              key={k}
+              type="button"
+              onClick={() => onChange(k)}
+              aria-pressed={on}
+              className={`flex items-start gap-2.5 rounded-xl px-3 py-2.5 text-left transition-[opacity,border-color] ${on ? PICK_ON : PICK_OFF}`}
+            >
+              <PickMark on={on} />
+              <span>
+                <span className="block text-[13.5px] font-medium text-white">{options[k].label}</span>
+                <span className="block text-[12px] leading-snug text-white/70">{options[k].body}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
     </fieldset>
   );
 }
 
-function ConditionsPick({ initial, onDone }: { initial: Conditions; onDone: (c: Conditions) => void }) {
+/**
+ * Tahap Kondisi: tiga skenario siap pakai, "Atur sendiri" untuk keempat
+ * pengaturan, dan ringkasan musim dari model yang berganti langsung.
+ * `customOpen`: dibuka sejak awal saat pembaca kembali dari Hasil, sesuai
+ * ajakan "ubah satu hal".
+ */
+function ConditionsPick({ initial, customOpen = false, onDone }: { initial: Conditions; customOpen?: boolean; onDone: (c: Conditions) => void }) {
   const T = useSimText();
   const [c, setC] = useState<Conditions>(initial);
+  const [open, setOpen] = useState(customOpen);
   const set = <K extends keyof Conditions>(k: K, v: Conditions[K]) => setC((p) => ({ ...p, [k]: v }));
   const C = T.conditions;
+  const current = scenarioOf(c);
+  const O = C.outlook;
+  const sum = useMemo(() => conditionSummary(c), [c]);
+  const half = sum.halfDangerDay === null ? null : dateOfDay(sum.halfDangerDay);
+
+  const start = (
+    <button type="button" onClick={() => onDone(c)} className="btn-cream w-full justify-center">
+      {C.next} <ArrowRight size={16} />
+    </button>
+  );
+
   return (
-    <main className="relative isolate flex min-h-[100dvh] items-center px-5 pb-10 pt-20 text-white sm:px-10">
-      <div className="stage-in mx-auto w-full max-w-4xl">
-        <Stepper current={0} />
-        <h1 className="type-title mt-3 text-[#f1f1f1]">{C.title}</h1>
-        <p className="type-lead mt-2 max-w-2xl text-white/85">{C.lead}</p>
-        <div className="mt-6 flex flex-col gap-5">
-          <OptionGroup label={T.year.label} options={T.year.options} value={c.year} onChange={(v) => set("year", v)} />
-          <OptionGroup label={C.canal.label} hint={C.canal.hint} options={C.canal.options} value={c.canal} onChange={(v) => set("canal", v)} />
-          <OptionGroup
-            label={C.burned.label}
-            hint={C.burned.hint}
-            options={C.burned.options}
-            value={c.burnedBefore ? "yes" : "no"}
-            onChange={(v) => set("burnedBefore", v === "yes")}
-          />
-          <OptionGroup label={C.wind.label} hint={C.wind.hint} options={C.wind.options} value={c.wind} onChange={(v) => set("wind", v)} />
+    <main className="relative isolate min-h-[100dvh] px-5 pb-28 pt-20 text-white sm:px-10 lg:pb-10 lg:pt-24">
+      <div className="stage-in mx-auto grid w-full max-w-6xl items-start gap-6 lg:grid-cols-[1fr_340px] lg:gap-10">
+        <div className="min-w-0">
+          <Stepper current={0} />
+          <h1 className="type-title mt-3 text-[#f1f1f1]">{C.title}</h1>
+          <p className="mt-2 max-w-2xl text-[14px] leading-snug text-white/80">{C.lead}</p>
+
+          <div className="mt-5 grid gap-3 lg:grid-cols-3">
+            {SCENARIOS.map((s) => {
+              const on = current === s.id;
+              const text = C.scenarios[s.id];
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setC(s.cond)}
+                  className={`flex flex-col rounded-2xl p-4 text-left transition-[opacity,border-color] ${on ? PICK_ON : PICK_OFF}`}
+                >
+                  <span className="flex items-center gap-2">
+                    <PickMark on={on} />
+                    <span className="rounded-full border border-white/30 px-2 py-0.5 text-[11px] text-white/85">{C.difficulty[s.difficulty]}</span>
+                    {s.id === RECOMMENDED && <span className="text-[11px] font-medium text-[#f0c58f]">{C.recommended}</span>}
+                  </span>
+                  <span className="mt-2.5 block text-[16px] font-medium text-white">{text.name}</span>
+                  <span className="mt-1 block text-[12.5px] leading-snug text-white/75">{text.body}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Kartu "Buatanmu" hanya muncul bila pengaturan tidak cocok dengan skenario mana pun. */}
+          {current === "custom" && (
+            <div aria-live="polite" className={`mt-3 flex items-start gap-2.5 rounded-2xl p-4 ${PICK_ON}`}>
+              <PickMark on />
+              <span>
+                <span className="block text-[15px] font-medium text-white">{C.custom.name}</span>
+                <span className="block text-[12.5px] leading-snug text-white/75">{C.summary(c)}</span>
+              </span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls="conditions-custom"
+            onClick={() => setOpen((o) => !o)}
+            className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-medium text-white/85 underline decoration-white/35 underline-offset-4 hover:text-white"
+          >
+            {C.customize} <ChevronDown size={15} className={`transition-transform ${open ? "rotate-180" : ""}`} />
+          </button>
+          {open && (
+            <div id="conditions-custom" className="mt-4 flex flex-col gap-5">
+              <OptionGroup label={T.year.label} options={T.year.options} value={c.year} onChange={(v) => set("year", v)} />
+              <OptionGroup label={C.canal.label} hint={C.canal.hint} options={C.canal.options} value={c.canal} onChange={(v) => set("canal", v)} />
+              <OptionGroup
+                label={C.burned.label}
+                hint={C.burned.hint}
+                options={C.burned.options}
+                value={c.burnedBefore ? "yes" : "no"}
+                onChange={(v) => set("burnedBefore", v === "yes")}
+              />
+              <OptionGroup label={C.wind.label} hint={C.wind.hint} options={C.wind.options} value={c.wind} onChange={(v) => set("wind", v)} />
+            </div>
+          )}
         </div>
-        <button type="button" onClick={() => onDone(c)} className="btn-cream mt-7">
-          {C.next} <ArrowRight size={16} />
-        </button>
+
+        {/* Ringkasan dari model. Di laptop menempel di kanan bersama tombol Mulai;
+            di ponsel di bawah kartu, dengan tombol Mulai menempel di bawah layar. */}
+        <aside className="lg:sticky lg:top-24">
+          <div className="rounded-2xl border border-white/[0.13] bg-[#14110e]/80 p-4">
+            <p className="text-[13.5px] font-medium text-white">{O.title}</p>
+            <p className="mt-0.5 text-[11.5px] leading-snug text-white/55">{O.note}</p>
+            <dl className="mt-3 divide-y divide-white/10 text-[12.5px] leading-snug" aria-live="polite">
+              <div className="py-2">
+                <dt className="text-white/55">{O.water.label}</dt>
+                <dd className="mt-0.5 text-white">{O.water.value(sum.startDepthCm, sum.peakDepthCm)}</dd>
+              </div>
+              <div className="py-2">
+                <dt className="text-white/55">{O.danger.label}</dt>
+                <dd className="mt-0.5 text-white">{half ? O.danger.since(half.month, half.date) : O.danger.never}</dd>
+              </div>
+              <div className="py-2">
+                <dt className="text-white/55">{O.smoke.label}</dt>
+                <dd className="mt-0.5 text-white">{O.smoke.values[sum.smoke]}</dd>
+              </div>
+              <div className="py-2">
+                <dt className="text-white/55">{O.fuel.label}</dt>
+                <dd className="mt-0.5 text-white">{sum.pakisHa > 0 ? O.fuel.pakis(T.fmt.ha(sum.pakisHa)) : O.fuel.none}</dd>
+              </div>
+            </dl>
+          </div>
+          <div className="mt-3 hidden lg:block">{start}</div>
+        </aside>
       </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#0d0b09]/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:hidden">{start}</div>
     </main>
   );
 }

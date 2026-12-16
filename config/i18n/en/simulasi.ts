@@ -59,9 +59,48 @@ export const simulasi: SimulasiDict = {
   },
 
   conditions: {
-    title: "Set the starting conditions",
-    lead: "Choose the land and weather you'll face. Try changing one condition in your next attempt to see what difference it makes.",
-    next: "Continue",
+    title: "Choose the dry season you'll face",
+    lead: "Start with the recommended one. On your next attempt, change one thing and see what difference it makes.",
+    next: "Start",
+    scenarios: {
+      biasa: { name: "An ordinary dry season", body: "Some rain still falls. Fires rarely spread. A good way to learn how to play." },
+      k2026: { name: "The 2026 dry season", body: "An El Niño year: far less rain from August to October, and the wind carries smoke to the city." },
+      terparah: {
+        name: "The worst dry season",
+        body: "The land is already dry in June and ferns cover an old burn. Without preparation the fire spreads furthest, so place your resources carefully.",
+      },
+    },
+    custom: { name: "Your own", body: "Conditions you set yourself." },
+    difficulty: { ringan: "Easy", sedang: "Medium", berat: "Hard" },
+    recommended: "Recommended",
+    selected: "Selected",
+    customize: "Customize",
+    outlook: {
+      title: "This season, according to the model",
+      note: "Without any preparation. The figures change as you change your choice.",
+      water: {
+        label: "Average water table",
+        value: (start, peak) => `${f.number(start)} cm below the surface on 1 June, dropping to ${f.number(peak)} cm at the peak of the dry season`,
+      },
+      danger: {
+        label: "Half of the land at risk",
+        since: (month, date) => `from ${f.month(month + 1, "long")} ${f.number(date)}, when the water table drops past the 40 cm safety limit`,
+        never: "doesn't happen; most of the land stays above the 40 cm safety limit",
+      },
+      smoke: {
+        label: "Fire smoke",
+        values: {
+          toCity: "blown straight to the city",
+          partly: "settles nearby, some of it reaching the city",
+          away: "blown away from the city",
+        },
+      },
+      fuel: {
+        label: "Easily burned plants",
+        none: "none; the forest and scrub are still intact",
+        pakis: (ha) => `${ha} ha of dry ferns in the northeast corner, an old burn from last year`,
+      },
+    },
     canal: {
       label: "Canal",
       hint: "The deeper the canal, the farther water drains out of the peat.",
@@ -300,7 +339,7 @@ export const simulasi: SimulasiDict = {
       stub: "You can't prevent a cigarette butt by the road. But how wet the peat is, and how close water is where it lands, affect how far the fire spreads.",
       pakis: "The land that burned last year burned again fastest: the ferns growing there dry out quickly. Once land has burned, it burns more easily.",
       canal: "A deep canal drains water far from its banks, so much more of the land is at risk.",
-      dryEarly: "The deep canal had already dried half of the land by early June, long before the peak of the dry season. That is why the strongest prevention starts earlier: blocking the canal, and restoring burned land so it isn't overtaken by ferns that catch fire easily.",
+      dryEarly: "Without blocks, the deep canal dries half of the land by early June, long before the peak of the dry season. That is why the strongest prevention starts earlier: blocking the canal, and restoring burned land so it isn't overtaken by ferns that catch fire easily.",
       wind: "Wind from the southeast pushes the fire along and carries its smoke straight to the city.",
       firebreakHeld: "The firebreak held back the flames on the surface.",
       firebreakCrossed:

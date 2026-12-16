@@ -26,14 +26,15 @@ describe("kalimat penjelas hasil", () => {
     const r = runSeason({ year: "normal", canal: "dalam", burnedBefore: false, wind: "tenang" }, { blocks: [0, 1, 2], wells: [], neighbors: [0], firebreaks: [] }, always("lapor"));
     expect(r.burnedHa).toBeLessThan(1);
     expect(r.helpDeepCells).toBe(0);
-    expect(explain(r)).toEqual(["reportSmall"]);
+    // Kanal dalam: kalimat "kering sejak Juni" didahulukan (lihat simScenarios).
+    expect(explain(r)).toEqual(["dryEarly", "reportSmall"]);
   });
 
   it("bara yang padam sendiri karena muka air naik dijelaskan", () => {
     const r = runSeason({ year: "normal", canal: "dalam", burnedBefore: false, wind: "tenang" }, { blocks: [0, 1], wells: [2], neighbors: [0], firebreaks: [] }, always("siram"));
     expect(r.rekindles).toBe(0);
     expect(r.baraOuts).toBeGreaterThan(0);
-    expect(explain(r)).toEqual(["douseWet"]);
+    expect(explain(r)).toEqual(["dryEarly", "douseWet"]);
   });
 
   it("paling banyak tiga kalimat", () => {

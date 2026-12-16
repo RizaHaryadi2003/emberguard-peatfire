@@ -101,5 +101,8 @@ describe("kalimat Hasil: kering sejak Juni", () => {
     expect(dryFromStart(cond("terparah"), EMPTY_PLAN)).toBe(true);
     expect(explain(baseline(cond("terparah")))[0]).toBe("dryEarly");
     for (const id of ["biasa", "k2026"]) expect(explain(baseline(cond(id)))).not.toContain("dryEarly");
+    // Tetap muncul walau pembaca menyekat kanal: kalimatnya tentang kondisi musim.
+    const blocked = runSeason(cond("terparah"), { blocks: [0, 1, 2], wells: [1], neighbors: [], firebreaks: [] }, bestAction);
+    expect(explain(blocked)[0]).toBe("dryEarly");
   });
 });
