@@ -25,8 +25,18 @@ const NEW_RECORD: QuizRecord = {
   text: { id: emptyText(), en: emptyText() },
 };
 
-export default async function QuestionEditPage({ params }: { params: Promise<{ id: string }> }) {
+const SAVED = ["draf", "terbit", "arsip"] as const;
+
+export default async function QuestionEditPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tersimpan?: string }>;
+}) {
   const id = decodeURIComponent((await params).id);
+  const saved = (await searchParams).tersimpan;
+  const justSaved = SAVED.find((x) => x === saved) ?? null;
   const back = (
     <Link href="/admin/soal" className="text-sm text-white/60 hover:text-white">
       ← {T.back}
@@ -54,7 +64,7 @@ export default async function QuestionEditPage({ params }: { params: Promise<{ i
   return (
     <>
       {back}
-      <QuestionForm key={`${record.id}-${question.updated_at}`} initial={record} initialSourceNote={question.source_note ?? ""} isNew={false} />
+      <QuestionForm key={`${record.id}-${question.updated_at}`} initial={record} initialSourceNote={question.source_note ?? ""} isNew={false} justSaved={justSaved} />
     </>
   );
 }

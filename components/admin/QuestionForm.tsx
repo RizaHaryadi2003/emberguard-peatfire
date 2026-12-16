@@ -37,12 +37,23 @@ function cleaned(r: QuizRecord): QuizRecord {
  * jawaban untuk kedua bahasa, dan pratinjau dengan kartu soal kuis yang sama
  * dengan di situs. Aturan simpan diperiksa di server (saveQuestion).
  */
-export default function QuestionForm({ initial, initialSourceNote, isNew }: { initial: QuizRecord; initialSourceNote: string; isNew: boolean }) {
+export default function QuestionForm({
+  initial,
+  initialSourceNote,
+  isNew,
+  justSaved = null,
+}: {
+  initial: QuizRecord;
+  initialSourceNote: string;
+  isNew: boolean;
+  /** Status yang baru disimpan dari /admin/soal/baru, supaya pesan berhasil tetap tampil sesudah pindah alamat. */
+  justSaved?: QuizStatus | null;
+}) {
   const router = useRouter();
   const [r, setR] = useState<QuizRecord>(initial);
   const [sourceNote, setSourceNote] = useState(initialSourceNote);
-  const [result, setResult] = useState<SaveResult | null>(null);
-  const [savedStatus, setSavedStatus] = useState<QuizStatus | null>(null);
+  const [result, setResult] = useState<SaveResult | null>(justSaved ? { ok: true, id: initial.id, displaced: null } : null);
+  const [savedStatus, setSavedStatus] = useState<QuizStatus | null>(justSaved);
   const [replace, setReplace] = useState(false);
   const [pending, startTransition] = useTransition();
   const [previewLang, setPreviewLang] = useState<Lang>("id");
@@ -78,8 +89,9 @@ export default function QuestionForm({ initial, initialSourceNote, isNew }: { in
       if (!res.ok) return;
       setSavedStatus(status);
       setReplace(false);
-      if (isNew) router.replace(`/admin/soal/${encodeURIComponent(res.id)}`);
-      else router.refresh();
+      // Alamat membawa status tersimpan: halaman dimuat ulang dari basis data
+      // dan pesan berhasilnya tetap tampil (juga sesudah soal baru dapat alamat).
+      router.replace(`/admin/soal/${encodeURIComponent(res.id)}?tersimpan=${status}`);
     });
   }
 
