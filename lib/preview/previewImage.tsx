@@ -4,8 +4,7 @@
 // mendukung sebagian CSS, jadi tata letaknya memakai flexbox dan gaya sebaris.
 
 import { ImageResponse } from "next/og";
-import { catalogModuleAt, localizeModule } from "@/config/modules-content";
-import { loadCatalog } from "@/lib/content/catalog";
+import { localizeModule, moduleAt } from "@/config/modules-content";
 import { dictFor } from "@/config/i18n";
 import type { Lang } from "@/lib/i18n/locales";
 import { PREVIEW_FONTS } from "./fonts";
@@ -61,9 +60,8 @@ export function previewImage({ kicker, setup, question, lang }: Preview): ImageR
 }
 
 /** Gambar pratinjau sebuah modul, dari nama dan pertanyaan pembukanya. */
-export async function modulePreview(href: string, hook: { setup: string; question: string }, lang: Lang): Promise<ImageResponse> {
+export function modulePreview(href: string, hook: { setup: string; question: string }, lang: Lang): ImageResponse {
   const d = dictFor(lang);
-  // Nomor modul menurut susunan yang berlaku (panel admin, atau cadangan).
-  const m = localizeModule(catalogModuleAt(await loadCatalog(), href), d.modules);
+  const m = localizeModule(moduleAt(href), d.modules);
   return previewImage({ kicker: d.common.moduleShell.kicker(m.number, m.title), setup: hook.setup, question: hook.question, lang });
 }

@@ -12,8 +12,6 @@
 
 import type { QuizItemText } from "@/config/i18n/id/kuis";
 import { kuis as ID_KUIS } from "@/config/i18n/id/kuis";
-import { fillPlaceholders } from "@/lib/content/placeholders";
-import type { Lang } from "@/lib/i18n/locales";
 
 /** Bagian materi, sama dengan `id` di config/modules-content.ts. */
 export type QuizPart = "gambut" | "kering" | "api" | "dampak" | "mencegah";
@@ -105,12 +103,8 @@ export const PART_CHECK_KEYS: Readonly<Partial<Record<QuizPart, readonly QuizKey
   ],
 };
 
-/**
- * Gabungkan susunan soal dengan teksnya dalam satu bahasa. Penanda angka model
- * di teks (mis. {pm25PerHair}, lib/content/placeholders.ts) diisi di sini.
- */
-export function buildItems(keys: readonly QuizKey[], texts: Readonly<Record<string, QuizItemText>>, lang: Lang = "id"): QuizItem[] {
-  const fill = (text: string) => fillPlaceholders(text, lang);
+/** Gabungkan susunan soal dengan teksnya dalam satu bahasa. */
+export function buildItems(keys: readonly QuizKey[], texts: Readonly<Record<string, QuizItemText>>): QuizItem[] {
   return keys.map((k) => {
     const t = texts[k.id];
     if (!t) throw new Error(`Teks soal ${k.id} tidak ada di kamus`);
@@ -118,23 +112,22 @@ export function buildItems(keys: readonly QuizKey[], texts: Readonly<Record<stri
       id: k.id,
       part: k.part,
       process: k.process,
-      concept: fill(t.concept),
-      stem: fill(t.stem),
-      options: t.options.map((o) => (o.note === undefined ? { text: fill(o.text) } : { text: fill(o.text), note: fill(o.note) })) as unknown as QuizItem["options"],
+      concept: t.concept,
+      stem: t.stem,
+      options: t.options,
       answer: k.answer,
-      core: fill(t.core),
-      takeaway: fill(t.takeaway),
-      module: { href: k.href, act: fill(t.act) },
+      core: t.core,
+      takeaway: t.takeaway,
+      module: { href: k.href, act: t.act },
     };
   });
 }
 
 /** Soal yang sama dengan teks dalam bahasa lain (dipakai komponen). */
-export function localizeItems(items: readonly QuizItem[], texts: Readonly<Record<string, QuizItemText>>, lang: Lang): QuizItem[] {
+export function localizeItems(items: readonly QuizItem[], texts: Readonly<Record<string, QuizItemText>>): QuizItem[] {
   return buildItems(
     items.map((i) => ({ id: i.id, part: i.part, process: i.process, answer: i.answer, href: i.module.href })),
     texts,
-    lang,
   );
 }
 

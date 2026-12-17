@@ -6,8 +6,7 @@ import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { MousePointer2, MousePointerClick, Rotate3d, RotateCcw } from "lucide-react";
 import { BARA_GUIDE_RULES, IGNITION_SOURCES, TIME_SPEEDS, type IgnitionSource, type ViewMode } from "@/config/modul/bara";
-import { localizeModule } from "@/config/modules-content";
-import { useModuleAt } from "@/components/modul/ModuleCatalogProvider";
+import { localizeModule, moduleAt } from "@/config/modules-content";
 import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { BARA_DICT } from "@/config/i18n/modul/bara";
 import type { BaraDict } from "@/config/i18n/id/modul/bara";
@@ -35,6 +34,8 @@ gsap.registerPlugin(useGSAP);
 // Kanvas 3D dimuat terpisah (tanpa SSR) agar halaman awal tetap ringan.
 const BaraScene = dynamic(() => import("./scene/BaraScene"), { ssr: false });
 
+// Diambil lewat alamatnya, bukan urutannya, supaya urutan modul dapat diubah.
+const MODULE = moduleAt("/modul/bara");
 
 /**
  * Muka air tanah awal (cm): sedalam yang terendah pada catatan 1993–2002 di
@@ -95,7 +96,7 @@ export default function BaraModule() {
   const t = useModuleDict(BARA_DICT);
   const common = useDict();
   const shell = common.common.moduleShell;
-  const named = localizeModule(useModuleAt("/modul/bara"), common.modules);
+  const named = localizeModule(MODULE, common.modules);
   const kicker = shell.kicker(named.number, named.title);
   const guideScript = useMemo(() => withGuideText(BARA_GUIDE_RULES, t.guide), [t]);
   const rootRef = useRef<HTMLDivElement>(null);

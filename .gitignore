@@ -78,6 +78,3 @@ next-env.d.ts
 # Contoh suara narator dan berkas kerja sementara (tidak di-commit).
 /.contoh-suara/
 /.tmp-kerja/
-
-# Berkas sementara Supabase CLI (berisi rujukan proyek tertaut)
-/supabase/.temp/

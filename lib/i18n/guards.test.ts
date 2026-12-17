@@ -168,13 +168,10 @@ describe("kamus Panduan", () => {
 });
 
 describe("tautan internal tidak melompat bahasa", () => {
-  // Panel admin (/admin) sengaja di luar sistem bahasa: hanya Bahasa Indonesia,
-  // tidak ditulis ulang oleh proxy (lihat lib/proxy.test.ts). Tautannya ke
-  // /admin/... memang tanpa awalan bahasa, jadi tidak diperiksa di sini.
-  const isPanel = (p: string) => p.startsWith(join("app", "admin")) || p.startsWith(join("components", "admin"));
-  const sources = [...files(join(ROOT, "components")), ...files(join(ROOT, "app"))]
-    .map((p) => ({ p: relative(ROOT, p), s: readFileSync(p, "utf8") }))
-    .filter(({ p }) => !isPanel(p));
+  const sources = [...files(join(ROOT, "components")), ...files(join(ROOT, "app"))].map((p) => ({
+    p: relative(ROOT, p),
+    s: readFileSync(p, "utf8"),
+  }));
 
   it("next/link hanya diimpor oleh pembungkusnya (components/i18n/LocaleLink.tsx)", () => {
     const offenders = sources

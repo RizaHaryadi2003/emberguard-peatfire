@@ -3,12 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import Link from "@/components/i18n/LocaleLink";
 import { ArrowRight, Check, X } from "lucide-react";
-import { OPTION_LETTERS, type QuizItem } from "@/config/kuis";
-import { itemOf, type QuizRecord } from "@/lib/content/quizRecords";
+import { OPTION_LETTERS, localizeItems, type QuizItem } from "@/config/kuis";
 import { KUIS_DICT } from "@/config/i18n/kuis";
-import { catalogLinkable, catalogModuleAt, localizeModule } from "@/config/modules-content";
-import { useModuleCatalog } from "@/components/modul/ModuleCatalogProvider";
-import { useDict, useLang, useModuleDict } from "@/components/i18n/LocaleProvider";
+import { localizeModule, moduleAt } from "@/config/modules-content";
+import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { isCorrect, type Picks } from "@/lib/quiz";
 
 /**
@@ -25,21 +23,18 @@ export const ACCENT = "#f0a35e";
 /** Kamus Kuis bahasa aktif. */
 export const useQuizText = () => useModuleDict(KUIS_DICT);
 
-/** Soal siap tampil dalam bahasa aktif, dari baris soal (panel admin atau cadangan). */
-export function useQuizItems(records: readonly QuizRecord[]): QuizItem[] {
-  const lang = useLang();
-  return useMemo(() => records.map((r) => itemOf(r, lang)), [records, lang]);
+/** Soal dengan teks bahasa aktif; kunci jawaban tetap dari config/kuis.ts. */
+export function useLocalizedItems(items: readonly QuizItem[]): QuizItem[] {
+  const texts = useQuizText().items;
+  return useMemo(() => localizeItems(items, texts), [items, texts]);
 }
 
 /** Nama bagian dan judul modul dalam bahasa aktif. */
 export function useModuleNames() {
   const d = useDict().modules;
-  const catalog = useModuleCatalog();
   return {
     partTitle: (id: string) => d.parts[id as keyof typeof d.parts]?.title ?? id,
-    moduleTitle: (href: string) => localizeModule(catalogModuleAt(catalog, href), d).title,
-    /** Tautan "Pelajari lagi" hanya ke modul yang tercantum dan sudah tersedia. */
-    moduleLinkable: (href: string) => catalogLinkable(catalog, href),
+    moduleTitle: (href: string) => localizeModule(moduleAt(href), d).title,
   };
 }
 
@@ -143,7 +138,7 @@ export function QuizQuestion({
   asideRef: RefObject<HTMLElement | null>;
 }) {
   const QUIZ_TEXT = useQuizText().ui;
-  const { partTitle, moduleTitle, moduleLinkable } = useModuleNames();
+  const { partTitle, moduleTitle } = useModuleNames();
   const answered = pick !== null;
   const right = isCorrect(item, pick);
 
@@ -236,13 +231,9 @@ export function QuizQuestion({
             </div>
 
             <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
-              {moduleLinkable(item.module.href) ? (
-                <Link href={item.module.href} className="text-xs text-white/55 underline-offset-4 transition-colors hover:text-white hover:underline">
-                  {QUIZ_TEXT.learnMore}: {moduleTitle(item.module.href)} · {item.module.act}
-                </Link>
-              ) : (
-                <span />
-              )}
+              <Link href={item.module.href} className="text-xs text-white/55 underline-offset-4 transition-colors hover:text-white hover:underline">
+                {QUIZ_TEXT.learnMore}: {moduleTitle(item.module.href)} · {item.module.act}
+              </Link>
               <button type="button" onClick={onAdvance} className="btn-mono is-on">
                 {last ? finishLabel : QUIZ_TEXT.next} <ArrowRight size={14} />
               </button>

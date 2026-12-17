@@ -6,8 +6,7 @@ import Link from "@/components/i18n/LocaleLink";
 import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import { PANDUAN_DICT } from "@/config/i18n/panduan";
 import { SITUATION_PHASES, situationFromHash, type SituationEntry } from "@/config/panduan";
-import { localizeModule } from "@/config/modules-content";
-import { useModuleAt } from "@/components/modul/ModuleCatalogProvider";
+import { localizeModule, moduleAt } from "@/config/modules-content";
 
 const subscribeHash = (fn: () => void) => {
   window.addEventListener("hashchange", fn);
@@ -19,7 +18,7 @@ function SituationDetail({ entry }: { entry: SituationEntry }) {
   const { ui, situations } = useModuleDict(PANDUAN_DICT);
   const modules = useDict().modules;
   const s = situations[entry.id];
-  const related = localizeModule(useModuleAt(entry.moduleHref), modules);
+  const related = localizeModule(moduleAt(entry.moduleHref), modules);
   return (
     <div className="space-y-7 text-[15px] leading-relaxed text-white/90">
       <section>

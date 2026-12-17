@@ -58,7 +58,7 @@ export const common = {
 
   moduleShell: {
     /** Penanda modul, mis. "Modul 04 · Kanal & Pengeringan". */
-    kicker: (number: string, title: string) => (number ? `Modul ${number} · ${title}` : title),
+    kicker: (number: string, title: string) => `Modul ${number} · ${title}`,
     nextModule: "Modul berikutnya",
     nextAct: "Babak berikutnya",
     /** Penanda babak di atas judulnya, mis. "Babak 02". */

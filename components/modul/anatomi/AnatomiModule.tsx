@@ -11,8 +11,7 @@ import { ANATOMI_DICT } from "@/config/i18n/modul/anatomi";
 import { useDict, useModuleDict } from "@/components/i18n/LocaleProvider";
 import GuideLayer from "@/components/modul/shared/GuideLayer";
 import { guideLevel, guideTarget, withGuideText } from "@/lib/guide";
-import { localizeModule } from "@/config/modules-content";
-import { useModuleAt } from "@/components/modul/ModuleCatalogProvider";
+import { localizeModule, moduleAt } from "@/config/modules-content";
 import { getFireDanger, PEAT_LAYERS, PEAT_MAX_YEARS, type PeatLayerId } from "@/lib/model/peat";
 import ModuleAudio, { ListenButton } from "@/components/modul/shared/ModuleAudio";
 import { peatForestMix } from "@/lib/sound/soundscapes";
@@ -57,6 +56,8 @@ const HOOK_WATER_CM = 90;
  */
 const DEMO_YEARS = 620;
 
+// Diambil lewat alamatnya, bukan urutannya, supaya urutan modul dapat diubah.
+const MODULE = moduleAt("/modul/anatomi");
 
 /**
  * Arahan tiap tahap: apa yang harus dikerjakan pembaca sebelum tahap
@@ -81,7 +82,7 @@ export default function AnatomiModule() {
   const common = useDict();
   const hints = useMemo(() => stepHints(t), [t]);
   const guideScript = useMemo(() => withGuideText(ANATOMI_GUIDE_RULES, t.guide), [t]);
-  const named = localizeModule(useModuleAt("/modul/anatomi"), common.modules);
+  const named = localizeModule(MODULE, common.modules);
   const kicker = common.common.moduleShell.kicker(named.number, named.title);
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);

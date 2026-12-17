@@ -4,9 +4,8 @@ import { useCallback, useState } from "react";
 import Link from "@/components/i18n/LocaleLink";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import type { QuizItem } from "@/config/kuis";
-import type { QuizRecord } from "@/lib/content/quizRecords";
 import { categoryOf, missedItems, partSummary, scoreOf, type Picks } from "@/lib/quiz";
-import { ACCENT, QuizProgress, QuizQuestion, useQuizItems, useModuleNames, useQuizSession, useQuizText } from "@/components/kuis/QuizParts";
+import { ACCENT, QuizProgress, QuizQuestion, useLocalizedItems, useModuleNames, useQuizSession, useQuizText } from "@/components/kuis/QuizParts";
 
 type Phase = "intro" | "question" | "result";
 
@@ -20,8 +19,8 @@ const scrollWindowTop = () => window.scrollTo({ top: 0 });
  * hanya bisa dijawab sekali; pembahasan baru tampil sesudah memilih
  * (acuan-kuis §5, pedoman Shute 2008).
  */
-export default function QuizRunner({ records }: { records: readonly QuizRecord[] }) {
-  const items = useQuizItems(records);
+export default function QuizRunner({ items: source }: { items: readonly QuizItem[] }) {
+  const items = useLocalizedItems(source);
   const QUIZ_TEXT = useQuizText().ui;
   const [phase, setPhase] = useState<Phase>("intro");
   const finish = useCallback(() => setPhase("result"), []);

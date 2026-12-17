@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "@/components/i18n/LocaleLink";
 import { ArrowRight, RotateCcw, X } from "lucide-react";
-import type { QuizRecord } from "@/lib/content/quizRecords";
-import { useNextAvailableModule } from "@/components/modul/ModuleCatalogProvider";
+import type { QuizItem } from "@/config/kuis";
+import { nextAvailableModule } from "@/config/modules-content";
 import { missedItems } from "@/lib/quiz";
-import { QuizProgress, QuizQuestion, useQuizItems, useModuleNames, useQuizSession, useQuizText } from "@/components/kuis/QuizParts";
+import { QuizProgress, QuizQuestion, useLocalizedItems, useModuleNames, useQuizSession, useQuizText } from "@/components/kuis/QuizParts";
 
 /**
  * Cek singkat di akhir sebuah bagian: tiga soal dengan bentuk dan pembahasan
@@ -17,16 +17,16 @@ import { QuizProgress, QuizQuestion, useQuizItems, useModuleNames, useQuizSessio
 export default function PartCheck({
   href,
   partTitle,
-  records,
+  items: source,
   onClose,
 }: {
   /** Modul tempat cek ini dibuka. */
   href: string;
   partTitle: string;
-  records: readonly QuizRecord[];
+  items: readonly QuizItem[];
   onClose: () => void;
 }) {
-  const items = useQuizItems(records);
+  const items = useLocalizedItems(source);
   const CHECK_TEXT = useQuizText().check;
   const { moduleTitle } = useModuleNames();
   const [done, setDone] = useState(false);
@@ -34,7 +34,7 @@ export default function PartCheck({
   const finish = useCallback(() => setDone(true), []);
   const scrollTop = useCallback(() => layerRef.current?.scrollTo({ top: 0 }), []);
   const s = useQuizSession(items, { active: !done, onFinish: finish, onScrollTop: scrollTop });
-  const next = useNextAvailableModule(href);
+  const next = nextAvailableModule(href);
 
   // Esc menutup lapisan; fokus dipindah ke lapisan supaya papan ketik langsung dipakai.
   useEffect(() => {

@@ -6,7 +6,7 @@
  * Bab III naskah: benar = 10 poin, skor 0–100, "Paham" bila skor ≥ 70.
  */
 import { PART_CHECKS, PASS_SCORE, POINTS_PER_ITEM, type QuizItem, type QuizPart } from "@/config/kuis";
-import { DEFAULT_CATALOG, type ModuleCatalog } from "@/config/modules-content";
+import { MODULE_PARTS } from "@/config/modules-content";
 
 /** Jawaban pembaca per soal: indeks pilihan, atau `null` bila belum dijawab. */
 export type Picks = readonly (number | null)[];
@@ -61,18 +61,11 @@ export function modulesToRevisit(items: readonly QuizItem[], picks: Picks): stri
  * (acuan-kuis §7). Dengan begitu cek berpindah sendiri saat modul baru
  * ditambahkan ke bagian itu.
  */
-export function partCheckFor<T = QuizItem>(
-  href: string,
-  catalog: ModuleCatalog = DEFAULT_CATALOG,
-  // Soal cek per bagian: dari panel admin (QuizChecksProvider) atau, bawaan, dari config.
-  checks: Readonly<Partial<Record<QuizPart, readonly T[]>>> = PART_CHECKS as unknown as Partial<Record<QuizPart, readonly T[]>>,
-): { part: QuizPart; title: string; items: readonly T[] } | null {
-  // Bagian dan modul menurut susunan yang berlaku (panel admin): modul
-  // tersembunyi tidak dihitung, jadi cek pindah ke modul tercantum terakhir.
-  const part = catalog.parts.find((p) => p.modules.some((m) => m.href === href));
+export function partCheckFor(href: string): { part: QuizPart; title: string; items: readonly QuizItem[] } | null {
+  const part = MODULE_PARTS.find((p) => p.modules.some((m) => m.href === href));
   if (!part) return null;
   const complete = part.modules.every((m) => m.href !== null);
   const isLast = part.modules[part.modules.length - 1].href === href;
-  const items = checks[part.id as QuizPart];
+  const items = PART_CHECKS[part.id as QuizPart];
   return complete && isLast && items?.length ? { part: part.id as QuizPart, title: part.title, items } : null;
 }

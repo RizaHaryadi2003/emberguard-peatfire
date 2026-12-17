@@ -6,8 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import Link from "@/components/i18n/LocaleLink";
 import { ArrowUpRight, Lock } from "lucide-react";
-import { localizeModule, localizePart, type NumberedModule } from "@/config/modules-content";
-import { useModuleCatalog } from "@/components/modul/ModuleCatalogProvider";
+import { MODULE_PARTS, MODULES, localizeModule, localizePart, type NumberedModule } from "@/config/modules-content";
 import { afterOpening } from "@/components/modul/opening/openingDom";
 import StartGuide from "@/components/modul/StartGuide";
 import { PANDUAN_HREF } from "@/config/panduan";
@@ -73,7 +72,6 @@ function ModuleCard({ m }: { m: NumberedModule }) {
 export default function ModuleList() {
   const rootRef = useRef<HTMLDivElement>(null);
   const d = useDict().modules;
-  const catalog = useModuleCatalog();
   const guide = useModuleDict(PANDUAN_DICT).ui;
 
   // Judul dan kartu muncul bertahap saat masuk layar, per bagian.
@@ -105,7 +103,7 @@ export default function ModuleList() {
         <div className="grid gap-8 md:grid-cols-[1fr_minmax(0,380px)] md:items-end">
           <div>
             <p className="intro-anim type-eyebrow text-white/80">
-              {d.intro.eyebrow} · {d.intro.count(catalog.listed.length, catalog.parts.length)}
+              {d.intro.eyebrow} · {d.intro.count(MODULES.length, MODULE_PARTS.length)}
             </p>
             <h1 className="intro-anim type-display mt-4 text-[#f1f1f1]">
               {d.intro.title}
@@ -118,9 +116,9 @@ export default function ModuleList() {
           <StartGuide />
         </div>
 
-        {catalog.parts.map((sourcePart, p) => {
+        {MODULE_PARTS.map((sourcePart, p) => {
           const part = localizePart(sourcePart, d);
-          const modules = catalog.listed.filter((m) => m.partId === sourcePart.id).map((m) => localizeModule(m, d));
+          const modules = MODULES.filter((m) => m.partNumber === String(p + 1).padStart(2, "0")).map((m) => localizeModule(m, d));
           return (
             <section key={part.id} id={part.id} className="part-block mt-20 scroll-mt-28 border-t border-white/25 pt-10">
               <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,380px)] md:items-end">
