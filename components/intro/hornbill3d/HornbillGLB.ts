@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { clipWeights, cycleTime, flapClipTime, tailOpen, tailSteer } from "@/lib/introBird";
+import { clipWeights, cycleTime, flapClipTime, headSteer, tailOpen, tailSteer } from "@/lib/introBird";
 import { SHADE_COLOR } from "@/lib/introLook";
 import type { HornbillModel, HornbillMotion } from "./HornbillRig";
 
@@ -29,6 +29,7 @@ export const TAIL_FEATHER_TRACK = /(^|[/.])tail_feather_\d+\./;
 
 /** Tulang pangkal ekor, diputar sedikit sebagai kemudi sesudah klip diterapkan. */
 const TAIL_BONE = "tail";
+const HEAD_BONE = "head";
 
 /**
  * Satuan rig lama per meter: rentang sayap GLB saat meluncur disamakan dengan
@@ -98,6 +99,7 @@ export class HornbillGLB implements HornbillModel {
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions: Actions;
   private readonly tail: THREE.Object3D | null;
+  private readonly head: THREE.Object3D | null;
   private readonly meshes: THREE.Mesh[] = [];
   private readonly material: THREE.Material;
 
@@ -106,8 +108,9 @@ export class HornbillGLB implements HornbillModel {
   private readonly qParent = new THREE.Quaternion();
   private readonly qSteer = new THREE.Quaternion();
   private readonly eSteer = new THREE.Euler();
-  /** Kemudi ekor yang terpasang pada bingkai sebelumnya (dibatalkan sebelum klip diterapkan). */
+  /** Kemudi ekor dan kepala yang terpasang pada bingkai sebelumnya (dibatalkan sebelum klip diterapkan). */
   private readonly lastSteer = new THREE.Quaternion();
+  private readonly lastHead = new THREE.Quaternion();
 
   /**
    * @param options.shade bahan berpencahayaan sangat gelap (varian ?look=shade);
@@ -135,6 +138,7 @@ export class HornbillGLB implements HornbillModel {
       this.meshes.push(o);
     });
     this.tail = this.model.getObjectByName(TAIL_BONE) ?? null;
+    this.head = this.model.getObjectByName(HEAD_BONE) ?? null;
 
     const clips = prepareClips(gltf.animations);
     this.mixer = new THREE.AnimationMixer(this.model);
@@ -172,30 +176,33 @@ export class HornbillGLB implements HornbillModel {
     // AnimationMixer hanya menulis ulang tulang bila nilai klipnya berubah, jadi
     // kemudi bingkai sebelumnya dibatalkan dulu supaya tidak menumpuk.
     this.tail?.quaternion.premultiply(this.qSteer.copy(this.lastSteer).invert());
+    this.head?.quaternion.premultiply(this.qSteer.copy(this.lastHead).invert());
     this.mixer.update(0);
-    this.steerTail(m.roll, m.yawRate);
+    const t = tailSteer(m.roll, m.yawRate);
+    this.steerBone(this.tail, t.x, t.y, this.lastSteer);
+    const h = headSteer(m.roll, m.headTurn ?? m.yawRate);
+    this.steerBone(this.head, h.x, h.y, this.lastHead);
   }
 
   /**
-   * Kemudi ekor: pangkal ekor diputar sedikit (rumus rig lama) di sumbu badan,
-   * bukan sumbu tulang. Putaran badan R diubah ke ruang induk tulang:
-   * L' = P⁻¹ · R · P · L, dengan P putaran induk relatif terhadap akar model.
-   * Putaran yang dipasang disimpan di lastSteer untuk dibatalkan pada bingkai berikutnya.
+   * Memutar sedikit satu tulang (ekor sebagai kemudi, kepala yang stabil) di
+   * sumbu badan, bukan sumbu tulang. Putaran badan R diubah ke ruang induk
+   * tulang: L' = P⁻¹ · R · P · L, dengan P putaran induk relatif terhadap akar
+   * model. Putaran yang dipasang disimpan di `last` untuk dibatalkan pada
+   * bingkai berikutnya.
    */
-  private steerTail(roll: number, yawRate: number) {
-    const tail = this.tail;
-    this.lastSteer.identity();
-    if (!tail?.parent) return;
-    const s = tailSteer(roll, yawRate);
-    if (s.x === 0 && s.y === 0) return;
-    tail.parent.updateWorldMatrix(true, false);
+  private steerBone(bone: THREE.Object3D | null, x: number, y: number, last: THREE.Quaternion) {
+    last.identity();
+    if (!bone?.parent) return;
+    if (x === 0 && y === 0) return;
+    bone.parent.updateWorldMatrix(true, false);
     this.model.getWorldQuaternion(this.qRoot);
-    tail.parent.getWorldQuaternion(this.qParent);
+    bone.parent.getWorldQuaternion(this.qParent);
     this.qParent.premultiply(this.qRoot.invert()); // P
-    this.qSteer.setFromEuler(this.eSteer.set(s.x, s.y, 0)); // R
+    this.qSteer.setFromEuler(this.eSteer.set(x, y, 0)); // R
     this.qSteer.premultiply(this.qRoot.copy(this.qParent).invert()).multiply(this.qParent); // P⁻¹ R P
-    tail.quaternion.premultiply(this.qSteer);
-    this.lastSteer.copy(this.qSteer);
+    bone.quaternion.premultiply(this.qSteer);
+    last.copy(this.qSteer);
   }
 
   dispose() {

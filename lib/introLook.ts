@@ -44,7 +44,7 @@ export const SHADE_LIGHTS = {
  *
  * Skala lintasan dipakai sebagai ketinggian di atas halaman: rangkong yang
  * makin besar berarti makin dekat ke penonton, jadi makin jauh dari halaman
- * (lintasan atas dan belokan ±1; sapuan sedikit lebih besar). Makin tinggi:
+ * (lintasan belakang orbit ±0,7; lepas landas dan sapuan ±1,1). Makin tinggi:
  * bayangan makin bergeser, sedikit membesar, makin buram, dan makin pudar.
  *
  * Buram dibuat murah: siluet digambar ke kanvas kecil (lebar = sisi kanvas

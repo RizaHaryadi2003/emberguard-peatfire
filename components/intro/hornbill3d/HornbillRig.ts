@@ -61,6 +61,11 @@ export type HornbillMotion = {
   unfold: number;
   /** Waktu sejak rangkong muncul (detik), untuk klip glide model GLB. Rig prosedural mengabaikannya. */
   clock: number;
+  /**
+   * Laju belok sedikit di depan (rad/s), supaya kepala menoleh ke arah belokan
+   * lebih dulu daripada badan. Hanya model GLB; rig prosedural mengabaikannya.
+   */
+  headTurn?: number;
 };
 
 /** Antarmuka bersama rig prosedural (cadangan) dan model GLB. */

@@ -116,13 +116,15 @@ function sweepSpan(tr: FlightTrack, L: FlightLayout, unit: number) {
 
 describe("lintasan 3D pembuka", () => {
   const table: string[] = [];
+  const lagTable: string[] = [];
+  const thinTable: string[] = [];
   for (const { name, unit, L } of LAYOUTS) {
     describe(name, () => {
       const tr = buildFlight(L, GLB_SCALE * unit, EMERGE.unfold);
       const c = criteria(tr, L, unit);
       const sweep = sweepSpan(tr, L, unit);
       table.push(
-        `${name.padEnd(10)} lama ${tr.duration.toFixed(2)} s | atas ${(tr.orbitEnd - tr.orbitStart).toFixed(2)} s | hapus ${sweep.span.toFixed(2)} s | kec. min ${(c.minSpeed * 100).toFixed(0)}% rata-rata (${c.mean.toFixed(0)} px/s) | pembalikan lambat ${c.slowReversals} | Δ√luas maks ${c.maxArea.toFixed(1)} px/0,1 s | arah ${c.maxTurn.toFixed(2)}°/bingkai | bank maks ${c.maxBank.toFixed(0)}° | belok min ${c.minRadius.toFixed(0)} px | Δpitch ${c.maxPitchStep.toFixed(2)}°/bingkai | hilang ${c.hidden} bingkai`,
+        `${name.padEnd(10)} lama ${tr.duration.toFixed(2)} s | belakang ${(tr.orbitEnd - tr.orbitStart).toFixed(2)} s | hapus ${sweep.span.toFixed(2)} s | kec. min ${(c.minSpeed * 100).toFixed(0)}% rata-rata (${c.mean.toFixed(0)} px/s) | pembalikan lambat ${c.slowReversals} | Δ√luas maks ${c.maxArea.toFixed(1)} px/0,1 s | arah ${c.maxTurn.toFixed(2)}°/bingkai | bank maks ${c.maxBank.toFixed(0)}° | belok min ${c.minRadius.toFixed(0)} px | Δpitch ${c.maxPitchStep.toFixed(2)}°/bingkai | hilang ${c.hidden} bingkai`,
       );
 
       it("berangkat dari titik dalam keadaan diam, lalu naik", () => {
@@ -135,33 +137,27 @@ describe("lintasan 3D pembuka", () => {
         expect(p0.y - p1.y).toBeGreaterThan(Math.abs(p1.x - p0.x));
       });
 
-      it("lintasan atas: bergerak ke kiri di atas garis huruf", () => {
-        const pass = c.rows.filter((r) => r.t >= tr.orbitStart && r.t <= tr.orbitEnd);
-        expect(pass.length).toBeGreaterThan(10);
-        for (const r of pass) {
-          expect(r.vx).toBeLessThan(0);
-          expect(r.y).toBeLessThan(L.vh / 2 - L.textH / 2);
-        }
-      });
-
-      it("ukuran di layar berubah tidak lebih dari 1,4 kali selama terbang", () => {
-        const fly = c.rows.filter((r) => r.t >= EMERGE.unfold && r.t < c.exitT);
-        const fs = fly.map((r) => r.f);
-        expect(Math.max(...fs) / Math.min(...fs)).toBeLessThan(1.4);
+      it("satu putaran saja: lintasan belakang ke kiri, pernah di kiri dan kanan kata", () => {
+        const back = c.rows.filter((r) => r.t >= tr.orbitStart + 0.2 && r.t <= tr.orbitEnd - 0.2);
+        expect(back.length).toBeGreaterThan(10);
+        for (const r of back) expect(r.vx).toBeLessThan(0);
+        const fly = c.rows.filter((r) => r.t < c.exitT);
+        expect(Math.min(...fly.map((r) => r.x))).toBeLessThan(L.vw / 2 - L.textW / 2);
+        expect(Math.max(...fly.map((r) => r.x))).toBeGreaterThan(L.vw / 2 + L.textW / 2);
       });
 
       it("arah mendatar di layar berbalik tepat satu kali", () => {
-        // Abaikan gerak yang hampir tegak supaya tanda vx tidak berkedip di titik balik.
-        const moving = c.rows.filter((r) => r.t >= EMERGE.unfold && r.t < c.exitT && Math.abs(r.vx) > 0.1 * c.mean);
+        // Sesudah lepas landas; abaikan gerak yang hampir tegak supaya tanda vx tidak berkedip.
+        const moving = c.rows.filter((r) => r.t >= tr.orbitStart && r.t < c.exitT && Math.abs(r.vx) > 0.1 * c.mean);
         let flips = 0;
         for (let i = 1; i < moving.length; i++) if (Math.sign(moving[i].vx) !== Math.sign(moving[i - 1].vx)) flips++;
         expect(flips).toBe(1);
       });
 
-      it("sapuan ≥ 2,5 s; total terbang 7–9 s", () => {
+      it("sapuan ≥ 2,5 s; total terbang 9–10 s", () => {
         expect(sweep.span).toBeGreaterThanOrEqual(2.5);
-        expect(tr.duration).toBeGreaterThanOrEqual(7);
-        expect(tr.duration).toBeLessThanOrEqual(9);
+        expect(tr.duration).toBeGreaterThanOrEqual(9);
+        expect(tr.duration).toBeLessThanOrEqual(10);
         expect(tr.duration).toBeLessThanOrEqual(PATH.duration);
       });
 
@@ -174,10 +170,104 @@ describe("lintasan 3D pembuka", () => {
         }
       });
 
-      it("belokan C menjauhi kamera: di titik paling kiri rangkong bergerak menjauh", () => {
-        const turn = c.rows.filter((r) => r.t >= tr.orbitEnd && r.t <= tr.sweepStart);
-        const left = turn.reduce((a, r) => (r.x < a.x ? r : a));
-        expect(sampleTrack(tr, left.t).vel[2]).toBeLessThan(0);
+      it("lepas landas tidak diseret: sesudah sayap terbuka paruh ≤ 20° dari arah gerak; yaw tidak berputar > 60° tanpa bank", () => {
+        const yawSeen = (t: number) => emergeAttitude(sampleTrack(tr, t), tr.yaw[0], t);
+        for (let t = EMERGE.unfold; t <= tr.duration; t += 1 / 60) {
+          const s = sampleTrack(tr, t);
+          if (Math.hypot(s.vel[0], s.vel[2]) < 30) continue;
+          const d = yawSeen(t).yaw - Math.atan2(-s.vel[2], s.vel[0]);
+          expect(Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * DEG).toBeLessThanOrEqual(20);
+        }
+        // Tiap jendela 0,5 s yang bergerak di layar (> 40 px/s) dan yaw-nya berubah
+        // lebih dari 60° harus diiringi bank yang nyata.
+        const rows = c.rows.filter((r) => r.t < c.exitT);
+        for (let i = 0; i + 30 < rows.length; i++) {
+          const win = rows.slice(i, i + 31);
+          if (Math.min(...win.map((r) => r.sp)) <= 40) continue;
+          const turn = Math.abs(yawSeen(win[30].t).yaw - yawSeen(win[0].t).yaw) * DEG;
+          if (turn > 60) expect(Math.max(...win.map((r) => Math.abs(r.roll))) * DEG).toBeGreaterThanOrEqual(15);
+        }
+      });
+
+      it("bank mendahului belokan (jeda −0,1…−0,3 s), ≤ 60°, berubah ≤ 2,5° per 1/60 s", () => {
+        // Hanya saat rangkong tampak dari samping (|paruh · garis pandang| < 0,6):
+        // saat menghadap atau membelakangi kamera bank sengaja dikurangi
+        // (PATH.faceLevel), jadi aturan belokan terkoordinasi tidak berlaku di sana.
+        const side = (t: number) => {
+          const s = sampleTrack(tr, t);
+          const m = rotation(s);
+          const e = [s.pos[0], s.pos[1], s.pos[2] - tr.D];
+          return Math.abs(m[0] * e[0] + m[3] * e[1] + m[6] * e[2]) / Math.hypot(e[0], e[1], e[2]) < 0.6;
+        };
+        const rows = c.rows.filter((r) => r.t >= EMERGE.unfold && r.t < c.exitT);
+        const keep = rows.map((r) => side(r.t));
+        const course = rows.map((r) => {
+          const v = sampleTrack(tr, r.t).vel;
+          return Math.atan2(-v[2], v[0]);
+        });
+        // Kelengkungan bertanda = laju belok arah gerak mendatar (bukan arah badan).
+        const kappaRaw = course.map((_, i) => {
+          const a = course[Math.max(0, i - 1)];
+          const b = course[Math.min(course.length - 1, i + 1)];
+          return Math.atan2(Math.sin(b - a), Math.cos(b - a));
+        });
+        // Belokan yang tetap (orbit) tidak memberi informasi waktu, jadi yang
+        // dibandingkan adalah perubahannya: saat belokan mulai atau selesai,
+        // bank harus berubah lebih dulu daripada kelengkungannya.
+        const diff = (xs: number[]) => xs.map((_, i) => xs[Math.min(xs.length - 1, i + 3)] - xs[Math.max(0, i - 3)]);
+        const roll = diff(rows.map((r) => r.roll));
+        const dKappa = diff(kappaRaw);
+        const mean = (xs: number[]) => xs.reduce((s2, x) => s2 + x, 0) / xs.length;
+        const corr = (lag: number) => {
+          // korelasi roll(t + lag) dengan kelengkungan(t); lag dalam bingkai 1/60 s
+          const xs: number[] = [];
+          const ys: number[] = [];
+          for (let i = Math.max(0, -lag); i < rows.length && i + lag < rows.length; i++) {
+            if (!keep[i]) continue;
+            xs.push(roll[i + lag]);
+            ys.push(dKappa[i]);
+          }
+          const mx = mean(xs);
+          const my = mean(ys);
+          let sxy = 0;
+          let sxx = 0;
+          let syy = 0;
+          xs.forEach((x, i) => {
+            sxy += (x - mx) * (ys[i] - my);
+            sxx += (x - mx) ** 2;
+            syy += (ys[i] - my) ** 2;
+          });
+          return sxy / Math.sqrt(sxx * syy);
+        };
+        let best = 0;
+        for (let lag = -40; lag <= 40; lag++) if (Math.abs(corr(lag)) > Math.abs(corr(best))) best = lag;
+        lagTable.push(`${name} jeda bank ${(best / 60).toFixed(2)} s (r = ${corr(best).toFixed(2)})`);
+        expect(best / 60).toBeGreaterThanOrEqual(-0.3);
+        expect(best / 60).toBeLessThanOrEqual(-0.1);
+        expect(c.maxBank).toBeLessThanOrEqual(60);
+        for (let i = 1; i < c.rows.length; i++) expect(Math.abs(c.rows[i].roll - c.rows[i - 1].roll) * DEG).toBeLessThanOrEqual(2.5);
+      });
+
+      it("sayap tidak lama terlihat dari sisi tipisnya (≤ 0,25 s berturut-turut)", () => {
+        // Sayap meluncur datar dan bidang sayap hampir sejajar garis pandang
+        // (|arah atas badan · garis pandang| < 0,3, yaitu dilihat < ±17° dari
+        // sisinya). Ukuran ini mencakup paruh yang searah garis pandang: dari
+        // depan atau belakang bidang sayap tetap tampak tipis meski badan miring.
+        let run = 0;
+        let longest = 0;
+        for (let t = 0; t <= tr.duration; t += 1 / 60) {
+          const s = sampleTrack(tr, t);
+          const a = emergeAttitude(s, tr.yaw[0], t);
+          const m = rotation(a);
+          const eye = [s.pos[0], s.pos[1], s.pos[2] - tr.D];
+          const n = Math.hypot(eye[0], eye[1], eye[2]);
+          const up = Math.abs((m[1] * eye[0] + m[4] * eye[1] + m[7] * eye[2]) / n);
+          const thin = up < 0.3 && s.glide > 0.5 && t >= EMERGE.unfold;
+          run = thin ? run + 1 / 60 : 0;
+          longest = Math.max(longest, run);
+        }
+        thinTable.push(`${name} sisi tipis terlama ${longest.toFixed(2)} s`);
+        expect(longest).toBeLessThanOrEqual(0.25);
       });
 
       it("kecepatan layar tidak turun di bawah 30% rata-rata (sesudah lepas landas, sebelum keluar)", () => {
@@ -211,8 +301,8 @@ describe("lintasan 3D pembuka", () => {
         expect(c.minRadius).toBeGreaterThanOrEqual(0.2 * L.textH);
       });
 
-      it("bank ≤ 55° dan pitch tanpa sentakan", () => {
-        expect(c.maxBank).toBeLessThanOrEqual(55 + 1e-6);
+      it("bank ≤ 60° dan pitch tanpa sentakan", () => {
+        expect(c.maxBank).toBeLessThanOrEqual(60 + 1e-6);
         expect(c.maxPitchStep).toBeLessThanOrEqual(1);
       });
 
@@ -237,7 +327,7 @@ describe("lintasan 3D pembuka", () => {
         expect(meanCross).toBeLessThan(c.mean);
       });
 
-      it("mengepak lebih cepat saat menanjak, meluncur saat menurun, mengepak pelan saat menyapu", () => {
+      it("mengepak lebih cepat saat menanjak, meluncur saat menurun, kepakan berselang saat menyapu", () => {
         const rate = (t: number) => (sampleTrack(tr, t + 0.05).phase - sampleTrack(tr, t - 0.05).phase) / 0.1;
         // Saat tanjakan paling curam sesudah unfold, sebelum sapuan.
         const climbOf = (t: number) => sampleTrack(tr, t).vel[1] / Math.hypot(...sampleTrack(tr, t).vel);
@@ -247,15 +337,16 @@ describe("lintasan 3D pembuka", () => {
         const sweepT = tr.sweepStart + 0.6;
         expect(climbOf(climbT)).toBeGreaterThan(0.1);
         expect(rate(climbT)).toBeGreaterThan(rate(sweepT) * 1.5);
-        // Saat menyapu sayap tetap mengepak pelan (sebagian meluncur), tidak kaku.
-        expect(sampleTrack(tr, sweepT + 0.4).glide).toBeCloseTo(PATH.sweepGlide, 1);
+        // Saat menyapu: kepakan pelan berselang dengan meluncur, tidak kaku.
+        const sweepGlide = c.rows.filter((r) => r.t > tr.sweepStart + 0.6 && r.t < c.exitT).map((r) => r.glide);
+        expect(Math.max(...sweepGlide) - Math.min(...sweepGlide)).toBeGreaterThan(0.3);
         expect(rate(sweepT + 0.4)).toBeGreaterThan(0);
         const descending = c.rows.filter((r) => r.t > EMERGE.unfold && sampleTrack(tr, r.t).vel[1] < -0.2 * Math.hypot(...sampleTrack(tr, r.t).vel));
         expect(descending.length).toBeGreaterThan(0);
         expect(Math.max(...descending.map((r) => r.glide))).toBeGreaterThan(0.7);
       });
 
-      it("kecepatan mengikuti energi: kencang saat menukik, lebih lambat di lintasan atas", () => {
+      it("kecepatan mengikuti energi: kencang saat menukik, lebih lambat di puncak orbit", () => {
         let top = { y: -Infinity, v: 0 };
         let dive = 0;
         for (let t = tr.orbitStart; t < tr.sweepStart; t += 0.02) {
@@ -276,7 +367,7 @@ describe("lintasan 3D pembuka", () => {
   }
 
   it("tabel kriteria (pendekatan ukuran; luas siluet sungguhan diukur di peramban)", () => {
-    console.info(["", ...table].join("\n"));
+    console.info(["", ...table, ...lagTable, ...thinTable].join("\n"));
     expect(table).toHaveLength(LAYOUTS.length);
   });
 });

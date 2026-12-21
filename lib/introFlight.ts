@@ -1,10 +1,10 @@
 // Jadwal animasi pembuka situs dan ukuran layar yang dipakai lintasan.
 //
 // Urutan: kursor berkedip → "Emberguard" diketik → titik jatuh dan memantul
-// di akhir kata → titik menjadi rangkong badak yang lepas landas ke kiri
-// atas, terbang di atas kata dari kanan ke kiri, berbelok menjauhi kamera di
-// sisi kiri (lib/introPath.ts), lalu menyapu kata pelan dari kiri ke kanan
-// sambil menghapus huruf → layar masuk ke beranda.
+// di akhir kata → titik menjadi rangkong badak yang lepas landas (naik sambil
+// mendekat, lalu membelok lebar ke kanan), mengitari kata satu kali
+// (lib/introPath.ts), lalu menyapu kata pelan dari kiri ke kanan sambil
+// menghapus huruf → layar masuk ke beranda.
 
 /**
  * Waktu adegan (detik). Temponya tenang dan sabar seperti acuan: kursor

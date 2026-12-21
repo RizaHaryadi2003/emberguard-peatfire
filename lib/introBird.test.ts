@@ -94,7 +94,7 @@ describe("ekor", () => {
   it("bukaan kipas 0..1, melebar saat berbelok atau meluncur", () => {
     expect(tailOpen(0, 0)).toBe(0);
     expect(tailOpen(0.8, 0)).toBeCloseTo(0.5, 9);
-    expect(tailOpen(0, 1)).toBeCloseTo(0.6, 9);
+    expect(tailOpen(0, 1)).toBeCloseTo(0.15, 9);
     expect(tailOpen(-10, 1)).toBe(1);
   });
 

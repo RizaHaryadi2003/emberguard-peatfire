@@ -89,10 +89,23 @@ export function clipWeights(unfoldProgress: number, glide: number): ClipWeights 
   return { unfold: 0, flap: 1 - g, glide: g };
 }
 
-/** Bukaan kipas ekor 0..1: melebar saat berbelok atau meluncur (rumus rig lama). */
+/**
+ * Bukaan kipas ekor 0..1: ekor adalah kemudi, jadi melebar saat berbelok
+ * (sebanding laju belok yang sudah dihaluskan) dan hampir menutup saat lurus,
+ * meski sedang meluncur.
+ */
 export function tailOpen(yawRate: number, glide: number): number {
   const turn = Math.min(1, Math.abs(yawRate) / 1.6);
-  return Math.min(1, turn + 0.6 * glide);
+  return Math.min(1, turn + 0.15 * glide);
+}
+
+/**
+ * Kepala yang stabil (radian, sumbu badan): x = melawan separuh miring badan,
+ * jadi pandangan tetap lebih mendatar; y = menoleh ke arah belokan yang akan
+ * datang (laju belok sedikit di depan).
+ */
+export function headSteer(roll: number, headTurn: number): { x: number; y: number } {
+  return { x: clamp(-0.5 * roll, -0.5, 0.5), y: clamp(headTurn * 0.12, -0.3, 0.3) };
 }
 
 /**
@@ -113,16 +126,20 @@ export function emergeScale(u: number, startScale: number): number {
 }
 
 /**
- * Sikap selama peralihan: dari menghadap kamera ke sikap terbang. Sudut
- * diinterpolasi langsung (yaw dibuka terhadap arah terbang awal), bukan lewat
+ * Sikap selama peralihan: dari menghadap kamera ke sikap terbang.
+ *
+ * Lintasan lepas landas dimulai searah pose awal (menghadap kamera), jadi
+ * arah hadap selalu mengikuti lintasan; yang dipudarkan hanya selisih awal
+ * antara menghadap kamera dan arah lintasan di titik. Badan tidak diputar di
+ * tempat sambil diseret lintasan. Sudut diinterpolasi langsung, bukan lewat
  * quaternion, supaya tidak meloncat saat selisihnya melewati 180°.
  */
 export function emergeAttitude(path: Attitude, pathYawAtStart: number, u: number): Attitude {
   const k = emergeTurn(u);
   if (k >= 1) return path;
-  const faceYaw = pathYawAtStart + angleDelta(pathYawAtStart, -Math.PI / 2);
+  const offset = angleDelta(pathYawAtStart, -Math.PI / 2);
   return {
-    yaw: faceYaw + (path.yaw - faceYaw) * k,
+    yaw: path.yaw + offset * (1 - k),
     pitch: 0.15 + (path.pitch - 0.15) * k,
     roll: path.roll * k,
   };

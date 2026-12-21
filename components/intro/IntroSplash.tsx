@@ -35,6 +35,13 @@ const MAX_DPR = 1.5;
 const RIG_RADIUS = 260;
 /** Rig cadangan dilihat dari depan saat titik menjadi burung: jangkauan sayap dan inti badan (satuan model). */
 const RIG_FACE = { reach: 200, core: 24 } as const;
+/**
+ * Badan naik-turun mengikuti kepakan (satuan model): naik saat sayap turun.
+ * Di klip flap GLB ujung sayap tertinggi pada fase 0, terendah pada fase π.
+ */
+const FLAP_BOB = 10;
+/** Kepala menoleh ke arah belokan sekian detik lebih dulu daripada badan. */
+const HEAD_LEAD = 0.1;
 /** Lama huruf memudar saat ujung paruh melewatinya (detik). */
 const LETTER_FADE = 0.3;
 
@@ -43,9 +50,10 @@ const LETTER_FADE = 0.3;
  * kursor berkedip → nama diketik → kursor menyusut menjadi titik yang jatuh
  * dan memantul di akhir kata (lib/introDot.ts) → titik menjadi rangkong badak:
  * burung meringkuk muat di dalam titik, tumbuh dan membuka sayap sambil naik,
- * titik menyusut di balik badannya (lib/introBird.ts) → rangkong terbang di
- * atas kata dari kanan ke kiri, berbelok menjauhi kamera di sisi kiri, lalu
- * menyapu kata pelan dari kiri ke kanan;
+ * titik menyusut di balik badannya (lib/introBird.ts) → rangkong lepas landas
+ * mendekat lalu membelok lebar ke kanan, mengitari kata SATU kali (lintasan
+ * belakang tinggi dan jauh, menukik di sisi kiri), lalu menyapu kata pelan
+ * dari kiri ke kanan;
  * tiap huruf memudar saat ujung paruh melewatinya (lib/introPath.ts) → layar
  * masuk ke tengah dan beranda tampil.
  *
@@ -431,9 +439,11 @@ export default function IntroSplash() {
       const m = rotation(emergeAttitude(s, track.yaw[0], u));
       rot4.set(m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, 0, 0, 0, 1);
       bird.group.quaternion.setFromRotationMatrix(rot4);
-      bird.group.position.set(s.pos[0], s.pos[1], s.pos[2]);
-      bird.group.scale.setScalar(unit * grow);
       const glide = glideBlend(s.glide, u - EMERGE.unfold);
+      // Naik saat sayap turun (fase π), hanya saat mengepak dan sesudah sayap terbuka.
+      const bob = u >= EMERGE.unfold ? -FLAP_BOB * Math.cos(s.phase) * (1 - glide) * unit * grow : 0;
+      bird.group.position.set(s.pos[0], s.pos[1] + bob, s.pos[2]);
+      bird.group.scale.setScalar(unit * grow);
       bird.pose({
         phase: s.phase,
         // Rig cadangan: amplitudo kepakan mengecil saat meluncur (wingAngle membaca glide dari roll).
@@ -445,6 +455,7 @@ export default function IntroSplash() {
         // Sayap membuka mengikuti peralihan (ease-in-out), bukan laju klip aslinya.
         unfold: u >= EMERGE.unfold ? 1 : clamp(emergeWings(u), 0, 0.999),
         clock: u,
+        headTurn: sampleTrack(track, u + HEAD_LEAD).yawRate,
       });
 
       // Kanvas seukuran rangkong di layar, digeser ke posisinya; kamera hanya
