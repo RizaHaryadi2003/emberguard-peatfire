@@ -43,8 +43,9 @@ const LETTER_FADE = 0.3;
  * kursor berkedip → nama diketik → kursor menyusut menjadi titik yang jatuh
  * dan memantul di akhir kata (lib/introDot.ts) → titik menjadi rangkong badak:
  * burung meringkuk muat di dalam titik, tumbuh dan membuka sayap sambil naik,
- * titik menyusut di balik badannya (lib/introBird.ts) → rangkong mengitari
- * kata satu putaran penuh, menukik, lalu menyapu kata pelan dari kiri ke kanan;
+ * titik menyusut di balik badannya (lib/introBird.ts) → rangkong terbang di
+ * atas kata dari kanan ke kiri, berbelok menjauhi kamera di sisi kiri, lalu
+ * menyapu kata pelan dari kiri ke kanan;
  * tiap huruf memudar saat ujung paruh melewatinya (lib/introPath.ts) → layar
  * masuk ke tengah dan beranda tampil.
  *

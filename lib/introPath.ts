@@ -6,18 +6,19 @@
 //
 // Lintasan disusun dalam tiga lapis yang terpisah:
 //   1. BENTUK: kurva Hermite kubik melewati titik-titik arah (waypoints) —
-//      lepas landas dari titik di akhir kata, satu putaran penuh mengelilingi
-//      kata (lintasan belakang tinggi dan jauh, lintasan depan rendah dan
-//      dekat), lintasan belakang sekali lagi, menukik di sisi kiri, menyapu
-//      kata pelan dari kiri ke kanan, lalu keluar ke kanan.
+//      lepas landas dari titik di akhir kata ke kiri atas, satu lintasan
+//      tenang di atas kata dari kanan ke kiri, satu belokan C di sisi kiri
+//      yang berputar menjauhi kamera, menyapu kata pelan dari kiri ke kanan,
+//      lalu keluar ke kanan. Arah mendatar di layar hanya berbalik sekali.
 //      Ditambah derau organik halus (bukan sinus seragam) pada arah dan
 //      ketinggian. Kurva lalu diparameterisasi dengan panjang busur.
 //   2. KECEPATAN: profil di sepanjang busur dari energi (lambat saat tinggi,
 //      cepat saat rendah) dikali pengali tiap bagian (kencang saat menukik,
 //      pelan saat menyapu), mulai dari diam di titik, dihaluskan, lalu
-//      diskalakan supaya satu putaran orbit = PATH.orbitDuration.
+//      diskalakan supaya tiap bagian sesuai lama sasarannya.
 //   3. DINAMIKA: dihitung per 1/240 s dari posisi terhadap waktu — arah
-//      hadap dari kecepatan, kemiringan (bank) dari percepatan lateral dan
+//      hadap dari kecepatan (dihaluskan Gauss simetris, tanpa jeda, jadi paruh
+//      selalu di depan), kemiringan (bank) dari percepatan lateral dan
 //      pitch dari kecepatan vertikal, keduanya lewat pegas-redam; fase
 //      kepakan dan bobot meluncur dari laju menanjak/menurun.
 // Semua dihitung sekali per ukuran layar, jadi hasilnya sama di setiap
@@ -36,37 +37,32 @@ export const PATH = {
   /** Sudut pandang vertikal kamera perspektif. */
   fovDeg: 32,
   /** Batas atas lama terbang (detik); lama sesungguhnya bergantung ukuran layar. */
-  duration: 11.5,
-  /** Lama satu putaran penuh orbit. */
-  orbitDuration: 4.0,
+  duration: 9.5,
+  /** Lama lintasan atas: dari kanan ke kiri di atas kata. */
+  orbitDuration: 1.7,
   /**
    * Lama sasaran tiap bagian lain (detik). Pengali kecepatan tiap bagian
    * disetel berulang sampai lama hasilnya sama dengan sasaran; bentuk
    * kecepatan di dalam bagian tetap dari energi, dan sambungannya dihaluskan.
    */
   takeoffDuration: 1.3,
-  /** Lintasan belakang kedua: dari sisi kanan sampai puncak belakang (seperempat putaran). */
-  backDuration: 0.7,
-  diveDuration: 0.75,
-  sweepDuration: 3.4,
+  /** Belokan C di sisi kiri, dari lintasan atas sampai awal sapuan. */
+  diveDuration: 1.9,
+  sweepDuration: 3.45,
   exitDuration: 0.6,
   /**
-   * Orbit di layar: jari-jari mendatar (× setengah lebar layar, paling besar
-   * orbitRadiusText × setengah lebar kata), tinggi tengah dan beda tinggi
-   * depan–belakang (× tinggi huruf).
+   * Lintasan atas: tinggi di ujung kanan dan kiri (× tinggi huruf, di atas
+   * garis tengah kata), sedikit menanjak ke kiri; dan kedalamannya (× jarak
+   * kamera, positif = di depan teks). Kedalaman naik perlahan: bila terlalu
+   * cepat, rangkong tampak menghadap penonton.
    */
-  orbitRadius: 0.78,
-  orbitRadiusText: 1.5,
-  orbitHeight: 1.95,
-  orbitTilt: 1.2,
-  /** Kedalaman orbit: pusat dan jari-jari (× jarak kamera). Belakang = jauh, depan = dekat. */
-  orbitDepth: -0.12,
-  orbitDepthRadius: 0.38,
-  /** Variasi halus tinggi (× tinggi huruf) dan kedalaman (× jarak kamera) dua kali per putaran. */
-  orbitWobbleY: 0.18,
-  orbitWobbleZ: 0.05,
-  /** Arah lepas landas dari titik: naik ke kanan atas sambil sedikit menjauh (dunia). */
-  takeoffDir: [0.35, 1, -0.3] as const,
+  passHeightRight: 1.75,
+  passHeightLeft: 2.2,
+  passDepth: 0.22,
+  /** Kedalaman di akhir belokan C (awal sapuan), × jarak kamera. */
+  turnDepth: 0,
+  /** Arah lepas landas dari titik: naik ke kiri atas sambil sedikit mendekat (dunia). */
+  takeoffDir: [-0.45, 1, 0.12] as const,
   /** Pengali kecepatan awal tiap bagian (disetel ulang terhadap lama sasaran). */
   speedTakeoff: 0.55,
   speedOrbit: 1,
@@ -98,21 +94,21 @@ export const PATH = {
   /** Gravitasi (m/s²), untuk bank pada belokan terkoordinasi. */
   gravity: 9.81,
   /** Kemiringan sayap maksimum. */
-  maxBank: 55 * DEG,
+  maxBank: 38 * DEG,
   bankOmega: 6.5,
   bankZeta: 0.85,
   /** Batas laju perubahan bank (rad/s): sayap tidak menyentak saat keluar dari tikungan. */
   maxRollRate: 1.7,
   /**
-   * Arah badan mengikuti arah gerak lewat pegas-redam kritis dengan batas laju
-   * belok, jadi pada tikungan tajam badan sedikit menyerong, tidak kaku menempel garis.
+   * Arah badan = arah gerak dihaluskan Gauss simetris terhadap waktu
+   * (simpangan baku, detik). Penghalus simetris tidak menimbulkan jeda,
+   * jadi badan tidak tertinggal dan tidak tampak terbang ekor lebih dulu.
    */
-  headingOmega: 6,
-  maxYawRate: 1.9,
+  headingSmooth: 0.25,
   /** Pitch = gain × sudut lintasan, dibatasi, lewat pegas-redam. */
   pitchGain: 0.6,
   maxPitch: 32 * DEG,
-  pitchOmega: 6,
+  pitchOmega: 5,
   pitchZeta: 0.95,
   /** Kepakan: frekuensi dasar dan tambahan saat menanjak (Hz). */
   flapBase: 2.0,
@@ -149,10 +145,9 @@ const norm = (a: V3): V3 => mul(a, 1 / Math.max(1e-9, len(a)));
 export type Waypoints = {
   pts: V3[];
   speed: number[];
-  /** Indeks titik awal dan akhir satu putaran penuh, puncak belakang kedua, awal menyapu, dan akhir menyapu. */
+  /** Indeks titik awal dan akhir lintasan atas, awal menyapu, dan akhir menyapu. */
   orbitFrom: number;
   orbitTo: number;
-  backTo: number;
   sweepFrom: number;
   sweepTo: number;
 };
@@ -162,10 +157,10 @@ export type Waypoints = {
  * (px dari pusat layar, y ke bawah) dan kedalaman z, lalu diangkat ke ruang
  * dunia, jadi bentuk di layar terkendali di semua ukuran layar.
  *
- * Orbit memakai sudut θ: 0° = sisi kanan, 90° = belakang (tinggi, jauh),
- * 180° = sisi kiri, 270° = depan (rendah di atas kata, dekat). Satu putaran
- * penuh 0°→360°, lalu lintasan belakang sekali lagi sampai sisi kiri, di mana
- * rangkong menukik ke depan dan menyapu kata dari kiri ke kanan.
+ * Urutan: lepas landas dari titik ke kiri atas → lintasan atas dari kanan ke
+ * kiri, sedikit menanjak → belokan C di sisi kiri yang berputar MENJAUHI
+ * kamera (yang terlihat punggung, bukan dada) → menyapu kata dari kiri ke
+ * kanan → keluar ke kanan.
  */
 export function waypoints(L: FlightLayout, D: number): Waypoints {
   const W = L.vw / 2;
@@ -176,60 +171,50 @@ export function waypoints(L: FlightLayout, D: number): Waypoints {
     return [xs * k, -ys * k, z];
   };
   const P = PATH;
-  const R = Math.min(P.orbitRadius * W, P.orbitRadiusText * u);
-  const orbit = (deg: number): V3 => {
-    const t = deg * DEG;
-    const xs = R * Math.cos(t);
-    // Variasi tinggi cos 2θ: tidak mengubah kemiringan di kedua sisi orbit, jadi
-    // ujung elips di layar tidak meruncing.
-    const ys = -(P.orbitHeight + P.orbitTilt * Math.sin(t)) * h + P.orbitWobbleY * h * Math.cos(2 * t);
-    const z = (P.orbitDepth - P.orbitDepthRadius * Math.sin(t) + P.orbitWobbleZ * Math.cos(2 * t)) * D;
-    return lift(xs, ys, z);
-  };
   const zs = P.sweepDepth * D;
+  const zp = P.passDepth * D;
   const fs = D / (D - zs);
   const reach = (L.birdFront + L.birdBack) * fs;
+  const yR = P.passHeightRight * h;
+  const yL = P.passHeightLeft * h;
   const pts: V3[] = [];
   const speed: number[] = [];
   const push = (p: V3, v: number) => {
     pts.push(p);
     speed.push(v);
   };
-  // Titik di akhir kata, lalu naik pelan ke kanan atas menuju sisi kanan orbit.
+  // Titik di akhir kata, lalu naik ke kiri atas menuju lintasan atas.
   push(lift(L.dot.x, L.dot.y, 0), P.speedTakeoff);
-  push(lift((L.dot.x + R) / 2 + 0.05 * W, (L.dot.y - P.orbitHeight * h) / 2 - 0.35 * h, -0.03 * D), P.speedTakeoff);
+  push(lift(L.dot.x - 0.7 * u, -0.75 * yR, 0.2 * zp), P.speedTakeoff);
+  // Lintasan atas dari kanan ke kiri, kedalaman naik perlahan.
   const orbitFrom = pts.length;
-  // Satu putaran penuh (0°→360°), lalu lintasan belakang lagi sampai puncak (450°).
-  for (let deg = 0; deg <= 450; deg += 45) push(orbit(deg), P.speedOrbit);
-  const orbitTo = orbitFrom + 8;
-  const backTo = orbitFrom + 10;
-  // Menukik di sisi kiri: busur setengah lingkaran besar dari puncak belakang
-  // turun ke garis sapuan (ke kiri → ke bawah → ke kanan) sambil mendekat,
-  // supaya berbalik arah tanpa tikungan tajam di layar.
+  push(lift(-0.05 * u, -yR, 0.55 * zp), P.speedOrbit);
+  push(lift(-0.6 * u, -(yR + yL) / 2, 0.85 * zp), P.speedOrbit);
+  // Belokan C (dilihat dari atas: setengah lingkaran). φ = arah hadap:
+  // 180° = ke kiri, 90° = menjauhi kamera, 0° = ke kanan. Saat di titik paling
+  // kiri rangkong sedang bergerak menjauh, jadi arah hadapnya berputar merata
+  // dan tidak berbalik di tempat. Kedalaman turun dari passDepth ke turnDepth.
+  const orbitTo = pts.length;
   const entryX = -(u + 0.55 * reach);
-  const yTop = (P.orbitHeight + P.orbitTilt) * h;
   const yEntry = 0.2 * h;
-  const cy = -(yTop + yEntry) / 2;
-  const ry = (yTop - yEntry) / 2;
-  const rx = clamp(0.95 * W - Math.abs(entryX) - 30, 0.15 * W, 0.6 * R);
-  const arc: [number, number][] = [
-    [135, -0.4],
-    [180, -0.22],
-    [225, -0.05],
-  ];
-  for (const [deg, z] of arc) {
-    const a = deg * DEG;
-    push(lift(entryX + rx * Math.cos(a), cy - ry * Math.sin(a), z * D), P.speedDive);
+  const cy = -(yL + yEntry) / 2;
+  const ry = (yL - yEntry) / 2;
+  const rx = clamp(0.95 * W - Math.abs(entryX) - 30, 0.12 * W, 0.9 * u);
+  const zEnd = P.turnDepth * D;
+  const cz = (zp + zEnd) / 2;
+  const rz = (zp - zEnd) / 2;
+  for (const deg of [180, 135, 90, 45, 0]) {
+    const phi = deg * DEG;
+    push(lift(entryX - rx * Math.sin(phi), cy + ry * Math.cos(phi), cz - rz * Math.cos(phi)), deg === 0 ? P.speedSweep : P.speedDive);
   }
-  // Menyapu pelan dari kiri teks ke kanan, rendah di atas huruf.
-  const sweepFrom = pts.length;
-  push(lift(entryX, -yEntry, zs), P.speedSweep);
+  // Menyapu pelan dari kiri teks ke kanan, rendah di atas huruf, maju ke depan teks.
+  const sweepFrom = pts.length - 1;
   push(lift(0, -0.22 * h, zs), P.speedSweep);
   push(lift(u - 0.1 * reach, -0.26 * h, zs), P.speedSweep);
   const sweepTo = pts.length - 1;
   // Keluar ke kanan lebih cepat sampai ekor lewat tepi layar, sedikit naik.
   push(lift(W + 1.3 * reach + 30, -0.5 * h, zs), P.speedExit);
-  return { pts, speed, orbitFrom, orbitTo, backTo, sweepFrom, sweepTo };
+  return { pts, speed, orbitFrom, orbitTo, sweepFrom, sweepTo };
 }
 
 /** Derau nilai 1D halus (interpolasi kuintik, kontinu sampai turunan kedua), −1..1. */
@@ -306,7 +291,7 @@ export type FlightTrack = {
   duration: number;
   /** Waktu mulai sapuan (huruf boleh dihapus sesudahnya). */
   sweepStart: number;
-  /** Awal dan akhir satu putaran penuh orbit. */
+  /** Awal dan akhir lintasan atas (kanan → kiri di atas kata). */
   orbitStart: number;
   orbitEnd: number;
   /** Per langkah waktu: posisi dunia, kecepatan dunia, sikap (radian), laju belok, fase kepakan, bobot meluncur. */
@@ -395,13 +380,12 @@ export function buildFlight(L: FlightLayout, pxPerMeter: number, flapFrom: numbe
   const segs = [
     { from: 0, to: wp.orbitFrom, target: PATH.takeoffDuration },
     { from: wp.orbitFrom, to: wp.orbitTo, target: PATH.orbitDuration },
-    { from: wp.orbitTo, to: wp.backTo, target: PATH.backDuration },
-    { from: wp.backTo, to: wp.sweepFrom, target: PATH.diveDuration },
+    { from: wp.orbitTo, to: wp.sweepFrom, target: PATH.diveDuration },
     { from: wp.sweepFrom, to: wp.sweepTo, target: PATH.sweepDuration },
     { from: wp.sweepTo, to: last, target: PATH.exitDuration },
   ];
   const segGain = segs.map(() => 1);
-  // Dari diam di titik: percepatan tetap sepanjang lepas landas sampai orbit.
+  // Dari diam di titik: percepatan tetap sepanjang lepas landas sampai lintasan atas.
   const ramp = wpSigma[wp.orbitFrom] * 1.1;
   let times: number[] = [];
   for (let iter = 0; iter < 12; iter++) {
@@ -461,8 +445,8 @@ export function buildFlight(L: FlightLayout, pxPerMeter: number, flapFrom: numbe
     return mul(sub(a1, a0), 1 / span);
   });
 
-  // ---- Arah hadap: sasaran dari kecepatan mendatar (dibuka agar tidak meloncat ±2π),
-  // lalu badan mengikutinya lewat pegas-redam kritis berbatas laju belok ----
+  // ---- Arah hadap: dari kecepatan mendatar (dibuka agar tidak meloncat ±2π),
+  // lalu dihaluskan Gauss simetris terhadap waktu: tanpa jeda, paruh di depan ----
   const heading: number[] = [];
   for (let k = 0; k <= steps; k++) {
     // Di titik kecepatan nol: pakai arah lepas landas.
@@ -474,20 +458,14 @@ export function buildFlight(L: FlightLayout, pxPerMeter: number, flapFrom: numbe
     }
     heading.push(y);
   }
-  const yaw: number[] = [];
-  const yawRate: number[] = [];
-  let hy = heading[0];
-  let hv = 0;
-  for (let k = 0; k <= steps; k++) {
-    if (k > 0) {
-      const w = PATH.headingOmega;
-      hv += (w * w * (heading[k] - hy) - 2 * w * hv) * dt;
-      hv = clamp(hv, -PATH.maxYawRate, PATH.maxYawRate);
-      hy += hv * dt;
-    }
-    yaw.push(hy);
-    yawRate.push(hv);
-  }
+  const tIdx = heading.map((_, k) => k * dt);
+  const yaw = gaussianSmooth(heading, tIdx, PATH.headingSmooth);
+  // Laju belok: turunan beda-tengah.
+  const yawRate = yaw.map((_, k) => {
+    const k0 = Math.max(0, k - 1);
+    const k1 = Math.min(steps, k + 1);
+    return (yaw[k1] - yaw[k0]) / ((k1 - k0) * dt);
+  });
 
   // ---- Bank (percepatan lateral) dan pitch (kecepatan vertikal), lewat pegas-redam ----
   const g = PATH.gravity * pxPerMeter;

@@ -122,7 +122,7 @@ describe("lintasan 3D pembuka", () => {
       const c = criteria(tr, L, unit);
       const sweep = sweepSpan(tr, L, unit);
       table.push(
-        `${name.padEnd(10)} lama ${tr.duration.toFixed(2)} s | putaran ${(tr.orbitEnd - tr.orbitStart).toFixed(2)} s | hapus ${sweep.span.toFixed(2)} s | kec. min ${(c.minSpeed * 100).toFixed(0)}% rata-rata (${c.mean.toFixed(0)} px/s) | pembalikan lambat ${c.slowReversals} | Δ√luas maks ${c.maxArea.toFixed(1)} px/0,1 s | arah ${c.maxTurn.toFixed(2)}°/bingkai | bank maks ${c.maxBank.toFixed(0)}° | belok min ${c.minRadius.toFixed(0)} px | Δpitch ${c.maxPitchStep.toFixed(2)}°/bingkai | hilang ${c.hidden} bingkai`,
+        `${name.padEnd(10)} lama ${tr.duration.toFixed(2)} s | atas ${(tr.orbitEnd - tr.orbitStart).toFixed(2)} s | hapus ${sweep.span.toFixed(2)} s | kec. min ${(c.minSpeed * 100).toFixed(0)}% rata-rata (${c.mean.toFixed(0)} px/s) | pembalikan lambat ${c.slowReversals} | Δ√luas maks ${c.maxArea.toFixed(1)} px/0,1 s | arah ${c.maxTurn.toFixed(2)}°/bingkai | bank maks ${c.maxBank.toFixed(0)}° | belok min ${c.minRadius.toFixed(0)} px | Δpitch ${c.maxPitchStep.toFixed(2)}°/bingkai | hilang ${c.hidden} bingkai`,
       );
 
       it("berangkat dari titik dalam keadaan diam, lalu naik", () => {
@@ -135,17 +135,49 @@ describe("lintasan 3D pembuka", () => {
         expect(p0.y - p1.y).toBeGreaterThan(Math.abs(p1.x - p0.x));
       });
 
-      it("satu putaran penuh mengelilingi kata 4–5 s, lalu sapuan ≥ 2,5 s; total 9–10 s", () => {
-        expect(tr.orbitEnd - tr.orbitStart).toBeCloseTo(PATH.orbitDuration, 2);
-        expect(PATH.orbitDuration).toBeGreaterThanOrEqual(4);
-        expect(PATH.orbitDuration).toBeLessThanOrEqual(5);
-        // Selama putaran, burung berada di kiri dan kanan kata, di atas dan (di depan) kata.
-        const orbit = c.rows.filter((r) => r.t >= tr.orbitStart && r.t <= tr.orbitEnd);
-        expect(Math.min(...orbit.map((r) => r.x))).toBeLessThan(L.vw / 2 - L.textW / 2);
-        expect(Math.max(...orbit.map((r) => r.x))).toBeGreaterThan(L.vw / 2 + L.textW / 2);
+      it("lintasan atas: bergerak ke kiri di atas garis huruf", () => {
+        const pass = c.rows.filter((r) => r.t >= tr.orbitStart && r.t <= tr.orbitEnd);
+        expect(pass.length).toBeGreaterThan(10);
+        for (const r of pass) {
+          expect(r.vx).toBeLessThan(0);
+          expect(r.y).toBeLessThan(L.vh / 2 - L.textH / 2);
+        }
+      });
+
+      it("ukuran di layar berubah tidak lebih dari 1,4 kali selama terbang", () => {
+        const fly = c.rows.filter((r) => r.t >= EMERGE.unfold && r.t < c.exitT);
+        const fs = fly.map((r) => r.f);
+        expect(Math.max(...fs) / Math.min(...fs)).toBeLessThan(1.4);
+      });
+
+      it("arah mendatar di layar berbalik tepat satu kali", () => {
+        // Abaikan gerak yang hampir tegak supaya tanda vx tidak berkedip di titik balik.
+        const moving = c.rows.filter((r) => r.t >= EMERGE.unfold && r.t < c.exitT && Math.abs(r.vx) > 0.1 * c.mean);
+        let flips = 0;
+        for (let i = 1; i < moving.length; i++) if (Math.sign(moving[i].vx) !== Math.sign(moving[i - 1].vx)) flips++;
+        expect(flips).toBe(1);
+      });
+
+      it("sapuan ≥ 2,5 s; total terbang 7–9 s", () => {
         expect(sweep.span).toBeGreaterThanOrEqual(2.5);
-        expect(tr.duration).toBeGreaterThanOrEqual(9);
-        expect(tr.duration).toBeLessThanOrEqual(10.8);
+        expect(tr.duration).toBeGreaterThanOrEqual(7);
+        expect(tr.duration).toBeLessThanOrEqual(9);
+        expect(tr.duration).toBeLessThanOrEqual(PATH.duration);
+      });
+
+      it("paruh selalu di depan: arah badan menyimpang ≤ 25° dari arah gerak", () => {
+        for (let t = 0; t <= tr.duration; t += 1 / 60) {
+          const s = sampleTrack(tr, t);
+          if (Math.hypot(s.vel[0], s.vel[2]) < 30) continue;
+          const d = s.yaw - Math.atan2(-s.vel[2], s.vel[0]);
+          expect(Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * DEG).toBeLessThanOrEqual(25);
+        }
+      });
+
+      it("belokan C menjauhi kamera: di titik paling kiri rangkong bergerak menjauh", () => {
+        const turn = c.rows.filter((r) => r.t >= tr.orbitEnd && r.t <= tr.sweepStart);
+        const left = turn.reduce((a, r) => (r.x < a.x ? r : a));
+        expect(sampleTrack(tr, left.t).vel[2]).toBeLessThan(0);
       });
 
       it("kecepatan layar tidak turun di bawah 30% rata-rata (sesudah lepas landas, sebelum keluar)", () => {
@@ -223,7 +255,7 @@ describe("lintasan 3D pembuka", () => {
         expect(Math.max(...descending.map((r) => r.glide))).toBeGreaterThan(0.7);
       });
 
-      it("kecepatan mengikuti energi: kencang saat menukik, lebih lambat di puncak orbit", () => {
+      it("kecepatan mengikuti energi: kencang saat menukik, lebih lambat di lintasan atas", () => {
         let top = { y: -Infinity, v: 0 };
         let dive = 0;
         for (let t = tr.orbitStart; t < tr.sweepStart; t += 0.02) {

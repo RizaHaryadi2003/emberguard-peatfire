@@ -23,7 +23,7 @@ export const EMERGE = {
    */
   wingDelay: 0.25,
   /** Lama berputar dari menghadap kamera ke arah terbang; sedikit melewati peralihan supaya putarannya pelan (detik). */
-  turn: 3.8,
+  turn: 2.6,
   /** Lama klip meluncur ikut berbaur sesudah peralihan, supaya pose tidak meloncat (detik). */
   glideFade: 0.4,
   /** Burung awal muat di dalam titik: jangkauannya × ini = jari-jari titik. */
