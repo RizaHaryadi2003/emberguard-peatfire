@@ -1,0 +1,80 @@
+# Rilis: berjalan saat tag vX.Y.Z dikirim (git push origin vX.Y.Z).
+#   1. periksa  — tsc, ESLint, Vitest; rilis batal bila ada yang gagal.
+#   2. image    — membangun Dockerfile dan menerbitkannya ke GitHub Packages
+#                 (ghcr.io/<pemilik>/emberguard-peatfire:X.Y.Z dan :latest).
+#   3. rilis    — membuat halaman Releases dari docs/md/rilis/vX.Y.Z.md.
+name: Rilis
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  periksa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm test
+
+  image:
+    needs: periksa
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.title=Emberguard
+            org.opencontainers.image.description=Media edukasi interaktif pencegahan kebakaran hutan dan lahan gambut di Kalimantan Barat
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  rilis:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buat halaman rilis
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          notes="docs/md/rilis/${TAG}.md"
+          if [ ! -f "$notes" ]; then
+            echo "Catatan rilis $notes belum ada." >&2
+            exit 1
+          fi
+          gh release create "$TAG" --title "Emberguard $TAG" --notes-file "$notes" --verify-tag

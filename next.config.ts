@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
   // berjalan tetap ditampilkan Next.js.
   devIndicators: false,
 
+  // Image Docker (Dockerfile) memakai keluaran "standalone": server Node
+  // minimal beserta modul yang benar-benar dipakai. Hanya aktif bila
+  // NEXT_OUTPUT=standalone, sehingga build Vercel tidak berubah.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
+
   // Alamat lama tetap hidup. Bagian "Gambut" kini menjadi "Modul", dan menu
   // Dampak serta Pencegahan menjadi bagian di dalamnya. Tautan yang sudah
   // dibagikan di media sosial — termasuk kartu hasil beserta nilainya di

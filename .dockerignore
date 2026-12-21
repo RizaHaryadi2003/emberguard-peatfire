@@ -1,0 +1,16 @@
+# Hanya yang dibutuhkan build masuk ke konteks Docker.
+node_modules
+.next
+.git
+.github
+.claude
+.vercel
+.env*
+docs
+coverage
+*.tsbuildinfo
+/*.png
+/Claude outputs
+/.contoh-suara
+/.tmp-kerja
+.playwright-mcp
