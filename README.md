@@ -1,16 +1,62 @@
 # Emberguard
 
-**Media edukasi interaktif pencegahan kebakaran hutan dan lahan (karhutla) di Kalimantan Barat.**
+**Media edukasi interaktif pencegahan kebakaran hutan dan lahan (karhutla) gambut di Kalimantan Barat.**
+
+[![Situs](https://img.shields.io/badge/situs-emberguard--peatfire.vercel.app-d9480f)](https://emberguard-peatfire.vercel.app)
+[![Rilis](https://img.shields.io/github/v/release/RizaHaryadi2003/emberguard-peatfire?label=rilis)](https://github.com/RizaHaryadi2003/emberguard-peatfire/releases)
+[![Image](https://img.shields.io/badge/image-ghcr.io-2496ed)](https://github.com/RizaHaryadi2003/emberguard-peatfire/pkgs/container/emberguard-peatfire)
 
 Emberguard bukan situs artikel. Pembaca tidak *membaca tentang* kebakaran gambut —
-mereka **menjalankannya sendiri**: menyulut bongkahan gambut, mempercepat waktu,
-menyiram permukaan, lalu menyadari lewat citra termal bahwa baranya masih hidup
-satu setengah meter di bawah kaki mereka.
+mereka **menjalankannya sendiri**: menyulut bongkahan gambut, menggali kanal,
+mempercepat waktu, menyiram permukaan, lalu menyadari lewat citra termal bahwa
+baranya masih hidup satu setengah meter di bawah kaki mereka.
 
 Proyek ini disusun sebagai tugas akhir Program Studi Sistem Informasi (S1),
-Universitas BSI.
+Universitas BSI. Sasarannya pembaca sekitar 17 tahun yang datang dari tautan
+media sosial.
+
+**Kunjungi:** <https://emberguard-peatfire.vercel.app>
 
 ![Penampang gambut dengan bara aktif](docs/screenshots/bara-act3-termal.png)
+
+---
+
+## Isi
+
+| Menu | Isi |
+|---|---|
+| **Pembuka** | Titik pada kata "Emberguard." menetas menjadi rangkong (enggang) 3D yang lepas landas, berputar satu kali di belakang kata, lalu menyapunya |
+| **Modul** | 13 modul interaktif dalam 5 bagian (tabel di bawah) |
+| **Simulasi** | *Satu Musim Kemarau*: menjaga satu lahan desa sepanjang kemarau — sekat kanal, sumur bor, sekat bakar, dan mengajak tetangga yang hendak membakar |
+| **Kuis** | Kuis utama dan cek singkat tiap bagian; setiap jawaban salah mendapat pembahasan |
+| **Panduan** | Langkah yang jelas untuk keadaan sehari-hari: puntung rokok, pembakaran sampah, pembukaan lahan dengan api |
+
+Seluruh situs tersedia dalam **Bahasa Indonesia** dan **English** (`/id`, `/en`).
+Laptop adalah tampilan utama; ponsel dan tablet mendapat tampilan yang lebih
+ringkas tetapi alurnya tetap utuh.
+
+### Modul
+
+| Bagian | Modul | Pertanyaan yang dijawab |
+|---|---|---|
+| Gambut | Gambut di Sekitarmu | Seberapa luas gambut di sekitar Pontianak — sampai tingkat jalan |
+| Gambut | Anatomi Gambut | Lapisan fibrik, hemik, saprik, dan tanah mineral |
+| Gambut | Hutan Rawa Gambut | Hutan yang berganti mengikuti tebal gambut di bawahnya |
+| Kering | Kanal & Pengeringan | Pengaruh satu kanal sampai satu kilometer ke dalam kubah gambut |
+| Kering | Musim Api | Kemarau panjang dan El Niño |
+| Api | Forensik Api | Menelusuri kebakaran mundur sampai titik sulutnya |
+| Api | Bara di Bawah Tanah | Api yang merambat tanpa terlihat di dalam tanah |
+| Dampak | Gudang Karbon | Apa yang lepas saat gambut terbakar |
+| Dampak | Kabut Asap | Dari lahan yang terbakar ke napas kita: ISPU dan masker |
+| Dampak | Suksesi Gagal | Hutan yang tidak tumbuh kembali sesudah api |
+| Mencegah | Membasahi Kembali | Sekat kanal dan sumur bor |
+| Mencegah | Tanpa Api | Membersihkan lahan tanpa membakar |
+| Mencegah | Saat Tanah Berasap | Yang dilakukan, dan yang jangan |
+
+Tiap modul dibuka dengan layar pengantar dan ditutup dengan tanya-jawab
+"di sekitarmu". Babak berikutnya baru terbuka setelah pembaca benar-benar
+mengerjakan tugas babak yang sedang dibuka — bukan setelah menekan "lanjut".
+Acuan riset tiap modul ada di [`docs/md/acuan-modul/`](docs/md/acuan-modul/).
 
 ---
 
@@ -19,25 +65,27 @@ Universitas BSI.
 | Lapisan | Teknologi |
 |---|---|
 | Bahasa | TypeScript 5 (`strict`), GLSL untuk peneduh (*shader*) |
-| Kerangka kerja | Next.js 16.3.5 — App Router |
-| Antarmuka | React 19.2.8, Tailwind CSS v4, lucide-react |
+| Kerangka kerja | Next.js 16.4 — App Router, rute per bahasa `app/[lang]` |
+| Antarmuka | React 19.2, Tailwind CSS v4, lucide-react |
 | Grafis 3D | Three.js 0.186, React Three Fiber 9, @react-three/drei 10 |
 | Animasi | GSAP 3.15 + `useGSAP`, ScrollTrigger |
 | Audio | Web Audio API (disintesis langsung, tanpa berkas suara) |
-| Pengujian | Vitest 5 — 157 uji unit atas logika murni |
+| Pengujian | Vitest 5 — ±790 uji unit atas logika murni |
 | Mutu kode | ESLint 9 (flat config) + `eslint-config-next` |
+| Hosting | Vercel (`main` = produksi, `dev` = pratinjau); image Docker di GitHub Packages |
 
-Seluruh perhitungan berjalan di peramban. Tidak ada basis data, tidak ada API
-sisi server, tidak ada akun pengguna — sehingga hasil `next build` dapat
-ditempatkan sebagai situs statis.
+Seluruh perhitungan berjalan di peramban. Tidak ada basis data dan tidak ada
+akun pengguna; skor kuis tidak disimpan.
 
-Rincian lengkap beserta alasan tiap pilihan ada di
-**[docs/md/technology-used.md](docs/md/technology-used.md)**, sedangkan rancangan
-cerita seluruh bagian ada di **[docs/md/storyboard.md](docs/md/storyboard.md)**.
+Rincian beserta alasan tiap pilihan ada di
+**[docs/md/technology-used.md](docs/md/technology-used.md)**, rancangan cerita di
+**[docs/md/storyboard.md](docs/md/storyboard.md)**.
 
 ---
 
 ## Menjalankan
+
+Butuh Node.js 20.9 atau lebih baru.
 
 ```bash
 npm install
@@ -49,47 +97,81 @@ Perintah lain:
 ```bash
 npm run build     # build produksi
 npm start         # menjalankan hasil build
-npm test          # 157 uji Vitest
+npm test          # uji Vitest
 npm run lint      # ESLint
+npx tsc --noEmit  # pemeriksaan tipe
 ```
 
 > **Mengukur performa harus memakai `npm run build` lalu `npm start`.**
-> Server pengembangan (`npm run dev`) kira-kira dua kali lebih lambat karena
-> menyusun berkas saat diminta; angka fps dari sana tidak mewakili keadaan
-> sebenarnya.
+> Server pengembangan kira-kira dua kali lebih lambat; angka fps dari sana
+> tidak mewakili keadaan sebenarnya.
 
-Untuk menguji dari ponsel di jaringan yang sama, tambahkan alamat IP laptop
-(lihat `ipconfig`) ke `allowedDevOrigins` pada `next.config.ts`. Tanpa itu,
-halaman termuat tetapi tombolnya tidak merespons.
+Untuk menguji dari ponsel di jaringan yang sama, buka alamat IP laptop
+(mis. `http://192.168.1.5:3000`). Rentang IP privat sudah diizinkan di
+`allowedDevOrigins` pada `next.config.ts`.
+
+### Dengan Docker
+
+Tiap rilis menerbitkan image siap jalan ke GitHub Packages:
+
+```bash
+docker run --rm -p 3000:3000 ghcr.io/rizaharyadi2003/emberguard-peatfire:latest
+```
+
+Atau membangunnya sendiri dari kode:
+
+```bash
+docker build -t emberguard .
+docker run --rm -p 3000:3000 emberguard
+```
+
+---
+
+## Rilis
+
+Versi mengikuti [SemVer](https://semver.org/lang/id/). Catatan tiap versi ada
+di [`docs/md/rilis/`](docs/md/rilis/) dan di halaman
+[Releases](https://github.com/RizaHaryadi2003/emberguard-peatfire/releases).
+
+Membuat rilis baru:
+
+1. Naikkan `version` di `package.json` dan tulis `docs/md/rilis/vX.Y.Z.md`.
+2. Gabungkan `dev` ke `main`.
+3. Buat dan kirim tag: `git tag vX.Y.Z main && git push origin vX.Y.Z`.
+
+Workflow [`.github/workflows/rilis.yml`](.github/workflows/rilis.yml) lalu
+menjalankan tsc, ESLint, dan Vitest, menerbitkan image Docker ke GitHub
+Packages, dan membuat halaman rilis dari catatan versinya.
 
 ---
 
 ## Struktur
 
 ```
-app/                    Rute (App Router). Tiap page.tsx = satu URL.
+app/[lang]/             Rute (App Router) per bahasa. Tiap page.tsx = satu URL.
   modul/<nama>/           Satu halaman per modul + gambar pratinjau tautan.
-  simulasi/, kuis/        Menu lain (masih halaman penanda).
+  simulasi/, kuis/,       Menu Simulasi, Kuis, dan Panduan.
+  panduan/
+proxy.ts                Mengarahkan ke awalan bahasa (cookie / Accept-Language).
 components/
+  intro/                  Pembuka: titik menjadi rangkong 3D.
   modul/shared/           Kerangka dan komponen yang dipakai semua modul.
-  modul/shared/scene/     Bagian 3D yang dipakai bersama modul 3D.
-  modul/<nama>/           Isi tiap modul (sekitarmu, anatomi, hutan-rawa,
-                          kanal, bara, karbon).
-  modul/ModuleList.tsx    Halaman daftar modul.
-  hero/, layout/          Beranda dan navigasi.
+  modul/<nama>/           Isi tiap modul.
+  simulasi/, kuis/,       Menu lain.
+  panduan/
+  hero/, layout/, i18n/   Beranda, navigasi, tombol bahasa.
 config/
-  modules-content.ts      Daftar bagian dan modul; nomor modul dihitung dari sini.
-  modul/<nama>.ts         Seluruh teks tiap modul, terpisah dari kode.
+  modules-content.ts      Susunan bagian dan modul; nomor modul dihitung dari sini.
+  i18n/<bahasa>/          Seluruh teks yang dilihat pengguna, per bahasa.
 lib/                    Logika murni: tanpa React, tanpa Three.js, tanpa DOM.
-  model/                  Model ilmiah tiap modul.
-  preview/                Gambar pratinjau tautan (Open Graph) dan fonnya.
+  model/                  Model ilmiah tiap modul dan Simulasi.
+  intro*.ts               Lintasan terbang, sikap badan, dan kepakan rangkong.
+  preview/                Gambar pratinjau tautan (Open Graph).
 data/                   Data peta beserta SUMBER.md (atribusi dan cara olah).
-scripts/                Skrip pengolah data peta.
-hooks/                  Hook React yang dipakai ulang.
 public/                 Model .glb dan tekstur .webp beserta berkas sumbernya.
-docs/md/                Dokumentasi teknis: storyboard, teknologi; acuan-modul/ = acuan riset
-                          tiap modul; simulasi/ = acuan Simulasi.
-docs/screenshots/       Tangkapan layar hasil pengujian.
+docs/md/                Dokumentasi: storyboard, teknologi, acuan riset tiap modul,
+                          acuan Simulasi, Kuis, dan Panduan.
+  rilis/                  Catatan tiap versi.
 ```
 
 Pemisahan yang paling menentukan ada pada `lib/`: seluruh model ilmiahnya
@@ -98,38 +180,24 @@ diuji otomatis di lingkungan Node dan dikutip sebagai algoritma pada naskah.
 
 ---
 
-## Isi
-
-Materi dibagi menjadi 13 modul dalam 5 bagian (lihat
-`config/modules-content.ts`). Modul yang sudah selesai:
-
-| Bagian | Modul | Isi |
-|---|---|---|
-| Gambut | **Gambut di Sekitarmu** | Peta dari Indonesia sampai jalan-jalan di Pontianak Tenggara: luas, kecamatan bergambut, tebal, dan bekas kebakaran |
-| Gambut | **Anatomi Gambut** | Mengupas lapisan fibrik, hemik, saprik, dan tanah mineral |
-| Gambut | **Hutan Rawa Gambut** | Penampang kubah gambut: hutan berganti mengikuti tebal gambut di bawahnya |
-| Kering | **Kanal & Pengeringan** | Satu kanal digali, dan pengaruhnya diikuti sampai satu kilometer ke dalam kubah gambut |
-| Api | **Bara di Bawah Tanah** | Ruang uji perambatan bara pada bidang penampang |
-| Dampak | **Gudang Karbon** | Bidang potong yang sama dibaca sebagai kalender dan sebagai gudang karbon |
-
-Semua modul memakai pola yang sama: babak berurutan, dan babak berikutnya
-hanya terbuka setelah pembaca benar-benar mengerjakan tugas babak yang sedang
-dibukanya — bukan setelah menekan "lanjut". Tujuh modul lain, menu
-**Simulasi**, dan **Kuis** masih menyusul.
-
----
-
 ## Model Simulasi
 
-Tiap modul berdiri di atas satu model di `lib/`, dan model itu tidak pernah
-mengimpor React atau Three.js:
+Tiap modul berdiri di atas satu model di [`lib/model/`](lib/model/), misalnya:
 
 | Modul | Model | Yang dihitung |
 |---|---|---|
-| Anatomi | [`lib/model/peat.ts`](lib/model/peat.ts) | Klasifikasi lapisan menurut kedalaman, status muka air, indeks bahaya |
-| Bara | [`lib/model/smolder.ts`](lib/model/smolder.ts) | Perambatan bara pada bidang penampang |
-| Kanal | [`lib/model/drainage.ts`](lib/model/drainage.ts) | Kerucut penurunan muka air sepanjang 1 km, subsiden, dan emisi per tahun |
-| Karbon | [`lib/model/carbon.ts`](lib/model/carbon.ts) | Cadangan karbon, CO₂ yang lepas, umur gambut menurut kedalaman, lama pemulihan |
+| Anatomi | [`peat.ts`](lib/model/peat.ts) | Klasifikasi lapisan menurut kedalaman, status muka air, indeks bahaya |
+| Kanal | [`drainage.ts`](lib/model/drainage.ts) | Kerucut penurunan muka air sepanjang 1 km, subsiden, emisi per tahun |
+| Musim Api | [`fireSeason.ts`](lib/model/fireSeason.ts) | Muka air gambut sepanjang tahun, kemarau biasa dan tahun El Niño |
+| Forensik Api | [`ignition.ts`](lib/model/ignition.ts) | Ambang sulut oleh satu bara kecil, letak titik sulut, api yang lolos |
+| Bara | [`smolder.ts`](lib/model/smolder.ts) | Perambatan bara pada bidang penampang |
+| Karbon | [`carbon.ts`](lib/model/carbon.ts) | Cadangan karbon, CO₂ yang lepas, umur gambut menurut kedalaman |
+| Kabut Asap | [`haze.ts`](lib/model/haze.ts) | Ukuran partikel, konversi PM2.5 ke ISPU, perlindungan tiap jenis masker |
+| Suksesi Gagal | [`succession.ts`](lib/model/succession.ts) | Pohon yang tersisa sesudah satu, dua, atau lebih kebakaran |
+| Membasahi Kembali | [`rewet.ts`](lib/model/rewet.ts) | Naiknya muka air oleh sekat kanal dan sumur bor di sepanjang 2 km kanal |
+| Tanpa Api | [`noBurn.ts`](lib/model/noBurn.ts) | Akibat tiap pilihan membersihkan lahan |
+| Saat Tanah Berasap | [`smokingGround.ts`](lib/model/smokingGround.ts) | Akibat tiap pilihan dan lebar bara di bawah permukaan |
+| Simulasi | [`seasonSim.ts`](lib/model/seasonSim.ts) | Satu musim kemarau di satu desa, dari tindakan pemain |
 
 ### Modul Bara — perambatan bara
 
