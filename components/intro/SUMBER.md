@@ -51,6 +51,25 @@
   Tangkapan sebelum/sesudah: `peramban-membelakangi-*.png` (enggang
   membelakangi layar di belokan) dan `peramban-lipat-kata-*.png` (sayap
   melipat saat mendarat di kata).
+- **21 Desember 2026, pemeriksaan pemasangan** (GLB lama diambil dari commit
+  eb052f6 dan disajikan lewat intersepsi jaringan, jadi kedua model tertangkap
+  pada waktu timeline yang sama):
+  - Isi GLB: satu `HB_Mesh`, 42 tulang dengan nama dan urutan sama persis,
+    klip flap/glide/unfold/tail_fan identik (durasi dan jumlah jalur), 0 titik
+    tanpa bobot tulang.
+  - Ukuran terukur `HornbillGLB.test.ts`: rentang meluncur 359,2 (rig 359,1),
+    jangkauan terjauh 186,3, paruh/ekor 102,7/141,7, terlipat dari depan 80,8.
+    Semua masih dalam `GLB_SCALE` 242,6, `GLB_RADIUS` 206, `GLB_REACH`
+    103/142, dan `GLB_FOLDED` 84, jadi tidak ada konstanta yang diubah.
+  - Tangkapan 1440×900 tiap 0,1 s, kiri lama dan kanan baru:
+    `banding-1-unfold.jpg`, `banding-2-belok-pertama.jpg`,
+    `banding-3-belok-kiri.jpg`, `banding-4-sapuan.jpg`; varian `?look=shade`
+    tiap 0,25 s di `banding-5-shade.jpg`. Ujung sayap yang dulu berserabut
+    di belokan pertama (2,1–2,4 s) kini utuh; tidak ada bulu menembus badan.
+  - Ponsel (390×844, layar sentuh): pembuka memang dilewati
+    (`INTRO_MIN_WIDTH` 768), dan GLB tidak diminta sama sekali.
+  - Kinerja (WebKit tanpa tampilan, dua kali putar): waktu muat GLB 6–10 ms
+    dan laju bingkai ±29,5 fps sama untuk model lama dan baru.
 
 ## Acuan rancangan
 
