@@ -15,6 +15,43 @@
   3D (`hornbill3d/`) agar rangkong bisa terlihat dari berbagai
   sudut saat berbelok.
 
+## Model 3D rangkong (`public/models/intro/enggang.min.glb`)
+
+- Dibuat sendiri di Blender. Berkas master ada di folder proyek Blender
+  (di luar repositori): `hornbill_v05_ekspor.blend` → GLB v05, dan
+  `hornbill_v07_sayap.blend` → GLB sekarang.
+- **Desember 2026, sayap disederhanakan** dengan
+  `scripts/blender/enggang_sayap.py` (dijalankan pada master v05; master
+  tidak ditimpa). Yang diubah hanya bentuk sayap:
+  - 10 bulu primer sempit yang bertumpuk di beberapa ketinggian (dari depan
+    tampak seperti serat) diganti **6 jari lebar ±32 mm** yang sebidang
+    dengan tangan, bercelah rata (11° antarjari), dan ujungnya sedikit
+    melengkung ke atas;
+  - gerigi ±20 bulu sekunder di tepi belakang diganti **satu pelat sayap**
+    dengan 7 lekukan lembut;
+  - sayap kini setebal 16–50 mm (±1–3 % rentang), jadi tidak lagi setipis
+    rambut saat dilihat dari sisi tipisnya.
+- Kerangka (42 tulang), keempat klip (flap, glide, unfold, tail_fan),
+  material, dan bagian lain tidak berubah: tulang, inverseBind, dan byte data
+  klip di GLB baru sama persis dengan v05. Jari memakai tulang
+  `wing_X_primary_03…08` (pangkal jari ikut `wing_X_hand`), dan pelat
+  memakai humerus/forearm/hand. Rentang sayap saat meluncur tetap 359 satuan
+  rig. Model: 12.746 titik / 25.304 segitiga (dulu 13.412 / 26.484),
+  190 KB (dulu 193 KB).
+- Perbandingan sebelum (kiri) dan sesudah (kanan), dengan baris dari atas:
+  meluncur, naik penuh, turun penuh, terlipat:
+  `docs/md/intro/pratinjau/sayap-atas.png`, `sayap-depan.png`, dan
+  `sayap-34.png`. Dibuat dengan `scripts/blender/enggang_sayap_pratinjau.py`.
+  Skrip itu juga memeriksa tembus: 0 titik sayap masuk ke badan di semua
+  bingkai flap dan glide. Di awal unfold (sayap terlipat) bulu sayap memang
+  tumpang-tindih dengan badan, sama seperti v05 (tidak terlihat pada siluet
+  hitam).
+- Dicek di peramban (`/?debug-intro`, 1440×900, Chrome) dengan pembuka diputar
+  normal: waktu dan lintasan sama dengan v05, arah paruh di tiap bingkai sama.
+  Tangkapan sebelum/sesudah: `peramban-membelakangi-*.png` (enggang
+  membelakangi layar di belokan) dan `peramban-lipat-kata-*.png` (sayap
+  melipat saat mendarat di kata).
+
 ## Acuan rancangan
 
 - Urutan pembuka (kursor berkedip, nama diketik, satwa hitam melintas)
