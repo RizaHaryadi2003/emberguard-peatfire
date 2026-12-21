@@ -22,6 +22,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # PageProps / LayoutProps dibuat Next.js; tanpa langkah ini tsc gagal di salinan bersih.
+      - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npm test
