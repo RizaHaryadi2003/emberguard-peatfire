@@ -48,8 +48,8 @@ export const PATH = {
   /** Lintasan belakang kedua: dari sisi kanan sampai puncak belakang (seperempat putaran). */
   backDuration: 0.7,
   diveDuration: 0.75,
-  sweepDuration: 3.45,
-  exitDuration: 0.5,
+  sweepDuration: 3.4,
+  exitDuration: 0.6,
   /**
    * Orbit di layar: jari-jari mendatar (× setengah lebar layar, paling besar
    * orbitRadiusText × setengah lebar kata), tinggi tengah dan beda tinggi
@@ -72,7 +72,15 @@ export const PATH = {
   speedOrbit: 1,
   speedDive: 1.35,
   speedSweep: 0.3,
-  speedExit: 1.1,
+  speedExit: 0.8,
+  /**
+   * Saat menyapu kata, rangkong dimiringkan sedikit ke arah kamera supaya
+   * permukaan atas sayapnya terlihat; tanpa ini kamera menatapnya tepat dari
+   * samping dan sayap terbentang tampak sebagai garis tipis.
+   */
+  sweepBank: 22 * DEG,
+  /** Bobot meluncur saat menyapu: sisanya kepakan pelan, jadi sayap tetap bergerak. */
+  sweepGlide: 0.55,
   /** Kedalaman saat menyapu kata (× jarak kamera): sedikit di depan teks. */
   sweepDepth: 0.12,
   /** Pengaruh ketinggian pada kecepatan (energi): v² ∝ 1 + energy · turunnya ketinggian / rentang. */
@@ -494,7 +502,8 @@ export function buildFlight(L: FlightLayout, pxPerMeter: number, flapFrom: numbe
     // Arah sayap kanan di dunia untuk arah hadap ini (lihat rotation() di bird3d.ts).
     const right: V3 = [Math.sin(y), 0, Math.cos(y)];
     const aLat = acc[k][0] * right[0] + acc[k][2] * right[2];
-    const rollTarget = clamp(Math.atan2(aLat, g), -PATH.maxBank, PATH.maxBank);
+    const show = PATH.sweepBank * smooth01((k * dt - sweepStart + 0.4) / 0.6);
+    const rollTarget = clamp(Math.atan2(aLat, g) + show, -PATH.maxBank, PATH.maxBank);
     const v = vel[len(vel[k]) < 1 ? Math.min(steps, 8) : k];
     const pitchTarget = clamp(PATH.pitchGain * Math.atan2(v[1], Math.hypot(v[0], v[2])), -PATH.maxPitch, PATH.maxPitch);
     if (k === 0) {
@@ -523,7 +532,8 @@ export function buildFlight(L: FlightLayout, pxPerMeter: number, flapFrom: numbe
     const climb01 = clamp(climb / 0.4, 0, 1);
     const descending = smooth01((-climb - 0.03) / 0.15);
     const sweeping = smooth01((t - sweepStart + 0.4) / 0.6);
-    const glideTarget = Math.max(descending, sweeping);
+    // Menukik = meluncur; sesudah masuk sapuan beralih ke kepakan pelan.
+    const glideTarget = descending * (1 - sweeping) + PATH.sweepGlide * sweeping;
     gl = k === 0 ? glideTarget : gl + (glideTarget - gl) * (1 - Math.exp(-dt / PATH.glideLag));
     glide.push(gl);
     // Fase hanya berjalan sesudah unfold; makin kuat menanjak makin cepat. Saat

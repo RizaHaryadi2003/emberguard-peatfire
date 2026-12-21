@@ -205,7 +205,7 @@ describe("lintasan 3D pembuka", () => {
         expect(meanCross).toBeLessThan(c.mean);
       });
 
-      it("mengepak lebih cepat saat menanjak, meluncur saat menurun dan menyapu", () => {
+      it("mengepak lebih cepat saat menanjak, meluncur saat menurun, mengepak pelan saat menyapu", () => {
         const rate = (t: number) => (sampleTrack(tr, t + 0.05).phase - sampleTrack(tr, t - 0.05).phase) / 0.1;
         // Saat tanjakan paling curam sesudah unfold, sebelum sapuan.
         const climbOf = (t: number) => sampleTrack(tr, t).vel[1] / Math.hypot(...sampleTrack(tr, t).vel);
@@ -215,7 +215,9 @@ describe("lintasan 3D pembuka", () => {
         const sweepT = tr.sweepStart + 0.6;
         expect(climbOf(climbT)).toBeGreaterThan(0.1);
         expect(rate(climbT)).toBeGreaterThan(rate(sweepT) * 1.5);
-        expect(sampleTrack(tr, sweepT).glide).toBeGreaterThan(0.85);
+        // Saat menyapu sayap tetap mengepak pelan (sebagian meluncur), tidak kaku.
+        expect(sampleTrack(tr, sweepT + 0.4).glide).toBeCloseTo(PATH.sweepGlide, 1);
+        expect(rate(sweepT + 0.4)).toBeGreaterThan(0);
         const descending = c.rows.filter((r) => r.t > EMERGE.unfold && sampleTrack(tr, r.t).vel[1] < -0.2 * Math.hypot(...sampleTrack(tr, r.t).vel));
         expect(descending.length).toBeGreaterThan(0);
         expect(Math.max(...descending.map((r) => r.glide))).toBeGreaterThan(0.7);
